@@ -59,7 +59,22 @@ small,.muted{color:#a99bd0;font-size:13px}
 .btn .coin{width:20px;height:20px}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .ver{display:block;text-align:center;margin-top:12px}
-#toSettings{flex:0 0 56px}#toQuests{position:relative}#qDot{position:absolute;top:6px;right:8px;width:12px;height:12px;border-radius:50%;background:var(--r);box-shadow:0 0 0 2px #fff}
+#toSettings{flex:0 0 56px}#toQuests,#toDaily,#toPass{position:relative}#qDot,#dDot,#pDot{position:absolute;top:6px;right:8px;width:12px;height:12px;border-radius:50%;background:var(--r);box-shadow:0 0 0 2px #fff}
+.row.r2 .btn{min-height:44px;font-size:15px;margin-top:10px}#toDaily{flex:0 0 56px}
+#gUp h3,#gStyle h3{font:18px "Russo One",sans-serif;margin:18px 0 6px;text-align:left}.gsn{display:block;opacity:.6;text-align:left;margin-top:-4px}
+.uprow{display:flex;align-items:center;gap:10px;background:#2a1c48;border-radius:14px;padding:8px 10px;margin-top:8px;text-align:left}.uprow .ue{font-size:24px}.uprow .un{flex:1}.uprow .un b{display:block}.uprow small{opacity:.7}
+.pips{display:flex;gap:4px;margin-top:4px}.pips i{width:18px;height:6px;border-radius:3px;background:#140b26}.pips i.on{background:var(--y)}
+.uprow button{min-height:40px;border-radius:12px;border:0;background:var(--y);color:var(--ink);font:700 13px Rubik,sans-serif;padding:0 10px;display:flex;align-items:center;gap:3px}.uprow button.poor{opacity:.5}.umax{font:14px "Russo One",sans-serif;color:var(--y)}
+.ck{margin-top:8px;text-align:left}.citems{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px}.ci{flex:0 0 76px;min-height:72px;border-radius:14px;border:2px solid #5a4690;background:#2a1c48;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+.ci small{font:600 10px Rubik,sans-serif;opacity:.85;line-height:1.1;text-align:center}.ci.on{border-color:var(--y);background:#4a3480}.ci.lock{opacity:.55}
+.ptier{display:flex;align-items:center;gap:10px;background:#2a1c48;border-radius:12px;padding:8px 10px;margin-top:6px;text-align:left;opacity:.6}.ptier.ok{opacity:1}.ptier.got{opacity:.5}
+.ptier .pn{font:16px "Russo One",sans-serif;width:28px;color:var(--y)}.ptier .pr{flex:1;display:flex;align-items:center;gap:4px}.ptier button{min-height:34px;border-radius:10px;border:0;background:var(--y);color:var(--ink);font:700 13px Rubik,sans-serif;padding:0 10px}
+.pbar{height:12px;border-radius:6px;background:#140b26;overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
+#rkHead{margin:6px 0 10px}#rkHead .lg{font-size:46px;line-height:1}#rkHead b{font:22px "Russo One",sans-serif}.rk{display:flex;gap:10px;padding:6px 8px;border-radius:10px;text-align:left}.rk:nth-child(odd){background:#2a1c48}.rk span{width:22px;opacity:.7}.rk b{flex:1;font-weight:600}.rk.me{background:#5a4690!important;font-weight:700}
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.dday{background:#2a1c48;border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}.dday b{display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:center}
+.dday.past{opacity:.45}.dday.now{background:#4a3480;box-shadow:0 0 0 2px var(--y)}.dday:last-child{grid-column:span 2}
+#tut{position:fixed;left:50%;top:calc(var(--sa-top) + 118px);transform:translateX(-50%);width:min(92%,420px);background:rgba(255,255,255,.96);color:var(--ink);border-radius:18px;padding:12px 14px;font:700 17px Rubik,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:4}
+#tut button{margin-top:8px;border:0;background:transparent;color:#6a5a90;font:600 13px Rubik,sans-serif;pointer-events:auto;text-decoration:underline}
 .quest{background:#2a1c48;border-radius:14px;padding:10px 12px;margin-top:10px;text-align:left}.quest b{display:block;font-size:15px}.quest .qb{height:10px;border-radius:6px;background:#140b26;margin:8px 0 6px;overflow:hidden}
 .quest .qb i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#7ef0b8)}.quest .qr{display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:8px}
 .quest button{min-height:36px;border-radius:10px;border:0;background:var(--y);color:var(--ink);font:700 14px Rubik,sans-serif;padding:0 12px}.quest.done{opacity:.55}
@@ -159,6 +174,11 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
       <button class="btn alt" id="toQuests">📋 Завдання<i id="qDot" class="hide"></i></button>
       <button class="btn alt" id="toSettings">⚙</button>
     </div>
+    <div class="row r2">
+      <button class="btn alt" id="toDaily" aria-label="Щоденна нагорода">🎁<i id="dDot" class="hide"></i></button>
+      <button class="btn alt" id="toRank">🏆 Ліга</button>
+      <button class="btn alt" id="toPass">🎫 Сезон<i id="pDot" class="hide"></i></button>
+    </div>
     <small class="ver">Альфа 0.1 · гра з ботами · прогрес зберігається на цьому пристрої</small>
   </div>
 </div>
@@ -179,6 +199,7 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
     <div class="stats" id="gStats"></div>
     <div class="paints" id="gPaints"></div>
     <button class="btn" id="gAct">Обрати</button>
+    <div id="gUp"></div><div id="gStyle"></div>
   </div>
 </div>
 
@@ -191,6 +212,7 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
   </div>
   <div id="hint">Тягни пальцем зліва, щоб їхати. Кнопка справа дає ривок.</div>
   <div id="fps"></div>
+  <div id="tut" class="hide"><div id="tutTxt"></div><button id="tutSkip">Пропустити навчання</button></div>
   <div id="joy"><div id="knob"></div></div>
   <button id="abil" class="hide" aria-label="Здібність"><svg viewBox="0 0 82 82"><circle id="abc" cx="41" cy="41" r="38" fill="none" stroke="#3ee0e0" stroke-width="5" stroke-dasharray="239" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="abTxt"></span></button>
   <button id="dash" aria-label="Ривок"><svg viewBox="0 0 116 116"><circle id="cdc" cx="58" cy="58" r="54" fill="none" stroke="#ffd23f" stroke-width="6" stroke-dasharray="339.3" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="dashTxt">ТАРАН</span></button>
@@ -207,7 +229,9 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
   <div class="set"><small>Складність ботів</small><div class="seg" data-k="diff"><button data-v="0">Легко</button><button data-v="1">Норм</button><button data-v="2">Важко</button></div></div>
   <div class="set"><small>Графіка</small><div class="seg" data-k="gfx"><button data-v="1">Висока</button><button data-v="0">Економ</button></div></div>
   <div class="set"><small>Лічильник FPS</small><div class="seg" data-k="fps"><button data-v="1">Показати</button><button data-v="0">Сховати</button></div></div>
+  <div class="set"><small>Музика</small><div class="seg" data-k="music"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <div class="set"><small>Звук</small><div class="seg" data-k="sound"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+  <button class="btn alt" id="sTut">🎓 Пройти навчання ще раз</button>
   <button class="btn alt" id="sDev">🛠 Розробник: відкрити все</button>
   <button class="btn alt" id="sBonus">Альфа-тест: +1000 монет</button>
   <button class="btn alt" id="sReset">Скинути прогрес</button>
@@ -227,6 +251,23 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
   <button class="btn alt" id="pExit">Вийти в меню</button>
 </div></div>
 
+<div class="modal hide" id="mDaily"><div class="card">
+  <h2>Щоденна нагорода</h2><p>Заходь щодня поспіль, і нагорода зростає. На 7-й день є особливий приз!</p>
+  <div class="dgrid" id="dyList"></div>
+  <button class="btn" id="dyGo">Забрати</button><button class="btn alt" id="dyClose">Закрити</button>
+</div></div>
+<div class="modal hide" id="mPass"><div class="card">
+  <h2>🎫 Сезонний пропуск</h2><p id="psSub"></p><div class="pbar"><i id="psBar"></i></div>
+  <small style="opacity:.7">Досвід дають усі матчі: участь +40, перемога +60, кожне скидання +10</small>
+  <div id="psList"></div>
+  <button class="btn alt" id="psClose">Закрити</button>
+</div></div>
+<div class="modal hide" id="mRank"><div class="card">
+  <h2>🏆 Ліга</h2><div id="rkHead"></div>
+  <small style="opacity:.7">Кубки даються за місце в матчі. Поки рейтинг рахується на цьому пристрої, онлайн-таблиця з'явиться разом з акаунтом.</small>
+  <div id="rkList" style="margin-top:10px"></div>
+  <button class="btn alt" id="rkClose">Закрити</button>
+</div></div>
 <div class="modal hide" id="mQuests"><div class="card">
   <h2>Щоденні завдання</h2><p id="qSub"></p><div id="qList"></div>
   <button class="btn alt" id="qClose">Закрити</button>
@@ -292,18 +333,19 @@ const specOf=id=>Object.assign({},CLASSES[CAR[id].cls],CAR[id].t||{});
 
 // ================= SAVE =================
 const SAVE_KEY='pc_alpha_v1';
-const DEF={fps:0,nick:'Гравець',map:'random',coins:500,owned:['bolt'],sel:'bolt',paint:{},modes:['derby'],mode:'derby',bots:5,team:2,diff:1,sound:1,gfx:1};
+const DEF={fps:0,music:1,nick:'Гравець',map:'random',coins:500,owned:['bolt'],sel:'bolt',paint:{},modes:['derby'],mode:'derby',bots:5,team:2,diff:1,sound:1,gfx:1};
 let save;
 try{const raw=localStorage.getItem(SAVE_KEY);save=Object.assign({},DEF,raw?JSON.parse(raw):{});
   if(!raw){const old=+localStorage.getItem('pc_coins')||0;save.coins+=old}}catch(e){save=Object.assign({},DEF)}
 if(TG&&!save.tgNick){const u=TG.initDataUnsafe&&TG.initDataUnsafe.user;const n=u&&((u.first_name||'').trim()||u.username);if(n){if(!save.nick||save.nick==='Гравець')save.nick=n.slice(0,12);save.tgNick=1}}
+if(save.tut==null&&(save.hintSeen||save.coins!==500||save.owned.length>1))save.tut=1;
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
 persist();
 const paintOf=id=>save.paint[id]!=null?save.paint[id]:CAR[id].col;
 
 // ================= AUDIO =================
 let AC=null;
-function ac(){if(!save.sound)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function ac(force){if(!save.sound&&!force)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
 function tone(f,t,type,vol,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;
   o.type=type||'square';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+t);
   g.gain.setValueAtTime(vol||.1,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(a.destination);o.start(n);o.stop(n+t)}
@@ -320,7 +362,11 @@ const SFX={
   tick:()=>tone(1400,.04,'square',.05),
   fall:()=>tone(520,.7,'sine',.1,110),
   click:()=>tone(700,.04,'triangle',.06),
-  pass:()=>tone(440,.12,'square',.07,880)};
+  pass:()=>tone(440,.12,'square',.07,880),
+  reward:()=>[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.1),i*70)),
+  up:()=>{tone(330,.12,'square',.06,660);setTimeout(()=>tone(660,.2,'triangle',.08,990),90)},
+  win:()=>[523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.12),i*110)),
+  lose:()=>[392,349,311,262].forEach((f,i)=>setTimeout(()=>tone(f,.3,'triangle',.09),i*160))};
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 // ================= THREE =================
@@ -764,8 +810,9 @@ const show=new THREE.Group();scene.add(show);
  const glow=new THREE.Mesh(new THREE.CircleGeometry(3.05,48),new THREE.MeshLambertMaterial({color:0x3a2a5e}));glow.rotation.x=-Math.PI/2;glow.position.y=.005;glow.receiveShadow=true;show.add(glow)}
 const showSpin=new THREE.Group();show.add(showSpin);
 let showCar=null,showId=null,showCol=null;
-function setShowCar(id,col){if(showId===id&&showCol===col)return;if(showCar)showSpin.remove(showCar.root);
-  showCar=buildCar(id,col);showSpin.add(showCar.root);showId=id;showCol=col}
+let showCos=null;
+function setShowCar(id,col){ensureCos();const ck=JSON.stringify([save.cos.top,save.cos.glow]);if(showId===id&&showCol===col&&showCos===ck)return;if(showCar)showSpin.remove(showCar.root);
+  showCar=buildCar(id,col);dressCar(showCar,save.cos);showSpin.add(showCar.root);showId=id;showCol=col;showCos=ck}
 
 const FOG={derby:0xe9707a,soccer:0x8cc4f0,bomb:0x5a2430};
 // per-location light mood: sky colour, ground bounce, sky strength, sun colour, sun strength
@@ -1497,8 +1544,9 @@ const DIFF=[{react:1.7,agg:.6,care:1.2,acc:.9},{react:1,agg:1,care:1,acc:1},{rea
 let G=null;
 
 function newCar(id,col,name,isP,team,ci){
-  const v=buildCar(id,col),spec=specOf(id);
-  const d=DIFF[save.diff]||DIFF[1],ch0=CHARS[ci%CHARS.length];
+  const v=buildCar(id,col),spec=upSpec(specOf(id),isP?upOf(id):botLv&&botLv());
+  const cos=isP?(ensureCos(),save.cos):Math.random()<.35?{trail:Math.random()<.5?pick(COS.filter(c=>c.k==='trail')).id:null,top:Math.random()<.5?pick(COS.filter(c=>c.k==='top')).id:null,glow:Math.random()<.3?pick(COS.filter(c=>c.k==='glow')).id:null}:null;dressCar(v,cos);
+  const d=DIFF[G&&G.tut?0:save.diff]||DIFF[1],ch0=CHARS[ci%CHARS.length];
   const ch={n:ch0.n,agg:ch0.agg*d.agg,care:ch0.care*d.care,react:ch0.react*d.react};
   const g=v.root;scene.add(g);
   const c={id,name,spec,v,g,player:isP,team,x:0,z:0,a:0,vx:0,vz:0,w:0,y:0,vy:0,hw:v.hw,hl:v.hl,m:spec.m,
@@ -1506,7 +1554,7 @@ function newCar(id,col,name,isP,team,ci){
     alive:true,falling:false,dashCd:1,dashT:0,hitT:0,passCd:0,hp:spec.hp,maxHp:spec.hp,air:false,onRamp:null,tpCd:0,boostT:0,burnT:0,hitBy:null,hitAt:-9,kos:0,goals:0,
     dist:0,roll:0,pitch:0,lastF:0,slip:0,smokeT:0,tumX:0,tumZ:0,fallScale:1,
     ai:{t:0,target:null,ch,dodge:-1,dx:0,dz:0,ix:0,iz:0,aim:0,stuck:0,unstick:0}};
-  c.col=col;c.ab=spec.ab||null;c.abCd=2;c.magT=0;
+  c.col=col;c.cos=cos;c.ab=spec.ab||null;c.abCd=2;c.magT=0;
   if(c.ab==='magnet'){const mr=new THREE.Mesh(new THREE.TorusGeometry(1,.07,6,48),new THREE.MeshBasicMaterial({color:0x3ee0e0,transparent:true,opacity:0,depthWrite:false}));mr.rotation.x=Math.PI/2;mr.position.y=.35;g.add(mr);c.magRing=mr}
   if(isP||G.mode==='soccer'){
     const ringCol=G.mode==='soccer'?(team===0?0x4d7cff:0xff3b5c):0xffd23f;
@@ -1532,8 +1580,10 @@ function startMatch(mode,auto,forceMap){
   clearMatch();
   const mk=mode;if(mode==='hill'||mode==='stars')mode='derby';
   G={mode,mk,hill:mk==='hill',stars:mk==='stars',resp:mk==='hill'||mk==='stars',cars:[],T:0,state:'count',cd:3.2,R:R0,Rw:RB,shrinkMsg:false,elim:[],auto:!!auto,survived:0};
+  if(tutNext&&!auto){G.tut={step:0};tutNext=false}
+  {const pt=upOf(save.sel).reduce((a,b)=>a+b,0);botLv=()=>randLv(G.tut?0:pt+rnd(-2,2))}
   G.map=mode==='derby'?(MAPS[forceMap]?forceMap:save.map==='random'||!MAPS[save.map]?pick(MAPKEYS):save.map):null;
-  setArena(mode,G.map);MP=mapStart(G.map,mode);const spots=mode==='derby'?mapSpawns(G.map,save.bots+1):null;
+  setArena(mode,G.map);MP=mapStart(G.map,mode);const nb=G.tut?2:save.bots,spots=mode==='derby'?mapSpawns(G.map,nb+1):null;
   const names=shuffle(NAMES.slice());
   const pid=save.sel;
   if(mode==='soccer'){
@@ -1545,7 +1595,7 @@ function startMatch(mode,auto,forceMap){
     bm.castShadow=true;scene.add(bm);G.ball={m:bm,x:0,z:0,y:.9,vx:0,vz:0,vy:0,r:.9,mass:.55,last:null};
     kickoff();
   }else{
-    const n=save.bots+1;
+    const n=nb+1;
     for(let i=0;i<n;i++){const isP=i===0;const id=isP?pid:pick(CARS).id;
       const col=isP?paintOf(pid):pick(PAINTS.filter(p=>p!==paintOf(pid)));
       const c=newCar(id,col,isP?'Ти':names[i],isP,i,i);G.cars.push(c);
@@ -1556,8 +1606,10 @@ function startMatch(mode,auto,forceMap){
   G.player=G.cars[0];
   $('feed').textContent='';$('dashTxt').textContent=MODES[mk].btn;
   const ab=G.player.ab;$('abil').classList.toggle('hide',!ab);if(ab)$('abTxt').textContent=AB[ab].em+' '+AB[ab].n;
-  $('hint').classList.toggle('hide',!!save.hintSeen);
+  $('hint').classList.toggle('hide',!!save.hintSeen||!!G.tut);
   ui('hud');closeAll();
+  if(G.tut){G.tut.x0=G.player.x;G.tut.z0=G.player.z}tutShow();
+  if(!auto)playMusic(mode==='derby'?G.map:mode);
 }
 function ballTex(){return cg('balltex',()=>canvasTex(256,128,(x)=>{x.fillStyle='#fff';x.fillRect(0,0,256,128);x.fillStyle='#1a1a22';
   for(const [px,py] of [[32,64],[96,24],[96,104],[160,64],[224,24],[224,104],[0,10],[256,10],[0,118],[256,118]]){x.beginPath();for(let k=0;k<5;k++){const a=k/5*Math.PI*2;x.lineTo(px+Math.cos(a)*15,py+Math.sin(a)*15)}x.fill()}}))}
@@ -1940,7 +1992,7 @@ function hillVisual(t){const on=!!(G&&G.hill&&G.zone);zoneGroup.visible=on;if(!o
   u.crown.scale.set(1/Z.r,1,1/Z.r);u.crown.rotation.y=t*1.5;u.crown.position.y=3+Math.sin(t*3)*.2;u.ring.material.opacity=Z.t<3?(Math.sin(t*16)>0?1:.2):.9}
 function step(dt){
   if(!G)return;const live=G.state==='play',m=G.mode;
-  if(live)G.T+=dt;
+  if(live)G.T+=dt;if(G.tut&&G.tut.step<2)G.T=0;
   if(G.state==='count'){G.cd-=dt;if(G.cd<=0){G.state='play';flash('Вперед!',.7)}}
   if(G.hill&&live)hillStep(dt);if(G.stars)starsStep(dt,live);
   if(m==='derby'&&live&&!G.resp){const rmin=G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-.3*dt);if(!G.shrinkMsg){G.shrinkMsg=true;flash(MAPS[G.map].shrink,1.6,true)}}}
@@ -1959,6 +2011,7 @@ function step(dt){
       if(c.boom){c.fallScale=Math.max(0,c.fallScale-dt*.9);if(Math.random()<dt*20)puff(c.x,c.y+.5,c.z,.8,true);if(c.fallScale<=0){c.alive=false;c.g.visible=false}}
       else if(c.y<-28){c.alive=false;c.g.visible=false}continue}
     if(live){if(c.player&&!G.auto){const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),kz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);drive(c,inp.x+kx,inp.z+kz,inp.dash,dt);if(inp.abil)useAbility(c)}
+      else if(G.tut&&G.tut.step<2)coast(c,dt);
       else{if(m==='derby')thinkDerby(c,dt);else if(m==='soccer')thinkSoccer(c,dt);else thinkBomb(c,dt);botAbility(c,dt)}}
     else coast(c,dt);
     c.w=clamp(c.w,-14,14);c.x+=c.vx*dt;c.z+=c.vz*dt;c.a=wrap(c.a+c.w*dt);
@@ -1998,6 +2051,11 @@ function finish(won){
   if(G.bonus){rows.push(['Комбо-бонус',G.bonus]);gain+=G.bonus}
   if(G.auto){G.result={title,sub,gain};return}
   questProgress(won);
+  if(m==='soccer')won=G.score[0]>G.score[1];
+  if(G.tut){save.tut=1;rows.push(['🎓 Навчання пройдено',150]);gain+=150;G.tut.hide=true;tutShow()}
+  else{let place=null,total=G.cars.length;if(G.resp)place=G.cars.slice().sort((a,b)=>b.hs-a.hs).indexOf(p)+1;else if(m!=='soccer')place=won?1:total-G.elim.indexOf(p);
+    const pr=progressAfter(won,place,total,p.kos);rows.push(...pr.map(([a,b])=>[a,b]))}
+  setTimeout(()=>won?SFX.win():SFX.lose(),250);
   save.coins+=gain;persist();showCoins();
   rows.push(['Разом монет',save.coins]);
   $('eTitle').textContent=title;$('eSub').textContent=sub;$('eGain').textContent=gain;
@@ -2011,14 +2069,16 @@ let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacit
 let screen='home';
 function ui(s){screen=s;for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
-  if(s==='home')renderHome();if(s==='garage')renderGarage();layoutDirty=true}
+  if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic('menu');layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
-function closeAll(){for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests'])close(id)}
+function closeAll(){for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
 let confirmFn=null;function confirmBox(t,txt,yes,fn){$('cTitle').textContent=t;$('cText').textContent=txt;$('cYes').textContent=yes;confirmFn=fn;open('mConfirm')}
 $('cYes').onclick=()=>{close('mConfirm');const f=confirmFn;confirmFn=null;f&&f()};$('cNo').onclick=()=>close('mConfirm');
 
 const coinHTML='<span class="coin"></span>';
-function renderHome(){showCoins();renderQDot();const c=CAR[save.sel];$('hCar').textContent=c.n;$('hCls').textContent=CLASSES[c.cls].n+' клас';
+function renderHome(){showCoins();renderQDot();renderDots();
+  if(!dailyShown&&save.tut&&dailyNext()){dailyShown=true;setTimeout(()=>{if(screen==='home'&&!document.querySelector('.modal:not(.hide)')){renderDaily();open('mDaily')}},500)}
+  const c=CAR[save.sel];$('hCar').textContent=c.n;$('hCls').textContent=CLASSES[c.cls].n+' клас';
   setShowCar(save.sel,paintOf(save.sel));
   $('modes').innerHTML=Object.entries(MODES).map(([k,m])=>{const own=save.modes.includes(k);
     return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}"><span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
@@ -2029,7 +2089,7 @@ $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const k=b.
   if(save.modes.includes(k)){save.mode=k;persist();renderHome();return}
   if(save.coins<m.price){toast(`Потрібно ${m.price} монет. Вигравай у дербі!`);return}
   confirmBox(`Режим «${m.n}»`,`${m.d}. Купити за ${m.price} монет?`,'Купити',()=>{save.coins-=m.price;save.modes.push(k);save.mode=k;persist();SFX.coin();renderHome()})};
-$('play').onclick=()=>{SFX.click();if(!save.modes.includes(save.mode))save.mode='derby';startMatch(save.mode)};
+$('play').onclick=()=>{SFX.click();if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}if(!save.modes.includes(save.mode))save.mode='derby';startMatch(save.mode)};
 $('toGarage').onclick=()=>{SFX.click();gSel=save.sel;gTab=CAR[save.sel].cls;ui('garage')};
 // ---------- daily quests ----------
 const QUESTS=[{k:'win',n:'Виграй {g} матчі',g:2,r:80},{k:'kos',n:'Скинь {g} суперників',g:8,r:70},{k:'top3',n:'Потрап у трійку {g} рази',g:3,r:60},
@@ -2054,10 +2114,177 @@ function renderQuests(){ensureQuests();$('qSub').textContent='Оновлюють
     return `<div class="quest ${q.c?'done':''}"><b>${d.n.replace('{g}',d.g)}</b><div class="qb"><i style="width:${f*100}%"></i></div><div class="qr"><span>${q.p} / ${d.g} · ${d.r}${coinHTML}</span>${q.c?'<span>✔ Отримано</span>':f>=1?`<button data-i="${i}">Забрати</button>`:''}</div></div>`}).join('')}
 $('qList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const q=save.q.list[+b.dataset.i],d=qDef(q.k);if(!d||q.c||q.p<d.g)return;q.c=1;save.coins+=d.r;persist();showCoins();SFX.coin();toast(`+${d.r} монет`);renderQuests();renderQDot()};
 $('toQuests').onclick=()=>{SFX.click();renderQuests();open('mQuests')};$('qClose').onclick=()=>{SFX.click();close('mQuests')};
+// ================= PROGRESSION: upgrades, cosmetics, season pass, league, daily reward =================
+const UPN=[['Двигун','⚙️','швидкість'],['Шини','🛞','керованість'],['Броня','🛡️','міцність і маса'],['Таран','💥','сила ривка']];
+const UPC=[150,300,500,800,1200];
+const upOf=id=>(save.up&&save.up[id])||[0,0,0,0];
+function upSpec(s,lv){if(!lv)return s;s=Object.assign({},s);const k=i=>1+.03*(lv[i]||0);
+  s.acc*=k(0);s.turn*=k(1);s.grip*=k(1);s.hp=Math.round(s.hp*k(2));s.m*=k(2);s.dash*=k(3);return s}
+let botLv=null; // per match: bots get about as many upgrade levels as the player's car
+function randLv(total){const lv=[0,0,0,0];let n=clamp(Math.round(total),0,20),guard=99;while(n>0&&guard--){const i=Math.random()*4|0;if(lv[i]<5){lv[i]++;n--}}return lv}
+
+const COS=[
+  {id:'tr_spark',k:'trail',n:'Іскри',em:'✨',price:300},{id:'tr_fire',k:'trail',n:'Вогняний слід',em:'🔥',price:600},
+  {id:'tr_rain',k:'trail',n:'Веселка',em:'🌈',pass:5},{id:'tr_heart',k:'trail',n:'Сердечка',em:'💖',pass:20},
+  {id:'top_ant',k:'top',n:'Антена',em:'📡',price:250},{id:'top_cone',k:'top',n:'Конус',em:'🚧',price:200},{id:'top_duck',k:'top',n:'Качечка',em:'🦆',price:400},
+  {id:'top_horns',k:'top',n:'Роги',em:'😈',price:500},{id:'top_crown',k:'top',n:'Корона',em:'👑',pass:10},
+  {id:'gl_cyan',k:'glow',n:'Бірюзова підсвітка',em:'💠',price:350},{id:'gl_pink',k:'glow',n:'Рожева підсвітка',em:'🌸',price:350},
+  {id:'gl_lime',k:'glow',n:'Лаймова підсвітка',em:'🍀',pass:15},{id:'gl_gold',k:'glow',n:'Золота підсвітка',em:'⭐',daily:1}];
+const COSK={trail:'Слід',top:'Прикраса',glow:'Підсвітка'};
+const cosOf=id=>COS.find(c=>c.id===id);
+const GLOWC={gl_cyan:0x3ee0e0,gl_pink:0xff5ac8,gl_lime:0x9dff3a,gl_gold:0xffc020};
+function ensureCos(){if(!save.cos)save.cos={own:[],trail:null,top:null,glow:null}}
+function topper(id){const g=new THREE.Group();
+  if(id==='top_cone'){const c=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,14),std(0xff6a1a));c.position.y=.3;g.add(c);const b=new THREE.Mesh(cyl(.15,.17,.1,14),MAT.white);b.position.y=.25;g.add(b);const s=new THREE.Mesh(box(.5,.05,.5),std(0xff6a1a));s.position.y=.025;g.add(s)}
+  else if(id==='top_duck'){const y=std(0xffd23f,{roughness:.35,flatShading:false});const b=new THREE.Mesh(new THREE.SphereGeometry(.26,14,10),y);b.scale.set(1,.75,1.25);b.position.y=.2;g.add(b);
+    const h=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),y);h.position.set(0,.47,.17);g.add(h);const bk=new THREE.Mesh(new THREE.ConeGeometry(.07,.18,8),std(0xff7a1a));bk.rotation.x=Math.PI/2;bk.position.set(0,.45,.37);g.add(bk);
+    for(const sx of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),MAT.black);e.position.set(.08*sx,.52,.3);g.add(e)}}
+  else if(id==='top_crown'){const gold=std(0xffc020,{metalness:.8,roughness:.25});const r=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.18,18,1,true),std(0xffc020,{metalness:.8,roughness:.25,side:THREE.DoubleSide}));r.position.y=.09;g.add(r);
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2,s=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,6),gold);s.position.set(Math.sin(a)*.27,.27,Math.cos(a)*.27);g.add(s);
+      const j=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),std(i%2?0xff3b5c:0x4d7cff));j.position.set(Math.sin(a)*.3,.1,Math.cos(a)*.3);g.add(j)}}
+  else if(id==='top_horns'){const m=std(0xd02030,{roughness:.4});for(const sx of [-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.09,.45,10),m);h.position.set(.32*sx,.18,.1);h.rotation.z=-.5*sx;h.rotation.x=-.2;g.add(h)}}
+  else if(id==='top_ant'){const p=new THREE.Mesh(cyl(.015,.02,1.1,6),MAT.black);p.position.set(.35,.55,-.4);g.add(p);const b=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),std(0xff3b5c,{roughness:.3,flatShading:false}));b.position.set(.35,1.12,-.4);g.add(b)}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
+function dressCar(v,cos){if(!cos)return;
+  if(v.cosTop){v.body.remove(v.cosTop);v.cosTop=null}if(v.cosGlow){v.root.remove(v.cosGlow);v.cosGlow=null}
+  if(cos.top){const t=topper(cos.top);t.position.set(0,v.top-.03,cos.top==='top_ant'?0:-.15);v.body.add(t);v.cosTop=t}
+  if(cos.glow){const m=new THREE.Mesh(cg('glowPl',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:glowTex,color:GLOWC[cos.glow],transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+    m.scale.set(v.hw*3.4,1,v.hl*3);m.position.y=.05;m.renderOrder=-1;v.root.add(m);v.cosGlow=m}}
+const trailM={};
+function trailFx(c,dt){const t=c.cos&&c.cos.trail;if(!t||c.falling||c.y>0.5)return;const sp=Math.hypot(c.vx,c.vz);if(sp<5||Math.random()>dt*(t==='tr_fire'?45:28))return;
+  const fx=Math.sin(c.a),fz=Math.cos(c.a),x=c.x-fx*c.hl*1.05+rnd(-.3,.3),z=c.z-fz*c.hl*1.05+rnd(-.3,.3);
+  let col=t==='tr_spark'?0xffe680:t==='tr_fire'?pick([0xff7a1a,0xffb340,0xff3b1f]):t==='tr_heart'?pick([0xff5a9a,0xff2a6a,0xffffff]):new THREE.Color().setHSL((performance.now()/900)%1,1,.55).getHex();
+  const m=trailM[col]||(trailM[col]=new THREE.MeshBasicMaterial({color:col}));
+  spawn(pGeo.cube,m,x,.35,z,-c.vx*.12+rnd(-.6,.6),rnd(1,2.5),-c.vz*.12+rnd(-.6,.6),t==='tr_rain'?.7:.45,{g:-4,s:t==='tr_heart'?1.3:1})}
+
+// ---- season pass (local for now) ----
+const SEASON={n:'Сезон 1 · Дербі-лихоманка',end:new Date(2027,1,1)},XPT=120;
+const PASS=[];for(let i=1;i<=25;i++){const cos=COS.find(c=>c.pass===i);PASS.push(cos?{cos:cos.id}:{c:i===25?1000:i%5===0?250:40+i*6})}
+function ensurePass(){if(!save.pass)save.pass={xp:0,got:[]}}
+const passTier=()=>Math.min(PASS.length,Math.floor(save.pass.xp/XPT));
+const passReady=()=>{ensurePass();const t=passTier();for(let i=0;i<t;i++)if(!save.pass.got.includes(i))return true;return false};
+function giveCos(id){ensureCos();if(save.cos.own.includes(id)){save.coins+=200;return'+200 монет (вже є)'}save.cos.own.push(id);return cosOf(id).em+' '+cosOf(id).n}
+function renderPass(){ensurePass();const t=passTier(),days=Math.max(0,Math.ceil((SEASON.end-Date.now())/864e5));
+  $('psSub').innerHTML=`${SEASON.n} · ще ${days} дн.<br>Рівень <b>${t}</b> з ${PASS.length} · ${save.pass.xp%XPT} / ${XPT} досвіду до наступного`;
+  $('psBar').style.width=(t>=PASS.length?100:(save.pass.xp%XPT)/XPT*100)+'%';
+  $('psList').innerHTML=PASS.map((r,i)=>{const got=save.pass.got.includes(i),ok=i<t;const lab=r.cos?cosOf(r.cos).em+' '+cosOf(r.cos).n:`${r.c}${coinHTML}`;
+    return `<div class="ptier ${ok?'ok':''} ${got?'got':''}"><span class="pn">${i+1}</span><span class="pr">${lab}</span>${got?'<span>✔</span>':ok?`<button data-i="${i}">Забрати</button>`:'<span>🔒</span>'}</div>`}).join('')}
+function claimTier(i){ensurePass();if(save.pass.got.includes(i)||i>=passTier())return;const r=PASS[i];save.pass.got.push(i);let msg;
+  if(r.cos)msg=giveCos(r.cos);else{save.coins+=r.c;msg=`+${r.c} монет`}persist();showCoins();SFX.reward();toast(msg);renderPass();renderDots()}
+
+// ---- league (local; an online leaderboard comes with accounts) ----
+const LEAGUES=[['Бронза',0,'🥉'],['Срібло',300,'🥈'],['Золото',700,'🥇'],['Платина',1200,'💠'],['Діамант',2000,'💎'],['Легенда',3000,'👑']];
+const leagueOf=c=>{let L=LEAGUES[0];for(const l of LEAGUES)if(c>=l[1])L=l;return L};
+function renderRank(){const c=save.cups||0,L=leagueOf(c),i=LEAGUES.indexOf(L),nx=LEAGUES[i+1];
+  $('rkHead').innerHTML=`<div class="lg">${L[2]}</div><b>${L[0]}</b><div>🏆 ${c} кубків${nx?` · до ліги «${nx[0]}» ще ${nx[1]-c}`:''}</div>`;
+  let seed=[...today()].reduce((a,ch)=>a*31+ch.charCodeAt(0),11)>>>0;const r2=()=>((seed=(seed*1103515245+12345)>>>0)%1e4)/1e4;
+  const extra=['Дрифтер','Бамер','Колесо','Рикша','Фара','Ковбой','Клаксон','Педаль','Гонщик','Тюнінг'],pool=[...NAMES,...extra],rows=[];
+  for(let k=pool.length-1;k>0;k--){const j=Math.floor(r2()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
+  for(let k=0;k<14;k++)rows.push({n:pool[k],c:Math.max(0,Math.round(c+(r2()-.42)*900*(1+k*.05)))});
+  rows.push({n:save.nick||'Гравець',c,me:1});rows.sort((a,b)=>b.c-a.c);
+  $('rkList').innerHTML=rows.map((r,k)=>`<div class="rk ${r.me?'me':''}"><span>${k+1}</span><b>${leagueOf(r.c)[2]} ${r.n}</b><i>${r.c}</i></div>`).join('')}
+
+// ---- daily reward: 7-day streak ----
+const DAILY=[50,80,120,160,200,260,{c:400,cos:'gl_gold'}];
+const dayStr=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+let dailyShown=false;
+function dailyNext(){const d=save.daily||{last:'',streak:0},y=new Date();y.setDate(y.getDate()-1);if(d.last===today())return 0;return d.last===dayStr(y)?d.streak%7+1:1}
+function renderDaily(){const n=dailyNext();$('dyList').innerHTML=DAILY.map((r,i)=>{const lab=typeof r==='number'?`${r}${coinHTML}`:`${r.c}${coinHTML}<br>⭐`;
+  return `<div class="dday ${i+1<n?'past':''} ${i+1===n?'now':''}"><small>День ${i+1}</small><b>${lab}</b></div>`}).join('');$('dyGo').disabled=!n;$('dyGo').textContent=n?'Забрати':'Вже отримано сьогодні'}
+$('dyGo').onclick=()=>{const n=dailyNext();if(!n)return;const r=DAILY[n-1];save.daily={last:today(),streak:n};let msg;
+  if(typeof r==='number'){save.coins+=r;msg=`+${r} монет`}else{save.coins+=r.c;msg=`+${r.c} монет і ${giveCos(r.cos)}`}
+  persist();showCoins();SFX.reward();toast(msg);close('mDaily');renderDots()};
+$('dyClose').onclick=()=>{SFX.click();close('mDaily')};
+function renderDots(){$('dDot').classList.toggle('hide',!dailyNext());$('pDot').classList.toggle('hide',!passReady())}
+
+// match rewards: league cups and season xp (called from finish)
+function progressAfter(won,place,total,kos){ensurePass();
+  const cupD=place?Math.round(30-50*(place-1)/Math.max(1,total-1)):(won?25:-10);const before=save.cups||0;save.cups=Math.max(0,before+cupD);
+  const t0=passTier(),xp=40+(won?60:0)+Math.min(60,(kos||0)*10);save.pass.xp+=xp;const up=passTier()>t0;
+  const L0=leagueOf(before),L1=leagueOf(save.cups);if(L1!==L0&&L1[1]>L0[1])setTimeout(()=>{toast(`${L1[2]} Нова ліга: ${L1[0]}!`);SFX.reward()},900);
+  if(up)setTimeout(()=>toast('🎫 Новий рівень сезону! Забери нагороду'),L1!==L0?2600:900);
+  return [[`Кубки ${L1[2]}`,(cupD>=0?'+':'')+(save.cups-before)],['Досвід сезону','+'+xp]]}
+
+// ---- garage: upgrades and style ----
+function renderUp(){const own=save.owned.includes(gSel);if(!own){$('gUp').innerHTML='';$('gStyle').innerHTML='';return}
+  const lv=upOf(gSel);
+  $('gUp').innerHTML='<h3>Прокачка</h3>'+UPN.map(([n,em,d],i)=>{const l=lv[i],cost=UPC[l];
+    return `<div class="uprow"><span class="ue">${em}</span><div class="un"><b>${n}</b><small>${d} +${l*3}%</small><div class="pips">${[0,1,2,3,4].map(k=>`<i class="${k<l?'on':''}"></i>`).join('')}</div></div>${l>=5?'<span class="umax">МАКС</span>':`<button data-u="${i}" ${save.coins<cost?'class="poor"':''}>+3% · ${cost}${coinHTML}</button>`}</div>`}).join('');
+  ensureCos();
+  $('gStyle').innerHTML='<h3>Стиль</h3><small class="gsn">Діє на будь-якій машинці</small>'+Object.entries(COSK).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
+    <button class="ci ${!save.cos[k]?'on':''}" data-k="${k}" data-id="">✖<small>Немає</small></button>${COS.filter(c=>c.k===k).map(c=>{const own=save.cos.own.includes(c.id);
+    return `<button class="ci ${save.cos[k]===c.id?'on':''} ${own?'':'lock'}" data-k="${k}" data-id="${c.id}">${c.em}<small>${own?c.n:c.price?c.price+'🪙':c.pass?'Сезон, рів. '+c.pass:'Щоденна нагорода'}</small></button>`}).join('')}</div></div>`).join('')}
+$('gUp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.u,lv=upOf(gSel).slice(),cost=UPC[lv[i]];
+  if(save.coins<cost){toast('Недостатньо монет');return}save.coins-=cost;lv[i]++;save.up=save.up||{};save.up[gSel]=lv;persist();SFX.up();toast(`${UPN[i][1]} ${UPN[i][0]}: рівень ${lv[i]}`);renderGarage()};
+$('gStyle').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureCos();const k=b.dataset.k,id=b.dataset.id;SFX.click();
+  if(!id||save.cos.own.includes(id)){save.cos[k]=id||null;persist();showCos=null;renderGarage();return}
+  const c=cosOf(id);if(!c.price){toast(c.pass?`Відкривається на ${c.pass} рівні сезону`:'Нагорода за 7 днів поспіль');return}
+  if(save.coins<c.price){toast('Недостатньо монет');return}
+  confirmBox(c.em+' '+c.n,`Купити за ${c.price} монет?`,'Купити',()=>{save.coins-=c.price;save.cos.own.push(id);save.cos[k]=id;persist();SFX.coin();showCos=null;renderGarage()})};
+
+// ---- first-launch tutorial ----
+let tutNext=false;
+const TUT=['👈 Тягни пальцем у лівій частині екрана, щоб їхати','💥 Тепер натисни ТАРАН: це ривок уперед','🏁 Виштовхни обох суперників за край арени!'];
+function tutShow(){const t=G&&G.tut;$('tut').classList.toggle('hide',!t||t.step>2||t.hide);if(t)$('tutTxt').textContent=TUT[Math.min(2,t.step)]}
+function tutTick(dt){const t=G&&G.tut;if(!t||G.state!=='play')return;const p=G.player;
+  if(t.step===0&&Math.hypot(p.x-t.x0,p.z-t.z0)>6){t.step=1;SFX.reward();tutShow()}
+  else if(t.step===1&&p.dashT>0){t.step=2;SFX.reward();tutShow();t.hideT=6}
+  else if(t.step===2&&t.hideT!=null&&(t.hideT-=dt)<=0&&!t.hide){t.hide=true;tutShow()}}
+$('tutSkip').onclick=e=>{e.stopPropagation();if(G&&G.tut){G.tut.step=2;G.tut.hide=true;tutShow()}save.tut=1;persist();SFX.click()};
+// ================= MUSIC (generated, one mood per location) + engine sound =================
+const TRACKS={
+  menu:{bpm:100,root:57,sc:[0,2,4,7,9],prog:[0,9,5,7],bass:'triangle',arp:'sine',lead:'triangle',dr:.5,cut:1800},
+  crater:{bpm:128,root:45,sc:[0,3,5,7,10],prog:[0,0,8,7],bass:'sawtooth',arp:'square',lead:'sawtooth',dr:1,cut:1400},
+  beach:{bpm:112,root:55,sc:[0,2,4,7,9],prog:[0,5,7,5],bass:'triangle',arp:'triangle',lead:'square',dr:.8,cut:2600},
+  city:{bpm:118,root:50,sc:[0,3,5,7,10],prog:[0,8,3,10],bass:'sawtooth',arp:'sawtooth',lead:'square',dr:1,cut:1600},
+  bridge:{bpm:124,root:52,sc:[0,2,3,7,8],prog:[0,8,5,7],bass:'square',arp:'triangle',lead:'sawtooth',dr:1,cut:1500},
+  pinball:{bpm:136,root:53,sc:[0,2,4,7,9],prog:[0,4,5,7],bass:'square',arp:'square',lead:'square',dr:1,cut:3000},
+  toys:{bpm:108,root:60,sc:[0,2,4,7,9],prog:[0,5,9,7],bass:'triangle',arp:'sine',lead:'triangle',dr:.45,cut:3000},
+  soccer:{bpm:122,root:55,sc:[0,2,4,7,9],prog:[0,7,9,5],bass:'sawtooth',arp:'triangle',lead:'square',dr:1,cut:2200},
+  bomb:{bpm:132,root:48,sc:[0,1,5,7,8],prog:[0,1,0,8],bass:'sawtooth',arp:'square',lead:'sawtooth',dr:1,cut:1300}};
+const MUS={g:null,name:null,tr:null,step:0,t:0,timer:null,mel:null};
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function musNote(a,dest,n,t,d,type,vol,cut){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(mf(n),t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  if(cut){const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;o.connect(f).connect(g)}else o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.02)}
+function musDrum(a,dest,k,t,v){if(k==='kick'){const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);
+    g.gain.setValueAtTime(.9*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(dest);o.start(t);o.stop(t+.22);return}
+  if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noiseBuf;f.type=k==='hat'?'highpass':'bandpass';f.frequency.value=k==='hat'?7000:1800;
+  const d=k==='hat'?.04:.14;g.gain.setValueAtTime((k==='hat'?.18:.45)*v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+function musTick(){const a=AC;if(!a||!MUS.tr)return;const T=MUS.tr,sp=60/T.bpm/4;
+  while(MUS.t<a.currentTime+.2){const s=MUS.step,t=MUS.t,bar=(s>>4)%4,ch=T.root+T.prog[bar],b=s%16;
+    if(T.dr){if(b%4===0)musDrum(a,MUS.g,'kick',t,T.dr);if(b===4||b===12)musDrum(a,MUS.g,'snare',t,T.dr);if(b%2===0)musDrum(a,MUS.g,'hat',t,T.dr*(b%4?1:.6))}
+    if(b%4===0||b===10)musNote(a,MUS.g,ch-12,t,sp*3,T.bass,.22,T.cut*.5);
+    if(b%2===0){const tri=[0,4,7,12,7,4,0,7],iv=T.sc.includes(3)?[0,3,7,12,7,3,0,7]:tri;musNote(a,MUS.g,ch+12+iv[(b/2)%8],t,sp*1.6,T.arp,.06,T.cut)}
+    const m=MUS.mel[s%64];if(m!=null)musNote(a,MUS.g,T.root+24+m,t,sp*(s%8===0?3.5:1.8),T.lead,.07,T.cut*1.3);
+    MUS.step++;MUS.t+=sp}}
+function playMusic(name){if(!save.music){stopMusic();return}if(MUS.name===name&&MUS.timer)return;const a=ac(true);if(!a)return;stopMusic();
+  const T=TRACKS[name]||TRACKS.menu;MUS.name=name;MUS.tr=T;MUS.g=a.createGain();MUS.g.gain.value=0;MUS.g.gain.linearRampToValueAtTime(.32,a.currentTime+1.2);MUS.g.connect(a.destination);
+  let seed=[...name].reduce((x,c)=>x*31+c.charCodeAt(0),5)>>>0;const r=()=>((seed=(seed*1103515245+12345)>>>0)%1e4)/1e4;
+  const phrase=[];for(let i=0;i<16;i++)phrase.push(i%4===0||r()<.45?T.sc[Math.floor(r()*T.sc.length)]+(r()<.25?12:0):null);
+  MUS.mel=[];for(let i=0;i<64;i++){const bar=i>>4;MUS.mel.push(bar===3&&i%16>=8?null:phrase[i%16]!=null?phrase[i%16]+(bar===2&&phrase[i%16]<12?0:0):null)}
+  MUS.step=0;MUS.t=a.currentTime+.1;MUS.timer=setInterval(musTick,60)}
+function stopMusic(){if(MUS.timer){clearInterval(MUS.timer);MUS.timer=null}if(MUS.g&&AC){const g=MUS.g;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(g.gain.value,AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+.4);setTimeout(()=>g.disconnect(),600)}MUS.g=null;MUS.name=null}
+function musicDuck(on){if(MUS.g&&AC){MUS.g.gain.cancelScheduledValues(AC.currentTime);MUS.g.gain.linearRampToValueAtTime(on?.1:.32,AC.currentTime+.3)}}
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(save.sound||save.music)AC.resume()});
+// player's engine: pitch follows speed
+const ENG={o:null};
+function engineTick(){const p=G&&G.player,on=save.sound&&p&&!G.auto&&G.state==='play'&&p.alive&&!p.falling;
+  if(!on){if(ENG.o){const n=AC.currentTime;ENG.g.gain.setTargetAtTime(0,n,.05);const o=ENG;setTimeout(()=>{try{o.o.stop();o.o2.stop()}catch(e){}},300);ENG.o=null}return}
+  const a=ac();if(!a)return;if(!ENG.o){ENG.o=a.createOscillator();ENG.o2=a.createOscillator();ENG.f=a.createBiquadFilter();ENG.g=a.createGain();ENG.o.type='sawtooth';ENG.o2.type='square';ENG.o2.detune.value=-1200;
+    ENG.f.type='lowpass';ENG.f.frequency.value=500;ENG.g.gain.value=0;ENG.o.connect(ENG.f);ENG.o2.connect(ENG.f);ENG.f.connect(ENG.g).connect(a.destination);ENG.o.start();ENG.o2.start()}
+  const sp=Math.hypot(p.vx,p.vz),n=a.currentTime,f=48+sp*4.2+(p.dashT>0?35:0);ENG.o.frequency.setTargetAtTime(f,n,.06);ENG.o2.frequency.setTargetAtTime(f,n,.06);
+  ENG.f.frequency.setTargetAtTime(380+sp*40,n,.08);ENG.g.gain.setTargetAtTime(.018+Math.min(.03,sp*.0016),n,.08)}
+$('toDaily').onclick=()=>{SFX.click();renderDaily();open('mDaily')};
+$('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').onclick=()=>{SFX.click();close('mRank')};
+$('toPass').onclick=()=>{SFX.click();renderPass();open('mPass')};$('psClose').onclick=()=>{SFX.click();close('mPass')};
+$('psList').onclick=e=>{const b=e.target.closest('button');if(b)claimTier(+b.dataset.i)};
+$('sTut').onclick=()=>{SFX.click();close('mSettings');tutNext=true;startMatch('derby',false,'crater')};
 $('toSettings').onclick=()=>{SFX.click();renderSettings();open('mSettings')};
 
 let gSel='bolt',gTab='light';
-function stats(id){const s=specOf(id);return [['Швидкість',(s.acc-22)/18],['Маса',s.m/2.5],['Керованість',(s.turn-4)/4.2],['Таран',(s.dash*Math.sqrt(s.m))/(20*Math.sqrt(2.4))]]}
+function stats(id){const s=upSpec(specOf(id),save.owned.includes(id)?upOf(id):null);return [['Швидкість',(s.acc-22)/18],['Маса',s.m/2.5],['Керованість',(s.turn-4)/4.2],['Таран',(s.dash*Math.sqrt(s.m))/(20*Math.sqrt(2.4))]]}
 function renderGarage(){showCoins();
   $('gTabs').innerHTML=Object.entries(CLASSES).map(([k,c])=>`<button class="${gTab===k?'on':''}" data-t="${k}">${c.n}</button>`).join('');
   $('gCars').innerHTML=CARS.filter(c=>c.cls===gTab).map(c=>{const own=save.owned.includes(c.id);
@@ -2071,7 +2298,7 @@ function renderGarage(){showCoins();
   if(!own){a.innerHTML=`Купити за ${c.price} ${coinHTML}`;a.disabled=save.coins<c.price}
   else if(save.sel===gSel&&cur===paintOf(gSel)){a.textContent='Обрано ✓';a.disabled=true}
   else{a.textContent=save.sel===gSel?'Зберегти колір':'Обрати';a.disabled=false}
-  setShowCar(gSel,cur);
+  setShowCar(gSel,cur);renderUp();
 }
 let gPaint=null,gPaintFor=null;
 $('gTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();gTab=b.dataset.t;gSel=CARS.find(c=>c.cls===gTab).id;gPaint=null;renderGarage()};
@@ -2086,7 +2313,7 @@ $('gAct').onclick=()=>{const c=CAR[gSel];
 $('gBack').onclick=()=>{SFX.click();ui('home')};
 
 function renderSettings(){$('sNick').value=save.nick||'Гравець';document.querySelectorAll('#mSettings .seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+save[k]))})}
-$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx')applyGfx();if(k==='fps')showFps()};
+$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx')applyGfx();if(k==='fps')showFps();if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
 function showFps(){$('fps').style.display=save.fps?'block':'none'}showFps();
 function applyGfx(){PR=PRcap();PRfail=99;fxOff=false;renderer.setPixelRatio(PR);resize();const n=HI()&&!MOBILE?2048:1024;sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
   clearSkids();if(showCar){const id=showId,col=showCol;showId=null;setShowCar(id,col)}}
@@ -2096,9 +2323,9 @@ $('sDev').onclick=()=>{save.owned=CARS.map(c=>c.id);save.modes=Object.keys(MODES
 $('sBonus').onclick=()=>{save.coins+=1000;persist();showCoins();SFX.coin();toast('+1000 монет для тесту')};
 $('sReset').onclick=()=>confirmBox('Скинути прогрес?','Машинки, режими і монети повернуться до початкових.','Скинути',()=>{const snd=save.sound;save=Object.assign({},DEF,{paint:{},owned:['bolt'],modes:['derby'],sound:snd});persist();close('mSettings');renderHome()});
 
-function pause(){if(!G||G.state==='end')return;G.prev=G.state;G.state='pause';open('mPause')}
+function pause(){if(!G||G.state==='end')return;G.prev=G.state;G.state='pause';open('mPause');musicDuck(true)}
 $('pauseBtn').onclick=()=>{SFX.click();pause()};
-$('pResume').onclick=()=>{close('mPause');if(G){G.state=G.prev;last=performance.now()}};
+$('pResume').onclick=()=>{close('mPause');musicDuck(false);if(G){G.state=G.prev;last=performance.now()}};
 $('pRestart').onclick=()=>{close('mPause');startMatch(G.mode)};
 $('pExit').onclick=()=>{close('mPause');ui('home')};
 $('eAgain').onclick=()=>{SFX.click();startMatch(G?G.mk:save.mode)};
@@ -2196,7 +2423,7 @@ function frame(now){
   if(flashT>0){flashT-=dt;if(flashT<=0)$('banner').textContent=''}
   if(G&&G.state==='count'){const n=Math.ceil(G.cd);if(n>0)flash(String(n),.1)}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
-  if(G){for(const c of G.cars)if(c.alive)updateCarVisual(c,dt);
+  if(G){for(const c of G.cars)if(c.alive){updateCarVisual(c,dt);trailFx(c,dt)}tutTick(dt);
     if(G.ball){const b=G.ball;b.m.position.set(b.x,b.y,b.z);const sp=Math.hypot(b.vx,b.vz);if(sp>.01){v3.set(b.vz/sp,0,-b.vx/sp);b.m.rotateOnWorldAxis(v3,sp*dt/b.r)}}
     mapVisual(now/1000,dt);
     if(G.mode==='bomb'){bombWall.scale.set(G.Rw/RB,1,G.Rw/RB);const u=G.holder?clamp(1-G.bombT/5,0,1):0,on=Math.sin(now/(90+260*(1-u)))>0;
@@ -2209,7 +2436,7 @@ function frame(now){
   for(const f of mapAnim)f(now/1000,dt);
   hillVisual(now/1000);
   camera(dt,now);
-  renderFX();perfTick(dt);
+  renderFX();perfTick(dt);engineTick();
 }
 
 // ---------- post: bloom + colour grading (only on high graphics) ----------
