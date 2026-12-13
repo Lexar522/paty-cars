@@ -411,7 +411,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.7.9',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.8.0',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1758,7 +1758,10 @@ function mapStep(dt){ // after cars moved, before/after collisions
     // teleports
     if(c.tpCd<=0)for(let i=0;i<S.tele.length;i++){const a=S.tele[i];if(!a.on)continue;if(Math.hypot(c.x-a.x,c.z-a.z)<1.2){const b=S.tele[1-i];if(!b||!b.on)break;
       const sp=Math.hypot(c.vx,c.vz)||1;for(let n=0;n<12;n++){spawn(pGeo.cube,pMat.spark,c.x,.8,c.z,rnd(-5,5),rnd(2,6),rnd(-5,5),.5)}
-      c.x=b.x+c.vx/sp*1.9;c.z=b.z+c.vz/sp*1.9;c.tpCd=1.3;for(let n=0;n<12;n++)spawn(pGeo.cube,pMat.spark,b.x,.8,b.z,rnd(-5,5),rnd(2,6),rnd(-5,5),.5);
+      {// safe exit: keep the travel direction if there is room ahead, otherwise turn toward the open side (never straight off an edge)
+        const d0=Math.atan2(c.vx,c.vz);let best=null,bs=-1e9;for(const o of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){const d=d0+o,ex=Math.sin(d),ez=Math.cos(d);
+          const m=Math.min(mapEdge(S.map,S.k,b.x+ex*2,b.z+ez*2,1),mapEdge(S.map,S.k,b.x+ex*4.5,b.z+ez*4.5,1));const sc=Math.min(m,3.2)*10-Math.abs(o);if(sc>bs){bs=sc;best=d}}
+        const ex=Math.sin(best),ez=Math.cos(best),sp2=Math.min(sp,9);c.x=b.x+ex*1.9;c.z=b.z+ez*1.9;c.vx=ex*sp2;c.vz=ez*sp2;c.a=best;c.w=0}c.tpCd=1.3;for(let n=0;n<12;n++)spawn(pGeo.cube,pMat.spark,b.x,.8,b.z,rnd(-5,5),rnd(2,6),rnd(-5,5),.5);
       if(c.player){SFX.pass();buzz(20)}break}}
     // fire
     for(const f of S.fires)if(f.on&&Math.hypot(c.x-f.x,c.z-f.z)<f.r+.4){damage(c,32*dt,null,'fire');c.burnT=.6}
@@ -1860,7 +1863,12 @@ function mapVisual(t,dt){if(!MP)return;
     const pull=B.st==='lane'&&B.t<0?clamp(1+B.t/2.5,0,1):0;pbPlunger.rod.position.z=20.6+pull*.8;pbPlunger.knob.position.z=21.9+pull*.8;
     for(const tg of P.targets){const ty=tg.down?-.5:.45;tg.t.position.y+=(ty-tg.t.position.y)*Math.min(1,dt*14);tg.m.emissiveIntensity=.3+Math.max(0,tg.flash)*5}}
 }
-function mapSpawns(map,n){const out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;
+function mapSpawns(map,n){
+  // random rotation of the spawn ring each match (checked against fire/teleports/palms), then shuffled order
+  const F=FEAT[map]||{},bad=[...(F.fire||[]),...(F.tele||[]),...(F.palms||[])],rot=['crater','beach','toys'].includes(map);let o0=0;
+  if(rot)for(let t=0;t<30;t++){const o=Math.random()*Math.PI*2,pts=mapSpawns0(map,n,o);if(pts.every(p=>bad.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>3.2))){o0=o;break}}
+  return shuffle(mapSpawns0(map,n,o0))}
+function mapSpawns0(map,n,o0){const out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+o0;
   if(map==='pinball')out.push([(i%3-1)*6.5,[-11.5,-6,9][i/3|0],Math.PI]);
   else if(map==='bridge'){const side=i%2?1:-1,row=i>>1,P=[[-2.2,14.2],[2.2,14.2],[-5.5,19.5],[0,21],[5.6,12.6]][row%5];out.push([P[0]*side,side*P[1],side>0?Math.PI:0])}
   else if(map==='beach')out.push([Math.sin(a)*12.5,Math.cos(a)*9.5]);
@@ -1931,11 +1939,11 @@ function startMatch(mode,auto,forceMap){
     bm.castShadow=true;scene.add(bm);G.ball={m:bm,x:0,z:0,y:.9,vx:0,vz:0,vy:0,r:.9,mass:.55,last:null};
     kickoff();
   }else{
-    const n=nb+1;
+    const n=nb+1;G.spO=Math.random()*Math.PI*2;
     for(let i=0;i<n;i++){const isP=i===0;const id=isP?pid:pick(CARS).id;
       const col=isP?paintOf(pid):pick(PAINTS.filter(p=>p!==paintOf(pid)));
       const c=newCar(id,col,isP?'Ти':names[i],isP,i,i);G.cars.push(c);
-      const a=i/n*Math.PI*2,r=10.5;if(spots)place(c,spots[i][0],spots[i][1],spots[i][2]);else place(c,Math.sin(a)*r,Math.cos(a)*r)}
+      const a=i/n*Math.PI*2+G.spO,r=10.5;if(spots)place(c,spots[i][0],spots[i][1],spots[i][2]);else place(c,Math.sin(a)*r,Math.cos(a)*r)}
     if(mode==='bomb'){G.holder=null;G.bombT=0;G.nextBomb=1.2;G.bomb=bombMesh()}
     if(G.resp){G.time=90;G.goal=G.hill?30:15;for(const c of G.cars)c.hs=0}if(G.hill)G.zone=hillZone();if(G.stars){G.starL=[];G.starT=0}xInit()
   }
@@ -3383,7 +3391,7 @@ addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'by
   if(/^[A-Z0-9]{4}$/.test(sp))setTimeout(()=>{openOnline();$('oCode').value=sp;joinRoom(sp)},300)}
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
-window.__pc={spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
+window.__pc={spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
 
 // merge static decor of every derby map (anything an animation moves or recolours stays separate)
 const matKey=m=>[m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.map&&m.map.uuid,m.roughness,m.metalness,m.transparent,m.opacity,m.side,m.flatShading,m.depthWrite,m.blending,m.envMap&&m.envMap.uuid,m.clearcoat,m.alphaTest,m.polygonOffset].join('|');
