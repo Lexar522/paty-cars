@@ -335,7 +335,12 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
   <div class="set"><small>Команди у футболі</small><div class="seg" data-k="team"><button data-v="2">2 на 2</button><button data-v="3">3 на 3</button></div></div>
   <div class="set"><small>Складність ботів</small><div class="seg" data-k="diff"><button data-v="0">Легко</button><button data-v="1">Норм</button><button data-v="2">Важко</button></div></div>
   <div class="sh">🎨 Графіка і звук</div>
-  <div class="set"><small>Графіка</small><div class="seg" data-k="gfx"><button data-v="1">Висока</button><button data-v="0">Економ</button></div></div>
+  <div class="set"><small>Якість графіки</small><div class="seg" data-k="gfx"><button data-v="0">Низька</button><button data-v="2">Середня</button><button data-v="1">Висока</button></div></div>
+  <div class="set"><small>Тіні</small><div class="seg" data-k="sh"><button data-v="0">Вимк.</button><button data-v="1">Прості</button><button data-v="2">Чіткі</button></div></div>
+  <div class="set"><small>Світіння й ефекти</small><div class="seg" data-k="fx"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+  <div class="set"><small>Роздільність</small><div class="seg" data-k="res"><button data-v="1">Економ</button><button data-v="0">Авто</button><button data-v="2">Макс.</button></div></div>
+  <div class="set"><small>Частота кадрів</small><div class="seg" data-k="cap"><button data-v="0">60 FPS</button><button data-v="1">30 FPS (батарея)</button></div></div>
+  <div class="set"><small>Деталі (водії, пил, сліди, глядачі)</small><div class="seg" data-k="det"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <div class="set"><small>Лічильник FPS</small><div class="seg" data-k="fps"><button data-v="1">Показати</button><button data-v="0">Сховати</button></div></div>
   <div class="set"><small>Музика</small><div class="seg" data-k="music"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <div class="set"><small>Звукові ефекти</small><div class="seg" data-k="sound"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
@@ -411,7 +416,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.8.2',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.8.3',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -455,7 +460,7 @@ const specOf=id=>Object.assign({},CLASSES[CAR[id].cls],CAR[id].t||{});
 
 // ================= SAVE =================
 const SAVE_KEY='pc_alpha_v1';
-const DEF={fps:0,music:1,nick:'Гравець',map:'random',coins:500,owned:['bolt'],sel:'bolt',paint:{},modes:['derby'],mode:'derby',bots:5,team:2,diff:1,sound:1,gfx:1};
+const DEF={fps:0,music:1,nick:'Гравець',map:'random',coins:500,owned:['bolt'],sel:'bolt',paint:{},modes:['derby'],mode:'derby',bots:5,team:2,diff:1,sound:1,gfx:1,sh:2,fx:1,res:0,cap:0,det:1};
 let save;
 try{const raw=localStorage.getItem(SAVE_KEY);save=Object.assign({},DEF,raw?JSON.parse(raw):{});
   if(!raw){const old=+localStorage.getItem('pc_coins')||0;save.coins+=old}}catch(e){save=Object.assign({},DEF)}
@@ -497,7 +502,7 @@ const buzz=ms=>{if(save.vib===0)return;try{const H=TG&&TG.HapticFeedback&&TG.isV
 const HI=()=>save.gfx!==0;
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
 const MOBILE=matchMedia('(pointer:coarse)').matches;
-const PRcap=()=>Math.min(devicePixelRatio||1,HI()?2:1.25);let PR=PRcap(),PRfail=99;
+const PRcap=()=>save.res===1?1:save.res===2?Math.min(devicePixelRatio||1,2):Math.min(devicePixelRatio||1,HI()?2:1.25);let PR=PRcap(),PRfail=99;
 renderer.setPixelRatio(PR);
 renderer.domElement.addEventListener('webglcontextlost',e=>e.preventDefault());renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.NoToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -658,6 +663,7 @@ OUTLINEM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include 
 function rimify(m,k){m.onBeforeCompile=sh=>{sh.uniforms.rimK={value:k};sh.fragmentShader='uniform float rimK;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',
   '#include <emissivemap_fragment>\n float rimF=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=mix(vec3(1.,.93,.85),diffuseColor.rgb,.6)*rimF*rimK;')};
   m.customProgramCacheKey=()=>'rim'+k;return m}
+const CANON={};
 function mergeStatic(g){const by=new Map();g.updateMatrix();
   for(const o of g.children.slice()){if(!o.isMesh||Array.isArray(o.material)||o.children.length||o.userData.keep||o.isInstancedMesh||o.isSkinnedMesh||o.material.vertexColors||o.material.isShaderMaterial)continue;
     const ga=o.geometry.attributes;if(!ga||!ga.position||!ga.normal||ga.color||o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length)continue;
@@ -869,7 +875,12 @@ function buildCar(id,color){
   }
   flushB();
   const blob=new THREE.Mesh(cg('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),blobMat);blob.scale.set(hw*2.9,1,hl*2.6);blob.position.y=.03;blob.renderOrder=-1;root.add(blob);
-  if(driver&&driver.wheel)driver.wheel.userData.keep=true;mergeStatic(body);
+  if(driver&&driver.wheel)driver.wheel.userData.keep=true;
+  // fewer draw calls: look-alike materials (e.g. the many near-blacks) become one shared material, so mergeStatic can join them
+  for(const o of body.children){const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||m===paint||m.map||m.transparent||m.isShaderMaterial||!m.color||o.userData.keep)continue;
+    const q=v=>Math.round(v*15),c=m.color,nb=c.r<.03&&c.g<.03&&c.b<.03&&!(m.emissive&&m.emissive.getHex()),k=nb?'nearblack|'+m.type+'|'+m.side:[m.type,q(c.r),q(c.g),q(c.b),Math.round((m.roughness||0)*4),Math.round((m.metalness||0)*4),m.emissive?m.emissive.getHex()>>4:0,m.flatShading?1:0,m.side,m.clearcoat?1:0].join('|');
+    o.material=CANON[k]||(CANON[k]=m)}
+  mergeStatic(body);
   {const parts=[];for(const o of body.children)if(o.isMesh&&o.castShadow&&!Array.isArray(o.material)&&o.geometry.attributes.normal){o.updateMatrix();parts.push([o.geometry,o.matrix]);o.castShadow=false}
    if(parts.length){const geo=mergeG(parts),sh=new THREE.Mesh(geo,SHADOWM);sh.castShadow=true;sh.frustumCulled=false;body.add(sh);
      if(HI()&&window.__outline){const pp=[];const hasShell=body.children.some(o=>o.userData.shell);for(const o of body.children)if(o.isMesh&&o.material===paint&&(!hasShell||o.userData.shell))pp.push([o.geometry,o.matrix]);if(pp.length){const og=mergeG(pp);{const P=og.attributes.position,N=og.attributes.normal,acc=new Map();for(let i=0;i<P.count;i++){const k=P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3);const v=acc.get(k)||[0,0,0];v[0]+=N.getX(i);v[1]+=N.getY(i);v[2]+=N.getZ(i);acc.set(k,v)}
@@ -1102,7 +1113,7 @@ function clearSkids(){skidIM.count=0;skidI=0;skidIM.instanceMatrix.needsUpdate=t
 function skidW(w,x,z){const now=G?G.T:0;if(w.t!=null&&now-w.t<.12){const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);if(d<.3)return;
     if(d<1.6){skS.set(1,1,d);skid((x+w.x)/2,(z+w.z)/2,Math.atan2(dx,dz));skS.set(1,1,1)}}
   w.x=x;w.z=z;w.t=now}
-function skid(x,z,a){if(!HI())return;skQ.setFromAxisAngle(skY,a);skV.set(x,.03,z);skM.compose(skV,skQ,skS);skidIM.setMatrixAt(skidI,skM);
+function skid(x,z,a){if(!HI()||save.det===0)return;skQ.setFromAxisAngle(skY,a);skV.set(x,.03,z);skM.compose(skV,skQ,skS);skidIM.setMatrixAt(skidI,skM);
   skidPos[skidI*2]=x;skidPos[skidI*2+1]=z;skidI=(skidI+1)%SKN;skidIM.count=Math.min(SKN,skidIM.count+1);skidIM.instanceMatrix.needsUpdate=true}
 function cullSkids(R){skS.set(0,0,0);for(let i=0;i<skidIM.count;i++){if(Math.hypot(skidPos[i*2],skidPos[i*2+1])>R){skM.compose(skV.set(0,-50,0),skQ,skS);skidIM.setMatrixAt(i,skM)}}skS.set(1,1,1);skidIM.instanceMatrix.needsUpdate=true}
 
@@ -1121,7 +1132,7 @@ function shockRing(x,z,imp){if(rings.length>8)return;const m=new THREE.Mesh(ring
 function stepRings(dt){for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt/.38;const e=1-Math.pow(1-Math.min(1,r.t),3);r.m.scale.setScalar(.4+e*r.s);r.m.material.opacity=.75*(1-r.t);
   if(r.t>=1){scene.remove(r.m);r.m.material.dispose();rings.splice(i,1)}}}
 const DUSTC={crater:0x6a4a44,beach:0xf0d9a8,city:0x9a9aa8,bridge:0x8a8a92,pinball:0x8a7ab8,toys:0xd8c8e8};const dustM={};
-function dust(x,z){const k=(G&&G.map)||(G&&G.mode)||'x',col=DUSTC[k]||0xcab89a;const m=dustM[col]||(dustM[col]=new THREE.SpriteMaterial({map:smokeTex,color:col,transparent:true,opacity:.38,depthWrite:false}));
+function dust(x,z){if(save.det===0)return;const k=(G&&G.map)||(G&&G.mode)||'x',col=DUSTC[k]||0xcab89a;const m=dustM[col]||(dustM[col]=new THREE.SpriteMaterial({map:smokeTex,color:col,transparent:true,opacity:.38,depthWrite:false}));
   spawn('spr',m,x+rnd(-.2,.2),.25,z+rnd(-.2,.2),rnd(-.4,.4),rnd(.3,.8),rnd(-.4,.4),rnd(.5,.8),{g:0,grow:1.4,fade:true,s:rnd(.5,.8)})}
 const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,31);
   gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.45,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -1968,8 +1979,13 @@ const CHARS=[{n:'хижак',agg:1,care:3.2,react:.18},{n:'обережний',a
 const DIFF=[{react:1.7,agg:.6,care:1.2,acc:.9},{react:1,agg:1,care:1,acc:1},{react:.7,agg:1.15,care:.95,acc:1.04}];
 let G=null;
 
+// low detail: no driver figure and no lamp glow sprites on match cars
+function detCar(v){const on=save.det!==0;if(v.driver&&v.driver.g)v.driver.g.visible=on;v.root.traverse(o=>{if(o.isSprite&&o.userData.lamp!==0)o.visible=on});
+  // simple wheels: only tyre and rim, no hub cap / nuts / brake caliper
+  for(const w of v.wheels||[]){const ms=[];(w.p||w).traverse(o=>{if(o.isMesh)ms.push(o)});const sc=o=>(o.material.map?1e9:0)+o.geometry.attributes.position.count;ms.sort((a,b)=>sc(b)-sc(a));ms.forEach((o,i)=>{if(i>=2)o.visible=on})}
+  return v}
 function newCar(id,col,name,isP,team,ci){
-  const v=buildCar(id,col),spec=upSpec(specOf(id),isP?upOf(id):botLv&&botLv());
+  const v=detCar(buildCar(id,col)),spec=upSpec(specOf(id),isP?upOf(id):botLv&&botLv());
   const cos=isP?(ensureCos(),save.cos):Math.random()<.35?{trail:Math.random()<.5?pick(COS.filter(c=>c.k==='trail')).id:null,top:Math.random()<.5?pick(COS.filter(c=>c.k==='top')).id:null,glow:Math.random()<.3?pick(COS.filter(c=>c.k==='glow')).id:null,wheel:Math.random()<.4?pick(COS.filter(c=>c.k==='wheel')).id:null,boom:Math.random()<.4?pick(COS.filter(c=>c.k==='boom')).id:null}:null;dressCar(v,cos);
   const d=DIFF[G&&G.tut?0:save.diff]||DIFF[1],ch0=CHARS[ci%CHARS.length];
   const ch={n:ch0.n,agg:ch0.agg*d.agg,care:ch0.care*d.care,react:ch0.react*d.react};
@@ -2915,10 +2931,12 @@ $('gAct').onclick=()=>{const c=CAR[gSel];
 $('gBack').onclick=()=>{SFX.click();ui('home')};
 
 function renderSettings(){$('sNick').value=save.nick||'Гравець';document.querySelectorAll('#mSettings .seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+save[k]))})}
-$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx')applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
+$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
 function showFps(){$('fps').style.display=save.fps?'block':'none'}showFps();
 if(save.ctl==null)save.ctl=1;if(save.vib==null)save.vib=1;if(save.joyFix==null)save.joyFix=0;if(save.eng==null)save.eng=0;applyCtl();
-function applyGfx(){PR=PRcap();PRfail=99;fxOff=false;renderer.setPixelRatio(PR);resize();const n=HI()&&!MOBILE?2048:1024;sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+function applyGfx(){PR=PRcap();PRfail=99;fxOff=false;renderer.setPixelRatio(PR);resize();const n=save.sh===2?(MOBILE?1536:2048):1024;sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}
+  const se=save.sh!==0;if(renderer.shadowMap.enabled!==se){renderer.shadowMap.enabled=se;scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)})}
+  for(const g of crowd)g.visible=save.det!==0;if(G&&G.cars)for(const c of G.cars)detCar(c.v);
   clearSkids();if(showCar){const id=showId,col=showCol;showId=null;setShowCar(id,col)}}
 $('sClose').onclick=()=>close('mSettings');
 $('sNick').oninput=e=>{save.nick=e.target.value.trim().slice(0,12);persist()};$('sNick').onblur=e=>{if(!save.nick){save.nick='Гравець';persist()}e.target.value=save.nick};
@@ -3035,6 +3053,7 @@ function hud(){
 let last=performance.now(),acc=0;const H=1/120;
 function frame(now){
   requestAnimationFrame(frame);
+  if(save.cap===1&&now-last<31)return;
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(hitStop>0)hitStop-=dt;else if(G&&G.state!=='pause'){acc+=dt;let n=0;while(acc>=H&&n<20){step(H);acc-=H;n++}if(n>=20)acc=0}
   stepParts(dt);stepFlyers(dt);stepRings(dt);flashL.intensity*=Math.exp(-dt*7);
@@ -3082,9 +3101,9 @@ const perf={n:0,t:0,fps:60,good:0};
 function perfTick(dt){perf.n++;perf.t+=dt;if(perf.t<1.2)return;perf.fps=perf.n/perf.t;perf.n=0;perf.t=0;
   if(save.fps)$('fps').textContent=Math.round(perf.fps)+' FPS · '+PR.toFixed(2)+'x'+(fxOff?' · без bloom':'');
   if(!G||G.state!=='play'||document.hidden)return;
-  if(perf.fps<53){perf.good=0;const lo=HI()?1:.85;if(PR>lo+.01){PRfail=Math.min(PRfail,PR);PR=Math.max(lo,PR-.25);renderer.setPixelRatio(PR);resize()}else if(HI()&&!fxOff&&perf.fps<45)fxOff=true}
+  if(save.res)return;if(perf.fps<53){perf.good=0;const lo=HI()?1:.85;if(PR>lo+.01){PRfail=Math.min(PRfail,PR);PR=Math.max(lo,PR-.25);renderer.setPixelRatio(PR);resize()}else if(HI()&&!fxOff&&perf.fps<45)fxOff=true}
   else if(perf.fps>58.5&&++perf.good>=4&&PR+.25<PRfail&&PR<PRcap()){perf.good=0;PR=Math.min(PRcap(),PR+.25);renderer.setPixelRatio(PR);resize()}}
-function renderFX(){if(HI()&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}
+function renderFX(){if(HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}
 // ================= ONLINE =================
 // Online matches (P2P via PeerJS, the host's phone runs the match, empty slots are bots) and the player account
 // (Telegram identity + Telegram CloudStorage save). Everything online lives in this block: the original game
@@ -3098,7 +3117,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 /* ---------- account + cloud save (Telegram CloudStorage) ---------- */
 const TGU=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||null;
 const CS=TG&&tgv('6.9')&&TG.CloudStorage?TG.CloudStorage:null;
-const LOCAL_ONLY=['gfx','fps','sound','cts'];
+const LOCAL_ONLY=['gfx','fps','sound','cts','sh','fx','res','cap','det'];
 const cloud={state:CS?'load':'off',last:null,busy:false,again:false};
 function cloudBody(){const o={};for(const k in save)if(!LOCAL_ONLY.includes(k))o[k]=save[k];return JSON.stringify(o)}
 const csGet=keys=>new Promise((res,rej)=>{try{CS.getItems(keys,(e,v)=>e?rej(e):res(v||{}))}catch(e){rej(e)}});
@@ -3573,6 +3592,7 @@ if(mapGroups.toys){bakeContact(mapGroups.toys,0);const bb=new THREE.Box3();mapGr
   groups.forEach((g,i)=>{mergeDeep(g);g.visible=vis[i]})})();
 $('load').remove();
 ui('home');
+try{applyGfx()}catch(e){console.warn(e)}
 requestAnimationFrame(frame);
 })();
 </script>
