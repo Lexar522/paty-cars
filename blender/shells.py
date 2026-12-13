@@ -7,21 +7,26 @@ from mathutils import Vector
 
 from carkit import apply_modifiers, bm_box, bm_cyl, boolean, obj_from_bm, smooth, trs
 
-RING = 20  # vertices around each body cross-section before subdivision
+# Cross-section of the body (right half, bottom centre -> top centre) as (x, y) fractions of
+# half-width / height. Flat panels joined by crisp creases give the stylised toy-car look:
+# flat floor, lower chamfer, upright door, a sharp shoulder crease, chamfered top edge, crowned top.
+PROFILE = [(0.0, 0.0), (0.45, 0.0), (0.82, 0.0), (1.0, 0.2), (1.02, 0.45), (1.0, 0.66),
+           (0.95, 0.8), (0.78, 0.97), (0.45, 1.02), (0.0, 1.035)]
+RING = 2 * len(PROFILE) - 2
 
 
-def _ring(z, ybot, ytop, hw, power, tuck):
-    """Superellipse cross-section; `tuck` narrows the shoulders (tumblehome) like a real car."""
-    yc, hh = (ybot + ytop) / 2, (ytop - ybot) / 2
-    pts = []
-    for i in range(RING):
-        t = 2 * math.pi * i / RING
-        c, s = math.cos(t), math.sin(t)
-        e = 2 / (power if s >= 0 else power * 1.6)  # flatter floor than roof line
-        x = hw * math.copysign(abs(c) ** e, c) * (1 - tuck * max(0.0, s))
-        y = yc + hh * math.copysign(abs(s) ** e, s)
-        pts.append((x, y, z))
-    return pts
+def _ring(z, ybot, ytop, hw, chamfer):
+    """Panelled cross-section; `chamfer` (0..1) widens the cut corners for softer cars."""
+    h = ytop - ybot
+    half = []
+    for fx, fy in PROFILE:
+        if 0 < fx < 1.0 and fy > 0.7:      # upper chamfer: pull the shoulder corner in
+            fx -= chamfer * 0.25 * (fy - 0.7) / 0.35 * (1 if fx > 0.6 else 0.3)
+        if fy == 0.0 and fx > 0.6:         # lower chamfer
+            fx -= chamfer * 0.2
+        half.append((hw * fx, ybot + h * fy))
+    left = [(-x, y) for x, y in reversed(half[1:-1])]
+    return [(x, y, z) for x, y in half + left]
 
 
 def _resample(stations, step=0.1):
@@ -65,38 +70,40 @@ def _fender_lift(x, y, z, hw, wheels, skin=0.1, fade=0.4):
     return need * k * _smoothstep(inner - 0.3, inner + 0.05, abs(x))
 
 
-def body_shell(stations, wheels=(), power=4.5, tuck=0.08, levels=1):
-    """Loft (z, ybot, ytop, hw) stations front to back into one closed, smooth painted body.
+def body_shell(stations, wheels=(), chamfer=0.4, bevel=0.022):
+    """Loft (z, ybot, ytop, hw) stations front to back into one closed painted body.
 
-    Fenders swell over the wheels automatically, so wheel wells never open into thin air.
+    The section is made of flat panels with crisp creases (lightly bevelled), and the outer
+    shoulder rises over the wheels so the wheel wells always have bodywork above them.
     """
     stations = _resample(stations)
     bm = bmesh.new()
     rings = []
     for z, yb, yt, hw in stations:
-        pts = _ring(z, yb, yt, hw, power, tuck)
+        pts = _ring(z, yb, yt, hw, chamfer)
         pts = [(x, y + (_fender_lift(x, y, z, hw, wheels) if y > (yb + yt) / 2 else 0), z) for x, y, z in pts]
         rings.append([bm.verts.new(p) for p in pts])
     for a, b in zip(rings, rings[1:]):
         for i in range(RING):
             j = (i + 1) % RING
             bm.faces.new((a[i], a[j], b[j], b[i]))
-    # rounded end caps: an inner ring pulled slightly outward, then a fan to the centre
+    # nose and tail: a chamfered rim, then a flat end panel
     for ring, (z, yb, yt, hw), d in ((rings[0], stations[0], 1), (rings[-1], stations[-1], -1)):
-        inner = [bm.verts.new((v.co.x * 0.55, (yb + yt) / 2 + (v.co.y - (yb + yt) / 2) * 0.6, z + d * 0.035)) for v in ring]
+        yc = (yb + yt) / 2
+        inner = [bm.verts.new((v.co.x * 0.86, yc + (v.co.y - yc) * 0.86, z + d * 0.05)) for v in ring]
         for i in range(RING):
             j = (i + 1) % RING
             f = (ring[i], ring[j], inner[j], inner[i])
             bm.faces.new(f if d < 0 else f[::-1])
-        centre = bm.verts.new((0, (yb + yt) / 2, z + d * 0.045))
-        for i in range(RING):
-            j = (i + 1) % RING
-            f = (inner[i], inner[j], centre)
-            bm.faces.new(f if d < 0 else f[::-1])
+        f = bm.faces.new(inner if d < 0 else inner[::-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = obj_from_bm('body', bm, ['Paint'])
-    mod = ob.modifiers.new('sub', 'SUBSURF')
-    mod.levels = mod.render_levels = levels
+    mod = ob.modifiers.new('bevel', 'BEVEL')
+    mod.width = bevel
+    mod.segments = 2
+    mod.limit_method = 'ANGLE'
+    mod.angle_limit = math.radians(22)
+    mod.harden_normals = True
     apply_modifiers(ob)
     return ob
 
@@ -157,7 +164,7 @@ def cockpit_cutter(z0, z1, hw, yfloor, ytop=5.0):
     return bm, 'Interior'
 
 
-def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055, bevel=0.06, sink=0.08):
+def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055, bevel=0.035, sink=0.08):
     """Greenhouse: windshield base zA -> roof front zB -> roof rear zC -> rear glass base zD.
 
     Windows are inset into the shell so the painted pillars and roof frame them.

@@ -77,6 +77,16 @@ def smooth(me, angle_deg=40):
     me.set_sharp_from_angle(angle=math.radians(angle_deg))
 
 
+def flat_panels(ob, angle_deg=30):
+    """Hard-surface shading: big flat panels stay flat, bevels carry the rounding."""
+    smooth(ob.data, angle_deg)
+    mod = ob.modifiers.new('wn', 'WEIGHTED_NORMAL')
+    mod.mode = 'FACE_AREA'
+    mod.keep_sharp = True
+    mod.weight = 100
+    apply_modifiers(ob)
+
+
 def boolean(target, cutter, op='DIFFERENCE'):
     mod = target.modifiers.new('bool', 'BOOLEAN')
     mod.operation = op

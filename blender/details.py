@@ -195,7 +195,7 @@ def stripe(car, surf, x0, x1, z0, z1, mat='White', step=0.05):
         if not a or not b:
             prev = None
             continue
-        cur = (bm.verts.new(a[0] + a[1] * 0.006), bm.verts.new(b[0] + b[1] * 0.006))
+        cur = (bm.verts.new(a[0] + a[1] * 0.012), bm.verts.new(b[0] + b[1] * 0.012))
         if prev:
             bm.faces.new((prev[0], prev[1], cur[1], cur[0]))
         prev = cur

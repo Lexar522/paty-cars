@@ -13,7 +13,7 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import shells  # noqa: E402
-from carkit import Car, Surface, smooth  # noqa: E402
+from carkit import Car, Surface, flat_panels  # noqa: E402
 from cars import CARS  # noqa: E402
 
 
@@ -21,7 +21,7 @@ def build(cid, spec):
     car = Car(cid)
     wheels = spec['wheels']
     body_wheels = wheels if spec.get('body_wheels', True) else ()
-    body = shells.body_shell(spec['body'], body_wheels, power=spec.get('power', 4.5))
+    body = shells.body_shell(spec['body'], body_wheels, chamfer=spec.get('chamfer', 0.4))
     cutters = shells.well_cutters(body_wheels)
     if spec.get('seams'):
         cutters += shells.seam_cutters(*spec['seams'])
@@ -31,10 +31,12 @@ def build(cid, spec):
         bz0, bz1, bfloor, bhw = spec['bed']
         cutters.append(shells.cockpit_cutter(bz0, bz1, bhw, bfloor))
     shells.cut(body, cutters)
-    smooth(body.data, 50)
+    flat_panels(body)
     car.shells.append(body)
     if spec.get('cabin'):
-        car.shells.append(shells.cabin_shell(**spec['cabin']))
+        cabin = shells.cabin_shell(**spec['cabin'])
+        flat_panels(cabin, 40)
+        car.shells.append(cabin)
     surf = Surface(car.shells)
     if spec.get('cabin'):
         import details
