@@ -149,7 +149,7 @@ body.joyFix #joyG{border-style:solid;border-color:rgba(255,255,255,.4)}
 #bombTag{position:fixed;left:0;top:0;transform:translate(-50%,-100%);background:#111;color:#ff5a3c;border:2px solid #ff5a3c;border-radius:10px;padding:1px 8px;font:18px "Russo One",sans-serif;pointer-events:none;white-space:nowrap}
 #bombTag.me{background:#ff5a3c;color:#fff;border-color:#fff}
 /* modals */
-.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(14,8,28,.6);z-index:5}
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(max(20px,var(--sa-top,0px)) + 6px) 14px max(16px,var(--sa-bottom,0px));background:rgba(14,8,28,.6);z-index:5}
 .card{background:var(--ink);border-radius:24px;padding:24px 22px;width:min(380px,100%);max-height:100%;overflow-y:auto;text-align:center;box-shadow:0 12px 0 #0c0618,0 20px 40px rgba(0,0,0,.4);touch-action:pan-y}
 .card h2{font:32px/1.05 "Russo One",sans-serif;margin:0 0 10px}
 .card p{margin:8px 0;color:#d9cdf2}
@@ -162,6 +162,17 @@ body.joyFix #joyG{border-style:solid;border-color:rgba(255,255,255,.4)}
 .seg{display:flex;gap:6px}
 .seg button{flex:1;min-height:44px;border-radius:12px;border:2px solid #5a4690;background:transparent;font:700 15px Rubik,sans-serif}
 .seg button.on{background:#5a4690}
+#mSettings .card{width:min(460px,100%);max-height:min(100%,760px);padding:0 16px 0;position:relative}
+#mSettings h2{position:sticky;top:0;z-index:2;font-size:24px;margin:0 -16px 4px;padding:14px 0 10px;background:var(--ink)}
+#mSettings .set{display:flex;align-items:center;gap:10px;margin-top:8px}
+#mSettings .set>small{flex:1;margin:0;font-size:13px;line-height:1.2;opacity:.85}
+#mSettings .set .seg{flex:0 0 58%}
+#mSettings .seg button{min-height:36px;font-size:13px;padding:0 4px;border-radius:10px}
+#mSettings .set:has(#sNick){display:block}#mSettings #sNick{min-height:40px!important}
+#mSettings .sh{margin:14px 0 0;font-size:12px}
+#mSettings .btn{min-height:44px;font-size:16px;margin-top:8px}
+#mSettings #sClose{position:sticky;bottom:0;z-index:2;margin:12px -16px 0;width:calc(100% + 32px);border-radius:0 0 24px 24px}
+
 #toast{position:fixed;left:50%;top:max(70px,calc(var(--sa-top) + 60px));transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:700;padding:10px 18px;border-radius:14px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;transition:opacity .3s;text-align:center;max-width:90%}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:24px "Russo One",sans-serif;color:var(--y);z-index:10}
 
@@ -400,7 +411,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.7.0',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.7.1',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
