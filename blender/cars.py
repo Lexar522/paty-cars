@@ -53,58 +53,137 @@ BOLT = dict(
 
 
 # ---------------------------------------------------------------- bug
+def _mudguard(car, x, z, r, w, a0, a1, mat='Paint'):
+    """Curved fender plate hugging the top of a wheel (buggies show their tyres)."""
+    bm = bmesh.new()
+    rows = []
+    n = 20
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n
+        row = []
+        for rr in (r + 0.06, r + 0.078):
+            for xx in (x - w / 2 - 0.015, x + w / 2 + 0.015):
+                row.append(bm.verts.new((xx, r + math.sin(a) * rr, z + math.cos(a) * rr)))
+        rows.append(row)  # [inner-left, inner-right, outer-left, outer-right]
+    for p, q in zip(rows, rows[1:]):
+        for i, j in ((0, 1), (3, 2), (2, 0), (1, 3)):
+            bm.faces.new((p[i], p[j], q[j], q[i]))
+    for row, flip in ((rows[0], False), (rows[-1], True)):
+        f = bm.faces.new((row[0], row[1], row[3], row[2]))
+        if flip:
+            f.normal_flip()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    car.add(bm, mat, sharp=50)
+
+
+def _coilover(car, top, bottom):
+    """Chrome damper with a painted spring around it."""
+    car.add(bm_tube([top, bottom], 0.025), 'Chrome')
+    d_ = (bottom[0] - top[0], bottom[1] - top[1], bottom[2] - top[2])
+    n = 40
+    pts = []
+    for i in range(n + 1):
+        t = 0.15 + 0.6 * i / n
+        a = i / n * 7 * 2 * math.pi
+        c = (top[0] + d_[0] * t, top[1] + d_[1] * t, top[2] + d_[2] * t)
+        pts.append((c[0] + math.cos(a) * 0.055, c[1], c[2] + math.sin(a) * 0.055))
+    car.add(bm_tube(pts, 0.012), 'Red', sharp=80)
+
+
 def bug_details(car, s):
-    H, F = 1.45, 1.32
+    T = 0.042
+    # roll cage: front hoop, main hoop, roof rails, braces and engine cage
     cage = d.mirror_x([
-        ((0.52, 0.66, -0.58), (0.46, H, -0.58)), ((0.46, H, -0.58), (0.42, F, 0.08)),
-        ((0.42, F, 0.08), (0.55, 0.66, 0.55)), ((0.46, H, -0.58), (0.36, 0.66, -1.0)),
-        ((0.42, F, 0.08), (0.46, H, -0.58)),
-    ]) + [((-0.46, H, -0.58), (0.46, H, -0.58)), ((-0.42, F, 0.08), (0.42, F, 0.08)),
-          ((-0.48, 1.1, -0.58), (0.48, 1.1, -0.58)), ((-0.46, H, -0.58), (0.42, F, 0.08))]
-    d.tube_frame(car, cage, 0.042, 'Chrome')
-    # seat, harness and dash
-    car.add(bm_box(0.52, 0.12, 0.5, 0.05, 3), 'Seat', trs((0, 0.74, -0.22)))
-    car.add(bm_box(0.52, 0.62, 0.12, 0.05, 3), 'Seat', trs((0, 1.02, -0.48), (-0.18, 0, 0)))
-    car.add(bm_box(0.3, 0.16, 0.1, 0.04), 'Seat', trs((0, 1.4, -0.53), (-0.18, 0, 0)))
-    for x in (-0.12, 0.12):
-        car.add(bm_box(0.05, 0.5, 0.02), 'Red', trs((x, 1.02, -0.4), (-0.18, 0, 0)))
-    car.add(bm_box(0.6, 0.1, 0.08, 0.03), 'Interior', trs((0, 0.74, 0.6)))
-    car.add(bm_tube([(0, 0.98, 0.2), (0, 0.7, 0.6)], 0.03), 'Steel')
-    # light pods on the cage
+        ((0.5, 0.7, 0.36), (0.4, 1.3, 0.06)),          # A-pillar
+        ((0.4, 1.3, 0.06), (0.42, 1.42, -0.5)),        # roof rail
+        ((0.52, 0.62, -0.5), (0.42, 1.42, -0.5)),      # main hoop leg
+        ((0.42, 1.42, -0.5), (0.3, 0.78, -1.12)),      # rear stay
+        ((0.52, 0.66, -0.55), (0.3, 0.62, -1.12)),     # engine cage lower rail
+        ((0.58, 0.5, 0.45), (0.6, 0.5, -0.42)),        # nerf bar
+        ((0.58, 0.5, 0.45), (0.5, 0.6, 0.5)),
+        ((0.6, 0.5, -0.42), (0.52, 0.62, -0.5)),
+    ]) + [((-0.4, 1.3, 0.06), (0.4, 1.3, 0.06)), ((-0.42, 1.42, -0.5), (0.42, 1.42, -0.5)),
+          ((-0.3, 0.78, -1.12), (0.3, 0.78, -1.12)), ((-0.3, 0.62, -1.12), (0.3, 0.62, -1.12)),
+          ((-0.47, 1.0, -0.5), (0.42, 1.42, -0.5)), ((-0.46, 1.05, -0.5), (0.46, 1.05, -0.5))]
+    d.tube_frame(car, cage, T, 'Black')
+    for p in ((0.4, 1.3, 0.06), (-0.4, 1.3, 0.06), (0.42, 1.42, -0.5), (-0.42, 1.42, -0.5)):
+        car.add(bm_sphere(T * 1.25, 10, 6), 'Black', trs(p))           # welded joints
+    # light bar on the front hoop
+    car.add(bm_box(0.7, 0.07, 0.08, 0.02), 'Black', trs((0, 1.36, 0.08)))
+    for x in (-0.27, -0.09, 0.09, 0.27):
+        m = trs((x, 1.4, 0.12))
+        car.add(bm_cyl(0.065, 0.065, 0.08, 16), 'Black', m)
+        car.add(bm_cyl(0.055, 0.055, 0.09, 16), 'Head', m)
+        car.glow('head', (x, 1.4, 0.2))
+    # cockpit: bucket seat with bolsters and harness, dash with gauges, steering column
+    car.add(bm_box(0.46, 0.1, 0.44, 0.04, 3), 'Seat', trs((0, 0.66, -0.22)))
+    car.add(bm_box(0.46, 0.66, 0.1, 0.04, 3), 'Seat', trs((0, 0.98, -0.47), (-0.16, 0, 0)))
     for x in (-0.24, 0.24):
-        m = trs((x, F + 0.1, 0.12))
-        car.add(bm_cyl(0.1, 0.1, 0.12, 18), 'Black', m)
-        car.add(bm_cyl(0.085, 0.085, 0.13, 18), 'Head', m)
-        car.add(bm_box(0.04, 0.1, 0.04), 'Black', trs((x, F + 0.03, 0.08)))
-        car.glow('head', (x, F + 0.1, 0.25))
-    # rear engine with cooling fins, air filter and exhaust pipes
-    car.add(bm_box(0.6, 0.34, 0.42, 0.04), 'Dark', trs((0, 0.86, -0.85)))
-    for k in range(5):
-        car.add(bm_box(0.64, 0.025, 0.44, 0.008), 'Steel', trs((0, 0.74 + k * 0.06, -0.85)))
-    car.add(bm_cyl(0.15, 0.15, 0.12, 20, 'y'), 'Chrome', trs((0, 1.1, -0.85)))
-    car.add(bm_cyl(0.12, 0.12, 0.13, 20, 'y'), 'Red', trs((0, 1.1, -0.85)))
-    for x in (-0.2, 0.2):
-        car.add(bm_tube([(x, 0.78, -1.02), (x * 1.1, 0.86, -1.18), (x * 1.15, 0.92, -1.27)], 0.045), 'Chrome')
-    # front tube bumper and suspension arms
-    d.tube_frame(car, [((-0.6, 0.46, 1.2), (0.6, 0.46, 1.2))] + d.mirror_x([((0.5, 0.46, 1.2), (0.4, 0.62, 0.98))]), 0.05)
+        car.add(bm_box(0.06, 0.5, 0.16, 0.03), 'Seat', trs((x, 0.95, -0.42), (-0.16, 0, 0)))
+    for x in (-0.11, 0.11):
+        car.add(bm_box(0.05, 0.56, 0.015), 'Red', trs((x, 1.0, -0.41), (-0.16, 0, 0)))
+    car.add(bm_box(0.36, 0.05, 0.015), 'Red', trs((0, 0.78, -0.2)))
+    car.add(bm_box(0.84, 0.16, 0.1, 0.04), 'Interior', trs((0, 0.8, 0.44), (0.35, 0, 0)))
+    for x in (-0.12, 0.12):
+        car.add(bm_cyl(0.045, 0.045, 0.03, 16), 'White', trs((x, 0.86, 0.4), (0.35, 0, 0)))
+    car.add(bm_tube([(0, 0.98, 0.2), (0, 0.82, 0.44)], 0.025), 'Steel')
+    # bonnet: spare tyre strapped on top, round headlights, skid plate, tube bumper with lights
+    top = s.top(0, 0.8)
+    ty = (top[0].y if top else 0.72) + 0.07
+    car.add(bm_tube(arc_points((0, 0, 0), 0.2, 0, 2 * math.pi, 26), 0.075, closed=True), 'Black',
+            trs((0, ty, 0.8), (0, 0, math.pi / 2)), sharp=80)
+    car.add(bm_cyl(0.13, 0.13, 0.08, 18, 'y'), 'Steel', trs((0, ty, 0.8)))
+    car.add(bm_box(0.06, 0.02, 0.58), 'Red', trs((0, ty + 0.08, 0.8)))
+    d.lamp(car, s, 0.27, 0.55, 0.15, 0.15, 'Head', 1, 'round')
+    car.add(bm_box(0.8, 0.04, 0.5, 0.015), 'Steel', trs((0, 0.37, 1.02), (0.4, 0, 0)))
+    d.tube_frame(car, [((-0.6, 0.46, 1.24), (0.6, 0.46, 1.24)), ((-0.5, 0.62, 1.2), (0.5, 0.62, 1.2))]
+                 + d.mirror_x([((0.5, 0.46, 1.24), (0.42, 0.62, 1.02)), ((0.5, 0.46, 1.24), (0.5, 0.62, 1.2))]), 0.04, 'Black')
+    # suspension: A-arms and coilovers to every hub
     for x, z, y in ((0.76, 0.78, 0.34), (0.8, -0.66, 0.44)):
-        d.tube_frame(car, d.mirror_x([((0.45, 0.5, z + 0.12), (x * 0.92, y, z)), ((0.45, 0.5, z - 0.12), (x * 0.92, y, z))]),
-                     0.035, 'Dark')
-    d.lamp(car, s, 0.3, 0.5, 0.16, 0.08, 'Head', 1)
-    d.lamp(car, s, 0.36, 0.56, 0.14, 0.08, 'Tail', -1)
-    d.plate(car, s, 0.5, -1)
-    d.antenna(car, s, -0.46, -0.62)
-    # whip antenna sits on the cage instead of the body
-    car.add(bm_tube([(-0.46, H, -0.62), (-0.5, H + 0.6, -0.72)], 0.008), 'Black')
-    car.add(bm_box(0.14, 0.04, 0.02), 'Red', trs((-0.5, H + 0.58, -0.72)))
+        hub = x - 0.17
+        d.tube_frame(car, d.mirror_x([((0.42, 0.48, z + 0.14), (hub, y, z)), ((0.42, 0.48, z - 0.14), (hub, y, z))]),
+                     0.028, 'Dark')
+        for sx in (-1, 1):
+            _coilover(car, (sx * 0.44, 0.78, z), (sx * hub, y + 0.04, z))
+            car.add(bm_cyl(0.07, 0.07, 0.12, 14, 'x'), 'Steel', trs((sx * hub, y, z)))
+    # fenders: small mudguards over the front tyres, wide flaps over the rear ones
+    _mudguard(car, 0.76, 0.78, 0.34, 0.3, math.radians(25), math.radians(150))
+    _mudguard(car, -0.76, 0.78, 0.34, 0.3, math.radians(25), math.radians(150))
+    _mudguard(car, 0.8, -0.66, 0.44, 0.42, math.radians(45), math.radians(175))
+    _mudguard(car, -0.8, -0.66, 0.44, 0.42, math.radians(45), math.radians(175))
+    # rear engine: block, finned heads, twin air filters, fan shroud, upswept exhaust
+    car.add(bm_box(0.42, 0.3, 0.4, 0.04), 'Dark', trs((0, 0.74, -0.86)))
+    for sx in (-1, 1):
+        for k in range(5):
+            car.add(bm_box(0.12, 0.26, 0.022, 0.006), 'Steel', trs((sx * 0.27, 0.72, -0.72 - k * 0.07)))
+        car.add(bm_cyl(0.11, 0.11, 0.1, 18, 'y'), 'Chrome', trs((sx * 0.13, 1.0, -0.86)))
+        car.add(bm_cyl(0.075, 0.075, 0.11, 18, 'y'), 'Red', trs((sx * 0.13, 1.0, -0.86)))
+    car.add(bm_cyl(0.14, 0.14, 0.12, 20), 'Black', trs((0, 0.82, -0.62)))
+    car.add(bm_tube([(0.12, 0.62, -1.02), (0.2, 0.6, -1.16), (0.26, 0.74, -1.24), (0.28, 0.98, -1.26)], 0.04), 'Chrome')
+    car.add(bm_tube([(-0.12, 0.62, -1.02), (-0.04, 0.6, -1.16), (0.16, 0.66, -1.22), (0.26, 0.74, -1.24)], 0.035), 'Chrome')
+    car.add(bm_cyl(0.06, 0.07, 0.14, 16, 'y'), 'Chrome', trs((0.28, 1.04, -1.26)))
+    for x in (-0.22, 0.22):                                                       # tail lights on the cage
+        car.add(bm_cyl(0.055, 0.055, 0.05, 16), 'Tail', trs((x, 0.78, -1.16)))
+        car.glow('tail', (x, 0.78, -1.22))
+    car.add(bm_box(0.32, 0.12, 0.02), 'Black', trs((0, 0.66, -1.15)))
+    car.add(bm_box(0.3, 0.1, 0.01), 'Plate', trs((0, 0.66, -1.162), (0, math.pi, 0)))
+    # whip antenna with a flag
+    car.add(bm_tube([(-0.38, 1.1, -0.98), (-0.44, 2.05, -1.12)], 0.008), 'Black')
+    flag = bmesh.new()
+    vs = [flag.verts.new(p) for p in ((-0.44, 2.04, -1.12), (-0.43, 1.9, -1.1), (-0.43, 1.97, -1.36))]
+    flag.faces.new(vs)
+    bmesh.ops.solidify(flag, geom=flag.faces[:], thickness=0.01)
+    car.add(flag, 'Amber', sharp=20)
 
 
 BUG = dict(
-    body=[(1.16, 0.40, 0.52, 0.48), (1.0, 0.36, 0.62, 0.6), (0.5, 0.34, 0.68, 0.64), (-0.4, 0.34, 0.7, 0.66),
-          (-0.8, 0.36, 0.68, 0.62), (-1.04, 0.40, 0.6, 0.5)],
+    body=[(1.18, 0.42, 0.56, 0.34), (1.08, 0.38, 0.64, 0.46), (0.8, 0.36, 0.7, 0.52), (0.5, 0.36, 0.76, 0.56),
+          (0.1, 0.36, 0.66, 0.58), (-0.4, 0.36, 0.64, 0.58), (-0.62, 0.38, 0.62, 0.54), (-0.72, 0.42, 0.56, 0.44)],
+    power=4.0,
     wheels=[(0.76, 0.78, 0.34, 0.3, 1), (0.8, -0.66, 0.44, 0.42, 0)],
+    body_wheels=False,
     cabin=None,
-    cockpit=(0.5, -0.62, 0.5, 0.55),
+    cockpit=(0.46, -0.6, 0.47, 0.5),
     seams=None,
     details=bug_details,
     meta=dict(driver=[0, 0.72, -0.2], hw=0.98, hl=1.2, top=1.5, roof=None, steer=[0, 0.98, 0.2, -0.55, 0.15]),
