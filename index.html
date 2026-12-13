@@ -125,6 +125,10 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
 #banner{position:fixed;left:0;right:0;top:28%;text-align:center;font:52px/1 "Russo One",sans-serif;color:var(--y);text-shadow:0 4px 0 var(--ink),0 0 24px rgba(0,0,0,.4);pointer-events:none;padding:0 10px}
 #banner.small{font-size:30px}
 #dash{position:fixed;right:max(22px,var(--sa-right));bottom:max(28px,var(--sa-bottom));width:104px;height:104px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#ff7a90,var(--r) 60%,#b0122f);color:#fff;font:17px "Russo One",sans-serif;box-shadow:0 6px 0 #7a0a20,0 10px 20px rgba(0,0,0,.35);pointer-events:auto;touch-action:none}
+#joyG{position:fixed;left:calc(max(24px,var(--sa-left)) + 8px);bottom:calc(max(40px,var(--sa-bottom)) + 30px);width:116px;height:116px;border-radius:50%;border:2px dashed rgba(255,255,255,.28);pointer-events:none;transition:opacity .2s}
+#joyG i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.22)}
+body.joyOn #joyG{opacity:0}
+#dash::after,#abil::after{content:'';position:absolute;inset:-18px;border-radius:50%}
 #dash.cd{filter:grayscale(.8) brightness(.7)}
 #abil{position:fixed;right:calc(max(22px,var(--sa-right)) + 118px);bottom:calc(max(28px,var(--sa-bottom)) + 6px);width:78px;height:78px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#7ff0f0,#1fa8b8 60%,#0d6470);color:#fff;font:11px "Russo One",sans-serif;box-shadow:0 5px 0 #0a4a54,0 8px 16px rgba(0,0,0,.35);pointer-events:auto;touch-action:none;padding:0 4px;line-height:1.2}
 #abil.cd{filter:grayscale(.8) brightness(.7)}
@@ -285,7 +289,8 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
     <div id="hmid"><span class="pill" id="hInfo"></span><div id="hpWrap" class="hide"><i id="hpFill"></i><span id="hpTxt"></span></div><div id="feed"></div></div>
     <span class="pill" id="hTime">0:00</span>
   </div>
-  <div id="hint">Тягни пальцем зліва, щоб їхати. Кнопка справа дає ривок.</div>
+  <div id="joyG"><i></i></div>
+  <div id="hint">Тягни пальцем у лівій половині, і машинка поїде туди. Ривок справа сам наводиться на суперника.</div>
   <div id="fps"></div>
   <div id="tut" class="hide"><div id="tutTxt"></div><button id="tutSkip">Пропустити навчання</button></div>
   <div id="joy"><div id="knob"></div></div>
@@ -307,6 +312,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
   <div class="set"><small>Музика</small><div class="seg" data-k="music"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <div class="set"><small>Звук</small><div class="seg" data-k="sound"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <button class="btn alt" id="sTut">🎓 Пройти навчання ще раз</button>
+  <div class="set" style="text-align:center"><small>Розробник гри</small><a id="sTg" href="https://t.me/Lexar_ko" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:4px;color:#7fd4ff;font-weight:700;font-size:17px;text-decoration:none">✈️ @Lexar_ko</a></div>
   <button class="btn alt" id="sDev">🛠 Розробник: відкрити все</button>
   <button class="btn alt" id="sBonus">Альфа-тест: +1000 монет</button>
   <button class="btn alt" id="sReset">Скинути прогрес</button>
@@ -442,7 +448,7 @@ const SFX={
   up:()=>{tone(330,.12,'square',.06,660);setTimeout(()=>tone(660,.2,'triangle',.08,990),90)},
   win:()=>[523,659,784,1046,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.12),i*110)),
   lose:()=>[392,349,311,262].forEach((f,i)=>setTimeout(()=>tone(f,.3,'triangle',.09),i*160))};
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const buzz=ms=>{try{const H=TG&&TG.HapticFeedback&&TG.isVersionAtLeast&&TG.isVersionAtLeast('6.1')?TG.HapticFeedback:null;if(H){ms>=100?H.notificationOccurred('error'):H.impactOccurred(ms<18?'light':ms<45?'medium':'heavy')}else navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 // ================= THREE =================
 // colours are written as sRGB hex; work in linear light and tone-map the output
@@ -1784,14 +1790,17 @@ addEventListener('pointerdown',e=>{ac();
   if(e.target.closest('button')||joyId!==null)return;
   if(e.clientX>innerWidth*.62)return;
   joyId=e.pointerId;jx=clamp(e.clientX,72,innerWidth-72);jy=clamp(e.clientY,72,innerHeight-72);
-  joy.style.left=jx+'px';joy.style.top=jy+'px';joy.style.display='block';knob.style.transform='';
+  joy.style.left=jx+'px';joy.style.top=jy+'px';joy.style.display='block';knob.style.transform='';document.body.classList.add('joyOn');
   if(!save.hintSeen){save.hintSeen=1;persist()}$('hint').classList.add('hide')});
 addEventListener('pointermove',e=>{if(e.pointerId!==joyId)return;
-  let dx=e.clientX-jx,dy=e.clientY-jy;const d=Math.hypot(dx,dy);if(d>JR){dx*=JR/d;dy*=JR/d}
-  knob.style.transform=`translate(${dx}px,${dy}px)`;inp.x=dx/JR;inp.z=dy/JR});
-const endJoy=e=>{if(e.pointerId!==joyId)return;joyId=null;inp.x=inp.z=0;joy.style.display='none'};
+  let dx=e.clientX-jx,dy=e.clientY-jy;let d=Math.hypot(dx,dy);
+  if(d>JR*1.25){const k=d-JR*1.25;jx+=dx/d*k;jy+=dy/d*k;joy.style.left=jx+'px';joy.style.top=jy+'px';dx=e.clientX-jx;dy=e.clientY-jy;d=JR*1.25}
+  const kd=d>JR?JR/d:1;knob.style.transform=`translate(${dx*kd}px,${dy*kd}px)`;
+  const m=d<JR*.1?0:Math.min(1,(d-JR*.1)/(JR*.7));inp.x=d?dx/d*m:0;inp.z=d?dy/d*m:0});
+const endJoy=e=>{if(e.pointerId!==joyId)return;joyId=null;inp.x=inp.z=0;joy.style.display='none';document.body.classList.remove('joyOn')};
 addEventListener('pointerup',endJoy);addEventListener('pointercancel',endJoy);
-$('dash').addEventListener('pointerdown',e=>{e.preventDefault();inp.dash=true});
+$('dash').addEventListener('pointerdown',e=>{e.preventDefault();const p=G&&G.player;
+  if(p&&p.dashCd>0&&p.dashCd<.3){clearTimeout(inp.dq);inp.dq=setTimeout(()=>{inp.dash=true},p.dashCd*1000+20)}else inp.dash=true});
 $('abil').addEventListener('pointerdown',e=>{e.preventDefault();inp.abil=true});
 
 // ================= PHYSICS =================
@@ -1806,7 +1815,10 @@ function drive(c,ix,iz,dash,dt){
   if(mag>.12){const da=wrap(Math.atan2(ix,iz)-c.a);wt=clamp(da*9,-s.turn,s.turn);
     const acc=s.acc*c.boost*(c.bombBoost||1)*(c.boostT>0?1.5:1)*mag*(.2+.8*Math.max(0,Math.cos(da)));c.vx+=fx*acc*dt;c.vz+=fz*acc*dt}
   c.w+=(wt-c.w)*Math.min(1,(c.hitT>0?1.5:12)*dt);
-  if(dash&&c.dashCd<=0){c.vx+=fx*s.dash;c.vz+=fz*s.dash;c.dashCd=s.cd;c.dashT=.35;
+  if(dash&&c.dashCd<=0&&c.player&&!c.aimed){let a=c.a;if(mag>.3)a+=clamp(wrap(Math.atan2(ix,iz)-a),-.6,.6);
+    let best=null,bd=9;for(const o of G.cars)if(o!==c&&o.alive&&!o.falling&&(G.mode!=='soccer'||o.team!==c.team)){const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz);if(d<bd&&Math.abs(wrap(Math.atan2(dx,dz)-a))<.42){bd=d;best=o}}
+    if(best)a=Math.atan2(best.x-c.x,best.z-c.z);if(a!==c.a){c.a=wrap(a);c.aimed=1;drive(c,ix,iz,dash,dt);c.aimed=0;return}}
+  if(dash&&c.dashCd<=0){c.vx+=fx*s.dash;if(c.player)buzz(15);c.vz+=fz*s.dash;c.dashCd=s.cd;c.dashT=.35;
     if(c.player){shake=.15;SFX.dash()}
     for(let i=0;i<5;i++)spawn(pGeo.cube,pMat.fire,c.x-fx*c.hl,.5,c.z-fz*c.hl,-fx*8+rnd(-2,2),rnd(1,3),-fz*8+rnd(-2,2),.3)}
   // tyre grip: lateral slide dies out, unless we just got hit
@@ -2427,6 +2439,7 @@ $('toDaily').onclick=()=>{SFX.click();renderDaily();open('mDaily')};
 $('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').onclick=()=>{SFX.click();close('mRank')};
 $('toPass').onclick=()=>{SFX.click();renderPass();open('mPass')};$('psClose').onclick=()=>{SFX.click();close('mPass')};
 $('psList').onclick=e=>{const b=e.target.closest('button');if(b)claimTier(+b.dataset.i)};
+$('sTg').onclick=e=>{if(TG&&TG.openTelegramLink){e.preventDefault();try{TG.openTelegramLink('https://t.me/Lexar_ko')}catch(_){location.href='https://t.me/Lexar_ko'}}};
 $('sTut').onclick=()=>{SFX.click();close('mSettings');tutNext=true;startMatch('derby',false,'crater')};
 $('toSettings').onclick=()=>{SFX.click();renderSettings();open('mSettings')};
 
