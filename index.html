@@ -1710,6 +1710,12 @@ function newCar(id,col,name,isP,team,ci){
     const ringCol=G.mode==='soccer'?(team===0?0x4d7cff:0xff3b5c):0xffd23f;
     const ring=new THREE.Mesh(new THREE.RingGeometry(Math.max(v.hw,v.hl)+.2,Math.max(v.hw,v.hl)+.45,36),new THREE.MeshBasicMaterial({color:ringCol,transparent:true,opacity:isP?.9:.6,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;ring.position.y=.04;g.add(ring);
+    if(isP){const Rr=Math.max(v.hw,v.hl)+.45,chev=(w,l,t)=>{const sh=new THREE.Shape();sh.moveTo(0,l);sh.lineTo(w,0);sh.lineTo(w-t,0);sh.lineTo(0,l-t*1.3);sh.lineTo(-w+t,0);sh.lineTo(-w,0);sh.closePath();return new THREE.ShapeGeometry(sh).rotateX(-Math.PI/2).rotateY(Math.PI)};
+      // where the car is pointing: a solid chevron at the front of the ring
+      const hd=new THREE.Mesh(chev(.75,.8,.32),new THREE.MeshBasicMaterial({color:ringCol,transparent:true,opacity:.95,depthWrite:false}));hd.position.set(0,.05,Rr+.12);hd.renderOrder=1;g.add(hd);
+      // where the stick points: a ghost double chevron that the car turns toward
+      const st=new THREE.Group(),sm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false});
+      const shm=new THREE.MeshBasicMaterial({color:0x140b26,transparent:true,opacity:0,depthWrite:false});for(const k of [0,1]){const q=new THREE.Group();q.position.set(0,0,Rr+.7+k*.62);const m=new THREE.Mesh(chev(.62,.68,.26),sm);m.position.y=.07;m.renderOrder=2;const d=new THREE.Mesh(chev(.72,.8,.36),shm);d.position.set(0,.055,-.06);d.renderOrder=1;q.add(d,m);st.add(q)}g.add(st);c.dir={hd,st,sm,shm}}
   }
   if(G.mode==='derby'){const bg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x111111,transparent:true,opacity:.7,depthTest:false}));bg.scale.set(1.7,.2,1);bg.position.y=v.top+.75;
     const fg=new THREE.Sprite(new THREE.SpriteMaterial({color:0x34d399,depthTest:false}));fg.scale.set(1.6,.12,1);fg.position.y=v.top+.75;fg.renderOrder=2;bg.renderOrder=1;g.add(bg,fg);c.hpBar=fg;c.hpBg=bg}
@@ -2503,6 +2509,9 @@ setInterval(()=>{const [w,h]=vpSize();if(w!==lastW||h!==lastH)resize()},500);res
 
 function updateCarVisual(c,dt){
   const g=c.g;g.position.set(c.x,c.y,c.z);g.rotation.set(0,c.a,0);
+  if(c.dir){const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),kz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0),ix=G.auto?0:inp.x+kx,iz=G.auto?0:inp.z+kz,m=Math.min(1,Math.hypot(ix,iz)),live=c.alive&&!c.falling;
+    c.dir.hd.visible=live;const to=m>.15&&live?.35+.45*m:0;c.dir.sm.opacity+=(to-c.dir.sm.opacity)*Math.min(1,dt*12);c.dir.st.visible=c.dir.sm.opacity>.02;c.dir.shm.opacity=c.dir.sm.opacity*.45;
+    if(m>.15)c.dir.st.rotation.y=wrap(Math.atan2(ix,iz)-c.a);const pl=1+.08*Math.sin(performance.now()/120);c.dir.st.children[1].scale.setScalar(pl)}
   if(c.falling){g.rotation.x=c.tumX;g.rotation.z=c.tumZ;if(c.boom)g.scale.setScalar(Math.max(.01,c.fallScale))}
   if(!c.boom){const gs=c.gs||1,cur=g.scale.x;if(Math.abs(cur-gs)>.002)g.scale.setScalar(cur+(gs-cur)*Math.min(1,dt*8))}
   if(c.sq>0){c.sq=Math.max(0,c.sq-dt*5);const q=Math.sin(c.sq*Math.PI)*c.sq*.16;c.v.body.scale.set(1+q,1-q*1.2,1+q*.6)}else if(c.sq===0){c.sq=-1;c.v.body.scale.set(1,1,1)}
