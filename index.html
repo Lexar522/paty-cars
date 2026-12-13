@@ -411,7 +411,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.7.2',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.7.3',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -566,17 +566,27 @@ function loft(st){
   for(let j=0;j<st.length-1;j++){const A=rings[j],Bq=rings[j+1],za=st[j][0],zb=st[j+1][0],mid=(st[j][1]+st[j][5])/2;
     for(let k=0;k<N;k++){const k2=(k+1)%N,glass=(side.has(k)&&st[j][6])||(topg.has(k)&&st[j][7]);const arr=glass?buf.glass:buf.paint;
       const a=[A[k][0],A[k][1],za],b=[A[k2][0],A[k2][1],za],c=[Bq[k2][0],Bq[k2][1],zb],d=[Bq[k][0],Bq[k][1],zb];
-      tri(arr,a,b,c,mid);tri(arr,a,c,d,mid)}}
+      if(a[0]+b[0]+c[0]+d[0]<0){tri(arr,a,b,d,mid);tri(arr,b,c,d,mid)}else{tri(arr,a,b,c,mid);tri(arr,a,c,d,mid)}}}
   for(const [j,dir] of [[0,1],[st.length-1,-1]]){const A=rings[j],z=st[j][0],cy=(st[j][1]+st[j][5])/2;
     for(let k=0;k<N;k++){const k2=(k+1)%N,a=[0,cy,z],b=[A[k][0],A[k][1],z],c=[A[k2][0],A[k2][1],z];
       const ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1],nz=ux*vy-uy*vx;if(nz*dir<0)buf.cap.push(...a,...c,...b);else buf.cap.push(...a,...b,...c)}}
+  // creased normals: smooth across gentle bends, keep hard edges (belt line, roof edge) crisp
+  const crease=(arr,cosT)=>{const n=arr.length/9,fn=new Float32Array(n*3),grp=new Map(),out=new Float32Array(arr.length);
+    for(let t=0;t<n;t++){const o=t*9,ax=arr[o],ay=arr[o+1],az=arr[o+2],ux=arr[o+3]-ax,uy=arr[o+4]-ay,uz=arr[o+5]-az,vx=arr[o+6]-ax,vy=arr[o+7]-ay,vz=arr[o+8]-az;
+      fn[t*3]=uy*vz-uz*vy;fn[t*3+1]=uz*vx-ux*vz;fn[t*3+2]=ux*vy-uy*vx;
+      for(let c=0;c<3;c++){const k=arr[o+c*3].toFixed(4)+','+arr[o+c*3+1].toFixed(4)+','+arr[o+c*3+2].toFixed(4);let L=grp.get(k);if(!L)grp.set(k,L=[]);L.push(t)}}
+    const nl=t=>Math.hypot(fn[t*3],fn[t*3+1],fn[t*3+2])||1;
+    for(let t=0;t<n;t++){const o=t*9,l0=nl(t);for(let c=0;c<3;c++){const k=arr[o+c*3].toFixed(4)+','+arr[o+c*3+1].toFixed(4)+','+arr[o+c*3+2].toFixed(4);let x=0,y=0,z=0;
+      for(const u of grp.get(k)){const d=(fn[t*3]*fn[u*3]+fn[t*3+1]*fn[u*3+1]+fn[t*3+2]*fn[u*3+2])/(l0*nl(u));if(d>=cosT){x+=fn[u*3];y+=fn[u*3+1];z+=fn[u*3+2]}}
+      const l=Math.hypot(x,y,z)||1;out[o+c*3]=x/l;out[o+c*3+1]=y/l;out[o+c*3+2]=z/l}}return out};
   const mk=(arr,smooth)=>{const g=new THREE.BufferGeometry();
+    if(smooth===2){g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.setAttribute('normal',new THREE.BufferAttribute(crease(arr,Math.cos(.62)),3));return g}
     if(smooth){const map=new Map(),pos=[],idx=[];for(let i=0;i<arr.length;i+=3){const k=arr[i].toFixed(4)+','+arr[i+1].toFixed(4)+','+arr[i+2].toFixed(4);
         let v=map.get(k);if(v===undefined){v=pos.length/3;map.set(k,v);pos.push(arr[i],arr[i+1],arr[i+2])}idx.push(v)}
       g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx)}
     else g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
     g.computeVertexNormals();return g};
-  return {paint:mk(buf.paint,1),glass:mk(buf.glass,1),dark:mk(buf.cap,0)}}
+  return {paint:mk(buf.paint,2),glass:mk(buf.glass,2),dark:mk(buf.cap,0)}}
 const SKIN=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
 function makeDriver(col){const g=new THREE.Group(),suit=std(0x24243a,{roughness:.6}),acc=std(col,{roughness:.4});
   const torso=new THREE.Mesh(box(.3,.34,.2),suit);torso.position.y=.17;g.add(torso);
@@ -659,7 +669,7 @@ function buildCar(id,color){
     else if(o.mirror){const [x,y,z]=o.mirror;for(const sx of [-1,1]){P(box(.09,.03,.03),MAT.black,(x-.07)*sx,y-.03,z+.02,0,0,.35*sx);
       const hs=P(cg('mirH',()=>new THREE.SphereGeometry(1,12,8).scale(.045,.05,.11).translate(0,0,0)),paint,(x+.02)*sx,y,z,0,.25*sx);
       P(box(.012,.07,.15),MAT.glass,(x+.02)*sx,y,z-.045,0,.25*sx);P(box(.015,.02,.06),MAT.amber,(x+.065)*sx,y-.005,z+.02,0,.25*sx)}}
-    if(o.cabin){const [w,h,l,y,z]=o.cabin;P(box(w,h,l),MAT.inner,0,y,z);const top=y+h/2;
+    if(o.cabin){const [w,h,l0,y,z0]=o.cabin,l=l0-.14,z=z0-.07;P(box(w,h,l),MAT.inner,0,y,z);const top=y+h/2;
       P(box(w*.68,.08,.2),MAT.seat,0,top+.01,z+l/2-.18);P(box(w*.6,.015,.04),MAT.chrome,0,top+.055,z+l/2-.25);
       P(box(.14,.06,.02),MAT.head,-w*.15,top+.04,z+l/2-.285);
       // dashboard detail: hood over the gauges, two dials, centre screen, console and door cards
