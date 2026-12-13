@@ -411,7 +411,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.7.8',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.7.9',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -566,21 +566,38 @@ function loft(st0,arch){
       for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=R)continue;s[1]=Math.max(s[1],Math.min(a.r+Math.sqrt(R*R-dz*dz),s[3]-.06))}}}
   const half=s=>{const [z,b,w,belt,rw,r]=s,p6y=Math.max(belt+.02,r-.05);
     return [[0,r],[rw*.86,r],[rw,p6y],[Math.max(rw+.01,Math.min(w*.9,rw+.05)),belt+.015],[w*.965,belt],[w,belt-.05],[w,b+.07],[w*.9,b],[0,b]]};
-  const ring=s=>{const h=half(s),R=h.slice();for(let i=7;i>=1;i--)R.push([-h[i][0],h[i][1]]);return R}; // 16 points
-  const rings=st.map(ring),N=16,buf={paint:[],glass:[],cap:[],trim:[]},side=new Set([2,13]),topg=new Set([0,15]);
+  const ring0=s=>{const h=half(s),R=h.slice();for(let i=7;i>=1;i--)R.push([-h[i][0],h[i][1]]);return R};
+  // one solid skin: corners of the profile are rounded (corner cutting), so the shell reads as one piece, not flat panels
+  const CH=.2,ring=s=>{const R=ring0(s),o=[];for(let k=0;k<16;k++){const p=R[k],q=R[(k+1)%16];o.push([p[0]+(q[0]-p[0])*CH,p[1]+(q[1]-p[1])*CH],[p[0]+(q[0]-p[0])*(1-CH),p[1]+(q[1]-p[1])*(1-CH)])}return o};
+  // rounded nose and tail: the last few cm of each end curve inward and close the shell
+  {const RR=.05,z0=st[0][0],z1=st[st.length-1][0],sF=Math.sign(z0-z1)||1;
+    st=st.filter((s,i)=>i===0||i===st.length-1||(Math.abs(s[0]-z0)>=RR-1e-6&&Math.abs(s[0]-z1)>=RR-1e-6));
+    st[0]=st[0].slice();st[0][0]=z0-sF*RR;const e=st.length-1;st[e]=st[e].slice();st[e][0]=z1+sF*RR}
+  const S2=[],rings=[];{const ext=(s,dir,rev)=>{const R=ring(s),xs=R.map(p=>Math.abs(p[0])),ys=R.map(p=>p[1]),hw=Math.max(...xs)||1,y0=Math.min(...ys),y1=Math.max(...ys),cy=(y0+y1)/2,hh=(y1-y0)/2||1,out=[];
+      for(const th of [Math.PI/8,Math.PI/4,3*Math.PI/8]){const dz=.05*Math.sin(th),ins=.05*(1-Math.cos(th));
+        out.push([[s[0]+dir*dz].concat(s.slice(1,6),[0,0]),R.map(p=>[p[0]*(1-ins/hw),cy+(p[1]-cy)*(1-ins/hh)])])}
+      return rev?out.reverse():out};
+    const sF=Math.sign(st[0][0]-st[st.length-1][0])||1;
+    for(const [m,r] of ext(st[0],sF,true)){S2.push(m);rings.push(r)}
+    for(const s of st){S2.push(s);rings.push(ring(s))}
+    for(const [m,r] of ext(st[st.length-1],-sF,false)){S2.push(m);rings.push(r)}}
+  st=S2;
+  const N=32,buf={paint:[],glass:[],cap:[],trim:[]};
+  const gO=(j,k)=>{k=(k+16)%16;return ((k===2||k===13)&&st[j][6])||((k===0||k===15)&&st[j][7])};
+  const gS=(j,m)=>{m=(m+N)%N;const e=m>>1;return m%2?(gO(j,e)&&gO(j,e+1)):gO(j,e)};
   const tri=(arr,a,b,c,mid)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3;
     if(nx*cx+ny*(cy-mid)<0)arr.push(...a,...c,...b);else arr.push(...a,...b,...c)};
-  // one consistent winding for the whole shell (the old per-triangle guess flipped faces in concave spots and they got culled)
+  // one consistent winding for the whole shell
   const FL=(()=>{const j=st.length>>1,A=rings[j],Bq=rings[j+1],a=[A[0][0],A[0][1],st[j][0]],b=[A[1][0],A[1][1],st[j][0]],c=[Bq[1][0],Bq[1][1],st[j+1][0]];
     const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];return (uz*vx-ux*vz)<0})();
-  for(let j=0;j<st.length-1;j++){const A=rings[j],Bq=rings[j+1],za=st[j][0],zb=st[j+1][0],mid=(st[j][1]+st[j][5])/2;
-    for(let k=0;k<N;k++){const k2=(k+1)%N,glass=(side.has(k)&&st[j][6])||(topg.has(k)&&st[j][7]);const arr=glass?buf.glass:buf.paint;
+  for(let j=0;j<st.length-1;j++){const A=rings[j],Bq=rings[j+1],za=st[j][0],zb=st[j+1][0];
+    for(let k=0;k<N;k++){const k2=(k+1)%N,arr=gS(j,k)?buf.glass:buf.paint;
       const a=[A[k][0],A[k][1],za],b=[A[k2][0],A[k2][1],za],c=[Bq[k2][0],Bq[k2][1],zb],d=[Bq[k][0],Bq[k][1],zb];
       const T=(p,q,r)=>FL?arr.push(...p,...r,...q):arr.push(...p,...q,...r);
       if(a[0]+b[0]+c[0]+d[0]<0){T(a,b,d);T(b,c,d)}else{T(a,b,c);T(a,c,d)}}}
   // rubber window frames: a thin dark strip along every edge where glass meets paint
-  {const isG=(j,k)=>{if(j<0||j>=st.length-1)return false;k=(k+N)%N;return (side.has(k)&&st[j][6])||(topg.has(k)&&st[j][7])};
+  {const isG=(j,k)=>j>=0&&j<st.length-1&&gS(j,k);
    const P3=(j,k)=>{const r=rings[j][(k+N)%N];return [r[0],r[1],st[j][0]]},L=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t],D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])||1,FW=.04;
    const strip=(p,q,q2,p2,mid)=>{const ux=q[0]-p[0],uy=q[1]-p[1],uz=q[2]-p[2],vx=p2[0]-p[0],vy=p2[1]-p[1],vz=p2[2]-p[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
      const cx=(p[0]+q[0])/2,cy=(p[1]+q[1])/2;if(nx*cx+ny*(cy-mid)<0){nx=-nx;ny=-ny;nz=-nz}const o=v=>[v[0]+nx*.007,v[1]+ny*.007,v[2]+nz*.007];
@@ -590,9 +607,10 @@ function loft(st0,arch){
      if(!isG(j,k+1)){const t=Math.min(.45,FW/D(a,b));strip(b,c,L(c,d,t),L(b,a,t),mid)}
      if(!isG(j-1,k)){const t=Math.min(1,FW/D(a,d));strip(a,b,L(b,c,t),L(a,d,t),mid)}
      if(!isG(j+1,k)){const t=Math.min(1,FW/D(a,d));strip(d,c,L(c,b,t),L(d,a,t),mid)}}}}
-  for(const [j,dir] of [[0,1],[st.length-1,-1]]){const A=rings[j],z=st[j][0],cy=(st[j][1]+st[j][5])/2;
+  // end caps are part of the same paint skin (closed, watertight)
+  for(const [j,jn] of [[0,1],[st.length-1,st.length-2]]){const A=rings[j],z=st[j][0],out=Math.sign(z-st[jn][0]),ys=A.map(p=>p[1]),cy=(Math.min(...ys)+Math.max(...ys))/2;
     for(let k=0;k<N;k++){const k2=(k+1)%N,a=[0,cy,z],b=[A[k][0],A[k][1],z],c=[A[k2][0],A[k2][1],z];
-      const ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1],nz=ux*vy-uy*vx;if(nz*dir<0)buf.cap.push(...a,...c,...b);else buf.cap.push(...a,...b,...c)}}
+      const nz=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(nz*out<0)buf.paint.push(...a,...c,...b);else buf.paint.push(...a,...b,...c)}}
   // creased normals: smooth across gentle bends, keep hard edges (belt line, roof edge) crisp
   const crease=(arr,cosT)=>{const n=arr.length/9,fn=new Float32Array(n*3),grp=new Map(),out=new Float32Array(arr.length);
     for(let t=0;t<n;t++){const o=t*9,ax=arr[o],ay=arr[o+1],az=arr[o+2],ux=arr[o+3]-ax,uy=arr[o+4]-ay,uz=arr[o+5]-az,vx=arr[o+6]-ax,vy=arr[o+7]-ay,vz=arr[o+8]-az;
@@ -609,7 +627,7 @@ function loft(st0,arch){
       g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx)}
     else g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
     g.computeVertexNormals();return g};
-  return {paint:mk(buf.paint,2),glass:mk(buf.glass,2),dark:mk(buf.cap,0),trim:mk(buf.trim,0)}}
+  return {paint:mk(buf.paint,2),glass:mk(buf.glass,2),dark:null,trim:mk(buf.trim,0)}}
 const SKIN=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
 function makeDriver(col){const g=new THREE.Group(),suit=std(0x24243a,{roughness:.6}),acc=std(col,{roughness:.4});
   const torso=new THREE.Mesh(box(.3,.34,.2),suit);torso.position.y=.17;g.add(torso);
