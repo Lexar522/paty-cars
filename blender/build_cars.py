@@ -85,6 +85,7 @@ def main():
             preview.render(os.path.join(args.preview, cid), cam, [
                 ((4.2 * k, 3.4 * k, 4.6 * k), (0, ty, 0), '_front'),
                 ((-4.0 * k, 3.0 * k, -4.6 * k), (0, ty, 0), '_back'),
+                ((6.5 * k, 0.9, 0.0), (0, ty, 0), '_side'),
             ])
 
 

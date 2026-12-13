@@ -141,20 +141,24 @@ def wipers(car, surf, z, xs, length=0.42):
             car.add(bm_tube(pts, 0.012), 'Black', sharp=60)
 
 
-def arch_lips(car, surf, wheels, mat='Paint', thick=0.028, gap=0.085, flare=0.0):
-    """Rolled lip that follows the edge of each wheel arch on the body surface."""
+def arch_lips(car, surf, wheels, mat='Paint', thick=0.028, flare=0.0):
+    """Rolled lip tracing each arch edge: up the front side, over the tyre, down the back side."""
+    from shells import WELL_GAP
     for wx, wz, r, w, _f in wheels:
+        R = r + WELL_GAP + thick * 0.5
+        path = [(0, y, wz + R) for y in (0.05, r * 0.35, r * 0.7)]
+        path += arc_points((0, r, wz), R, 0, math.pi, 28)
+        path += [(0, y, wz - R) for y in (r * 0.7, r * 0.35, 0.05)]
         for s in (-1, 1):
             pts = []
-            for _x, y, z in arc_points((0, r, wz), r + gap, math.radians(-6), math.radians(186), 26):
+            for _x, y, z in path:
                 hit = surf.side(y, z, s)
                 if hit and abs(hit[0].x) > wx - w / 2:
-                    pts.append((hit[0].x + s * (flare - 0.006), y, z))
-                elif len(pts) >= 2:
+                    pts.append((hit[0].x + s * (flare - 0.008), y, z))
+                    continue
+                if len(pts) >= 2:
                     car.add(bm_tube(pts, thick), mat, sharp=70)
-                    pts = []
-                else:
-                    pts = []
+                pts = []
             if len(pts) >= 2:
                 car.add(bm_tube(pts, thick), mat, sharp=70)
 

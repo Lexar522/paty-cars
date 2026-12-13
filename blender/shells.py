@@ -44,21 +44,25 @@ def _smoothstep(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
-def _fender_lift(x, y, z, hw, wheels, skin=0.09):
-    """Raise the shoulder over each wheel so the arch always has bodywork above the tyre."""
-    lift = 0.0
-    for wx, wz, r, w, _f in wheels:
-        reach = r + 0.22
-        dz = abs(z - wz)
-        if dz >= reach:
-            continue
-        need = 2 * r + skin - y
-        if need <= 0:
-            continue
-        wz_k = 0.5 * (1 + math.cos(math.pi * dz / reach))
-        ws_k = _smoothstep(wx - w / 2 - 0.25, wx - w / 2 + 0.02, abs(x))
-        lift = max(lift, need * wz_k * ws_k)
-    return lift
+def _fender_lift(x, y, z, hw, wheels, skin=0.1, fade=0.4):
+    """Raise the outer shoulder so there is always bodywork over the tyres.
+
+    The lift holds steady from the front arch to the rear one, so the side reads as one
+    continuous shoulder line instead of separate bumps with a dip between them.
+    """
+    if not wheels:
+        return 0.0
+    need = max(2 * r for _x, _z, r, _w, _f in wheels) + skin - y
+    if need <= 0:
+        return 0.0
+    lo = min(wz - r for _x, wz, r, _w, _f in wheels)
+    hi = max(wz + r for _x, wz, r, _w, _f in wheels)
+    out = max(lo - z, z - hi, 0.0)
+    if out >= fade:
+        return 0.0
+    k = 0.5 * (1 + math.cos(math.pi * out / fade))
+    inner = min(wx - w / 2 for wx, _z, _r, w, _f in wheels)
+    return need * k * _smoothstep(inner - 0.3, inner + 0.05, abs(x))
 
 
 def body_shell(stations, wheels=(), power=4.5, tuck=0.08, levels=1):
@@ -116,20 +120,23 @@ def cut(body, cutters):
     return body
 
 
-def wheel_well(x, z, r, w, gap=0.05):
-    """Cylinder carving a wheel well from the side: tyre fits inside, nothing shows through."""
-    inner = x - w / 2 - 0.07
-    depth = 3.0 - inner
-    return bm_cyl(r + gap, r + gap, depth, 32, 'x'), (inner + depth / 2, r, z)
+WELL_GAP = 0.045  # clearance between tyre and arch edge
 
 
-def well_cutters(wheels, ground_clear=0.0):
+def well_cutters(wheels):
+    """Arch-shaped wheel wells: a round top over the tyre with straight sides down to the sill."""
     out = []
     for x, z, r, w, _front in wheels:
+        inner = x - w / 2 - 0.07
+        depth = 3.0 - inner
+        R = r + WELL_GAP
         for s in (-1, 1):
-            bm, (cx, cy, cz) = wheel_well(x, z, r, w)
-            bmesh.ops.transform(bm, matrix=trs((s * cx, cy + ground_clear, cz)), verts=bm.verts)
-            out.append((bm, 'Dark'))
+            cx = s * (inner + depth / 2)
+            arch = bm_cyl(R, R, depth, 40, 'x')
+            bmesh.ops.transform(arch, matrix=trs((cx, r, z)), verts=arch.verts)
+            side = bm_box(depth, r + 1.0, 2 * R)
+            bmesh.ops.transform(side, matrix=trs((cx, (r - 1.0) / 2, z)), verts=side.verts)
+            out += [(arch, 'Dark'), (side, 'Dark')]
     return out
 
 
@@ -182,16 +189,22 @@ def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055,
     windows.append(bm.faces.new((lb[-1], rb[-1], rt[-1], lt[-1])))  # windshield
     windows.append(bm.faces.new((lb[0], lt[0], rt[0], rb[0])))      # rear glass
     # the shell is open at the bottom, so orient every face away from the cabin centre explicitly
+    bm.normal_update()  # new faces have no normal yet; inset needs them
     centre = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
     for f in bm.faces:
         if f.normal.dot(f.calc_center_median() - centre) < 0:
             f.normal_flip()
+    bm.normal_update()
     # inset the panes first, then round the original box edges so the cabin reads as one moulded piece
     outer = [e for e in bm.edges if not e.is_boundary]
     bmesh.ops.inset_individual(bm, faces=windows, thickness=pillar, depth=-0.012, use_even_offset=True)
     bmesh.ops.bevel(bm, geom=[e for e in outer if e.is_valid], offset=min(bevel, pillar * 0.8), segments=3,
                     profile=0.5, affect='EDGES', clamp_overlap=True)
     windows = [f for f in windows if f.is_valid]
+    # close the open bottom for a moment so face normals can be made consistent, then drop the cap
+    cap = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)['faces']
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.delete(bm, geom=cap, context='FACES_ONLY')
     for f in bm.faces:
         f.material_index = 0
     for f in windows:
