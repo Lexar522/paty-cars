@@ -1,0 +1,91 @@
+"""Build every Paty Cars model and export it as GLB (plus optional preview renders).
+
+Usage:
+  blender --background --python blender/build_cars.py -- [--out models] [--preview previews] [ids...]
+"""
+import argparse
+import json
+import os
+import sys
+
+import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import shells  # noqa: E402
+from carkit import Car, Surface, smooth  # noqa: E402
+from cars import CARS  # noqa: E402
+
+
+def build(cid, spec):
+    car = Car(cid)
+    wheels = spec['wheels']
+    body_wheels = wheels if spec.get('body_wheels', True) else ()
+    body = shells.body_shell(spec['body'], body_wheels, power=spec.get('power', 4.5))
+    cutters = shells.well_cutters(body_wheels)
+    if spec.get('seams'):
+        cutters += shells.seam_cutters(*spec['seams'])
+    z0, z1, hw, floor = spec['cockpit']
+    cutters.append(shells.cockpit_cutter(z0, z1, hw, floor))
+    if spec.get('bed'):
+        bz0, bz1, bfloor, bhw = spec['bed']
+        cutters.append(shells.cockpit_cutter(bz0, bz1, bhw, bfloor))
+    shells.cut(body, cutters)
+    smooth(body.data, 50)
+    car.shells.append(body)
+    if spec.get('cabin'):
+        car.shells.append(shells.cabin_shell(**spec['cabin']))
+    surf = Surface(car.shells)
+    if spec.get('cabin'):
+        import details
+        details.interior(car, spec['cockpit'], spec['meta']['driver'], spec['cabin']['belt'])
+    spec['details'](car, surf)
+    meta = dict(spec['meta'])
+    meta['wheels'] = [list(w) for w in wheels]
+    return car.finish(json.dumps(meta))
+
+
+def export(root, path):
+    for ob in bpy.context.scene.objects:
+        ob.select_set(False)
+    root.select_set(True)
+    for ch in root.children:
+        ch.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=False, export_extras=True,
+                              export_apply=True, export_texcoords=True, export_normals=True,
+                              export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
+                              export_draco_position_quantization=14, export_draco_normal_quantization=10,
+                              export_draco_texcoord_quantization=12)
+
+
+def triangles(root):
+    body = next(c for c in root.children if c.type == 'MESH')
+    return sum(len(p.vertices) - 2 for p in body.data.polygons)
+
+
+def main():
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default='models')
+    ap.add_argument('--preview')
+    ap.add_argument('ids', nargs='*')
+    args = ap.parse_args(argv)
+    os.makedirs(args.out, exist_ok=True)
+    for cid in args.ids or CARS:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        root = build(cid, CARS[cid])
+        export(root, os.path.join(args.out, f'{cid}.glb'))
+        print(f'BUILT {cid}: {triangles(root)} triangles')
+        if args.preview:
+            import preview
+            os.makedirs(args.preview, exist_ok=True)
+            cam = preview.setup_studio()
+            k = max(1.0, CARS[cid]['meta']['hl'] / 1.35)
+            ty = CARS[cid]['meta']['top'] * 0.45
+            preview.render(os.path.join(args.preview, cid), cam, [
+                ((4.2 * k, 3.4 * k, 4.6 * k), (0, ty, 0), '_front'),
+                ((-4.0 * k, 3.0 * k, -4.6 * k), (0, ty, 0), '_back'),
+            ])
+
+
+main()

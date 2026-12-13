@@ -1,0 +1,201 @@
+"""Main painted shells: the lofted lower body and the greenhouse (cabin with windows)."""
+import math
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+from carkit import apply_modifiers, bm_box, bm_cyl, boolean, obj_from_bm, smooth, trs
+
+RING = 20  # vertices around each body cross-section before subdivision
+
+
+def _ring(z, ybot, ytop, hw, power, tuck):
+    """Superellipse cross-section; `tuck` narrows the shoulders (tumblehome) like a real car."""
+    yc, hh = (ybot + ytop) / 2, (ytop - ybot) / 2
+    pts = []
+    for i in range(RING):
+        t = 2 * math.pi * i / RING
+        c, s = math.cos(t), math.sin(t)
+        e = 2 / (power if s >= 0 else power * 1.6)  # flatter floor than roof line
+        x = hw * math.copysign(abs(c) ** e, c) * (1 - tuck * max(0.0, s))
+        y = yc + hh * math.copysign(abs(s) ** e, s)
+        pts.append((x, y, z))
+    return pts
+
+
+def _resample(stations, step=0.1):
+    """Catmull-Rom through the stations so the profile stays smooth between them."""
+    out = []
+    n = len(stations)
+    for i in range(n - 1):
+        p0, p1, p2, p3 = (stations[max(0, i - 1)], stations[i], stations[i + 1], stations[min(n - 1, i + 2)])
+        k = max(1, round(abs(p1[0] - p2[0]) / step))
+        for j in range(k):
+            t = j / k
+            out.append(tuple(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                                     + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p0, p1, p2, p3)))
+    out.append(stations[-1])
+    return out
+
+
+def _smoothstep(e0, e1, x):
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def _fender_lift(x, y, z, hw, wheels, skin=0.09):
+    """Raise the shoulder over each wheel so the arch always has bodywork above the tyre."""
+    lift = 0.0
+    for wx, wz, r, w, _f in wheels:
+        reach = r + 0.22
+        dz = abs(z - wz)
+        if dz >= reach:
+            continue
+        need = 2 * r + skin - y
+        if need <= 0:
+            continue
+        wz_k = 0.5 * (1 + math.cos(math.pi * dz / reach))
+        ws_k = _smoothstep(wx - w / 2 - 0.25, wx - w / 2 + 0.02, abs(x))
+        lift = max(lift, need * wz_k * ws_k)
+    return lift
+
+
+def body_shell(stations, wheels=(), power=4.5, tuck=0.08, levels=1):
+    """Loft (z, ybot, ytop, hw) stations front to back into one closed, smooth painted body.
+
+    Fenders swell over the wheels automatically, so wheel wells never open into thin air.
+    """
+    stations = _resample(stations)
+    bm = bmesh.new()
+    rings = []
+    for z, yb, yt, hw in stations:
+        pts = _ring(z, yb, yt, hw, power, tuck)
+        pts = [(x, y + (_fender_lift(x, y, z, hw, wheels) if y > (yb + yt) / 2 else 0), z) for x, y, z in pts]
+        rings.append([bm.verts.new(p) for p in pts])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(RING):
+            j = (i + 1) % RING
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    # rounded end caps: an inner ring pulled slightly outward, then a fan to the centre
+    for ring, (z, yb, yt, hw), d in ((rings[0], stations[0], 1), (rings[-1], stations[-1], -1)):
+        inner = [bm.verts.new((v.co.x * 0.55, (yb + yt) / 2 + (v.co.y - (yb + yt) / 2) * 0.6, z + d * 0.035)) for v in ring]
+        for i in range(RING):
+            j = (i + 1) % RING
+            f = (ring[i], ring[j], inner[j], inner[i])
+            bm.faces.new(f if d < 0 else f[::-1])
+        centre = bm.verts.new((0, (yb + yt) / 2, z + d * 0.045))
+        for i in range(RING):
+            j = (i + 1) % RING
+            f = (inner[i], inner[j], centre)
+            bm.faces.new(f if d < 0 else f[::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = obj_from_bm('body', bm, ['Paint'])
+    mod = ob.modifiers.new('sub', 'SUBSURF')
+    mod.levels = mod.render_levels = levels
+    apply_modifiers(ob)
+    return ob
+
+
+def cut(body, cutters):
+    """cutters: list of (bmesh, material) carved out of the body in one exact boolean."""
+    if not cutters:
+        return body
+    merged, mats = bmesh.new(), []
+    for part, mat in cutters:
+        if mat not in mats:
+            mats.append(mat)
+        for f in part.faces:
+            f.material_index = mats.index(mat)
+        me = bpy.data.meshes.new('tmp')
+        part.to_mesh(me)
+        part.free()
+        merged.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    boolean(body, obj_from_bm('cutters', merged, mats))
+    return body
+
+
+def wheel_well(x, z, r, w, gap=0.05):
+    """Cylinder carving a wheel well from the side: tyre fits inside, nothing shows through."""
+    inner = x - w / 2 - 0.07
+    depth = 3.0 - inner
+    return bm_cyl(r + gap, r + gap, depth, 32, 'x'), (inner + depth / 2, r, z)
+
+
+def well_cutters(wheels, ground_clear=0.0):
+    out = []
+    for x, z, r, w, _front in wheels:
+        for s in (-1, 1):
+            bm, (cx, cy, cz) = wheel_well(x, z, r, w)
+            bmesh.ops.transform(bm, matrix=trs((s * cx, cy + ground_clear, cz)), verts=bm.verts)
+            out.append((bm, 'Dark'))
+    return out
+
+
+def seam_cutters(xside, zs, y0, y1, width=0.008, depth=0.025):
+    """Thin vertical slabs that carve door shut lines into both sides."""
+    out = []
+    for z in zs:
+        for s in (-1, 1):
+            bm = bm_box(0.5, y1 - y0, width)
+            bmesh.ops.transform(bm, matrix=trs((s * (xside - depth + 0.25), (y0 + y1) / 2, z)), verts=bm.verts)
+            out.append((bm, 'Trim'))
+    return out
+
+
+def cockpit_cutter(z0, z1, hw, yfloor, ytop=5.0):
+    bm = bm_box(hw * 2, ytop - yfloor, z0 - z1, 0.05)
+    bmesh.ops.transform(bm, matrix=trs((0, (ytop + yfloor) / 2, (z0 + z1) / 2)), verts=bm.verts)
+    return bm, 'Interior'
+
+
+def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055, bevel=0.06, sink=0.08):
+    """Greenhouse: windshield base zA -> roof front zB -> roof rear zC -> rear glass base zD.
+
+    Windows are inset into the shell so the painted pillars and roof frame them.
+    bpillar: fraction along the side where the B-pillar splits the side glass (None = one pane).
+    """
+    bm = bmesh.new()
+    yb = belt - sink
+
+    def side(s):
+        base = [(zD, yb), (zA, yb)]
+        top = [(zC, roof), (zB, roof)]
+        if bpillar is not None:
+            zb_base = zD + (zA - zD) * bpillar
+            zb_top = zC + (zB - zC) * bpillar
+            base.insert(1, (zb_base, yb))
+            top.insert(1, (zb_top, roof))
+        b = [bm.verts.new((s * hwb, y, z)) for z, y in base]
+        t = [bm.verts.new((s * hwr, y, z)) for z, y in top]
+        return b, t
+
+    lb, lt = side(-1)
+    rb, rt = side(1)
+    windows = []
+    for i in range(len(lb) - 1):  # side panes, left then right
+        windows.append(bm.faces.new((lb[i], lb[i + 1], lt[i + 1], lt[i])))
+        windows.append(bm.faces.new((rb[i], rt[i], rt[i + 1], rb[i + 1])))
+    for i in range(len(lt) - 1):  # roof
+        bm.faces.new((lt[i], lt[i + 1], rt[i + 1], rt[i]))
+    windows.append(bm.faces.new((lb[-1], rb[-1], rt[-1], lt[-1])))  # windshield
+    windows.append(bm.faces.new((lb[0], lt[0], rt[0], rb[0])))      # rear glass
+    # the shell is open at the bottom, so orient every face away from the cabin centre explicitly
+    centre = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+    for f in bm.faces:
+        if f.normal.dot(f.calc_center_median() - centre) < 0:
+            f.normal_flip()
+    # inset the panes first, then round the original box edges so the cabin reads as one moulded piece
+    outer = [e for e in bm.edges if not e.is_boundary]
+    bmesh.ops.inset_individual(bm, faces=windows, thickness=pillar, depth=-0.012, use_even_offset=True)
+    bmesh.ops.bevel(bm, geom=[e for e in outer if e.is_valid], offset=min(bevel, pillar * 0.8), segments=3,
+                    profile=0.5, affect='EDGES', clamp_overlap=True)
+    windows = [f for f in windows if f.is_valid]
+    for f in bm.faces:
+        f.material_index = 0
+    for f in windows:
+        f.material_index = 1
+    ob = obj_from_bm('cabin', bm, ['Paint', 'Glass'])
+    smooth(ob.data, 50)
+    return ob

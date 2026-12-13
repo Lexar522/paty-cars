@@ -405,6 +405,8 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 <div id="toast" style="opacity:0"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -691,6 +693,22 @@ function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*.
     capP.push([new THREE.CylinderGeometry(r*.07,r*.07,.03,12),M4(X+sd*.03,0,0,0,0,Math.PI/2)])}
   const cal=new THREE.BoxGeometry(.06,r*.16,r*.28);cal.translate(0,r*.38,0);
   return {tyre,rim:mergeG(rimP),dark:mergeG(darkP),cap:mergeG(capP),cal:mergeG([[cal,M4(-h+.09)],[cal,M4(h-.09)]])}})}
+// ---------- car bodies modelled in Blender (blender/build_cars.py -> models/*.glb); the code-built bodies below stay as the fallback ----------
+const GLB={},GLBM={Glass:MAT.glass,Head:MAT.head,Tail:MAT.tail,Amber:MAT.amber,Plate:MAT.plate};
+const GLBC={Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
+  Seat:[0x1f1d24,0,.75],White:[0xf4f4f4,0,.35],Yellow:[0xffd23f,0,.3],Red:[0xff2a3a,.1,.35],Copper:[0xc87a30,.7,.3]};
+const glbMat=(n,paint)=>{if(n==='Paint')return paint;if(GLBM[n])return GLBM[n];const [c,mt,r]=GLBC[n]||[0x808080,0,.6];
+  return GLBM[n]=std(c,{metalness:mt,roughness:r,flatShading:false,envMapIntensity:mt>.5?.95:.6})};
+function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[],glows=[];
+  sc.traverse(o=>{if(o.userData&&o.userData.paty)spec=JSON.parse(o.userData.paty);
+    if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);parts.push({geo:g,mat:o.material.name})}
+    else if(o.name.startsWith('glow_'))glows.push({kind:o.name.split('_')[1],pos:new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)})});
+  if(!spec||!parts.length)throw new Error('car model has no body or spec');return {spec,parts,glows}}
+function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
+  if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
+  const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
+  for(const c of CARS)ld.load(`models/${c.id}.glb?v=1`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+    if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 function buildCar(id,color){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
   const paint=rimify(HI()?new THREE.MeshPhysicalMaterial({color,roughness:.32,metalness:.3,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:.75})
@@ -773,7 +791,14 @@ function buildCar(id,color){
     P(pr,MAT.black,0,y+up,z,-.06);for(const sx of [-1,1]){P(box(.025,.14,ch+.04),MAT.black,sx*w/2,y+up,z-ch/2);
       P(box(.04,up,.1),stand||MAT.black,sx*w*.32,y+up/2,z-ch*.55,-.15)}};
   let hw,hl,top,driver=null;
-  switch(id){
+  const G=GLB[id];
+  if(G){const s=G.spec;for(const w of s.wheels)W(w[0],w[1],w[2],w[3],w[4]);
+    for(const p of G.parts){const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Paint')o.userData.shell=1}
+    for(const g of G.glows)glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.34:.5);
+    const [dx,dy,dz]=s.driver;driver=makeDriver(color);driver.g.position.set(dx,dy,dz);body.add(driver.g);
+    const st=s.steer||[dx,dy+.3,dz+.32,-.5,.1],sw=new THREE.Mesh(new THREE.TorusGeometry(st[4],st[4]*.18,6,16),MAT.black);
+    sw.position.set(st[0],st[1],st[2]);sw.rotation.x=st[3];body.add(sw);driver.wheel=sw;hw=s.hw;hl=s.hl;top=s.top}
+  else switch(id){
   case 'bolt':
     B('bolt',[[1.34,.30,.64,.44,.5,.46,0,0],[1.26,.26,.76,.53,.62,.55,0,0],[.85,.26,.80,.63,.68,.65,0,0],[.42,.26,.80,.69,.66,.71,1,1],
       [-.12,.26,.80,.72,.58,1.04,1,0],[-.3,.26,.80,.72,.58,1.05,0,0],[-.38,.26,.80,.72,.58,1.05,1,0],[-.62,.26,.80,.73,.6,1.0,1,1],
@@ -885,7 +910,7 @@ function buildCar(id,color){
    if(parts.length){const geo=mergeG(parts),sh=new THREE.Mesh(geo,SHADOWM);sh.castShadow=true;sh.frustumCulled=false;body.add(sh);
      if(HI()&&window.__outline){const pp=[];const hasShell=body.children.some(o=>o.userData.shell);for(const o of body.children)if(o.isMesh&&o.material===paint&&(!hasShell||o.userData.shell))pp.push([o.geometry,o.matrix]);if(pp.length){const og=mergeG(pp);{const P=og.attributes.position,N=og.attributes.normal,acc=new Map();for(let i=0;i<P.count;i++){const k=P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3);const v=acc.get(k)||[0,0,0];v[0]+=N.getX(i);v[1]+=N.getY(i);v[2]+=N.getZ(i);acc.set(k,v)}
        for(let i=0;i<P.count;i++){const v=acc.get(P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3)),l=Math.hypot(v[0],v[1],v[2])||1;N.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}}const ol=new THREE.Mesh(og,OUTLINEM);ol.renderOrder=-.5;body.add(ol)}}}}
-  let roof=null;if(LST){let best=-1;for(let j=0;j<LST.length-1;j++){if(LST[j][7])continue;const m=Math.min(LST[j][5],LST[j+1][5]);if(m>best+.005){best=m;roof={y:m,z:(LST[j][0]+LST[j+1][0])/2}}}}
+  let roof=G&&G.spec.roof?{y:G.spec.roof.y,z:G.spec.roof.z}:null;if(!G&&LST){let best=-1;for(let j=0;j<LST.length-1;j++){if(LST[j][7])continue;const m=Math.min(LST[j][5],LST[j+1][5]);if(m>best+.005){best=m;roof={y:m,z:(LST[j][0]+LST[j+1][0])/2}}}}
   return {root,body,wheels,hw,hl,top,paint,driver,roof};
 }
 
@@ -3497,6 +3522,7 @@ addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'by
   if(/^[A-Z0-9]{4}$/.test(sp))setTimeout(()=>{openOnline();$('oCode').value=sp;joinRoom(sp)},300)}
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
+loadCarModels();
 window.__pc={spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
 
 // merge static decor of every derby map (anything an animation moves or recolours stays separate)
