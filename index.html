@@ -220,6 +220,8 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 .mode small{color:rgba(255,255,255,.85)}.mode b{text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .mode:not(.on){filter:saturate(.75) brightness(.85)}.mode.lock{filter:grayscale(.6) brightness(.7)}
 .mode.on{filter:none;border-color:#fff;box-shadow:0 4px 0 #140b26,0 0 0 3px rgba(255,210,63,.85),0 0 22px rgba(255,210,63,.35)}
+.mode small{font-size:11px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.mode b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none}
 .playrow{display:flex;gap:10px}.playrow #play{flex:2}.playrow #toOnline{flex:1;font-size:16px;min-height:64px}
 @media (orientation:landscape) and (min-width:560px){.rail{top:18px}#home .homeMid{display:block!important;flex:1 1 100%;width:auto!important;max-width:calc(100% - 392px)!important;margin-right:auto;height:calc(100% - 64px)}}
 </style>
@@ -450,7 +452,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreferenc
 const MOBILE=matchMedia('(pointer:coarse)').matches;
 const PRcap=()=>Math.min(devicePixelRatio||1,HI()?2:1.25);let PR=PRcap(),PRfail=99;
 renderer.setPixelRatio(PR);
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.NoToneMapping;
+renderer.domElement.addEventListener('webglcontextlost',e=>e.preventDefault());renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.NoToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
@@ -2219,7 +2221,7 @@ let confirmFn=null;function confirmBox(t,txt,yes,fn){$('cTitle').textContent=t;$
 $('cYes').onclick=()=>{close('mConfirm');const f=confirmFn;confirmFn=null;f&&f()};$('cNo').onclick=()=>close('mConfirm');
 
 const coinHTML='<span class="coin"></span>';
-function renderHome(){showCoins();renderQDot();renderDots();ensurePass();{const c=save.cups||0,L=leagueOf(c);$('hLg').textContent=L[2];$('hNick').textContent=save.nick||'Гравець';$('hCups').textContent='🏆 '+c+' · '+L[0];
+function renderHome(){requestAnimationFrame(()=>{const m=document.querySelector('#modes .mode.on');if(m)m.parentNode.scrollLeft=Math.max(0,m.offsetLeft-m.parentNode.offsetLeft-12);const c=document.querySelector('#maps .on');if(c)c.parentNode.scrollLeft=Math.max(0,c.offsetLeft-c.parentNode.offsetLeft-12)});showCoins();renderQDot();renderDots();ensurePass();{const c=save.cups||0,L=leagueOf(c);$('hLg').textContent=L[2];$('hNick').textContent=save.nick||'Гравець';$('hCups').textContent='🏆 '+c+' · '+L[0];
     const t=passTier();$('hPassT').textContent=`🎫 Сезон · рівень ${t}`;$('hPassB').style.width=(t>=PASS.length?100:(save.pass.xp%XPT)/XPT*100)+'%'}
   if(!dailyShown&&save.tut&&dailyNext()){dailyShown=true;setTimeout(()=>{if(screen==='home'&&!document.querySelector('.modal:not(.hide)')){renderDaily();open('mDaily')}},500)}
   const c=CAR[save.sel];$('hCar').textContent=c.n;$('hCls').textContent=CLASSES[c.cls].n+' клас';
