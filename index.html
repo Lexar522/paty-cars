@@ -567,10 +567,10 @@ function loft(st0,arch){
   if(arch&&arch.length){st=[];for(let j=0;j<st0.length-1;j++){const A=st0[j],Bs=st0[j+1],n=Math.max(1,Math.ceil(Math.abs(A[0]-Bs[0])/.05));
       for(let k=0;k<n;k++){const t=k/n;st.push([0,1,2,3,4,5].map(i=>A[i]+(Bs[i]-A[i])*t).concat([A[6],A[7]]))}}
     st.push(st0[st0.length-1].slice());
-    for(const a of arch){const R=a.r+.06,F=R+.05;
+    for(const a of arch){const R=a.r+.06,F=R+.07;
       // fender bulge: where the body is lower than the wheel arch, lift the shoulder over the wheel (like real wheel arches)
-      for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=F)continue;const need=a.r+Math.sqrt(F*F-dz*dz)*.92;if(s[3]<need&&!s[6])s[3]=need}
-      for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=R)continue;s[1]=Math.max(s[1],Math.min(a.r+Math.sqrt(R*R-dz*dz),s[3]-.06))}}}
+      for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=F)continue;const need=a.r+Math.sqrt(F*F-dz*dz)+.03;if(s[3]<need&&!s[6])s[3]=need}
+      for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=R)continue;s[1]=Math.max(s[1],Math.min(a.r+Math.sqrt(R*R-dz*dz),s[3]-.16))}}}
   const half=s=>{const [z,b,w,belt,rw,r]=s,p6y=Math.max(belt+.02,r-.05);
     return [[0,r],[rw*.86,r],[rw,p6y],[Math.max(rw+.01,Math.min(w*.9,rw+.05)),belt+.015],[w*.965,belt],[w,belt-.05],[w,b+.07],[w*.9,b],[0,b]]};
   const ring0=s=>{const h=half(s),R=h.slice();for(let i=7;i>=1;i--)R.push([-h[i][0],h[i][1]]);return R};
