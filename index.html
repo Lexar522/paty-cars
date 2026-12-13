@@ -411,7 +411,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.7.1',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.7.2',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -678,8 +678,12 @@ function buildCar(id,color){
       P(box(.02,.05,.15),MAT.black,(x+.002)*sx,y1-.1,hz);P(box(.02,.022,.12),MAT.chrome,(x+.012)*sx,y1-.1,hz);P(box(.008,.012,zs[0]-zs[zs.length-1]),MAT.dark,(x-.004)*sx,y0+.06,(zs[0]+zs[zs.length-1])/2)}}
     if(o.pillar){const [x,z,y0,y1]=o.pillar;for(const sx of [-1,1])P(box(.03,y1-y0,.08),paint,x*sx,(y0+y1)/2,z)}
     if(o.flare)for(const wh of wheels){if(wh.p.position.x<0)continue;const r=wh.r;
-      const f=new THREE.Mesh(cg(`fl${r}`,()=>new THREE.TorusGeometry(r+.06,.055,5,12,Math.PI).rotateY(Math.PI/2)),MAT.dark);
-      for(const sx of [-1,1]){const m=f.clone();m.position.set(o.flare*sx,r,wh.p.position.z);body.add(m)}}
+      // body-coloured fender lip (like a real wheel arch) + dark wheel-well liner behind it
+      const lip=cg(`fl2${r}`,()=>{const ro=r+.105,ri=r+.035,sh=new THREE.Shape();sh.moveTo(ro+.05,0);sh.absarc(0,0,ro,0,Math.PI,false);sh.lineTo(-ro-.05,0);sh.lineTo(-ri,0);sh.absarc(0,0,ri,Math.PI,0,true);sh.lineTo(ro+.05,0);
+        const g=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelThickness:.018,bevelSize:.015,bevelSegments:2,curveSegments:14});g.translate(0,0,-.025);g.rotateY(Math.PI/2);return g});
+      const well=cg(`wl${r}`,()=>new THREE.CylinderGeometry(r+.04,r+.04,.16,16,1,true,-Math.PI/2,Math.PI).rotateZ(Math.PI/2));
+      for(const sx of [-1,1]){const m=new THREE.Mesh(lip,paint);m.position.set((o.flare+.005)*sx,r,wh.p.position.z);m.castShadow=true;body.add(m);
+        const w=new THREE.Mesh(well,MAT.wellIn||(MAT.wellIn=new THREE.MeshStandardMaterial({color:0x141418,roughness:.9,side:THREE.DoubleSide})));w.position.set((o.flare-.075)*sx,r,wh.p.position.z);body.add(w)}}
     if(o.ex)for(const [x,y,z] of o.ex){P(cyl(.06,.065,.2,18),MAT.chrome,x,y,z,Math.PI/2);P(cyl(.045,.045,.205,16),MAT.black,x,y,z-.005,Math.PI/2)}
     if(o.stack)for(const [x,y,z,h] of o.stack){P(cyl(.065,.065,h,14),MAT.steel,x,y,z);P(cyl(.085,.085,h*.45,14),MAT.black,x,y-h*.05,z);
       for(let k=0;k<3;k++)P(cyl(.09,.09,.025,14),MAT.chrome,x,y-h*.25+k*h*.2,z);P(cyl(.07,.07,.12,14),MAT.chrome,x,y+h/2+.02,z,-.5)}
@@ -750,7 +754,7 @@ function buildCar(id,color){
       [-1.24,.28,.82,.8,.66,1.22,0,0],[-1.34,.3,.78,.76,.62,1.12,0,0]]);
     lamp(.55,.62,1.3,.3,.13,MAT.head,-.3);lamp(.66,.85,-1.33,.14,.3,MAT.tail);
     P(box(1.66,.2,.12),MAT.black,0,.38,1.33);P(box(1.66,.2,.12),MAT.black,0,.38,-1.33);
-    for(const sx of [-1,1]){P(box(.045,.04,1.0),MAT.steel,.5*sx,1.4,-.5);for(const z of [-.05,-.95])P(box(.06,.07,.08),MAT.black,.5*sx,1.36,z)}P(box(1.16,.035,.2),paint,0,surfY(-1.18)+.015,-1.18,surfA(-1.18)*-1);
+    for(const sx of [-1,1]){P(box(.045,.04,1.0),MAT.steel,.5*sx,1.385,-.5);for(const z of [-.05,-.95])P(box(.06,.12,.08),MAT.black,.5*sx,1.32,z)}P(box(1.16,.035,.2),paint,0,surfY(-1.18)+.015,-1.18,surfA(-1.18)*-1);
     W(.74,.82,.38,.32,1);W(.74,-.82,.38,.32,0);
     D({wiper:[.8,.53,1.0],fuel:[.83,.7,-.75],plate:[[1.4,.4],[-1.4,.62,1]],grille:[1.33,.56,.5],mirror:[.89,.86,.44],cabin:[1.4,.5,2.0,.53,-.3],driver:[.25,.6,-.15],doors:[.822,[.52,-.3,-1.0],.36,.78,.2],flare:.8,ex:[[.5,.3,-1.36]],ant:[-.5,1.38,-.95],skirt:[.82,.3,1.1]});hw=.88;hl=1.36;top=1.38;break;
   case 'magnet':
