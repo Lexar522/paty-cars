@@ -1752,6 +1752,11 @@ function mapStart(map,mode){
       w.traverse(o=>{if(o.isMesh)o.castShadow=true});wag.push({g:w,x:0,z:0,vx:0,vz:0,r:.95,ph:-i*.2,name:'Іграшковий поїзд',team:-1,kos:0})}
     S.train={T,g,wag,u:0,sp:.32}}
   if(f.palms)for(const p of f.palms){const g=palm();g.position.set(p[0],0,p[1]);g.rotation.y=rnd(0,6);root.add(g);S.obst.push({x:p[0],z:p[1],r:.55,g,palm:1})}
+  S.props=[];for(const [x,z,kind,ci] of f.props||[]){const g=new THREE.Group();g.position.set(x,0,z);root.add(g);const crate=kind==='crate';let m;
+    if(crate){m=new THREE.Mesh(box(.9,.9,.9),std(0x9a6a38,{roughness:.9}));m.position.y=.45;const b2=new THREE.Mesh(box(.94,.12,.94),std(0x6a4626));b2.position.y=.45;g.add(b2)}
+    else{m=new THREE.Mesh(cyl(.32,.32,.85,12),std([0x2f5bd8,0xb8402e,0x3a8a4a][ci],{metalness:.4,roughness:.45}));m.position.y=.43;
+      for(const y of [.18,.68]){const r=new THREE.Mesh(cyl(.335,.335,.05,12),MAT.dark);r.position.y=y;g.add(r)}}
+    m.castShadow=true;g.add(m);g.rotation.y=rnd(0,6);S.props.push({x,z,vx:0,vz:0,r:crate?.55:.4,m:crate?.6:.4,g,spin:0})}
   if(f.rects){const r0=.45,add=(x1,z1,x2,z2,r)=>S.walls.push({x1,z1,x2,z2,r,g:new THREE.Group(),on:true,solid:1});
     for(const [x,z,hw,hd] of f.rects){const a=hw-r0,b=hd-r0;add(x-a,z-b,x+a,z-b,r0);add(x+a,z-b,x+a,z+b,r0);add(x+a,z+b,x-a,z+b,r0);add(x-a,z+b,x-a,z-b,r0)}
     const E=ZH-.5;add(-E,-E,E,-E,.5);add(E,-E,E,E,.5);add(E,E,-E,E,.5);add(-E,E,-E,-E,.5)}
@@ -1865,6 +1870,20 @@ function circleHit(C,o,vx,vz,e){
 function rampAt(c){for(const r of MP.ramps){if(!r.g.visible)continue;const dx=c.x-r.x,dz=c.z-r.z,s=Math.sin(r.a),co=Math.cos(r.a),u=dx*s+dz*co,v=dx*co-dz*s;
   if(Math.abs(v)<r.w/2&&u>=-.05&&u<=r.len)return {r,u}}return null}
 
+// loose props: cars shove them, they slide, spin, bounce off walls and each other
+function propStep(S,dt){const P=S.props;
+  for(const p of P){for(const c of G.cars){if(!c.alive||c.falling||c.y>.6)continue;const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz)||1,R=p.r+Math.max(c.hw,c.hl)*.78;if(d>=R)continue;
+      const nx=dx/d,nz=dz/d,ov=R-d;p.x+=nx*ov*.85;p.z+=nz*ov*.85;c.x-=nx*ov*.15;c.z-=nz*ov*.15;
+      const rv=(c.vx-p.vx)*nx+(c.vz-p.vz)*nz;if(rv>0){const j=rv*(1.6)/(1+p.m/(c.m||1));p.vx+=nx*j;p.vz+=nz*j;c.vx-=nx*j*p.m/(c.m||1)*.5;c.vz-=nz*j*p.m/(c.m||1)*.5;p.spin+=(Math.random()-.5)*rv*1.5;
+        if(rv>5&&c.player){SFX.hit(Math.min(6,rv*.5));puff(p.x,.5,p.z,1)}}}}
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1,R=a.r+b.r;if(d>=R)continue;
+    const nx=dx/d,nz=dz/d,ov=(R-d)/2;a.x-=nx*ov;a.z-=nz*ov;b.x+=nx*ov;b.z+=nz*ov;const rv=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rv>0){a.vx-=nx*rv*.9;a.vz-=nz*rv*.9;b.vx+=nx*rv*.9;b.vz+=nz*rv*.9}}
+  const k=Math.exp(-2.2*dt);
+  for(const p of P){p.x+=p.vx*dt;p.z+=p.vz*dt;p.vx*=k;p.vz*=k;p.spin*=Math.exp(-3*dt);
+    for(const w of S.walls){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((p.x-w.x1)*ux+(p.z-w.z1)*uz)/L2,0,1),qx=w.x1+ux*q,qz=w.z1+uz*q,dx=p.x-qx,dz=p.z-qz,d=Math.hypot(dx,dz)||1,R=w.r+p.r;
+      if(d<R){const nx=dx/d,nz=dz/d;p.x=qx+nx*R;p.z=qz+nz*R;const vn=p.vx*nx+p.vz*nz;if(vn<0){p.vx-=1.5*vn*nx;p.vz-=1.5*vn*nz}}}
+    for(const o of S.obst){const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1,R=o.r+p.r;if(d<R){const nx=dx/d,nz=dz/d;p.x=o.x+nx*R;p.z=o.z+nz*R;const vn=p.vx*nx+p.vz*nz;if(vn<0){p.vx-=1.5*vn*nx;p.vz-=1.5*vn*nz}}}
+    p.g.position.set(p.x,0,p.z);p.g.rotation.y+=p.spin*dt;const sp=Math.hypot(p.vx,p.vz);p.g.rotation.z=Math.min(.35,sp*.03)*Math.sin(G.T*9+p.x)}}
 function mapStep(dt){ // after cars moved, before/after collisions
   const S=MP,k=S.k;
   for(const c of G.cars){if(!c.alive||c.falling)continue;
@@ -1893,6 +1912,7 @@ function mapStep(dt){ // after cars moved, before/after collisions
     // pickups
     for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];if(Math.hypot(c.x-p.x,c.z-p.z)<1.4){takePick(c,p);scene.remove(p.g);S.picks.splice(i,1)}}
   }
+  if(S.props&&S.props.length)propStep(S,dt);
   if(S.pin)pinStep(dt);
   if(S.spin){const s=S.spin;for(const c of G.cars)if(c.alive&&!c.falling&&c.y<.6){carCar(s,c);s.x=s.z=0;s.vx=s.vz=0;s.w=FEAT[S.map].spin.w}}
   if(S.ball){const b=S.ball;for(const c of G.cars)if(c.alive&&!c.falling)ballCar(c,b);
@@ -3592,11 +3612,21 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
   for(const [x,z] of pts){const p=new THREE.Mesh(cyl(.09,.12,town?5:8,6),dk);p.position.set(x+1.4*Math.sign(x||1),(town?5:8)/2,z);p.castShadow=true;g.add(p);
     const hd=new THREE.Mesh(box(.8,.18,.4),dk);hd.position.set(x+1.4*Math.sign(x||1)-.3*Math.sign(x||1),town?5:8,z);g.add(hd);
     const gl=new THREE.Sprite(town?glowMat(0x9aff8a):GLOW.lamp);gl.position.set(hd.position.x,hd.position.y-.2,z);gl.scale.setScalar(town?3.5:4.5);g.add(gl)}
-  // clutter: wrecked cars (simple boxes), barrels, crates
-  for(let i=0;i<(town?14:10);i++){let x,z,n=0;do{x=rnd(-ZH+3,ZH-3);z=rnd(-ZH+3,ZH-3);n++}while(n<50&&(f.rects.some(r=>Math.abs(x-r[0])<r[2]+2&&Math.abs(z-r[1])<r[3]+2)||Math.hypot(x,z)<4||f.tele.some(t=>Math.hypot(t[0]-x,t[1]-z)<4)||f.fire.some(t=>Math.hypot(t[0]-x,t[1]-z)<4)));
-    const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=rnd(0,6);g.add(b);f.obst.push([x,z,town&&i%2===0?.75:.45,1]);
-    if(town&&i%2===0){const m=new THREE.Mesh(box(1.1,.25,.6),std(0x4a3a30,{roughness:.95}));m.position.y=.12;b.add(m);const m2=new THREE.Mesh(box(.5,.2,.4),std(0x2a2a2a));m2.position.set(.2,.32,0);b.add(m2)}
-    else{const m=new THREE.Mesh(cyl(.3,.3,.8,10),std([0x2f5bd8,0xb8402e,0x3a8a4a][i%3],{metalness:.4,roughness:.5}));m.position.y=.4;if(i%3===0){m.rotation.z=Math.PI/2;m.position.y=.3}m.castShadow=true;b.add(m)}}
+  // landmarks that match the solid obstacles: fountain in the town square, crane legs in the yard
+  if(town){const st=std(0x9a968c,{roughness:.9}),wt=new THREE.MeshStandardMaterial({color:0x3a6a5a,roughness:.15,metalness:.2});
+    const bs=new THREE.Mesh(cyl(2.2,2.35,.7,24),st);bs.position.y=.35;bs.castShadow=bs.receiveShadow=true;g.add(bs);
+    const w=new THREE.Mesh(cyl(1.9,1.9,.1,24),wt);w.position.y=.66;g.add(w);
+    const c=new THREE.Mesh(cyl(.35,.5,1.6,12),st);c.position.y=1.3;c.castShadow=true;g.add(c);
+    const t=new THREE.Mesh(cyl(.9,.6,.25,16),st);t.position.y=2.1;g.add(t);
+    const zs=new THREE.Mesh(new THREE.DodecahedronGeometry(.45,0),std(0x5fae4a,{roughness:.8}));zs.position.y=2.6;zs.castShadow=true;g.add(zs)}
+  else{const ye=std(0xe8b020,{metalness:.3,roughness:.5});for(const [x,z] of f.obst.filter(o=>o[2]<1))
+      {const l=new THREE.Mesh(box(.8,7,.8),ye);l.position.set(x,3.5,z);l.castShadow=true;g.add(l)}
+    for(const sx of [-1,1]){const bm=new THREE.Mesh(box(.6,.7,3),ye);bm.position.set(sx*4,7.2,0);bm.castShadow=true;g.add(bm)}
+    const br=new THREE.Mesh(box(9,.8,.9),ye);br.position.set(0,7.8,0);br.castShadow=true;g.add(br);
+    const hk=new THREE.Mesh(box(1.2,.5,.8),std(0x30343e));hk.position.set(rnd(-2,2),7.2,0);g.add(hk);const cb=new THREE.Mesh(cyl(.03,.03,4,4),MAT.dark);cb.position.set(hk.position.x,5,0);g.add(cb)}
+  // loose props (barrels, crates, debris): positions only, they are built per match and can be pushed around
+  f.props=[];for(let i=0;i<(town?16:14);i++){let x,z,n=0;do{x=rnd(-ZH+3,ZH-3);z=rnd(-ZH+3,ZH-3);n++}while(n<60&&(f.rects.some(r=>Math.abs(x-r[0])<r[2]+1.6&&Math.abs(z-r[1])<r[3]+1.6)||Math.hypot(x,z)<4.5||f.tele.some(t=>Math.hypot(t[0]-x,t[1]-z)<3.5)||f.fire.some(t=>Math.hypot(t[0]-x,t[1]-z)<3)||f.props.some(t=>Math.hypot(t[0]-x,t[1]-z)<2.5)));
+    f.props.push([x,z,i%3===2?'crate':'barrel',i%3])}
   floaters(g,6,town?0x2a3328:0x5a5048,ZH+14)}
 
 {const ds=new Set(deco);field.traverse(o=>{if(ds.has(o))o.userData.keep=true});mergeDeep(field)}
