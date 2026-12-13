@@ -570,12 +570,14 @@ function loft(st0,arch){
     for(const a of arch){const R=a.r+.06,F=R+.07;
       // fender bulge: where the body is lower than the wheel arch, lift the shoulder over the wheel (like real wheel arches)
       for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=F)continue;const need=a.r+Math.sqrt(F*F-dz*dz)+.03;if(s[3]<need&&!s[6])s[3]=need}
-      for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=R)continue;s[1]=Math.max(s[1],Math.min(a.r+Math.sqrt(R*R-dz*dz),s[3]-.16))}}}
+      // wheel well: only the side of the body is cut up over the wheel; the underbody stays, so the well is a closed pocket of the same skin
+      for(const s of st){const dz=s[0]-a.z;if(Math.abs(dz)>=R)continue;const h=Math.min(a.r+Math.sqrt(R*R-dz*dz),s[3]-.14);s[8]=Math.max(s[8]||0,h);s[9]=Math.min(s[9]==null?9:s[9],a.x-a.w/2-.05)}}}
   const half=s=>{const [z,b,w,belt,rw,r]=s,p6y=Math.max(belt+.02,r-.05);
-    return [[0,r],[rw*.86,r],[rw,p6y],[Math.max(rw+.01,Math.min(w*.9,rw+.05)),belt+.015],[w*.965,belt],[w,belt-.05],[w,b+.07],[w*.9,b],[0,b]]};
-  const ring0=s=>{const h=half(s),R=h.slice();for(let i=7;i>=1;i--)R.push([-h[i][0],h[i][1]]);return R};
+    const sb=s[8]!=null?Math.max(s[8],b+.07):b+.07,wi=s[9]!=null?Math.max(.1,Math.min(s[9],w)):w;
+    return [[0,r],[rw*.86,r],[rw,p6y],[Math.max(rw+.01,Math.min(w*.9,rw+.05)),belt+.015],[w*.965,belt],[w,belt-.05],[w,sb],[wi,sb],[wi,b+.07],[Math.min(w*.9,wi-.02),b],[0,b]]};
+  const HN=11,NH=2*(HN-1),ring0=s=>{const h=half(s),R=h.slice();for(let i=HN-2;i>=1;i--)R.push([-h[i][0],h[i][1]]);return R};
   // one solid skin: corners of the profile are rounded (corner cutting), so the shell reads as one piece, not flat panels
-  const CH=.2,ring=s=>{const R=ring0(s),o=[];for(let k=0;k<16;k++){const p=R[k],q=R[(k+1)%16];o.push([p[0]+(q[0]-p[0])*CH,p[1]+(q[1]-p[1])*CH],[p[0]+(q[0]-p[0])*(1-CH),p[1]+(q[1]-p[1])*(1-CH)])}return o};
+  const CH=.2,ring=s=>{const R=ring0(s),o=[];for(let k=0;k<NH;k++){const p=R[k],q=R[(k+1)%NH];o.push([p[0]+(q[0]-p[0])*CH,p[1]+(q[1]-p[1])*CH],[p[0]+(q[0]-p[0])*(1-CH),p[1]+(q[1]-p[1])*(1-CH)])}return o};
   // rounded nose and tail: the last few cm of each end curve inward and close the shell
   {const RR=.05,z0=st[0][0],z1=st[st.length-1][0],sF=Math.sign(z0-z1)||1;
     st=st.filter((s,i)=>i===0||i===st.length-1||(Math.abs(s[0]-z0)>=RR-1e-6&&Math.abs(s[0]-z1)>=RR-1e-6));
@@ -589,8 +591,9 @@ function loft(st0,arch){
     for(const s of st){S2.push(s);rings.push(ring(s))}
     for(const [m,r] of ext(st[st.length-1],-sF,false)){S2.push(m);rings.push(r)}}
   st=S2;
-  const N=32,buf={paint:[],glass:[],cap:[],trim:[]};
-  const gO=(j,k)=>{k=(k+16)%16;return ((k===2||k===13)&&st[j][6])||((k===0||k===15)&&st[j][7])};
+  const N=NH*2,buf={paint:[],glass:[],cap:[],trim:[],well:[]};
+  const gO=(j,k)=>{k=(k+NH)%NH;return ((k===2||k===NH-3)&&st[j][6])||((k===0||k===NH-1)&&st[j][7])};
+  const wO=k=>{k=(k+NH)%NH;return k===6||k===7||k===NH-7||k===NH-8},wS=(j,m)=>{if(st[j][8]==null&&(!st[j+1]||st[j+1][8]==null))return false;m=(m+N)%N;const e=m>>1;return m%2?(wO(e)&&wO(e+1)):wO(e)};
   const gS=(j,m)=>{m=(m+N)%N;const e=m>>1;return m%2?(gO(j,e)&&gO(j,e+1)):gO(j,e)};
   const tri=(arr,a,b,c,mid)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3;
@@ -599,7 +602,7 @@ function loft(st0,arch){
   const FL=(()=>{const j=st.length>>1,A=rings[j],Bq=rings[j+1],a=[A[0][0],A[0][1],st[j][0]],b=[A[1][0],A[1][1],st[j][0]],c=[Bq[1][0],Bq[1][1],st[j+1][0]];
     const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];return (uz*vx-ux*vz)<0})();
   for(let j=0;j<st.length-1;j++){const A=rings[j],Bq=rings[j+1],za=st[j][0],zb=st[j+1][0];
-    for(let k=0;k<N;k++){const k2=(k+1)%N,arr=gS(j,k)?buf.glass:buf.paint;
+    for(let k=0;k<N;k++){const k2=(k+1)%N,arr=gS(j,k)?buf.glass:wS(j,k)?buf.well:buf.paint;
       const a=[A[k][0],A[k][1],za],b=[A[k2][0],A[k2][1],za],c=[Bq[k2][0],Bq[k2][1],zb],d=[Bq[k][0],Bq[k][1],zb];
       const T=(p,q,r)=>FL?arr.push(...p,...r,...q):arr.push(...p,...q,...r);
       if(a[0]+b[0]+c[0]+d[0]<0){T(a,b,d);T(b,c,d)}else{T(a,b,c);T(a,c,d)}}}
@@ -634,7 +637,7 @@ function loft(st0,arch){
       g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx)}
     else g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
     g.computeVertexNormals();return g};
-  return {paint:mk(buf.paint,2),glass:mk(buf.glass,2),dark:null,trim:mk(buf.trim,0)}}
+  return {paint:mk(buf.paint,2),glass:mk(buf.glass,2),dark:null,trim:mk(buf.trim,0),well:buf.well.length?mk(buf.well,2):null}}
 const SKIN=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
 function makeDriver(col){const g=new THREE.Group(),suit=std(0x24243a,{roughness:.6}),acc=std(col,{roughness:.4});
   const torso=new THREE.Mesh(box(.3,.34,.2),suit);torso.position.y=.17;g.add(torso);
@@ -719,7 +722,7 @@ function buildCar(id,color){
   const W=(x,z,r,w,front)=>{const G=wheelGeo(r,w,wst);for(const sx of [-1,1]){const p=new THREE.Group();p.position.set(x*sx,r,z);const s=new THREE.Group();p.add(s);
     const t=new THREE.Mesh(G.tyre,MAT.tyreT);t.castShadow=true;s.add(t);s.add(new THREE.Mesh(G.rim,wst==='off'?MAT.rimOff:MAT.rim),new THREE.Mesh(G.dark,MAT.dark),new THREE.Mesh(G.cap,paint));
     if(wst!=='off'){const cal=new THREE.Mesh(G.cal,MAT.caliper);cal.rotation.x=front?-.7:.7;p.add(cal)}
-    root.add(p);wheels.push({p,s,r,front})}};
+    root.add(p);wheels.push({p,s,r,front,w})}};
   const glow=(m,x,y,z,s)=>{const g=new THREE.Sprite(m);g.position.set(x,y,z);g.scale.setScalar(s);body.add(g)};
   const lights=(hx,hy,hz,tx,ty,tz,hw,th)=>{for(const sx of [-1,1]){P(box(hw||.34,.13,.06),MAT.head,hx*sx,hy,hz);P(box(hw||.34,th||.11,.06),MAT.tail,tx*sx,ty,tz);
     glow(GLOW.head,hx*sx,hy,hz+.1,.55);glow(GLOW.tail,tx*sx,ty,tz-.08,.38)}};
@@ -779,7 +782,7 @@ function buildCar(id,color){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
     const o=new THREE.Mesh(g,m);o.receiveShadow=true;body.add(o);return o};
   const pendB=[];const B=(key,st)=>{LST=st;pendB.push([key,st])};
-  const flushB=()=>{const ar=wheels.filter(w=>w.p.position.x>0).map(w=>({z:w.p.position.z,r:w.r}));for(const [key,st] of pendB){const g=cg('L2'+key+id,()=>loft(st,ar));P(g.paint,paint).userData.shell=1;P(g.glass,MAT.glass);if(g.trim.attributes.position.count)P(g.trim,MAT.trimR||(MAT.trimR=std(0x111114,{roughness:.45,flatShading:false})));if(g.dark)P(g.dark,paint).userData.shell=1}};
+  const flushB=()=>{const ar=wheels.filter(w=>w.p.position.x>0).map(w=>({z:w.p.position.z,r:w.r,x:w.p.position.x,w:w.w||.3}));for(const [key,st] of pendB){const g=cg('L2'+key+id,()=>loft(st,ar));P(g.paint,paint).userData.shell=1;P(g.glass,MAT.glass);if(g.trim.attributes.position.count)P(g.trim,MAT.trimR||(MAT.trimR=std(0x111114,{roughness:.45,flatShading:false})));if(g.dark)P(g.dark,paint).userData.shell=1;if(g.well)P(g.well,MAT.well||(MAT.well=std(0x16161c,{roughness:.9,flatShading:false})))}};
   const lamp=(x,y,z,w,h,m,rx)=>{for(const sx of [-1,1]){const f=m===MAT.head?1:-1;P(box(w+.04,h+.04,.04),MAT.black,x*sx,y,z-.012*f,rx||0);P(box(w,h,.05),m,x*sx,y,z,rx||0);
     P(box(w+.02,h+.02,.02),MAT.lens,x*sx,y,z+.03*f,rx||0);
     if(m===MAT.head){const r=Math.min(h*.42,.06);for(const k of [-1,1])if(w>h*1.6||k<0){const c=P(cyl(r,r,.03,14),MAT.chrome,x*sx+(w>h*1.6?k*w*.24:0),y,z+.022,Math.PI/2+(rx||0));
