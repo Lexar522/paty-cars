@@ -279,7 +279,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
     <div class="modes" id="modes"></div>
     <div class="maps" id="maps"></div>
     <div class="playrow"><button class="btn play" id="play">ГРАТИ</button></div>
-    <small class="ver"><span class="vno"></span> · прогрес зберігається на цьому пристрої</small>
+    <small class="ver"><span class="vno"></span></small>
   </div>
 </div>
 
@@ -411,7 +411,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.7.3',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.7.4',VER_D='13.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -555,7 +555,13 @@ function prof(key,pts,w,bev){bev=bev==null?.06:bev;return cg('p'+key,()=>{
   g.rotateY(-Math.PI/2);g.translate(d/2,0,0);return g})}
 
 // Lofted car shell. Station: [z, bottom, halfWidth, beltY, roofHalfWidth, roofY, sideGlass, topGlass] (flags are for the span to the next station)
-function loft(st){
+function loft(st0,arch){
+  let st=st0;
+  if(arch&&arch.length){st=[];for(let j=0;j<st0.length-1;j++){const A=st0[j],Bs=st0[j+1],n=Math.max(1,Math.ceil(Math.abs(A[0]-Bs[0])/.05));
+      for(let k=0;k<n;k++){const t=k/n;st.push([0,1,2,3,4,5].map(i=>A[i]+(Bs[i]-A[i])*t).concat([A[6],A[7]]))}}
+    st.push(st0[st0.length-1].slice());
+    for(const a of arch){const R=a.r+.07,near=st.filter(s=>Math.abs(s[0]-a.z)<R),cap=Math.min(...near.map(s=>s[3]))-.1,k=Math.max(.2,Math.min(1,(cap-a.r)/R));
+      for(const s of near){const dz=s[0]-a.z;s[1]=Math.max(s[1],a.r+Math.sqrt(R*R-dz*dz)*k)}}}
   const half=s=>{const [z,b,w,belt,rw,r]=s,p6y=Math.max(belt+.02,r-.05);
     return [[0,r],[rw*.86,r],[rw,p6y],[Math.max(rw+.01,Math.min(w*.9,rw+.05)),belt+.015],[w*.965,belt],[w,belt-.05],[w,b+.07],[w*.9,b],[0,b]]};
   const ring=s=>{const h=half(s),R=h.slice();for(let i=7;i>=1;i--)R.push([-h[i][0],h[i][1]]);return R}; // 16 points
@@ -692,7 +698,7 @@ function buildCar(id,color){
       const lip=cg(`fl2${r}`,()=>{const ro=r+.105,ri=r+.035,sh=new THREE.Shape();sh.moveTo(ro+.05,0);sh.absarc(0,0,ro,0,Math.PI,false);sh.lineTo(-ro-.05,0);sh.lineTo(-ri,0);sh.absarc(0,0,ri,Math.PI,0,true);sh.lineTo(ro+.05,0);
         const g=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelThickness:.018,bevelSize:.015,bevelSegments:2,curveSegments:14});g.translate(0,0,-.025);g.rotateY(Math.PI/2);return g});
       const well=cg(`wl${r}`,()=>new THREE.CylinderGeometry(r+.04,r+.04,.16,16,1,true,-Math.PI/2,Math.PI).rotateZ(Math.PI/2));
-      for(const sx of [-1,1]){const m=new THREE.Mesh(lip,paint);m.position.set((o.flare+.005)*sx,r,wh.p.position.z);m.castShadow=true;body.add(m);
+      for(const sx of [-1,1]){
         const w=new THREE.Mesh(well,MAT.wellIn||(MAT.wellIn=new THREE.MeshStandardMaterial({color:0x141418,roughness:.9,side:THREE.DoubleSide})));w.position.set((o.flare-.075)*sx,r,wh.p.position.z);body.add(w)}}
     if(o.ex)for(const [x,y,z] of o.ex){P(cyl(.06,.065,.2,18),MAT.chrome,x,y,z,Math.PI/2);P(cyl(.045,.045,.205,16),MAT.black,x,y,z-.005,Math.PI/2)}
     if(o.stack)for(const [x,y,z,h] of o.stack){P(cyl(.065,.065,h,14),MAT.steel,x,y,z);P(cyl(.085,.085,h*.45,14),MAT.black,x,y-h*.05,z);
@@ -713,7 +719,8 @@ function buildCar(id,color){
       pos.push(x-w/2,ya,za, x+w/2,ya,za, x+w/2,yb,zb, x-w/2,ya,za, x+w/2,yb,zb, x-w/2,yb,zb)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
     const o=new THREE.Mesh(g,m);o.receiveShadow=true;body.add(o);return o};
-  const B=(key,st)=>{LST=st;const g=cg('L'+key,()=>loft(st));P(g.paint,paint).userData.shell=1;P(g.glass,MAT.glass);if(g.dark)P(g.dark,paint).userData.shell=1};
+  const pendB=[];const B=(key,st)=>{LST=st;pendB.push([key,st])};
+  const flushB=()=>{const ar=wheels.filter(w=>w.p.position.x>0).map(w=>({z:w.p.position.z,r:w.r}));for(const [key,st] of pendB){const g=cg('L2'+key+id,()=>loft(st,ar));P(g.paint,paint).userData.shell=1;P(g.glass,MAT.glass);if(g.dark)P(g.dark,paint).userData.shell=1}};
   const lamp=(x,y,z,w,h,m,rx)=>{for(const sx of [-1,1]){const f=m===MAT.head?1:-1;P(box(w+.04,h+.04,.04),MAT.black,x*sx,y,z-.012*f,rx||0);P(box(w,h,.05),m,x*sx,y,z,rx||0);
     P(box(w+.02,h+.02,.02),MAT.lens,x*sx,y,z+.03*f,rx||0);
     if(m===MAT.head){const r=Math.min(h*.42,.06);for(const k of [-1,1])if(w>h*1.6||k<0){const c=P(cyl(r,r,.03,14),MAT.chrome,x*sx+(w>h*1.6?k*w*.24:0),y,z+.022,Math.PI/2+(rx||0));
@@ -824,6 +831,7 @@ function buildCar(id,color){
     W(1.05,1.05,.72,.6,1);W(1.05,-1.05,.72,.6,0);
     D({wiper:[1.49,.73,1.0],plate:[[-1.47,1.12,1]],grille:[1.44,1.2,.7],mirror:[.93,1.53,.46],cabin:[1.48,.5,1.2,1.22,.0],driver:[.25,1.28,.05],doors:[.862,[.4,-.4],1.02,1.46,-.25],stack:[[.5,1.8,-1.25,1.0],[-.5,1.8,-1.25,1.0]]});hw=1.36;hl=1.62;top=2.02;break;
   }
+  flushB();
   const blob=new THREE.Mesh(cg('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),blobMat);blob.scale.set(hw*2.9,1,hl*2.6);blob.position.y=.03;blob.renderOrder=-1;root.add(blob);
   if(driver&&driver.wheel)driver.wheel.userData.keep=true;mergeStatic(body);
   {const parts=[];for(const o of body.children)if(o.isMesh&&o.castShadow&&!Array.isArray(o.material)&&o.geometry.attributes.normal){o.updateMatrix();parts.push([o.geometry,o.matrix]);o.castShadow=false}
