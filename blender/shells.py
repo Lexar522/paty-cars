@@ -49,7 +49,7 @@ def _smoothstep(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 
-def _fender_lift(x, y, z, hw, wheels, skin=0.1, fade=0.4, lift_in=0.05):
+def _fender_lift(x, y, z, hw, wheels, skin=0.1, fade=0.4, lift_in=0.05, hold=True):
     """Raise the outer shoulder so there is always bodywork over the tyres.
 
     The lift holds steady from the front arch to the rear one, so the side reads as one
@@ -63,6 +63,8 @@ def _fender_lift(x, y, z, hw, wheels, skin=0.1, fade=0.4, lift_in=0.05):
     lo = min(wz - r for _x, wz, r, _w, _f in wheels)
     hi = max(wz + r for _x, wz, r, _w, _f in wheels)
     out = max(lo - z, z - hi, 0.0)
+    if not hold:  # separate haunches over each wheel with a dip between them (sports cars)
+        out = min(max(abs(z - wz) - r * 0.9, 0.0) for _x, wz, r, _w, _f in wheels)
     if out >= fade:
         return 0.0
     k = 0.5 * (1 + math.cos(math.pi * out / fade))
@@ -70,7 +72,7 @@ def _fender_lift(x, y, z, hw, wheels, skin=0.1, fade=0.4, lift_in=0.05):
     return need * k * _smoothstep(inner - 0.35 + lift_in, inner + lift_in, abs(x))
 
 
-def body_shell(stations, wheels=(), chamfer=0.4, bevel=0.022, skin=0.1, lift_in=0.05):
+def body_shell(stations, wheels=(), chamfer=0.4, bevel=0.022, skin=0.1, lift_in=0.05, hold=True):
     """Loft (z, ybot, ytop, hw) stations front to back into one closed painted body.
 
     The section is made of flat panels with crisp creases (lightly bevelled), and the outer
@@ -81,7 +83,7 @@ def body_shell(stations, wheels=(), chamfer=0.4, bevel=0.022, skin=0.1, lift_in=
     rings = []
     for z, yb, yt, hw in stations:
         pts = _ring(z, yb, yt, hw, chamfer)
-        pts = [(x, y + (_fender_lift(x, y, z, hw, wheels, skin, lift_in=lift_in) if y > (yb + yt) / 2 else 0), z) for x, y, z in pts]
+        pts = [(x, y + (_fender_lift(x, y, z, hw, wheels, skin, lift_in=lift_in, hold=hold) if y > (yb + yt) / 2 else 0), z) for x, y, z in pts]
         rings.append([bm.verts.new(p) for p in pts])
     for a, b in zip(rings, rings[1:]):
         for i in range(RING):

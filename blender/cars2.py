@@ -74,51 +74,52 @@ HATCH = dict(
 
 # ---------------------------------------------------------------- gt: mid-engine wedge supercar
 def gt_details(car, s):
-    d.lamp(car, s, 0.54, 0.37, 0.28, 0.045, 'Head', 1)
-    d.led_line(car, s, 0.32, 0.7, 1)
-    d.led_line(car, s, 0.55, 0.74, -1, 'Tail', 0.024)
-    d.bumper(car, s, 0.27, 1.5, 0.05, 0.22, 1)                  # splitter
-    for k in range(-3, 4):                                      # diffuser fins
-        car.add(bm_box(0.02, 0.14, 0.26), 'Gloss', trs((k * 0.16, 0.32, -1.42)))
-    car.add(bm_box(1.2, 0.04, 0.26), 'Gloss', trs((0, 0.26, -1.4)))
-    d.plate(car, s, 0.44, -1)
-    car.add(bm_cyl(0.075, 0.075, 0.2, 18), 'Chrome', trs((0.1, 0.42, -1.46)))   # centre twin exhaust
-    car.add(bm_cyl(0.075, 0.075, 0.2, 18), 'Chrome', trs((-0.1, 0.42, -1.46)))
-    for x in (0.1, -0.1):
-        car.add(bm_cyl(0.05, 0.05, 0.22, 14), 'Black', trs((x, 0.42, -1.465)))
-    # big side intakes behind the doors
+    # slim headlamps set into the pointed nose, joined by an LED blade; full-width tail light bar
+    d.lamp(car, s, 0.5, 0.31, 0.3, 0.04, 'Head', 1)
+    d.led_line(car, s, 0.27, 0.66, 1)
+    d.led_line(car, s, 0.48, 0.8, -1, 'Tail', 0.026)
+    d.bumper(car, s, 0.23, 1.5, 0.04, 0.2, 1)                   # front splitter
+    car.add(bm_box(1.3, 0.05, 0.3), 'Gloss', trs((0, 0.25, -1.4)))   # diffuser with fins
+    for k in range(-3, 4):
+        car.add(bm_box(0.02, 0.12, 0.28), 'Gloss', trs((k * 0.17, 0.3, -1.4)))
+    d.plate(car, s, 0.38, -1)
+    for x in (0.12, -0.12):                                     # centre twin exhaust
+        car.add(bm_cyl(0.07, 0.07, 0.2, 18), 'Chrome', trs((x, 0.37, -1.46)))
+        car.add(bm_cyl(0.048, 0.048, 0.22, 14), 'Black', trs((x, 0.37, -1.465)))
+    # flush side intakes in front of the rear wheels
     for side in (-1, 1):
-        hit = s.side(0.5, -0.12, side)
-        if hit:  # flush intake: a shallow dark recess with slats, no box sticking out
+        hit = s.side(0.4, -0.3, side)
+        if hit:
             m = frame(hit[0] - hit[1] * 0.01, hit[1])
-            car.add(bm_box(0.34, 0.13, 0.03, 0.03), 'Trim', m)
+            car.add(bm_box(0.36, 0.14, 0.03, 0.03), 'Trim', m)
             for k in range(3):
-                car.add(bm_box(0.3, 0.01, 0.034), 'Paint', m @ trs((0, -0.04 + k * 0.04, 0)))
-    # engine cover louvres and hood vents
-    d.vents(car, s, 0, -0.95, 0.7, 0.5, 7)
-    # fixed ducktail wing riding on two fins
-    top = s.top(0.3, -1.3)
-    y0 = top[0].y if top else 0.66
-    car.add(bm_box(1.5, 0.04, 0.26, 0.015), 'Gloss', trs((0, y0 + 0.2, -1.3), (-0.1, 0, 0)))
-    for sx in (-1, 1):
-        car.add(bm_box(0.03, 0.22, 0.2, 0.01), 'Gloss', trs((sx * 0.45, y0 + 0.1, -1.28)))
-    d.mirrors(car, s, 0.72, 0.36, 'Gloss')
-    d.skirts(car, s, 0.45, -0.42, 0.28, 'Paint')
-    d.fuel_cap(car, s, 0.62, -0.75)
+                car.add(bm_box(0.32, 0.01, 0.034), 'Paint', m @ trs((0, -0.045 + k * 0.045, 0)))
+    # bonnet: two NACA ducts; tail: integrated ducktail lip
+    d.vents(car, s, 0.22, 1.0, 0.14, 0.26, 2)
+    top = s.top(0, -1.42)
+    y0 = top[0].y if top else 0.62
+    car.add(bm_box(1.5, 0.035, 0.16, 0.012), 'Paint', trs((0, y0 + 0.03, -1.44), (-0.32, 0, 0)))
+    d.mirrors(car, s, 0.62, 0.3, 'Gloss')
+    for side in (-1, 1):                                       # gloss-black sill band makes the body look thinner
+        hit = s.side(0.3, 0, side)
+        if hit:
+            car.add(bm_box(0.05, 0.12, 0.96, 0.02), 'Gloss', trs((hit[0].x + side * 0.005, 0.29, 0.0)))
 
 
 GT = dict(
-    body=[(1.5, 0.26, 0.42, 0.62), (1.42, 0.24, 0.48, 0.78), (1.0, 0.24, 0.56, 0.86), (0.4, 0.24, 0.6, 0.88),
-          (-0.3, 0.24, 0.7, 0.9), (-1.0, 0.24, 0.82, 0.91), (-1.42, 0.26, 0.8, 0.86), (-1.5, 0.3, 0.74, 0.76)],
-    chamfer=0.32,
+    body=[(1.52, 0.24, 0.32, 0.56), (1.44, 0.22, 0.37, 0.74), (1.1, 0.22, 0.43, 0.84), (0.6, 0.22, 0.47, 0.88),
+          (0.0, 0.22, 0.5, 0.9), (-0.6, 0.22, 0.52, 0.93), (-1.1, 0.22, 0.55, 0.94), (-1.42, 0.24, 0.55, 0.88),
+          (-1.52, 0.28, 0.52, 0.8)],
+    chamfer=0.22,
     wheels=[(0.78, 0.92, 0.34, 0.32, 1), (0.8, -0.9, 0.36, 0.4, 0)],
-    skin=0.05,
-    lift_in=-0.1,
-    cabin=dict(zA=0.6, zB=0.05, zC=-0.4, zD=-1.02, belt=0.66, roof=1.0, hwb=0.72, hwr=0.5, bpillar=None, roof_mat='Gloss'),
-    cockpit=(0.45, -0.55, 0.55, 0.34),
-    seams=(0.88, (0.42, -0.3), 0.3, 0.5),
+    skin=0.09,
+    lift_in=-0.12,
+    hold=False,
+    cabin=dict(zA=0.66, zB=0.08, zC=-0.32, zD=-1.3, belt=0.53, roof=0.94, hwb=0.78, hwr=0.5, bpillar=None),
+    cockpit=(0.5, -0.6, 0.56, 0.3),
+    seams=(0.9, (0.42, -0.2), 0.3, 0.42),
     details=gt_details,
-    meta=dict(driver=[0.22, 0.38, -0.05], hw=0.92, hl=1.5, top=1.02, roof=dict(y=1.0, z=-0.2)),
+    meta=dict(driver=[0.22, 0.32, -0.02], hw=0.92, hl=1.5, top=0.96, roof=dict(y=0.94, z=-0.15)),
 )
 
 
