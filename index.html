@@ -422,7 +422,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.7',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.8',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1933,7 +1933,6 @@ const SFXO={glass(v,far){const k=far?.35:1;noise(.25,Math.min(.5,.12+v*.025)*k,5
   for(const [vz,vc] of [[12.2,0xd8283c],[13.5,0x2f6fd8]]){const vend=new THREE.Mesh(box(1.1,2.1,1),std(vc,{roughness:.4}));vend.position.set(-24.1,1.05,vz-.6);vend.castShadow=true;g.add(vend)}
   const bar=new THREE.Mesh(box(4.4,1,.8),kit);bar.position.set(-19.6,.5,14.6);bar.castShadow=true;g.add(bar);const bt=new THREE.Mesh(box(4.5,.06,.9),std(0x2a2a2e,{roughness:.2}));bt.position.set(-19.6,1.02,14.6);g.add(bt);
   const rk=std(0x1a1c22,{roughness:.4,metalness:.4}),led=cg('ofLedM',()=>new THREE.MeshBasicMaterial({color:0x3aff8a})),ledR=cg('ofLedR',()=>new THREE.MeshBasicMaterial({color:0xff4a3a}));
-  for(const sx of [-1,1])for(const rz of [-17.2,-15.2]){const r=new THREE.Mesh(box(3.4,2.2,.8),rk);r.position.set(sx*3.2,1.1,rz);r.castShadow=true;g.add(r);for(let i=0;i<10;i++){const l=new THREE.Mesh(box(.06,.04,.02),i%3?led:ledR);l.position.set(sx*3.2+rnd(-1.5,1.5),rnd(.3,2),rz+.41);g.add(l)}}
   const pp=new THREE.Mesh(box(2.8,.08,1.5),std(0x2a7a4a,{roughness:.4}));pp.position.set(0,.76,15.6);pp.castShadow=true;g.add(pp);const net=new THREE.Mesh(box(.04,.16,1.6),std(0xf4f4f0));net.position.set(0,.88,15.6);g.add(net);
   for(const sx of [-1.1,1.1])for(const sz of [-.6,.6]){const l=new THREE.Mesh(box(.06,.72,.06),alu);l.position.set(sx,.36,15.6+sz);g.add(l)}
   // big director desk
@@ -1953,8 +1952,7 @@ const SFXO={glass(v,far){const k=far?.35:1;noise(.25,Math.min(.5,.12+v*.025)*k,5
   for(const s2 of [-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.85),new THREE.MeshBasicMaterial({map:logo}));m.position.set(0,.62,s2*2.03);if(s2<0)m.rotation.y=Math.PI;g.add(m)}
   const slat=new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(128,64,(x,w,h)=>{x.fillStyle='#5a3a22';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle=i%16?'#a87848':'#b88a58';x.fillRect(i,0,6,h)}})});
   for(const s2 of [-1,1]){const fw=new THREE.Mesh(box(6.2,.04,.04),slat);fw.position.set(0,1.27,s2*2.05);g.add(fw)}
-  const books=new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#3a2a1c';x.fillRect(0,0,w,h);for(let r=0;r<4;r++){let px=4;while(px<w-6){const bw=6+Math.random()*10,bh=36+Math.random()*20;x.fillStyle=pick(['#c0392b','#2f6fd8','#e8e2d6','#3a8a4a','#f2c230','#6a3a8a','#222','#d87a3a']);x.fillRect(px,r*64+62-bh,bw-1,bh);px+=bw;if(Math.random()<.08)px+=14}x.fillStyle='#b88a58';x.fillRect(0,r*64+60,w,4)}})});
-  for(const sx of [-1,1]){const sh=new THREE.Mesh(box(.5,1.9,4),[books,books,oak,oak,books,books]);sh.position.set(sx*24,.95,-sx*4.5);sh.castShadow=true;g.add(sh)}
+  const books=cg('ofBooksM',()=>new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#3a2a1c';x.fillRect(0,0,w,h);for(let r=0;r<4;r++){let px=4;while(px<w-6){const bw=6+Math.random()*10,bh=36+Math.random()*20;x.fillStyle=pick(['#c0392b','#2f6fd8','#e8e2d6','#3a8a4a','#f2c230','#6a3a8a','#222','#d87a3a']);x.fillRect(px,r*64+62-bh,bw-1,bh);px+=bw;if(Math.random()<.08)px+=14}x.fillStyle='#b88a58';x.fillRect(0,r*64+60,w,4)}})}));
   const potM=std(0xe8e4dc,{roughness:.5}),leaf=std(0x4f9a4a,{roughness:.8,flatShading:true}),leaf2=std(0x3a7a3a,{roughness:.8,flatShading:true});
   const bigPlant=(x,z,s3)=>{const p=new THREE.Mesh(cyl(.42*s3,.34*s3,.7*s3,14),potM);p.position.set(x,.35*s3,z);p.castShadow=true;g.add(p);
     const soil=new THREE.Mesh(cyl(.38*s3,.38*s3,.02,14),cg('ofSoil',()=>std(0x3a2a1a,{roughness:1})));soil.position.set(x,.7*s3,z);g.add(soil);
@@ -1967,7 +1965,7 @@ const SFXO={glass(v,far){const k=far?.35:1;noise(.25,Math.min(.5,.12+v*.025)*k,5
   // lounge: coffee table, floor lamps; director: sofa corner, bookcase, globe; meeting rooms: whiteboards
   const ct=new THREE.Mesh(cyl(.7,.7,.06,20),oak);ct.position.set(0,.42,17.4);g.add(ct);
   for(const [x,z] of [[-6,18.2],[6,18.2]]){const lp=new THREE.Mesh(cyl(.03,.03,1.8,6),blk);lp.position.set(x,.9,z);g.add(lp);const sh=new THREE.Mesh(cyl(.25,.35,.35,14,1,true),std(0xfff0d0,{emissive:0x6a5a30,side:THREE.DoubleSide}));sh.position.set(x,1.8,z);g.add(sh);const gl=new THREE.Sprite(glowMat(0xffe0a0));gl.position.set(x,1.7,z);gl.scale.setScalar(2.4);g.add(gl)}
-  const bc=new THREE.Mesh(box(4,1.9,.45),[books,books,oak,oak,books,books]);bc.position.set(19.8,.95,-18.3);bc.castShadow=true;g.add(bc);
+
   const globe=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),std(0x3a7aaa,{roughness:.4}));globe.position.set(23.3,1.1,-17.6);g.add(globe);const gst=new THREE.Mesh(cyl(.05,.2,.8,8),oak);gst.position.set(23.3,.4,-17.6);g.add(gst);
   const wb=canvasTex(256,128,(x,w,h)=>{x.fillStyle='#f8f8f4';x.fillRect(0,0,w,h);x.strokeStyle='#2f6fd8';x.lineWidth=3;x.strokeRect(20,20,60,30);x.strokeRect(120,60,70,34);x.beginPath();x.moveTo(80,35);x.lineTo(120,77);x.stroke();x.strokeStyle='#d83c3c';x.beginPath();x.moveTo(30,110);for(let i=0;i<8;i++)x.lineTo(30+i*26,110-Math.random()*40);x.stroke();x.fillStyle='#222';x.font='bold 16px Arial';x.fillText('Q4 ПЛАН',150,30)});
   for(const [x,z,a] of [[-24.5,-14.4,Math.PI/2],[24.5,14.4,-Math.PI/2]]){const b2=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.6),new THREE.MeshStandardMaterial({map:wb,roughness:.3}));b2.position.set(x,1.5,z);b2.rotation.y=a;g.add(b2)}
@@ -1981,20 +1979,33 @@ function officeStart(S){const root=S.root;
       x.fillStyle='rgba(240,248,255,.62)';x.fillRect(0,h*.5,w,h*.1);x.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<w;i+=6)x.fillRect(i,h*.47,3,3);for(let i=3;i<w;i+=6)x.fillRect(i,h*.62,3,3)});t.encoding=THREE.sRGBEncoding;return t});
   const gm=new THREE.MeshStandardMaterial({map:gtex,color:0xffffff,transparent:true,roughness:.05,metalness:.5,envMapIntensity:1.6,depthWrite:false});
   const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,2.6,.07),gm,panes.length);im.renderOrder=3;root.add(im);const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SC=new THREE.Vector3(),C=new THREE.Color();
-  const frames=new THREE.Group();root.add(frames);const fr=cg('ofFrame',()=>std(0x9aa4ae,{metalness:.7,roughness:.35}));
+  const fr=cg('ofFrame',()=>std(0x9aa4ae,{metalness:.7,roughness:.35})),rails=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.1,.12),fr,panes.length*2),mulls=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,2.8,.12),fr,panes.length);root.add(rails,mulls);
   panes.forEach((p,i)=>{const L=Math.hypot(p.x2-p.x1,p.z2-p.z1),a=-Math.atan2(p.z2-p.z1,p.x2-p.x1);p.i=i;p.L=L;p.a=a;Q.setFromAxisAngle(V.set(0,1,0),a);M4.compose(V.set((p.x1+p.x2)/2,1.4,(p.z1+p.z2)/2),Q,SC.set(L-.04,1,1));im.setMatrixAt(i,M4);
     im.setColorAt(i,C.setHex(p.outer?0x9adcff:0xc8f0ff));
-    for(const y of [.06,2.75]){const f=new THREE.Mesh(box(L,.1,.12),fr);f.position.set((p.x1+p.x2)/2,y,(p.z1+p.z2)/2);f.rotation.y=a;frames.add(f)}
-    const m=new THREE.Mesh(box(.08,2.8,.12),fr);m.position.set(p.x1,1.4,p.z1);frames.add(m);
+    [.06,2.75].forEach((y,k)=>{M4.compose(V.set((p.x1+p.x2)/2,y,(p.z1+p.z2)/2),Q,SC.set(L,1,1));rails.setMatrixAt(i*2+k,M4)});M4.compose(V.set(p.x1,1.4,p.z1),Q,SC.set(1,1,1));mulls.setMatrixAt(i,M4);
     S.walls.push(Object.assign(p,{r:.12,g:new THREE.Group(),on:true,glass:1,hp:1}))});
-  mergeDeep(frames);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;S.glass={im,panes,M4,Q,V,SC,C,broken:0};
+  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;S.glass={im,panes,M4,Q,V,SC,C,broken:0,rails,mulls};
   // solid core and the static furniture
   const [x0,x1,z0,z1]=OFCORE,sol=(a,b,c,d)=>S.walls.push({x1:a,z1:b,x2:c,z2:d,r:.45,g:new THREE.Group(),on:true,solid:1});
   sol(x0+.45,z0+.45,x1-.45,z0+.45);sol(x0+.45,z1-.45,x1-.45,z1-.45);sol(x0+.45,z0+.45,x0+.45,z1-.45);sol(x1-.45,z0+.45,x1-.45,z1-.45);
   S.obst.push({x:-19.8,z:-14.4,r:1.55,on:true},{x:19.8,z:14.4,r:1.55,on:true},{x:0,z:15.6,r:1.35,on:true});sol(-24.2,11.2,-24.2,17.9);sol(18.8,-16.6,20.8,-16.6);sol(-21.4,14.6,-17.8,14.6);
-  for(const sx of [-1,1])for(const rz of [-17.2,-15.2])sol(sx*3.2-1.3,rz,sx*3.2+1.3,rz);
+  // server racks: live, shock whoever touches them; a hard ram blows one (arcs for a while, then dead)
+  cg('ofElec',()=>new THREE.MeshBasicMaterial({color:0x9ae8ff}));S.racks=[];{const rk=cg('ofRack',()=>std(0x1a1c22,{roughness:.4,metalness:.4})),led=cg('ofLedM',()=>new THREE.MeshBasicMaterial({color:0x3aff8a})),ledR=cg('ofLedR',()=>new THREE.MeshBasicMaterial({color:0xff4a3a})),
+      vent=cg('ofVent',()=>std(0x2a2e36,{metalness:.6,roughness:.5}));
+    for(const sx of [-1,1])for(const rz of [-17.2,-15.2]){const g=new THREE.Group();g.position.set(sx*3.2,0,rz);root.add(g);const r=new THREE.Mesh(box(3.4,2.2,.8),rk);r.position.y=1.1;r.castShadow=true;g.add(r);
+      for(let k=-1;k<=1;k++){const v=new THREE.Mesh(box(1,2,.02),vent);v.position.set(k*1.12,1.1,.41);g.add(v)}const leds=[];
+      for(let i=0;i<12;i++){const l=new THREE.Mesh(box(.07,.05,.02),i%3?led:ledR);l.position.set(rnd(-1.6,1.6),rnd(.3,2),.43);g.add(l);leds.push(l)}
+      const w={x1:sx*3.2-1.3,z1:rz,x2:sx*3.2+1.3,z2:rz,r:.45,g:new THREE.Group(),on:true,solid:1};S.walls.push(w);
+      const rack={x:sx*3.2,z:rz,g,leds,w,arc:0,dead:false,zap:0};w.rack=rack;S.racks.push(rack)}}
+  S.arcL=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(16*6),3)),new THREE.LineBasicMaterial({color:0x9ae8ff}));S.arcL.frustumCulled=false;S.arcL.visible=false;root.add(S.arcL);
+  // bookshelves: a hard hit topples them; whoever is under gets crushed, books fly everywhere
+  S.shelves=[];{const books=cg('ofBooksM',()=>std(0x6a4a30)),oak=cg('ofOakS',()=>std(0xb88a58,{roughness:.55}));
+    for(const [x,z,a] of [[-24,4.5,Math.PI/2],[24,-4.5,Math.PI/2],[19.8,-18.3,0],[-14,7.8,0],[14,-7.8,0]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=a;root.add(g);
+      const m=new THREE.Mesh(box(4,1.9,.48),[oak,oak,oak,oak,books,books]);m.position.y=.95;m.castShadow=true;g.add(m);
+      const ca=Math.cos(a),sa=Math.sin(a),w={x1:x-ca*1.75,z1:z+sa*1.75,x2:x+ca*1.75,z2:z-sa*1.75,r:.3,g:new THREE.Group(),on:true,solid:1};S.walls.push(w);
+      const sh={x,z,a,g,m,w,fall:0,dir:0};w.shelf=sh;S.shelves.push(sh)}}
   for(const [x1,z1,x2,z2] of OFS)S.walls.push({x1,z1,x2,z2,r:.3,g:new THREE.Group(),on:true,solid:1});
-  for(const sx of [-1,1])S.walls.push({x1:sx*24,z1:-sx*4.5-1.7,x2:sx*24,z2:-sx*4.5+1.7,r:.35,g:new THREE.Group(),on:true,solid:1});sol(18.2,-18.3,21.4,-18.3);
+
   for(const [x,z] of [[-4.6,-4.2],[4.6,4.2],[-23.6,-8.6],[23.6,8.6],[-7.8,17.6],[7.8,17.6]])S.obst.push({x,z,r:.5,on:true});S.obst.push({x:0,z:17.4,r:.75,on:true},{x:-24.1,z:18.1,r:.7,on:true});
   // slippery water puddles (from broken coolers)
   S.oil=[];const wm=cg('ofWater',()=>new THREE.MeshStandardMaterial({color:0x9ad8ff,roughness:.02,metalness:.3,transparent:true,opacity:.45}));
@@ -2002,13 +2013,39 @@ function officeStart(S){const root=S.root;
   S.office=1;S.ofMsg=0}
 // break a pane: shards, sound, open the wall; returns true
 function glassBreak(S,p,vx,vz,loud){const G2=S.glass;if(!p.on)return false;p.on=false;G2.M4.makeScale(0,0,0);G2.im.setMatrixAt(p.i,G2.M4);G2.im.instanceMatrix.needsUpdate=true;G2.broken++;
+  for(const k of [0,1])G2.rails.setMatrixAt(p.i*2+k,G2.M4);G2.rails.instanceMatrix.needsUpdate=true;if(Math.random()<.7){G2.mulls.setMatrixAt(p.i,G2.M4);G2.mulls.instanceMatrix.needsUpdate=true}
+  {const bg=cg('ofBarG',()=>new THREE.BoxGeometry(.9,.08,.1)),fm=cg('ofFrame',()=>0);for(let i=0;i<6;i++){const t=rnd(-.5,.5);spawn(bg,fm,(p.x1+p.x2)/2+(p.x2-p.x1)*t,rnd(.2,2.7),(p.z1+p.z2)/2+(p.z2-p.z1)*t,vx*rnd(.2,.5)+rnd(-3,3),rnd(2,6),vz*rnd(.2,.5)+rnd(-3,3),rnd(1,1.6),{g:-22})}}
   const mx=(p.x1+p.x2)/2,mz=(p.z1+p.z2)/2,sm=cg('ofShardM',()=>new THREE.MeshBasicMaterial({color:0xd8f4ff,transparent:true,opacity:.8})),sg=cg('ofShard',()=>new THREE.PlaneGeometry(.28,.2));
   for(let i=0;i<(HI()?26:12);i++){const t=rnd(-.5,.5);spawn(sg,sm,mx+(p.x2-p.x1)*t,rnd(.3,2.4),mz+(p.z2-p.z1)*t,vx*rnd(.2,.6)+rnd(-3,3),rnd(1,5),vz*rnd(.2,.6)+rnd(-3,3),rnd(.7,1.3),{g:-20})}
   const far=!loud;SFXO.glass(Math.hypot(vx,vz),far);if(!far)shake=Math.max(shake,.2);
   if(p.outer){SFXO.wind();const pm=cg('ofPaper',()=>new THREE.MeshBasicMaterial({color:0xf4f4ee,side:THREE.DoubleSide}));for(let i=0;i<10;i++)spawn(cg('ofPaperG',()=>new THREE.PlaneGeometry(.3,.4)),pm,mx+rnd(-1.5,1.5),rnd(.5,2),mz+rnd(-1.5,1.5),Math.sign(mx)*(Math.abs(mx)>OX-1?rnd(4,9):0)+rnd(-1,1),rnd(1,4),Math.sign(mz)*(Math.abs(mz)>OZ-1?rnd(4,9):0)+rnd(-1,1),rnd(1.5,2.5),{g:-4})}
   return true}
+function shelfFall(S,sh,by,vx,vz){sh.fall=1e-3;sh.w.on=false;const nx=Math.sin(sh.a),nz=Math.cos(sh.a);sh.dir=(vx*nx+vz*nz)>=0?1:-1;sh.by=by;
+  // pivot on the bottom edge on the side it falls to
+  const piv=new THREE.Group();piv.position.set(sh.x+nx*sh.dir*.24,0,sh.z+nz*sh.dir*.24);piv.rotation.y=sh.a;S.root.add(piv);piv.attach(sh.m);sh.piv=piv;
+  const near=Math.hypot(sh.x-G.player.x,sh.z-G.player.z)<14;if(near){SFX.crash(9,false);shake=Math.max(shake,.25)}
+  const bm=['#c0392b','#2f6fd8','#e8e2d6','#3a8a4a','#f2c230'].map((c,i)=>cg('ofBook'+i,()=>new THREE.MeshBasicMaterial({color:c}))),bg=cg('ofBookG',()=>new THREE.BoxGeometry(.25,.32,.08));
+  for(let i=0;i<(HI()?22:12);i++)spawn(bg,pick(bm),sh.x+rnd(-1.6,1.6)*Math.cos(sh.a),rnd(.4,1.8),sh.z-rnd(-1.6,1.6)*Math.sin(sh.a),nx*sh.dir*rnd(2,7)+rnd(-2,2),rnd(2,6),nz*sh.dir*rnd(2,7)+rnd(-2,2),rnd(1.2,2),{g:-20})}
+function rackShock(S,r,c,dt){if(c.zapT>0)return;c.zapT=.25;damage(c,7,null,'fire');const dx=c.x-r.x,dz=c.z-r.z,d=Math.hypot(dx,dz)||1;c.vx+=dx/d*4;c.vz+=dz/d*4;r.zap=.25;r.zc=c;
+  const em=cg('ofElec',()=>new THREE.MeshBasicMaterial({color:0x9ae8ff}));for(let i=0;i<8;i++)spawn(pGeo.cube,em,c.x+rnd(-.5,.5),.8,c.z+rnd(-.5,.5),rnd(-5,5),rnd(2,6),rnd(-5,5),rnd(.2,.4));
+  if(c.player){buzz(30);flash('⚡ Струм!',.5,true);tone(90,.18,'sawtooth',.06,60);noise(.12,.15,3000)}}
+function rackBlow(S,r,by){r.dead=true;r.arc=4;for(const l of r.leds)l.visible=false;explosion(r.x,r.z+.6);sparks(r.x,r.z+.6,20);if(Math.hypot(r.x-G.player.x,r.z-G.player.z)<14){SFX.crash(12,false);shake=Math.max(shake,.35)}}
 function glassCrack(S,p){if(p.cr)return;p.cr=1;S.glass.im.setColorAt(p.i,S.glass.C.setHex(0xffffff));S.glass.im.instanceColor.needsUpdate=true;SFXO.crack()}
-function officeUpdate(S,dt){if(G.mode==='derby'&&!G.resp&&G.state==='play'){const t=G.T;
+function officeUpdate(S,dt){
+  // shelves toppling: crush whatever is in the strip they land on
+  for(const sh of S.shelves||[])if(sh.fall&&sh.fall<1){sh.fall=Math.min(1,sh.fall+dt*(1.2+sh.fall*5));sh.piv.rotation.set(sh.fall*Math.PI/2*sh.dir,sh.a,0,'YXZ');
+    if(sh.fall>=1){const nx=Math.sin(sh.a)*sh.dir,nz=Math.cos(sh.a)*sh.dir,lx=Math.cos(sh.a),lz=-Math.sin(sh.a);puff(sh.x+nx*1,.3,sh.z+nz*1,2.2,false);
+      for(const c of G.cars){if(!c.alive||c.falling)continue;const dx=c.x-sh.x,dz=c.z-sh.z,u=dx*nx+dz*nz,v=dx*lx+dz*lz;if(u>-.3&&u<2.3&&Math.abs(v)<2.2){damage(c,28,sh.by&&sh.by!==c?sh.by:null);if(sh.by&&sh.by!==c){c.hitBy=sh.by;c.hitAt=G.T}c.vx+=nx*7;c.vz+=nz*7;if(c.player){buzz(60);flash('Стелаж впав на тебе!',.8,true)}}}
+      if(Math.hypot(sh.x-G.player.x,sh.z-G.player.z)<14)SFX.crash(11,false)}}
+  // racks: idle sparks, arcing after a blow, shocks around a blown rack
+  let arcing=null;for(const r of S.racks||[]){if(!r.dead){if(Math.random()<dt*.8)spawn(pGeo.cube,cg('ofElec',()=>0),r.x+rnd(-1.6,1.6),rnd(.4,2),r.z+.45,rnd(-1,1),rnd(1,2),rnd(.5,2),rnd(.15,.3));for(const l of r.leds)if(Math.random()<dt*4)l.visible=!l.visible}
+    if(r.zap>0){r.zap-=dt;arcing={r,c:r.zc}}
+    if(r.arc>0){r.arc-=dt;if(Math.random()<dt*20)spawn(pGeo.cube,cg('ofElec',()=>0),r.x+rnd(-1.6,1.6),rnd(.3,2.2),r.z+rnd(-.6,.6),rnd(-4,4),rnd(2,5),rnd(-4,4),rnd(.2,.4));
+      for(const c of G.cars)if(c.alive&&!c.falling&&Math.abs(c.x-r.x)<2.9&&Math.abs(c.z-r.z)<1.8){rackShock(S,r,c,dt);arcing={r,c}}}}
+  for(const r of S.racks||[])if(!r.dead)for(const c of G.cars)if(c.alive&&!c.falling&&Math.abs(c.x-r.x)<1.7+c.hw+.35&&Math.abs(c.z-r.z)<.4+c.hl*.8+.35)rackShock(S,r,c,dt);
+  for(const c of G.cars)if(c.zapT>0)c.zapT-=dt;
+  if(S.arcL){S.arcL.visible=!!arcing;if(arcing&&arcing.c){const P=S.arcL.geometry.attributes.position,a=arcing.r,b=arcing.c;let px=a.x+rnd(-1,1),py=1.6,pz=a.z+.4;
+      for(let i=0;i<16;i++){const t=(i+1)/16,nx=a.x+(b.x-a.x)*t+rnd(-.35,.35),ny=1.6+(.6-1.6)*t+rnd(-.3,.3),nz=a.z+.4+(b.z-a.z-.4)*t+rnd(-.35,.35);P.setXYZ(i*2,px,py,pz);P.setXYZ(i*2+1,nx,ny,nz);px=nx;py=ny;pz=nz}P.needsUpdate=true}}if(G.mode==='derby'&&!G.resp&&G.state==='play'){const t=G.T;
     // late game: wind blows out a facade window every 2 s so nobody can hide forever
     if(t>135&&!S.wet){S.wet=1;flash('Спрацювали спринклери! Підлога слизька',1.8,true);const m=new THREE.Mesh(new THREE.PlaneGeometry(OX*2,OZ*2).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x9ad8ff,roughness:.02,metalness:.4,transparent:true,opacity:0}));m.position.y=.015;m.renderOrder=-1;S.root.add(m);S.wetM=m}
     if(S.wet){S.wetM.material.opacity=Math.min(.35,S.wetM.material.opacity+dt*.2);if(Math.random()<dt*25&&G.player){const wm=cg('ofDrop',()=>new THREE.MeshBasicMaterial({color:0x8ad0ff,transparent:true,opacity:.8}));spawn(pGeo.cube,wm,G.player.x+rnd(-12,12),6,G.player.z+rnd(-9,9),0,-8,0,rnd(.5,.8),{g:-10})}}
@@ -2177,7 +2214,7 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
   for(const p of S.pend){const nx=p.x0+Math.sin(t*p.sp)*p.amp;p.vx=(nx-p.x)/dt;p.x=nx;p.g.position.set(p.x,0,p.z);const ang=Math.atan2(p.x-p.x0,p.py-2.4);p.g.rotation.z=ang*.9;
     if(p.chain){const dx=p.x-p.x0,dy=2.4-p.py,l=Math.hypot(dx,dy);p.chain.position.set(p.x0+dx/2,p.py+dy/2,p.z);p.chain.scale.set(1,l,1);p.chain.rotation.set(0,0,Math.atan2(dx,-dy))}}
   if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);
-  for(const w of S.walls){if(w.bar||w.glass)continue;const mx=(w.x1+w.x2)/2,mz=(w.z1+w.z2)/2;w.on=mapEdge(S.map,k,mx,mz)>-.6&&mapEdge(S.map,k,w.x1,w.z1)>-1.5&&mapEdge(S.map,k,w.x2,w.z2)>-1.5;if(!w.on){w.g.position.y-=dt*4;if(w.g.position.y<-8)w.g.visible=false}}
+  for(const w of S.walls){if(w.bar||w.glass||w.shelf)continue;const mx=(w.x1+w.x2)/2,mz=(w.z1+w.z2)/2;w.on=mapEdge(S.map,k,mx,mz)>-.6&&mapEdge(S.map,k,w.x1,w.z1)>-1.5&&mapEdge(S.map,k,w.x2,w.z2)>-1.5;if(!w.on){w.g.position.y-=dt*4;if(w.g.position.y<-8)w.g.visible=false}}
   if(S.spin){const s=S.spin;if(!G.online||NET.role==='host'){s.ct+=dt;const cy=s.ct%14;if(cy<dt&&s.ct>1&&((s.ct/14)|0)%2===0)s.dir=-s.dir;
       const tgt=s.w0*s.dir*(cy>11.5?2.3:1);s.wNow+=(tgt-s.wNow)*Math.min(1,dt*1.6);s.warn=cy>10&&cy<11.5}
     if(s.cap){const bl=s.warn?(Math.sin(G.T*28)>0?1.9:1):Math.abs(s.wNow)>Math.abs(s.w0)*1.5?1.5:1;s.cap.scale.setScalar(bl);if(s.warn&&!s.wt){s.wt=1;if(G.player&&Math.hypot(G.player.x,G.player.z)<s.hl+6)SFX.tick()}if(!s.warn)s.wt=0}
@@ -2415,6 +2452,8 @@ function mapStep(dt){ // after cars moved, before/after collisions
       if(w.curb){const dx=WP.x-c.x,dz=WP.z-c.z,d=Math.hypot(dx,dz)||1;if(d<c.hl+1&&(c.vx*dx+c.vz*dz)/d>12.5)continue}
       const v0x=c.vx,v0z=c.vz,hv=circleHit(c,WP,0,0,.35);
       if(w.glass&&hv>2){if(hv>w.th){const near=c.player||(G.player&&Math.hypot(G.player.x-c.x,G.player.z-c.z)<14);glassBreak(S,w,v0x,v0z,near);c.vx=v0x*.8;c.vz=v0z*.8;if(c.player)buzz(40);continue}else if(hv>w.th*.5)glassCrack(S,w)}
+      if(w.shelf&&hv>5.5&&!w.shelf.fall)shelfFall(S,w.shelf,c,v0x,v0z);
+      if(w.rack&&!w.rack.dead&&hv>7.5)rackBlow(S,w.rack,c)
       if(w.bar&&hv>8.5){w.brk=15;w.on=false;sparks(WP.x,WP.z,12);SFX.crash(hv,!c.player);for(let i=0;i<8;i++)spawn(pGeo.cube,pMat.spark,WP.x,1,WP.z,rnd(-5,5),rnd(3,7),rnd(-5,5),rnd(.4,.8));if(c.player)flash('Шлагбаум зламано!',1,true)}
       if(hv>6&&c.player){SFX.hit(6);shake=.12}}
     if(S.oil){let o=!!S.wet;if(!o)for(const q of S.oil)if(Math.hypot(c.x-q.x,c.z-q.z)<q.r){o=true;break}c.oil=o;if(o&&c.slip>3&&Math.random()<dt*10)puff(c.x,.2,c.z,.5,true)}
