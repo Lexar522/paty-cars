@@ -14,3 +14,9 @@ blender --background --python blender/build_cars.py -- --out models --preview pr
 ```
 
 Якщо модель не завантажилась, гра будує кузов кодом, як раніше.
+
+Декор карти «Дитяча кімната» (`models/map_toys.glb`) збирається так:
+
+```bash
+blender --background --python blender/build_rooms.py -- --out models
+```
