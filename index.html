@@ -418,7 +418,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.8.9',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.0',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -712,6 +712,24 @@ function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoad
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
   for(const c of CARS)ld.load(`models/${c.id}.glb?v=1`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
+// ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
+const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
+function parseMapGlb(key,sc){sc.updateMatrixWorld(true);const top=sc.getObjectByName(key+'_top'),room=sc.getObjectByName(key+'_room'),col=[],bb=new THREE.Box3(),sz=new THREE.Vector3(),c=new THREE.Vector3();
+  if(!top&&!room)throw new Error('map model has no '+key+'_top/'+key+'_room');
+  const found=[];sc.traverse(o=>{if(/^(obst|wall)_/.test(o.name))found.push(o)});
+  for(const o of found){bb.setFromObject(o);bb.getSize(sz);bb.getCenter(c);const m=o.matrixWorld.clone();o.parent.remove(o);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);
+    const ob=new THREE.Group(),inner=o;ob.add(inner);m.decompose(inner.position,inner.quaternion,inner.scale);inner.position.x-=c.x;inner.position.z-=c.z;
+    col.push({wall:o.name[0]==='w',x:c.x,z:c.z,hw:sz.x/2,hd:sz.z/2,obj:ob})}
+  if(room)room.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});if(top)top.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.geometry.computeBoundingBox();const h=o.geometry.boundingBox.max.y-o.geometry.boundingBox.min.y;o.castShadow=h>.2}});
+  for(const q of col)q.obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  return {top,room,col}}
+function applyMapGlb(key){const M=MAPGLB[key],g=mapGroups[key],T=mapTop(key);if(!M||!g)return;
+  for(const o of g.children)if(!o.userData.anim&&o!==T)o.visible=false;
+  if(T){for(const o of T.children)o.visible=false;if(M.top)T.add(M.top)}else if(M.top)g.add(M.top);
+  if(M.room)g.add(M.room)}
+function loadMapModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
+  if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
+  for(const key of ['toys'])ld.load(`models/map_${key}.glb?v=1`,gl=>{try{MAPGLB[key]=parseMapGlb(key,gl.scene);applyMapGlb(key)}catch(e){console.warn('map model '+key+' not used',e)}},undefined,()=>{})}
 function buildCar(id,color){
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
   const paint=rimify(HI()?new THREE.MeshPhysicalMaterial({color,roughness:.32,metalness:.3,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:.75})
@@ -1514,8 +1532,8 @@ const toysTop=new THREE.Group();
  {const pl=new THREE.Group();g.add(pl);const pm=std(0xff3b5c,{roughness:.35}),wm=std(0xffd23f,{roughness:.35});
   const fus=new THREE.Mesh(cyl(.5,.35,4,12),pm);fus.rotation.x=Math.PI/2;pl.add(fus);const nose=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),pm);nose.position.z=2;pl.add(nose);
   const wing=new THREE.Mesh(box(6,.15,1.1),wm);wing.position.z=.4;pl.add(wing);const tail=new THREE.Mesh(box(2,.12,.7),wm);tail.position.z=-1.8;pl.add(tail);const fin=new THREE.Mesh(box(.12,1,.7),wm);fin.position.set(0,.5,-1.8);pl.add(fin);
-  const prop=new THREE.Mesh(box(2,.15,.06),std(0x333333));prop.position.z=2.5;pl.add(prop);pl.traverse(o=>{if(o.isMesh)o.castShadow=true});
-  const str=new THREE.Mesh(cyl(.02,.02,30,4),std(0xffffff));g.add(str);
+  const prop=new THREE.Mesh(box(2,.15,.06),std(0x333333));prop.position.z=2.5;pl.add(prop);pl.traverse(o=>{if(o.isMesh)o.castShadow=true});pl.userData.anim=1;
+  const str=new THREE.Mesh(cyl(.02,.02,30,4),std(0xffffff));str.userData.anim=1;g.add(str);
   mapAnim.push(t=>{if(!g.visible)return;const a=t*.35;pl.position.set(Math.sin(a)*14,7.5+Math.sin(t*1.1)*.6,Math.cos(a)*10);pl.rotation.set(0,a+Math.PI/2,-.35);prop.rotation.z=t*40;
     str.position.set(pl.position.x/2,pl.position.y+15,pl.position.z/2);str.lookAt(pl.position.x,pl.position.y,pl.position.z);str.rotateX(Math.PI/2)})}
  // wind-up robot walking on the floor
@@ -1523,7 +1541,7 @@ const toysTop=new THREE.Group();
   const hd=new THREE.Mesh(box(3,2.5,2.6),mm);hd.position.y=8.3;rb.add(hd);for(const sx of [-1,1]){const e=new THREE.Mesh(cyl(.35,.35,.2,12),new THREE.MeshBasicMaterial({color:0xff3020}));e.rotation.x=Math.PI/2;e.position.set(sx*.7,8.5,1.35);rb.add(e)}
   const legs=[];for(const sx of [-1,1]){const l=new THREE.Mesh(box(1.2,2.4,1.4),std(0x4d7cff));l.position.set(sx*1,1.2,0);rb.add(l);legs.push(l)}
   const key=new THREE.Mesh(box(.3,2,.3),std(0xffd23f));key.position.set(0,5,-1.8);rb.add(key);const ant=new THREE.Mesh(cyl(.08,.08,1.5,6),mm);ant.position.y=10.3;rb.add(ant);
-  rb.traverse(o=>{if(o.isMesh)o.castShadow=true});rb.position.y=-17.3;
+  rb.traverse(o=>{if(o.isMesh)o.castShadow=true});rb.position.y=-17.3;rb.userData.anim=1;
   mapAnim.push(t=>{if(!g.visible)return;const a=t*.12;rb.position.x=-30+Math.sin(a)*18;rb.position.z=-36+Math.cos(a)*6;rb.rotation.y=a+Math.PI/2;
     legs[0].position.z=Math.sin(t*6)*.5;legs[1].position.z=-Math.sin(t*6)*.5;rb.position.y=-17.3+Math.abs(Math.sin(t*6))*.25;key.rotation.z=t*3})}
  // sunbeams from the window
@@ -1755,6 +1773,9 @@ function mapStart(map,mode){
       w.traverse(o=>{if(o.isMesh)o.castShadow=true});wag.push({g:w,x:0,z:0,vx:0,vz:0,r:.95,ph:-i*.2,name:'Іграшковий поїзд',team:-1,kos:0})}
     S.train={T,g,wag,u:0,sp:.32}}
   if(f.palms)for(const p of f.palms){const g=palm();g.position.set(p[0],0,p[1]);g.rotation.y=rnd(0,6);root.add(g);S.obst.push({x:p[0],z:p[1],r:.55,g,palm:1})}
+  if(mode==='derby'&&MAPGLB[map])for(const q of MAPGLB[map].col){const o=q.obj.clone();o.position.set(q.x,0,q.z);root.add(o);
+    if(q.wall){const L=Math.max(q.hw,q.hd),r=Math.min(q.hw,q.hd),ax=q.hw>=q.hd;S.walls.push({x1:q.x-(ax?L-r:0),z1:q.z-(ax?0:L-r),x2:q.x+(ax?L-r:0),z2:q.z+(ax?0:L-r),r,g:o,on:true})}
+    else S.obst.push({x:q.x,z:q.z,r:Math.max(q.hw,q.hd)*.92,g:o})}
   propsInit(S,mode==='derby'?(f.props||PROPS[map]||[]):[]);
   if(f.rects){const r0=.45,add=(x1,z1,x2,z2,r)=>S.walls.push({x1,z1,x2,z2,r,g:new THREE.Group(),on:true,solid:1});
     for(const [x,z,hw,hd] of f.rects){const a=hw-r0,b=hd-r0;add(x-a,z-b,x+a,z-b,r0);add(x+a,z-b,x+a,z+b,r0);add(x+a,z+b,x-a,z+b,r0);add(x-a,z+b,x-a,z-b,r0)}
@@ -1872,12 +1893,15 @@ function rampAt(c){for(const r of MP.ramps){if(!r.g.visible)continue;const dx=c.
 // ================= PROPS: loose objects (barrels, explosive barrels, crates, cones, tyre stacks, beach balls, toy bricks) =================
 // kind: r = radius, m = mass, fr = ground friction, pop = how much a hit throws it up, bo = bounce
 const PK={barrel:{r:.4,m:.5,fr:1.8,pop:.08,bo:.25},xbarrel:{r:.4,m:.5,fr:1.8,pop:.08,bo:.25},crate:{r:.55,m:.6,fr:3.4,pop:.12,bo:.2},cone:{r:.3,m:.12,fr:2.6,pop:.32,bo:.3},
-  tyres:{r:.55,m:.7,fr:2.8,pop:.06,bo:.35},ball:{r:.55,m:.15,fr:.55,pop:.45,bo:.7},brick:{r:.5,m:.3,fr:3,pop:.2,bo:.3}};
+  tyres:{r:.55,m:.7,fr:2.8,pop:.06,bo:.35},ball:{r:.55,m:.15,fr:.55,pop:.45,bo:.7},brick:{r:.5,m:.3,fr:3,pop:.2,bo:.3},
+  duck:{r:.4,m:.12,fr:1.2,pop:.45,bo:.6},pin:{r:.26,m:.1,fr:2.2,pop:.3,bo:.4},cube:{r:.42,m:.2,fr:3,pop:.35,bo:.35}};
 const PROPS={crater:[[-7,-7,'xbarrel'],[7,7,'xbarrel'],[8,-6,'barrel'],[-8,6,'barrel'],[-4.5,12.5,'crate'],[4.5,-12.5,'crate'],[12,6,'tyres'],[-12,-6,'tyres']],
   beach:[[0,4,'ball'],[-8,-6,'ball'],[10,1.5,'crate'],[-10.5,-1.5,'crate'],[3,-6,'barrel'],[-2.5,7,'cone'],[-1.8,7.6,'cone'],[6.5,-10.5,'tyres']],
   city:[[5,6.2,'cone'],[6.2,5,'cone'],[-5,-6.2,'cone'],[-6.2,-5,'cone'],[-11,-8,'xbarrel'],[11,8,'xbarrel'],[8,-8,'crate'],[-8,8,'crate'],[13,-4,'tyres'],[-13,4,'tyres'],[-3,-13,'barrel'],[3,13,'barrel']],
   bridge:[[0,15,'cone'],[1.2,16,'cone'],[-1.2,16,'cone'],[0,-15,'cone'],[1.2,-16,'cone'],[-1.2,-16,'cone'],[-5,20,'xbarrel'],[5,-20,'xbarrel'],[7,15.5,'tyres'],[-7,-15.5,'tyres'],[-6,13,'crate'],[6,-13,'crate']],
-  toys:[[-8,4,'ball'],[8,-4,'ball'],[4.5,8,'brick'],[-4.5,-8,'brick'],[12,-8,'brick'],[-12,8,'brick'],[14,6,'brick'],[-14,-6,'brick']]};
+  toys:[[-8,4,'ball'],[8,-4,'ball'],[4.5,8,'brick'],[-4.5,-8,'brick'],[12,-8,'brick'],[-12,8,'brick'],[14,6,'brick'],[-14,-6,'brick'],
+    [-11,11,'duck'],[-7.5,12,'duck'],[10,11.5,'duck'],[-15,1,'cube'],[15,-1,'cube'],[10,-12,'cube'],[-12,-11.5,'cube'],
+    ...[[-4.5,4.8,1],[4.5,-4.8,-1]].flatMap(([cx,cz,d])=>[[0,-1],[-.5,0],[.5,0],[-1,1],[0,1],[1,1]].map(([a,b])=>[cx+a*.6,cz+b*.55*d,'pin']))]};
 const PM={};
 function propMats(){if(PM.ok)return PM;PM.ok=1;
   PM.wood=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(x,w,h)=>{x.fillStyle='#9a6a38';x.fillRect(0,0,w,h);for(let i=0;i<4;i++){x.fillStyle=i%2?'#a8763f':'#8e602f';x.fillRect(0,i*32,w,30);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,i*32+30,w,2)}
@@ -1887,15 +1911,23 @@ function propMats(){if(PM.ok)return PM;PM.ok=1;
     x.font='bold 14px sans-serif';x.fillStyle='#fff';x.textAlign='center';x.fillText('🔥',w/2,15)}),metalness:.35,roughness:.45});
   PM.cone=std(0xff6a1a,{roughness:.5});PM.white=std(0xf4f4f4,{roughness:.5});PM.rubber=std(0x1c1c20,{roughness:.9});
   PM.ball=new THREE.MeshStandardMaterial({map:canvasTex(256,128,(x,w,h)=>{const c=['#ff3b5c','#ffffff','#2f6fd8','#ffd23f','#ffffff','#34d399'];for(let i=0;i<6;i++){x.fillStyle=c[i];x.fillRect(i*w/6,0,w/6+1,h)}}),roughness:.35});
-  PM.brick=[0xff3b5c,0x4d7cff,0xffd23f,0x34d399].map(c=>std(c,{roughness:.35}));return PM}
+  PM.brick=[0xff3b5c,0x4d7cff,0xffd23f,0x34d399].map(c=>std(c,{roughness:.35}));
+  PM.duck=std(0xffd21a,{roughness:.3,flatShading:false});PM.beak=std(0xff7a10,{roughness:.4});PM.eye=std(0x111111,{roughness:.2});
+  PM.pin=new THREE.MeshStandardMaterial({map:canvasTex(64,128,(x,w,h)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,w,h);x.fillStyle='#e0262f';x.fillRect(0,30,w,8);x.fillRect(0,44,w,8)}),roughness:.25});
+  PM.cube=['#ff3b5c','#4d7cff','#34d399','#ffd23f'].map((c,i)=>new THREE.MeshStandardMaterial({map:canvasTex(128,128,(x)=>{x.fillStyle=c;x.fillRect(0,0,128,128);x.fillStyle='rgba(255,255,255,.92)';x.fillRect(14,14,100,100);
+    x.fillStyle=c;x.font='bold 80px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('АБВГ'[i],64,70);x.strokeStyle='rgba(0,0,0,.18)';x.lineWidth=6;x.strokeRect(3,3,122,122)}),roughness:.5}));return PM}
 function buildProp(kind,ci){const M=propMats(),g=new THREE.Group(),b=new THREE.Group();g.add(b);const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.castShadow=true;b.add(o);return o};
   if(kind==='barrel'||kind==='xbarrel'){add(cyl(.32,.32,.85,14),kind==='xbarrel'?M.haz:M.steel[ci%3],0,.43,0);for(const y of [.17,.69])add(cyl(.335,.335,.05,14),M.rim,0,y,0);add(cyl(.27,.27,.02,14),M.rim,0,.86,0);add(cyl(.05,.05,.04,8),M.rim,.15,.88,0)}
   else if(kind==='crate'){add(box(.9,.9,.9),M.wood,0,.45,0)}
   else if(kind==='cone'){add(cyl(.05,.27,.72,14),M.cone,0,.4,0);add(cyl(.13,.19,.14,14),M.white,0,.42,0);add(box(.6,.06,.6),M.cone,0,.03,0)}
   else if(kind==='tyres'){const t=cg('propTyre',()=>new THREE.TorusGeometry(.38,.16,8,16).rotateX(Math.PI/2));for(let i=0;i<3;i++){const o=add(t,M.rubber,0,.16+i*.31,0);o.rotation.y=i}}
   else if(kind==='ball'){add(cg('propBall',()=>new THREE.SphereGeometry(.55,16,12)),M.ball,0,.55,0)}
+  else if(kind==='duck'){const bd=add(cg('duckB',()=>new THREE.SphereGeometry(.34,16,12).scale(1,.72,1.25)),M.duck,0,.25,0);add(cg('duckH',()=>new THREE.SphereGeometry(.2,14,10)),M.duck,0,.58,.2);
+    add(cg('duckBk',()=>new THREE.SphereGeometry(.1,10,6).scale(1,.45,1.4)),M.beak,0,.55,.4);add(cg('duckT',()=>new THREE.ConeGeometry(.12,.22,8).rotateX(-1.1)),M.duck,0,.42,-.4);for(const sx of [-1,1])add(cg('duckE',()=>new THREE.SphereGeometry(.035,6,4)),M.eye,sx*.1,.63,.36)}
+  else if(kind==='pin'){add(cg('pinG',()=>new THREE.LatheGeometry([[0,0],[.13,0],[.2,.14],[.23,.28],[.2,.44],[.12,.58],[.09,.66],[.11,.76],[.12,.84],[.08,.92],[0,.95]].map(([a,b])=>new THREE.Vector2(a,b)),14)),M.pin,0,0,0)}
+  else if(kind==='cube'){add(box(.66,.66,.66),M.cube[ci%4],0,.33,0)}
   else if(kind==='brick'){const m=M.brick[ci%4];add(box(1,.5,.5),m,0,.25,0);for(const x of [-.25,.25])for(const z of [-.12,.12])add(cyl(.09,.09,.1,10),m,x*1.5,.55,z*1.6)}
-  const HC={barrel:[.43,.33],xbarrel:[.43,.33],cone:[.36,.2],crate:[.45,.45],tyres:[.47,.47],ball:[.55,.55],brick:[.3,.3]}[kind]||[.4,.4];for(const o of b.children)o.position.y-=HC[0];b.position.y=HC[0];mergeStatic(b);b.children.forEach((o,i)=>o.castShadow=i===0);
+  const HC={barrel:[.43,.33],xbarrel:[.43,.33],cone:[.36,.2],crate:[.45,.45],tyres:[.47,.47],ball:[.55,.55],brick:[.3,.3],duck:[.3,.3],pin:[.45,.2],cube:[.33,.33]}[kind]||[.4,.4];for(const o of b.children)o.position.y-=HC[0];b.position.y=HC[0];mergeStatic(b);b.children.forEach((o,i)=>o.castShadow=i===0);
   return {g,b,hc:HC[0],lr:HC[1]}}
 function propsInit(S,list){S.props=[];if(typeof NET!=='undefined'&&NET.role)return; // online: props are local only, keep matches identical
   list.forEach(([x,z,kind],i)=>{const K=PK[kind]||PK.barrel,{g,b,hc,lr}=buildProp(kind,i);g.position.set(x,0,z);g.rotation.y=rnd(0,6);S.root.add(g);
@@ -1915,13 +1947,14 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
       const nx=dx/d,nz=dz/d,ov=R-d,mr=p.m/(c.m||1);p.x+=nx*ov*.85;p.z+=nz*ov*.85;c.x-=nx*ov*.15;c.z-=nz*ov*.15;
       const rv=(c.vx-p.vx)*nx+(c.vz-p.vz)*nz;if(rv<=0)continue;const j=rv*1.6/(1+mr);p.vx+=nx*j;p.vz+=nz*j;c.vx-=nx*j*mr*.5;c.vz-=nz*j*mr*.5;
       p.spin+=(Math.random()-.5)*rv*1.8;if(rv>2.5)p.vy=Math.max(p.vy,rv*p.K.pop*(.8+Math.random()*.4));
-      if((p.kind==='barrel'||p.kind==='xbarrel'||p.kind==='cone')&&rv>(p.kind==='cone'?2.5:6.5)&&!p.tip){p.tip=1e-3;p.tipY=Math.atan2(p.vx,p.vz)}
+      if((p.kind==='barrel'||p.kind==='xbarrel'||p.kind==='cone'||p.kind==='pin')&&rv>(p.kind==='cone'?2.5:p.kind==='pin'?1.6:6.5)&&!p.tip){p.tip=1e-3;p.tipY=Math.atan2(p.vx,p.vz)}
       if(p.kind==='crate'&&rv>9.5){propBreak(S,p);break}
       if(p.kind==='xbarrel'&&rv>7.5){p.fuse=.05}
       if(rv>4&&c.player){SFX.hit(Math.min(6,rv*.5));buzz(15)}if(rv>3)puff(p.x,.4,p.z,.8)}}
   for(let i=0;i<P.length;i++){const a=P[i];if(a.dead||a.fall)continue;for(let j=i+1;j<P.length;j++){const b=P[j];if(b.dead||b.fall||Math.abs(a.y-b.y)>.9)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1,R=a.r+b.r;if(d>=R)continue;
     const nx=dx/d,nz=dz/d,ov=R-d,wa=b.m/(a.m+b.m),wb=a.m/(a.m+b.m);a.x-=nx*ov*wa;a.z-=nz*ov*wa;b.x+=nx*ov*wb;b.z+=nz*ov*wb;const rv=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;
-    if(rv>0){const J=2*rv/(a.m+b.m)*.85;a.vx-=nx*J*b.m;a.vz-=nz*J*b.m;b.vx+=nx*J*a.m;b.vz+=nz*J*a.m;if(rv>8){if(a.kind==='xbarrel')a.fuse=a.fuse||.08;if(b.kind==='xbarrel')b.fuse=b.fuse||.08}}}}
+    if(rv>0){const J=2*rv/(a.m+b.m)*.85;a.vx-=nx*J*b.m;a.vz-=nz*J*b.m;b.vx+=nx*J*a.m;b.vz+=nz*J*a.m;if(rv>8){if(a.kind==='xbarrel')a.fuse=a.fuse||.08;if(b.kind==='xbarrel')b.fuse=b.fuse||.08}
+      if(rv>1.2)for(const q of [a,b])if(q.kind==='pin'&&!q.tip){q.tip=1e-3;q.tipY=Math.atan2(q.vx,q.vz);q.spin+=(Math.random()-.5)*4}}}}
   for(const p of P){if(p.dead)continue;
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=25*dt;p.y+=p.vy*dt;
     if(!p.fall&&p.y<=0){if(edgeOk(p.x,p.z)){p.y=0;p.vy=p.vy<-2.5?-p.vy*p.K.bo:0}else{p.fall=true}}
@@ -3599,7 +3632,7 @@ addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'by
   if(/^[A-Z0-9]{4}$/.test(sp))setTimeout(()=>{openOnline();$('oCode').value=sp;joinRoom(sp)},300)}
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
-loadCarModels();
+loadCarModels();loadMapModels();
 window.__pc={spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
 
 // merge static decor of every derby map (anything an animation moves or recolours stays separate)
