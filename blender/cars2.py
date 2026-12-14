@@ -83,10 +83,10 @@ def gt_details(car, s):
     car.add(bm_box(1.3, 0.05, 0.3), 'Gloss', trs((0, 0.25, -1.4)))   # diffuser with fins
     for k in range(-3, 4):
         car.add(bm_box(0.02, 0.12, 0.28), 'Gloss', trs((k * 0.17, 0.3, -1.4)))
-    d.plate(car, s, 0.38, -1)
-    for x in (0.12, -0.12):                                     # centre twin exhaust
-        car.add(bm_cyl(0.07, 0.07, 0.2, 18), 'Chrome', trs((x, 0.36, -1.5)))
-        car.add(bm_cyl(0.048, 0.048, 0.22, 14), 'Black', trs((x, 0.36, -1.505)))
+    d.plate(car, s, 0.44, -1)
+    for x in (0.36, -0.36):                                     # twin exhausts through the diffuser
+        car.add(bm_cyl(0.065, 0.065, 0.2, 18), 'Chrome', trs((x, 0.32, -1.5)))
+        car.add(bm_cyl(0.045, 0.045, 0.22, 14), 'Black', trs((x, 0.32, -1.505)))
     # flush side intakes in front of the rear wheels
     for side in (-1, 1):
         hit = s.side(0.44, -0.28, side)

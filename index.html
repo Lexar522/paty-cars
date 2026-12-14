@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.28',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.29',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -554,7 +554,7 @@ const cyl=(r1,r2,h,n)=>cg(`c${r1},${r2},${h},${n}`,()=>new THREE.CylinderGeometr
 const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.05,flatShading:true,envMapIntensity:.6},o||{}));
 const MAT={tyre:std(0x1a1a1f,{roughness:.92,flatShading:false,envMapIntensity:.3}),side:std(0x26262d,{roughness:.8}),rim:std(0xd0d8e8,{metalness:.9,roughness:.3,envMapIntensity:1}),
   glass:std(0x0d1424,{roughness:.04,metalness:.9,envMapIntensity:1.4,transparent:true,opacity:.66}),
-  dark:std(0x2a2a33,{roughness:.7}),chrome:std(0xd6e2ff,{metalness:1,roughness:.18,envMapIntensity:.95}),white:std(0xffffff,{roughness:.35}),black:std(0x0c0c10,{roughness:.6}),plate:new THREE.MeshStandardMaterial({roughness:.4}),
+  dark:std(0x2a2a33,{roughness:.7}),barrel:std(0x8a93a3,{metalness:.85,roughness:.32,envMapIntensity:.9}),chrome:std(0xd6e2ff,{metalness:1,roughness:.18,envMapIntensity:.95}),white:std(0xffffff,{roughness:.35}),black:std(0x0c0c10,{roughness:.6}),plate:new THREE.MeshStandardMaterial({roughness:.4}),
   head:new THREE.MeshBasicMaterial({color:0xfff4b8}),tail:new THREE.MeshBasicMaterial({color:0xff2a3a}),
   steel:std(0x8a9099,{metalness:.85,roughness:.35}),inner:std(0x3b3540,{roughness:.85}),seat:std(0x1f1d24,{roughness:.75}),lens:std(0xffffff,{metalness:.2,roughness:.05,transparent:true,opacity:.35,envMapIntensity:1.5}),amber:new THREE.MeshBasicMaterial({color:0xffa630})};
 
@@ -564,7 +564,7 @@ MAT.tyreT=new THREE.MeshStandardMaterial({roughness:.9,envMapIntensity:.25,map:(
   x.fillStyle='#0e0e12';for(let i=0;i<32;i++){const u=i*16;x.beginPath();x.moveTo(u,22);x.lineTo(u+6,22);x.lineTo(u+10,32);x.lineTo(u+6,42);x.lineTo(u,42);x.lineTo(u+4,32);x.fill()}
   x.fillRect(0,31,512,2);x.fillStyle='rgba(255,255,255,.18)';x.font='bold 9px sans-serif';for(let i=0;i<4;i++){x.fillText('PATY GRIP',i*128+20,10);x.fillText('PATY GRIP',i*128+84,61)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t})()});
-MAT.rimOff=std(0x2e3038,{metalness:.6,roughness:.4});MAT.caliper=std(0xe0283c,{roughness:.4});
+MAT.rimOff=std(0x7c8494,{metalness:.8,roughness:.34,envMapIntensity:.95});MAT.barrelOff=std(0x4f5664,{metalness:.7,roughness:.4});MAT.caliper=std(0xe0283c,{roughness:.4});
 function canvasTexLazy(){const c=document.createElement('canvas');c.width=128;c.height=40;const x=c.getContext('2d');x.fillStyle='#f4f4f0';x.fillRect(0,0,128,40);
   x.fillStyle='#2f5bd8';x.fillRect(0,0,16,40);x.fillStyle='#ffd23f';x.fillRect(4,24,8,8);x.strokeStyle='#222';x.lineWidth=3;x.strokeRect(1.5,1.5,125,37);
   x.fillStyle='#16161c';x.font='bold 26px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('PC 2026',72,21);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
@@ -734,7 +734,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)ld.load(`models/${c.id}.glb?v=7`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)ld.load(`models/${c.id}.glb?v=8`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
@@ -772,7 +772,7 @@ function buildCar(id,color){
   const wheels=[];
   const wst=id==='bug'||id==='monster'||id==='dozer'?'off':id==='bolt'||id==='storm'||id==='spring'||id==='gt'||id==='rod'?'sport':'std';
   const W=(x,z,r,w,front)=>{const G=wheelGeo(r,w,wst);for(const sx of [-1,1]){const p=new THREE.Group();p.position.set(x*sx,r,z);const s=new THREE.Group();p.add(s);
-    const t=new THREE.Mesh(G.tyre,MAT.tyreT);t.castShadow=true;s.add(t);s.add(new THREE.Mesh(G.rim,wst==='off'?MAT.rimOff:MAT.rim),new THREE.Mesh(G.dark,MAT.dark),new THREE.Mesh(G.cap,paint));
+    const t=new THREE.Mesh(G.tyre,MAT.tyreT);t.castShadow=true;s.add(t);s.add(new THREE.Mesh(G.rim,wst==='off'?MAT.rimOff:MAT.rim),new THREE.Mesh(G.dark,wst==='off'?MAT.barrelOff:MAT.barrel),new THREE.Mesh(G.cap,paint));
     if(wst!=='off'){const cal=new THREE.Mesh(G.cal,MAT.caliper);cal.rotation.x=front?-.7:.7;p.add(cal)}
     root.add(p);wheels.push({p,s,r,front,w})}};
   const glow=(m,x,y,z,s)=>{const g=new THREE.Sprite(m);g.position.set(x,y,z);g.scale.setScalar(s);body.add(g)};
