@@ -422,7 +422,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.8',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.10',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2000,7 +2000,7 @@ function officeStart(S){const root=S.root;
   S.arcL=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(16*6),3)),new THREE.LineBasicMaterial({color:0x9ae8ff}));S.arcL.frustumCulled=false;S.arcL.visible=false;root.add(S.arcL);
   // bookshelves: a hard hit topples them; whoever is under gets crushed, books fly everywhere
   S.shelves=[];{const books=cg('ofBooksM',()=>std(0x6a4a30)),oak=cg('ofOakS',()=>std(0xb88a58,{roughness:.55}));
-    for(const [x,z,a] of [[-24,4.5,Math.PI/2],[24,-4.5,Math.PI/2],[19.8,-18.3,0],[-14,7.8,0],[14,-7.8,0]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=a;root.add(g);
+    for(const [x,z,a] of [[-24,4.5,Math.PI/2],[24,-4.5,Math.PI/2],[19.8,-18.3,0],[-8.6,-12.6,0],[8.6,12.6,Math.PI]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=a;root.add(g);
       const m=new THREE.Mesh(box(4,1.9,.48),[oak,oak,oak,oak,books,books]);m.position.y=.95;m.castShadow=true;g.add(m);
       const ca=Math.cos(a),sa=Math.sin(a),w={x1:x-ca*1.75,z1:z+sa*1.75,x2:x+ca*1.75,z2:z-sa*1.75,r:.3,g:new THREE.Group(),on:true,solid:1};S.walls.push(w);
       const sh={x,z,a,g,m,w,fall:0,dir:0};w.shelf=sh;S.shelves.push(sh)}}
@@ -2333,7 +2333,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
     else if(mode==='bomb'){if(Math.hypot(x,z)>RB-3.5||Math.hypot(x,z)<2.5)return false}
     else if(mapEdge(S.map,1,x,z,1)<2.4+rr)return false;
     if(zm&&FEAT[key].rects.some(r=>Math.abs(x-r[0])<r[2]+1.2+rr&&Math.abs(z-r[1])<r[3]+1.2+rr))return false;
-    if(!nc)for(const c of cars)if(Math.hypot(c.x-x,c.z-z)<3.2+rr)return false;
+    if(nc!==1)for(const c of cars)if(Math.hypot(c.x-x,c.z-z)<(nc===2?2.6:3.2+rr))return false;
     for(const o of S.obst)if(Math.hypot(o.x-x,o.z-z)<o.r+1.3+rr)return false;
     for(const w of S.walls){const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((x-w.x1)*ux+(z-w.z1)*uz)/L2,0,1);if(Math.hypot(x-w.x1-ux*q,z-w.z1-uz*q)<w.r+1.1+rr)return false}
     for(const f of S.fires)if(Math.hypot(f.x-x,f.z-z)<f.r+1.6+rr)return false;
@@ -2342,29 +2342,52 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
     for(const p of S.pend)if(Math.abs(x-p.x0)<p.amp+2+rr&&Math.abs(z-p.z)<2.2+rr)return false;
     if(S.spin&&Math.hypot(x,z)<S.spin.hl+1.4+rr)return false;
     if(S.train){const T=S.train.T,e=Math.hypot(x/T.a,z/T.b);if(Math.abs(e-1)*Math.min(T.a,T.b)<1.7+rr)return false}
-    if(nc!==2)for(const q of out)if(Math.hypot(q[0]-x,q[1]-z)<(q[3]||.7)+.8+rr)return false;return true};
+    for(let i=0;i<(nc===2&&ok.from!=null?ok.from:out.length);i++){const q=out[i];if(Math.hypot(q[0]-x,q[1]-z)<(q[3]||.7)+.8+rr)return false}return true};
+  // how far a point is from the nearest wall, obstacle or edge: real things stand along walls, not in the middle of the floor
+  const wallD=(x,z)=>{let d=mode==='soccer'?Math.min(F.W-Math.abs(x),F.L-Math.abs(z)):mode==='bomb'?RB-Math.hypot(x,z):mapEdge(S.map,1,x,z,1);
+    if(zm)for(const r of FEAT[key].rects)d=Math.min(d,Math.max(Math.abs(x-r[0])-r[2],Math.abs(z-r[1])-r[3]));
+    for(const w of S.walls){const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((x-w.x1)*ux+(z-w.z1)*uz)/L2,0,1);d=Math.min(d,Math.hypot(x-w.x1-ux*q,z-w.z1-uz*q)-w.r)}
+    for(const o of S.obst)d=Math.min(d,Math.hypot(o.x-x,o.z-z)-o.r);return d};
+  const spotWall=rr=>{let best=null,bs=1e9;for(let n=0;n<26;n++){const p=spot(rr);if(!p)break;const sc=Math.abs(wallD(p[0],p[1])-(2.6+rr))+Math.random()*.8;if(sc<bs){bs=sc;best=p}}return best};
+  // a themed group: a line of cones parallel to the wall, a pack of barrels, a stack of crates, a row of carts...
+  const GRP={cone:['line',3,5,.95],barrel:['pack',2,4,.84],xbarrel:['pack',1,2,.84],crate:['grid',2,4,1],tyres:['line',1,3,1.15],cart:['line',3,5,.95],brick:['pack',1,3,1.1],cube:['pack',2,3,.75],
+    cabinet:['line',2,3,.84],chair:['pack',1,2,.9],plant:['line',1,2,1.1],cooler:['line',1,2,.75],copier:['line',1,1,1],pc:['line',1,2,.7],bean:['pack',2,3,1]};
+  const group=kind=>{const g=GRP[kind]||['pack',1,1,1],rr=(PK[kind]||PK.barrel).r,nearWall=Math.random()<.75,p=nearWall?spotWall(rr):spot(rr);if(!p)return 0;
+    const e=.4,gx=wallD(p[0]+e,p[1])-wallD(p[0]-e,p[1]),gz=wallD(p[0],p[1]+e)-wallD(p[0],p[1]-e),gl=Math.hypot(gx,gz)||1,ux=-gz/gl,uz=gx/gl,a0=Math.atan2(ux,uz);
+    const n=ri(g[1],g[2]),d=g[3],pts=[];
+    for(let i=0;i<n;i++){let ox,oz;if(g[0]==='line'){const t=(i-(n-1)/2)*d;ox=ux*t;oz=uz*t}else if(g[0]==='grid'){const c=i%2,r=i>>1,t=(c-.5)*d,v=r*d;ox=ux*t+gx/gl*v;oz=uz*t+gz/gl*v}else{const a=i/n*Math.PI*2+rnd(0,1),r=i?d*.62:0;ox=Math.sin(a)*r;oz=Math.cos(a)*r}pts.push([p[0]+ox+rnd(-.06,.06),p[1]+oz+rnd(-.06,.06)])}
+    ok.from=out.length;let k=0;for(const [x,z] of pts)if(ok(x,z,rr,2)){out.push([x,z,kind,rr+.25,g[0]==='line'||kind==='crate'?a0+rnd(-.15,.15):undefined]);k++}ok.from=null;return k};
   const spot=rr=>{const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='office'?24:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
-  const N=key==='office'?ri(9,12):zm?ri(22,28):mode==='soccer'?ri(6,8):mode==='bomb'?ri(7,9):key==='toys'?ri(9,11):ri(10,13);
+  const N=key==='office'?0:zm?ri(22,28):mode==='soccer'?ri(6,8):mode==='bomb'?ri(7,9):key==='toys'?ri(9,11):ri(10,13);
   if(key==='toys'){for(let i=0;i<4;i++){const p=spot(.9);if(p)out.push([p[0],p[1],'block',1])}
     for(let i=0,n=ri(1,2);i<n;i++){const p=spot(1.3);if(!p)continue;const d=Math.random()*Math.PI*2,c=Math.cos(d),sn=Math.sin(d);
       for(const [a,b] of [[0,-1],[-.5,0],[.5,0],[-1,1],[0,1],[1,1]]){const u=a*.6,v=b*.55;out.push([p[0]+u*c-v*sn,p[1]+u*sn+v*c,'pin',.3])}}}
-  if(key==='office'){// desk islands: 2x2 desks back to back with a chair each, in the open space
-      const isl=shuffle([[-17,-5.5],[-17,6],[-6,-9],[6,9],[17,5.5],[17,-6.5],[-11,-12],[11,12],[-5,6],[5,-6],[-19.5,-1],[-12,15],[12,-15],[21.5,1]]).slice(0,ri(6,7));
-      const dOk=(x,z)=>ok(x,z,.8,2)&&cars.every(c=>Math.hypot(c.x-x,c.z-z)>3.3);
-      for(const [ix,iz] of isl){for(const [dx,dz,a] of [[-.9,-.5,0],[.9,-.5,0],[-.9,.5,1],[.9,.5,1]])if(dOk(ix+dx,iz+dz)){out.push([ix+dx,iz+dz,'desk',.9,a?0:Math.PI]);out.push([ix+dx,iz+dz+(a?1.2:-1.2),'chair',.4,a?Math.PI+rnd(-.4,.4):rnd(-.4,.4)])}}
-      for(const [x,z] of [[-22.6,17.8],[-21.6,17.8],[-16.4,12.4]])out.push([x,z,'cooler',.4]);
-      // lounge: sofas around the rug, bean bags; filing cabinets along the partitions; bins and plants
-      for(const [x,z,a] of [[-4.4,15.8,Math.PI/2],[4.4,15.8,-Math.PI/2],[0,18,Math.PI]])out.push([x,z,'sofa',1,a]);
-      for(let i=0;i<5;i++)out.push([rnd(-5.5,5.5),rnd(12.3,13.2),'bean',.5]);
-      // meeting-room chairs around both tables, bar stools at the kitchen counter
-      for(const [cx,cz] of [[-19.8,-14.4],[19.8,14.4]])for(let i=0;i<8;i++){const a=i/8*Math.PI*2,px=cx+Math.sin(a)*2.55,pz=cz+Math.cos(a)*1.95;out.push([px,pz,'chair',.4,a+Math.PI])}
-      for(let i=0;i<4;i++)out.push([-21.2+i*1.1,13.7,'stool',.3]);
-      for(const [x,z] of [[-10.6,6.5],[-10.6,8],[10.6,-6.5],[10.6,-8],[-21,-3.2],[21,3.2]])if(ok(x,z,.4,1))out.push([x,z,'cabinet',.6,x<0?Math.PI/2:-Math.PI/2]);
-      for(const [x,z] of [[-23.6,-17.6],[23.6,17.6],[-23.6,9.2],[23.6,-9.2],[-8,-17.8],[8,-17.8],[-14,-1],[14,1]])out.push([x,z,'plant',.5])}
+  if(key==='office'){// a planned floor that changes every match: desk islands take random slots of the open-plan grid, the rest follows office logic
+      const dOk=(x,z)=>ok(x,z,.75,2)&&cars.every(c=>Math.hypot(c.x-x,c.z-z)>2.6);
+      const slots=shuffle([[-19.5,-6.5],[-13.5,-6.5],[-19.5,6.8],[-13.5,6.8],[19.5,-6.8],[13.5,-6.8],[19.5,6.5],[13.5,6.5],[-6.5,-8.8],[6.5,8.8],[-6.5,8.6],[6.5,-8.6]]);
+      for(const [ix,iz] of slots.slice(0,ri(6,8))){const cols=Math.random()<.4?3:2,cx=(cols-1)/2;ok.from=out.length;
+        for(let c=0;c<cols;c++)for(const a of [0,1]){if(Math.random()<.1)continue;const x=ix+(c-cx)*1.8,z=iz+(a?.5:-.5);if(!dOk(x,z))continue;out.push([x,z,'desk',.9,a?0:Math.PI]);
+          const cz=z+(a?1.15:-1.15)+rnd(-.1,.3)*(a?1:-1);if(Math.random()<.92&&dOk(x,cz))out.push([x+rnd(-.2,.2),cz,'chair',.4,(a?Math.PI:0)+rnd(-.45,.45)])}ok.from=null}
+      // print corner + water cooler at one or two of the four spots by the felt walls; filing cabinets along walls
+      for(const [x,z,r] of shuffle([[-22.3,-2.5,Math.PI/2],[22.3,2.5,-Math.PI/2],[-8.6,-4.2,0],[8.6,4.2,Math.PI]]).slice(0,2)){if(ok(x,z,.6))out.push([x,z,'copier',.7,r]);const cx=x+(x<0?1.3:-1.3);if(ok(cx,z,.4))out.push([cx,z,'cooler',.4])}
+      for(const row of shuffle([[[-9.6,3.85],[-8.7,3.85],[-7.8,3.85]],[[9.6,-3.85],[8.7,-3.85],[7.8,-3.85]],[[-14.4,-9.4],[-13.5,-9.4]],[[14.4,9.4],[13.5,9.4]]]).slice(0,ri(2,3)))
+        for(const [x,z] of row.slice(0,ri(2,row.length)))if(ok(x,z,.45))out.push([x,z,'cabinet',.5,z>0?0:Math.PI]);
+      // kitchen: coolers by the fridge, stools at the bar (some pulled out)
+      for(const [x,z] of [[-22.8,18],[-21.9,18]])if(Math.random()<.8)out.push([x,z,'cooler',.4]);
+      for(let i=0;i<4;i++)if(Math.random()<.85)out.push([-21.2+i*1.1+rnd(-.15,.15),13.7-rnd(0,.5),'stool',.3]);
+      // lounge: three sofas around the rug, bean bags thrown about the front of it
+      for(const [x,z,r] of [[-4.4,15.8,Math.PI/2],[4.4,15.8,-Math.PI/2],[0,18,Math.PI]])out.push([x,z,'sofa',1,r+rnd(-.1,.1)]);
+      for(let i=0,n=ri(3,5);i<n;i++)out.push([rnd(-4.2,4.2),rnd(12.4,13.4),'bean',.5]);
+      // meeting rooms: 6-8 chairs around each table, not perfectly tucked in
+      for(const [cx,cz] of [[-19.8,-14.4],[19.8,14.4]]){const n=ri(6,8);for(let i=0;i<8;i++){if(i>=n&&Math.random()<.7)continue;const a=i/8*Math.PI*2,r=1+rnd(0,.12),px=cx+Math.sin(a)*2.55*r,pz=cz+Math.cos(a)*1.95*r;out.push([px,pz,'chair',.4,a+Math.PI+rnd(-.3,.3)])}}
+      out.push([19.8+rnd(-.3,.3),-15.2,'chair',.4,Math.PI+rnd(-.3,.3)],[23.3,-13.6,'sofa',1,-Math.PI/2]);
+      for(const [x,z] of [[-10.5,-15.9],[10.5,-15.9],[-10.5,16.7],[10.5,16.7]])if(Math.random()<.7)out.push([x+rnd(-.2,.2),z+rnd(-.2,.2),'stool',.3]);
+      // plants: corners, doors, meeting rooms (a random half of the candidates)
+      for(const [x,z] of shuffle([[-23.8,-9.3],[23.8,9.3],[-23.8,9.6],[23.8,-9.6],[-2.1,-12.3],[2.1,-12.3],[14.2,-17],[-14.2,17.3],[-24,-18.1],[24,18.1],[-16,-10.7],[16,10.7],[-24,-0.8],[24,.8]]).slice(0,ri(7,10)))if(ok(x,z,.4,1))out.push([x,z,'plant',.5])}
   if(key==='parking'){const bays=shuffle([-3.5,1.5,6.5,-6,11].flatMap(x=>[[x,-6.6],[x,6.6],[x,-11.6],[x,11.6]]).filter(([x])=>Math.abs(x)!==6&&x!==11||Math.random()<.3));let n=0;
       for(const [x,z] of bays){if(n>=5)break;if(ok(x,z,1.1)){out.push([x,z,'parked',1.4]);n++}}
       const cz=pick([-1,1])*rnd(9,11.5);for(let i=0;i<5;i++)out.push([-16.6+i*.95,cz,'cart',.5])}
-  for(let i=0;i<N;i++){const kind=pick(pool),p=spot(.4);if(p)out.push([p[0],p[1],kind,.6])}
+  for(let i=0;i<N;){const kind=pick(pool),k=group(kind);i+=Math.max(1,k)}
   return out.map(q=>q[4]!=null?[q[0],q[1],q[2],q[4]]:q.slice(0,3))}
 function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function propsInit(S,list){S.props=[];S.plist=list;
@@ -2570,7 +2593,7 @@ function mapSpawns0(map,n,o0){const out=[];for(let i=0;i<n;i++){const a=i/n*Math
   else if(map==='beach')out.push([Math.sin(a)*12.5,Math.cos(a)*9.5]);
   else if(map==='city'){const r=12;out.push([Math.sin(a+.4)*r,Math.cos(a+.4)*r])}
   else if(map==='toys')out.push([Math.sin(a+.3)*13.5,Math.cos(a+.3)*9.3]);
-  else if(map==='office'){const P=[[-17,0,Math.PI/2],[17,0,-Math.PI/2],[-6.5,-6.5,Math.PI/2],[6.5,6.5,-Math.PI/2],[-6,14,Math.PI],[7,-14,0],[-11,-8.5,0],[11,8.5,Math.PI]];out.push(P[i%P.length])}
+  else if(map==='office'){const P=[[-17,0,Math.PI/2],[17,0,-Math.PI/2],[0,-8,Math.PI],[0,8,0],[-11,15,Math.PI/2],[12,-12.8,-Math.PI/2],[-12.5,-11.5,0],[12.5,11.5,Math.PI]];out.push(P[i%P.length])}
   else if(map==='parking'){const P=[[-4,-6.6,0],[6.5,6.6,Math.PI],[1.2,0,Math.PI/2],[6.5,-6.6,0],[-4,6.6,Math.PI],[14.5,-9.5,0],[14.5,9.5,Math.PI],[-6,0,Math.PI/2]];out.push(P[i%P.length])}
   else out.push([Math.sin(a)*11,Math.cos(a)*11])}return out}
 
