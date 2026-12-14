@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.22',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.23',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2689,7 +2689,8 @@ function mapStep(dt){ // after cars moved, before/after collisions
       if(q){c.y=q.r.h*Math.max(0,q.u)/q.r.len;c.onRamp=q.r}
       else if(c.onRamp){const r=c.onRamp,dx=c.x-r.x,dz=c.z-r.z,u=dx*Math.sin(r.a)+dz*Math.cos(r.a),fs=c.vx*Math.sin(r.a)+c.vz*Math.cos(r.a);
         if(u>r.len-.1&&fs>3){const add=Math.max(0,13-fs);c.vx+=Math.sin(r.a)*add;c.vz+=Math.cos(r.a)*add;c.air=true;c.vy=Math.max(fs,13)*.42+1.5;if(c.player)SFX.dash()}else c.y=0;c.onRamp=null}}
-    if(c.y>.6)continue;
+    // in the air: low barriers are jumped over, but tall solid walls (buildings, map boundary) still stop the car
+    if(c.y>.6){for(const w of S.walls)if(w.on&&w.solid){const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((c.x-w.x1)*ux+(c.z-w.z1)*uz)/L2,0,1);WP.x=w.x1+ux*q;WP.z=w.z1+uz*q;WP.r=w.r;circleHit(c,WP,0,0,.35)}continue}
     // teleports
     if(c.tpCd<=0)for(let i=0;i<S.tele.length;i++){const a=S.tele[i];if(!a.on)continue;if(Math.hypot(c.x-a.x,c.z-a.z)<1.2){const b=S.tele[i^1];if(!b||!b.on)break;
       const sp=Math.hypot(c.vx,c.vz)||1;for(let n=0;n<12;n++){spawn(pGeo.cube,pMat.spark,c.x,.8,c.z,rnd(-5,5),rnd(2,6),rnd(-5,5),.5)}
@@ -4563,7 +4564,7 @@ addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'by
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
 loadCarModels();loadMapModels();
-window.__pc={PKS,TIC,TUNE,say:(c,t)=>{say(c,t);return bubbles.map(b=>[b.t,b.sp.position.toArray(),b.c.name])},snapshot:()=>{NET.ev=NET.ev||[];return snapshot()},mapState:m=>mapState(m),spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
+window.__pc={PKS,TIC,TUNE,get MP(){return MP},say:(c,t)=>{say(c,t);return bubbles.map(b=>[b.t,b.sp.position.toArray(),b.c.name])},snapshot:()=>{NET.ev=NET.ev||[];return snapshot()},mapState:m=>mapState(m),spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
 
 // merge static decor of every derby map (anything an animation moves or recolours stays separate)
 const matKey=m=>[m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.map&&m.map.uuid,m.roughness,m.metalness,m.transparent,m.opacity,m.side,m.flatShading,m.depthWrite,m.blending,m.envMap&&m.envMap.uuid,m.clearcoat,m.alphaTest,m.polygonOffset].join('|');
