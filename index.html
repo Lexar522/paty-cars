@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.23',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.24',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -449,7 +449,7 @@ const CARS=[
   {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:6}},
   {id:'dozer',  n:'Бульдозер',cls:'heavy', price:1500,col:0xff8a3d,d:'Пікап з кенгурятником. Його дуже важко зрушити з місця.'},
   {id:'hatch',  n:'Крихта',   cls:'light', price:900, col:0xf4f4f4,d:'Ралійний хетчбек з люстрою фар. Найкраще керування серед легких.',t:{turn:8.2,grip:7.0},fb:{hw:.86,hl:1.24,top:1.42,y:.27,h:.5,w:[[.72,.76,.36,.32,1],[.72,-.74,.36,.32,0]]}},
-  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22,m:1.02,hp:90},fb:{hw:.92,hl:1.5,top:1.02,y:.24,h:.4,w:[[.78,.92,.34,.32,1],[.8,-.9,.37,.4,0]]}},
+  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22,m:1.02,hp:90},fb:{hw:.92,hl:1.5,top:1.02,y:.24,h:.4,w:[[.78,.92,.34,.32,1],[.8,-.9,.36,.4,0]]}},
   {id:'rod',    n:'Хот-род',  cls:'medium',price:1700,col:0xff3b5c,d:'Хот-род з відкритим мотором. Потужний ривок і сильний таран.',t:{dash:21,m:1.6,acc:32},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
   {id:'van',    n:'Мандрівник',cls:'heavy',price:1200,col:0x3ee0e0,d:'Ретро-фургон з дошкою для серфу. Високий і важкий, добре таранить.',t:{acc:28,turn:5.3,m:2.0},fb:{hw:.9,hl:1.52,top:1.95,y:.3,h:.74,w:[[.76,.95,.38,.32,1],[.76,-.9,.38,.32,0]]}},
   {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.3,acc:27.5}}];
@@ -734,7 +734,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)ld.load(`models/${c.id}.glb?v=2`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)ld.load(`models/${c.id}.glb?v=3`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
