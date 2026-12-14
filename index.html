@@ -420,7 +420,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.2',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.3',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1275,6 +1275,7 @@ function botAvoid(c,ix,iz,dt){if(!MP||!G)return [ix,iz];let ax=0,az=0;const zm=i
     if(ux!=null){const l=Math.hypot(ux,uz)||1,t=(ux*ix+uz*iz)>=0?1:-1;ax+=ux/l*t*s*1.6;az+=uz/l*t*s*1.6}else{const t=(dz*ix-dx*iz)>=0?1:-1;ax+=-dz/d*t*s*.9;az+=dx/d*t*s*.9}};
   for(const w of MP.walls){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((px-w.x1)*ux+(pz-w.z1)*uz)/L2,0,1);push(w.x1+ux*q,w.z1+uz*q,w.r,ux,uz)}
   for(const o of MP.obst)if(o.on!==false)push(o.x,o.z,o.r);
+  if(MP.spin)push(0,0,MP.spin.hl*.55,null,null,Math.abs(MP.spin.wNow)>Math.abs(MP.spin.w0)*1.4?1:.5);
   if(MP.props)for(const p of MP.props)if(!p.dead&&!p.fall&&p.m>=.6)push(p.x,p.z,p.r,null,null,.7);
   if(G.mode==='bomb'){const d=Math.hypot(px,pz),R=G.Rw-2.2;if(d>R){const s=Math.min(1.5,(d-R)/2);ax-=px/d*s*2;az-=pz/d*s*2}}
   if(G.mode==='soccer'){const X=F.W-1.6,Z=F.L-1.2;if(Math.abs(px)>X){ax-=Math.sign(px)*(Math.abs(px)-X)*.8}if(Math.abs(pz)>Z&&Math.abs(px)>F.GH){az-=Math.sign(pz)*(Math.abs(pz)-Z)*.8}}
@@ -1820,7 +1821,7 @@ function mapStart(map,mode){
       const hd=new THREE.Mesh(cyl(.12,.12,.8,10),std(0x4d7cff));hd.position.y=2.4;top.add(hd)}
     const bar=new THREE.Mesh(box(1,toys0(map)?.12:.6,.6),bm);bar.position.y=toys0(map)?.5:.6;bar.castShadow=true;g.add(bar);
     const cap=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),new THREE.MeshBasicMaterial({color:0xff3020}));cap.position.y=1.5;g.add(cap);
-    S.spin={x:0,z:0,a:0,vx:0,vz:0,w:f.spin.w,hw:.3,hl:f.spin.hl,base:f.spin.hl,m:1e4,I:1e6,dashT:0,hitT:0,passCd:0,alive:true,name:'Вертушка',team:-1,kos:0,g,bar}}
+    S.spin={x:0,z:0,a:0,vx:0,vz:0,w:f.spin.w,hw:.36,hl:f.spin.hl,base:f.spin.hl,m:1e4,I:1e6,dashT:0,hitT:0,passCd:0,alive:true,name:'Вертушка',team:-1,kos:0,g,bar,cap,w0:f.spin.w,wNow:f.spin.w,dir:1,ct:0}}
   if(f.pin){const P={bumps:[],slings:[],flips:[]};S.pin=P;
     const capCols=[0xff3b5c,0x3ee0e0,0xffd23f,0xb36bff,0x34d399,0xff8a3d];
     PB.bump.forEach(([x,z,r],i)=>{const g=new THREE.Group();g.position.set(x,0,z);root.add(g);
@@ -1876,7 +1877,10 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
   for(const p of S.pend){const nx=p.x0+Math.sin(t*p.sp)*p.amp;p.vx=(nx-p.x)/dt;p.x=nx;p.g.position.set(p.x,0,p.z);const ang=Math.atan2(p.x-p.x0,p.py-2.4);p.g.rotation.z=ang*.9;
     if(p.chain){const dx=p.x-p.x0,dy=2.4-p.py,l=Math.hypot(dx,dy);p.chain.position.set(p.x0+dx/2,p.py+dy/2,p.z);p.chain.scale.set(1,l,1);p.chain.rotation.set(0,0,Math.atan2(dx,-dy))}}
   for(const w of S.walls){const mx=(w.x1+w.x2)/2,mz=(w.z1+w.z2)/2;w.on=mapEdge(S.map,k,mx,mz)>-.6&&mapEdge(S.map,k,w.x1,w.z1)>-1.5&&mapEdge(S.map,k,w.x2,w.z2)>-1.5;if(!w.on){w.g.position.y-=dt*4;if(w.g.position.y<-8)w.g.visible=false}}
-  if(S.spin){const s=S.spin;s.a+=s.w*dt;s.hl=Math.max(1.5,s.base*k);s.g.rotation.y=s.a;s.bar.scale.x=s.hl*2;s.bar.material.map.repeat.set(Math.max(1,Math.round(s.hl)),1)}
+  if(S.spin){const s=S.spin;if(!G.online||NET.role==='host'){s.ct+=dt;const cy=s.ct%14;if(cy<dt&&s.ct>1&&((s.ct/14)|0)%2===0)s.dir=-s.dir;
+      const tgt=s.w0*s.dir*(cy>11.5?2.3:1);s.wNow+=(tgt-s.wNow)*Math.min(1,dt*1.6);s.warn=cy>10&&cy<11.5}
+    if(s.cap){const bl=s.warn?(Math.sin(G.T*28)>0?1.9:1):Math.abs(s.wNow)>Math.abs(s.w0)*1.5?1.5:1;s.cap.scale.setScalar(bl);if(s.warn&&!s.wt){s.wt=1;if(G.player&&Math.hypot(G.player.x,G.player.z)<s.hl+6)SFX.tick()}if(!s.warn)s.wt=0}
+    s.a+=s.wNow*dt;s.hl=Math.max(1.5,s.base*k);s.g.rotation.y=s.a-Math.PI/2;s.bar.scale.x=s.hl*2;s.bar.material.map.repeat.set(Math.max(1,Math.round(s.hl)),1)}
   // pickups
   if(G.state==='play'){S.pickT-=dt;if(S.pickT<=0&&S.picks.length<3){S.pickT=rnd(4,7);spawnPick()}}
   for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
@@ -2061,7 +2065,10 @@ function mapStep(dt){ // after cars moved, before/after collisions
   }
   if(S.props&&S.props.length&&!(typeof NET!=='undefined'&&NET.role==='client'))propStep(S,dt);
   if(S.pin)pinStep(dt);
-  if(S.spin){const s=S.spin;for(const c of G.cars)if(c.alive&&!c.falling&&c.y<.6){carCar(s,c);s.x=s.z=0;s.vx=s.vz=0;s.w=FEAT[S.map].spin.w}}
+  if(S.spin){const s=S.spin;s.w=s.wNow;for(const c of G.cars)if(c.alive&&!c.falling&&c.y<.6){const v0x=c.vx,v0z=c.vz;carCar(s,c);s.x=s.z=0;s.vx=s.vz=0;s.w=s.wNow;
+      // hub post: solid core
+      {const d=Math.hypot(c.x,c.z)||1,R=.75+c.hw;if(d<R){c.x=c.x/d*R;c.z=c.z/d*R;const vn=c.vx*c.x/d+c.vz*c.z/d;if(vn<0){c.vx-=1.5*vn*c.x/d;c.vz-=1.5*vn*c.z/d}}}
+      const dv=Math.hypot(c.vx-v0x,c.vz-v0z);if(dv>2.5){c.hitBy=s;c.hitAt=G.T;c.hitByProp=false;c.hitT=Math.max(c.hitT,.35);if(dv>6){damage(c,(dv-6)*1.6,null);sparks(c.x,c.z,Math.min(10,dv|0));if(c.player){SFX.crash(dv);shake=Math.min(.35,dv*.03);buzz(dv>10?32:14)}}}}}
   if(S.ball){const b=S.ball;for(const c of G.cars)if(c.alive&&!c.falling)ballCar(c,b);
     b.x+=b.vx*dt;b.z+=b.vz*dt;const kk=Math.exp(-.35*dt);b.vx*=kk;b.vz*=kk;b.vy-=28*dt;b.y+=b.vy*dt;if(b.y<b.r){b.y=b.r;b.vy=b.vy<-2?-b.vy*.5:0}
     const e=mapEdge(S.map,k,b.x,b.z);if(e<b.r){const g=edgeGrad(b.x,b.z);b.x+=g[0]*(b.r-e);b.z+=g[1]*(b.r-e);const vn=b.vx*g[0]+b.vz*g[1];if(vn<0){b.vx-=1.8*vn*g[0];b.vz-=1.8*vn*g[1]}}}
@@ -2248,7 +2255,7 @@ function startMatch(mode,auto,forceMap){
     if((save.mh[key]||0)<3){save.mh[key]=(save.mh[key]||0)+1;persist();const f=FEAT[G.map],L=[];
       if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='pinball')L.push('🎯 флипери й бампери відкидають');
       if(f.tele&&f.tele.length)L.push('🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');
-      if(f.ramps&&f.ramps.length&&G.map!=='bridge')L.push('🛹 трампліни');if(f.train)L.push('🚂 поїзд збиває');if(f.spin)L.push('🔄 вертушка');if(f.pend&&f.pend.length)L.push('⛓️ маятники');
+      if(f.ramps&&f.ramps.length&&G.map!=='bridge')L.push('🛹 трампліни');if(f.train)L.push('🚂 поїзд збиває');if(f.spin)L.push('🔄 вертушка штовхає, а коли блимає, розганяється');if(f.pend&&f.pend.length)L.push('⛓️ маятники');
       if(MP&&MP.props&&MP.props.length)L.push('📦 предмети можна штовхати, 💥 червоні бочки вибухають');
       const nm=(MAPS[G.map]||ZMAPS[G.map]||{}).n||'';el.innerHTML=`<b>${nm}</b><br>`+L.join(' · ');el.classList.add('on');el._t=setTimeout(()=>el.classList.remove('on'),5200)}}}
   $('feed').textContent='';$('dashTxt').textContent=MODES[mk].btn;
