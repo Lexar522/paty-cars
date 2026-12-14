@@ -304,7 +304,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
     <div class="stats" id="gStats"></div>
     <div class="paints" id="gPaints"></div>
     <button class="btn" id="gAct">Обрати</button>
-    <div id="gUp"></div><div id="gStyle"></div>
+    <div id="gUp"></div><div id="gTune"></div><div id="gStyle"></div>
   </div>
 </div>
 
@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.16',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.17',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -674,9 +674,20 @@ const SHADOWM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 const OUTLINEM=new THREE.MeshBasicMaterial({color:0x160b26,side:THREE.BackSide,fog:true,polygonOffset:true,polygonOffsetFactor:6,polygonOffsetUnits:6});
 OUTLINEM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*.02;')};
 // soft rim light so cars pop off the ground
-function rimify(m,k){m.onBeforeCompile=sh=>{sh.uniforms.rimK={value:k};sh.fragmentShader='uniform float rimK;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',
+function rimify(m,k){const rimU={value:k},L={uLiv:{value:0},uB:{value:new THREE.Vector4(0,1,1,1)},uLc:{value:new THREE.Color(0xffffff)}};m.userData.rimU=rimU;m.userData.L=L;
+  m.onBeforeCompile=sh=>{sh.uniforms.rimK=rimU;Object.assign(sh.uniforms,L);
+    sh.vertexShader='varying vec3 vLp;varying vec3 vLn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLp=position;vLn=normal;');
+    sh.fragmentShader='uniform float rimK;uniform float uLiv;uniform vec4 uB;uniform vec3 uLc;varying vec3 vLp;varying vec3 vLn;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+LIV_GLSL).replace('#include <emissivemap_fragment>',
   '#include <emissivemap_fragment>\n float rimF=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=mix(vec3(1.,.93,.85),diffuseColor.rgb,.6)*rimF*rimK;')};
-  m.customProgramCacheKey=()=>'rim'+k;return m}
+  m.customProgramCacheKey=()=>'rimL';return m}
+const LIV_GLSL=`
+ vec3 lp=vLp,ln=normalize(vLn);float hh=(lp.y-uB.x)/max(.01,uB.y-uB.x),zz=lp.z/max(.1,uB.z),sd=step(.55,abs(ln.x)),lm=0.;vec3 lc=uLc;
+ if(uLiv>.5&&uLiv<1.5){float ax=abs(lp.x);lm=step(.07,ax)*step(ax,.2)*step(.3,ln.y+abs(ln.z));}
+ else if(uLiv>1.5&&uLiv<2.5){lm=step(.66,hh);}
+ else if(uLiv>2.5&&uLiv<3.5){float tip=.75-(.5+.5*sin(hh*26.+1.3))*(.55+.45*sin(hh*9.+.4))*1.25;lm=sd*step(.1,hh)*step(hh,.8)*step(tip,zz);lc=mix(vec3(1.,.15,.02),vec3(1.,.9,.2),smoothstep(tip,tip+.9,zz));}
+ else if(uLiv>3.5&&uLiv<4.5){vec2 q=floor(vec2(lp.z,lp.y)*7.);lm=sd*step(.1,hh)*step(hh,.36);lc=mix(vec3(.06),vec3(.96),mod(q.x+q.y,2.));}
+ else if(uLiv>4.5){float d=length(vec2(lp.z+uB.z*.05,(hh-.48)*(uB.y-uB.x)));lm=sd*max(step(d,.25),step(abs(hh-.74),.018));lc=d<.2?vec3(.97):vec3(.06);}
+ diffuseColor.rgb=mix(diffuseColor.rgb,lc,lm);`;
 const CANON={};
 function mergeStatic(g){const by=new Map();g.updateMatrix();
   for(const o of g.children.slice()){if(!o.isMesh||Array.isArray(o.material)||o.children.length||o.userData.keep||o.isInstancedMesh||o.isSkinnedMesh||o.material.vertexColors||o.material.isShaderMaterial)continue;
@@ -1151,10 +1162,10 @@ const show=new THREE.Group();scene.add(show);
  const glow=new THREE.Mesh(new THREE.CircleGeometry(3.05,48),new THREE.MeshLambertMaterial({color:0x3a2a5e}));glow.rotation.x=-Math.PI/2;glow.position.y=.005;glow.receiveShadow=true;show.add(glow)}
 const showSpin=new THREE.Group();show.add(showSpin);
 let showCar=null,showId=null,showCol=null;
-let showCos=null;
+let showCos=null,tunePrev={};
 let cosPrev={};const showCosOf=()=>Object.assign({},save.cos,cosPrev);
-function setShowCar(id,col){ensureCos();const sc=showCosOf(),ck=JSON.stringify([sc.top,sc.glow,sc.wheel]);if(showId===id&&showCol===col&&showCos===ck)return;if(showCar)showSpin.remove(showCar.root);
-  showCar=buildCar(id,col);dressCar(showCar,sc);showSpin.add(showCar.root);showId=id;showCol=col;showCos=ck}
+function setShowCar(id,col){ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,tn]);if(showId===id&&showCol===col&&showCos===ck)return;if(showCar)showSpin.remove(showCar.root);
+  showCar=applyTune(buildCar(id,col),tn);dressCar(showCar,sc);showSpin.add(showCar.root);showId=id;showCol=col;showCos=ck}
 
 const FOG={derby:0xe9707a,soccer:0x8cc4f0,bomb:0x5a2430};
 // per-location light mood: sky colour, ground bounce, sky strength, sun colour, sun strength
@@ -2824,7 +2835,7 @@ function detCar(v){const on=save.det!==0;if(v.driver&&v.driver.g)v.driver.g.visi
   for(const w of v.wheels||[]){const ms=[];(w.p||w).traverse(o=>{if(o.isMesh)ms.push(o)});const sc=o=>(o.material.map?1e9:0)+o.geometry.attributes.position.count;ms.sort((a,b)=>sc(b)-sc(a));ms.forEach((o,i)=>{if(i>=2)o.visible=on})}
   return v}
 function newCar(id,col,name,isP,team,ci){
-  const v=detCar(buildCar(id,col)),spec=upSpec(specOf(id),isP?upOf(id):botLv&&botLv());
+  const v=detCar(applyTune(buildCar(id,col),isP?(ensureTune(),save.tune.car[id]):Math.random()<.45?randomTune():null)),spec=upSpec(specOf(id),isP?upOf(id):botLv&&botLv());
   const cos=isP?(ensureCos(),save.cos):Math.random()<.35?{trail:Math.random()<.5?pick(COS.filter(c=>c.k==='trail')).id:null,top:Math.random()<.5?pick(COS.filter(c=>c.k==='top')).id:null,glow:Math.random()<.3?pick(COS.filter(c=>c.k==='glow')).id:null,wheel:Math.random()<.4?pick(COS.filter(c=>c.k==='wheel')).id:null,boom:Math.random()<.4?pick(COS.filter(c=>c.k==='boom')).id:null}:null;dressCar(v,cos);
   const d=DIFF[G&&G.tut?0:save.diff]||DIFF[1],ch0=CHARS[ci%CHARS.length];
   const ch={n:ch0.n,agg:ch0.agg*d.agg,care:ch0.care*d.care,react:ch0.react*d.react};
@@ -3526,7 +3537,7 @@ function finish(won){
 function showCoins(){document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2}
 let screen='home';
-function ui(s){screen=s;if(s!=='garage'){cosPrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
+function ui(s){screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
   if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic('menu');layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
@@ -3648,6 +3659,83 @@ function dressCar(v,cos){if(!cos)return;
   if(cos.top){const t=topper(cos.top);if(v.roof)t.position.set(0,v.roof.y-.01,v.roof.z);else t.position.set(0,v.top-.03,cos.top==='top_ant'?0:-.15);v.body.add(t);v.cosTop=t}
   if(cos.glow){const m=new THREE.Mesh(cg('glowPl',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:glowTex,color:GLOWC[cos.glow],transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
     m.scale.set(v.hw*3.4,1,v.hl*3);m.position.y=.05;m.renderOrder=-1;v.root.add(m);v.cosGlow=m}}
+// ================= TUNING: per-car spoilers, rims, body kits, paint finish, liveries, window tint, headlight colour =================
+const TUNE=[
+  {id:'sp_lip',k:'sp',n:'Губа',em:'〰️',price:250},{id:'sp_duck',k:'sp',n:'Качиний хвіст',em:'🦆',price:350},{id:'sp_roof',k:'sp',n:'Дахове',em:'🧢',price:400},
+  {id:'sp_gt',k:'sp',n:'GT-крило',em:'✈️',price:600},{id:'sp_twin',k:'sp',n:'Подвійне крило',em:'🛩️',price:900},
+  {id:'rim_mesh',k:'rim',n:'Сітка',em:'🕸️',price:300},{id:'rim_turbo',k:'rim',n:'Турбіна',em:'🌀',price:400},{id:'rim_aero',k:'rim',n:'Аеро',em:'💿',price:350},
+  {id:'rim_star',k:'rim',n:'Зірка',em:'⭐',price:450},{id:'rim_deep',k:'rim',n:'Глибокі',em:'🔘',price:600},{id:'rim_off',k:'rim',n:'Позашляхові',em:'⚙️',price:400},
+  {id:'kit_street',k:'kit',n:'Стріт',em:'🛹',price:500},{id:'kit_race',k:'kit',n:'Гоночний',em:'🏁',price:800},{id:'kit_wide',k:'kit',n:'Широкі арки',em:'🦾',price:900},{id:'kit_rally',k:'kit',n:'Ралі',em:'🏔️',price:650},
+  {id:'fin_metal',k:'fin',n:'Металік',em:'🪙',price:300},{id:'fin_matte',k:'fin',n:'Мат',em:'🌑',price:400},{id:'fin_pearl',k:'fin',n:'Перламутр',em:'🦪',price:600},{id:'fin_chrome',k:'fin',n:'Хром',em:'🪞',price:1200},
+  {id:'liv_stripe',k:'liv',n:'Смуги',em:'🏎️',price:350},{id:'liv_two',k:'liv',n:'Два кольори',em:'🌗',price:300},{id:'liv_flame',k:'liv',n:'Полум\'я',em:'🔥',price:600},
+  {id:'liv_check',k:'liv',n:'Шахівниця',em:'🏁',price:450},{id:'liv_round',k:'liv',n:'Номер',em:'⚪',price:400},
+  {id:'tint_dark',k:'tint',n:'Темне',em:'🕶️',price:200},{id:'tint_mirror',k:'tint',n:'Дзеркальне',em:'🔷',price:450},
+  {id:'led_ice',k:'led',n:'Крижані',em:'🧊',price:250},{id:'led_blue',k:'led',n:'Сині',em:'🔵',price:250},{id:'led_yel',k:'led',n:'Жовті',em:'🟡',price:250},{id:'led_pink',k:'led',n:'Рожеві',em:'🌸',price:300}];
+const TUNEK={sp:'Спойлер',rim:'Диски',kit:'Обвіс',fin:'Фарба',liv:'Наклейки',tint:'Скло',led:'Фари'};
+const tuneOf=id=>TUNE.find(t=>t.id===id);
+const LIVN={liv_stripe:1,liv_two:2,liv_flame:3,liv_check:4,liv_round:5};
+const LEDC={led_ice:0xd8f4ff,led_blue:0x4a8cff,led_yel:0xffd23a,led_pink:0xff6ad8};
+function ensureTune(){if(!save.tune)save.tune={own:[],car:{}}}
+const tuneFor=id=>{ensureTune();return save.tune.car[id]||(save.tune.car[id]={})};
+// rim shapes (same lip/hub as the stock wheel, different spokes)
+function rimGeo(r,w,st){return cg(`rimT${r},${w},${st}`,()=>{if(st==='rim_off'){const g=wheelGeo(r,w,'off');return {rim:g.rim,dark:g.dark}}
+  const h=w/2,ri=r*.66,rimP=[],darkP=[];
+  for(const sd of [-1,1]){const X=sd*(h+.005);rimP.push([new THREE.TorusGeometry(ri-.012,st==='rim_deep'?.04:.022,6,28),M4(X,0,0,0,Math.PI/2)]);
+    darkP.push([new THREE.CylinderGeometry(ri-.02,ri-.02,.01,28),M4(X-sd*(st==='rim_deep'?.1:.06),0,0,0,0,Math.PI/2)]);darkP.push([new THREE.CylinderGeometry(r*.46,r*.46,.02,24),M4(X-sd*.12,0,0,0,0,Math.PI/2)]);
+    const spoke=(a,wd,th,off,tw,ln)=>{const len=ln||ri-r*.14,g=new THREE.BoxGeometry(th,wd,len);g.translate(0,0,r*.14+len/2-.01);rimP.push([g,M4(X-sd*(off||.02),0,0,a,tw||0)])};
+    if(st==='rim_mesh'){for(let k=0;k<12;k++){const a=k/12*Math.PI*2;spoke(a+.18,r*.035,.02);spoke(a-.18,r*.035,.02)}}
+    else if(st==='rim_turbo'){for(let k=0;k<14;k++)spoke(k/14*Math.PI*2,r*.1,.012,.03,.55*sd)}
+    else if(st==='rim_aero'){rimP.push([new THREE.CylinderGeometry(ri-.03,ri-.03,.02,28),M4(X-sd*.015,0,0,0,0,Math.PI/2)]);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;darkP.push([new THREE.CylinderGeometry(r*.09,r*.09,.03,12),M4(X,Math.sin(a)*r*.4,Math.cos(a)*r*.4,0,0,Math.PI/2)])}}
+    else if(st==='rim_star'){for(let k=0;k<5;k++){const a=k/5*Math.PI*2;spoke(a+.09,r*.06,.03);spoke(a-.09,r*.06,.03)}}
+    else if(st==='rim_deep'){for(let k=0;k<6;k++)spoke(k/6*Math.PI*2,r*.08,.03,.09,0,ri*.75)}
+    rimP.push([new THREE.CylinderGeometry(r*.17,r*.2,.05,14),M4(X,0,0,0,0,Math.PI/2*sd)])}
+  return {rim:mergeG(rimP),dark:mergeG(darkP)}})}
+const TCARB=()=>cg('tCarbon',()=>std(0x16171b,{roughness:.32,metalness:.45,flatShading:false}));
+// probe the body from above: top height at (x,z), body-local
+function bodyProbe(v){const ms=[];v.body.traverse(o=>{if(o.isMesh&&(o.material===v.paint))ms.push(o)});v.root.updateMatrixWorld(true);
+  const rc=new THREE.Raycaster(),o=new THREE.Vector3(),d=new THREE.Vector3(0,-1,0),bb=new THREE.Box3(),tb=new THREE.Box3();
+  for(const m of ms){m.geometry.computeBoundingBox();tb.copy(m.geometry.boundingBox).applyMatrix4(m.matrix);bb.union(tb)}
+  const top=(x,z)=>{o.set(x,6,z);v.body.localToWorld(o);rc.set(o,d);const h=rc.intersectObjects(ms,false)[0];if(!h)return null;return v.body.worldToLocal(h.point.clone()).y};
+  return {ms,bb,top}}
+function applyTune(v,t){if(!t)return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;if(!pr.ms.length)return v;
+  const y0=bb.min.y,y1=bb.max.y,hl=v.hl,hw=v.hw,grp=new THREE.Group();v.body.add(grp);v.tuneG=grp;
+  const add=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;grp.add(o);return o};
+  // profile along the centre line
+  let zr=null;for(let z=-hl-.2;z<0;z+=.04){const y=pr.top(0,z);if(y!=null&&y>y0+.15){zr=z;break}}
+  let ymax=-1,zRoof=0;for(let z=hl;z>-hl;z-=.05){const y=pr.top(0,z);if(y!=null&&y>ymax+.01){ymax=y;zRoof=z}}
+  let zRoofR=zRoof;for(let z=zRoof;z>-hl;z-=.04){const y=pr.top(0,z);if(y==null||y<ymax-.07)break;zRoofR=z}
+  const W=Math.min(hw*1.9,(bb.max.x-bb.min.x)*.92);
+  if(t.sp&&zr!=null){const yr=pr.top(0,zr+.08)||y1;
+    if(t.sp==='sp_lip'){add(box(W*.86,.04,.16),P,0,yr+.03,zr+.07,-.28)}
+    else if(t.sp==='sp_duck'){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(.38,0);sh.lineTo(.02,.13);sh.lineTo(0,.12);const g=cg('tDuck',()=>new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateY(-Math.PI/2));const m=add(g,P,0,yr-.01,zr+.06);m.scale.set(W*.9,1,1)}
+    else if(t.sp==='sp_roof'){const ry=ymax;add(box(Math.min(W*.72,1.2),.035,.26),P,0,ry+.03,zRoofR-.06,-.2);for(const sx of [-1,1])add(box(.03,.07,.24),P,sx*Math.min(W*.36,.6),ry+.04,zRoofR-.05)}
+    else{const zw=zr+.22,yb=pr.top(0,zw)||yr,H=t.sp==='sp_twin'?.42:.34,ux=W*.32;
+      for(const sx of [-1,1])add(box(.04,H,.1),TCARB(),sx*ux,yb+H/2,zw,-.15);
+      const wing=(y,d,tilt)=>{add(box(W*.98,.035,d),TCARB(),0,y,zw-.05,tilt);for(const sx of [-1,1])add(box(.03,.2,d+.08),TCARB(),sx*W*.49,y+.02,zw-.05)};
+      wing(yb+H,.34,-.12);if(t.sp==='sp_twin')wing(yb+H+.13,.2,-.3);
+      add(box(W*.98,.012,.02),P,0,yb+H+.02,zw-.21,-.12)}}
+  if(t.kit){const blk=TCARB(),yb=y0+.03,front=hl-.02;
+    if(t.kit==='kit_street'||t.kit==='kit_race'){add(box(W*.94,.035,.22),blk,0,yb,front-.03);for(const sx of [-1,1])add(box(.06,.07,hl*1.05),blk,sx*(bb.max.x-.01),yb+.03,-.02)}
+    if(t.kit==='kit_race'){add(box(W*.84,.05,.3),blk,0,yb+.04,-hl+.12,.22);for(let k=-2;k<=2;k++)add(box(.02,.12,.3),blk,k*W*.16,yb+.1,-hl+.12,.22);
+      for(const sx of [-1,1])add(box(.18,.02,.12),blk,sx*W*.42,yb+.17,front-.02,0,sx*.4,sx*.15)}
+    if(t.kit==='kit_wide')for(const w of v.wheels){const x=w.p.position.x,r=w.r,a=add(new THREE.TorusGeometry(r+.1,.09,6,14,Math.PI),blk,x+Math.sign(x)*w.w*.5,r,w.p.position.z,0,Math.PI/2);a.scale.set(1,1,1.6)}
+    if(t.kit==='kit_rally'){for(const w of v.wheels){if(w.front)continue;const x=w.p.position.x;add(box(.3,.26,.02),blk,x,.2,w.p.position.z-w.r-.1)}
+      const ly=ymax+.06,lz=zRoof+.05,lm=cg('tLamp',()=>new THREE.MeshBasicMaterial({color:0xfff6d8}));add(box(Math.min(W*.7,1.1),.05,.06),blk,0,ly,lz);
+      for(let k=0;k<4;k++){const x=(k-1.5)*Math.min(W*.7,1.1)/4;add(cyl(.06,.06,.06,10),blk,x,ly+.07,lz+.02,Math.PI/2);add(cyl(.05,.05,.01,10),lm,x,ly+.07,lz+.055,Math.PI/2);
+        const g=new THREE.Sprite(GLOW.head);g.position.set(x,ly+.07,lz+.12);g.scale.setScalar(.35);grp.add(g)}}}
+  if(t.rim)for(const w of v.wheels){const s=w.s,g=rimGeo(w.r,w.w,t.rim);if(s.children[1])s.children[1].geometry=g.rim;if(s.children[2])s.children[2].geometry=g.dark}
+  if(t.fin&&P){const f=t.fin,set=(k,val)=>{if(k in P)P[k]=val};
+    if(f==='fin_metal'){set('metalness',.7);set('roughness',.24)}
+    else if(f==='fin_matte'){set('metalness',.05);set('roughness',.82);set('clearcoat',0);set('envMapIntensity',.35)}
+    else if(f==='fin_pearl'){set('metalness',.35);set('roughness',.12);set('clearcoat',1);set('envMapIntensity',1.25);if(P.userData.rimU)P.userData.rimU.value=.55}
+    else if(f==='fin_chrome'){set('metalness',1);set('roughness',.05);set('envMapIntensity',1.7);P.color.lerp(new THREE.Color(0xe8eef4),.6)}P.needsUpdate=true}
+  if(t.liv&&P.userData.L){const L=P.userData.L,c=P.color;L.uLiv.value=LIVN[t.liv]||0;L.uB.value.set(y0,y1,hl,hw);const lum=c.r*.3+c.g*.59+c.b*.11;L.uLc.value.setHex(lum>.55?0x16181c:0xf4f4f0)}
+  if(t.tint){const tm=cg('tTint_'+t.tint,()=>t.tint==='tint_dark'?new THREE.MeshStandardMaterial({color:0x0c1016,transparent:true,opacity:.9,roughness:.05,metalness:.6,envMapIntensity:1.2})
+      :new THREE.MeshStandardMaterial({color:0x7a8ea8,roughness:.02,metalness:1,envMapIntensity:1.8}));v.body.traverse(o=>{if(o.isMesh&&o.material===MAT.glass)o.material=tm})}
+  if(t.led){const col=LEDC[t.led],hm=cg('tLed'+t.led,()=>new THREE.MeshBasicMaterial({color:col})),gm=cg('tLedG'+t.led,()=>glowMat(col));
+    v.root.traverse(o=>{if(o.isMesh&&o.material===MAT.head)o.material=hm;if(o.isSprite&&o.material===GLOW.head)o.material=gm})}
+  return v}
+function randomTune(){const t={};for(const k of Object.keys(TUNEK))if(Math.random()<.35){const L=TUNE.filter(x=>x.k===k);t[k]=pick(L).id}return t}
 const trailM={};
 function trailFx(c,dt){const t=c.cos&&c.cos.trail;if(!t||c.falling||c.y>0.5)return;const sp=Math.hypot(c.vx,c.vz);if(sp<5||Math.random()>dt*(t==='tr_fire'?45:28))return;
   const fx=Math.sin(c.a),fz=Math.cos(c.a),x=c.x-fx*c.hl*1.05+rnd(-.3,.3),z=c.z-fz*c.hl*1.05+rnd(-.3,.3);
@@ -3704,7 +3792,7 @@ function progressAfter(won,place,total,kos){ensurePass();
   return [[`Кубки ${L1[2]}`,(cupD>=0?'+':'')+(save.cups-before)],['Досвід сезону','+'+xp]]}
 
 // ---- garage: upgrades and style ----
-function renderUp(){const own=save.owned.includes(gSel);if(!own){$('gUp').innerHTML='';$('gStyle').innerHTML='';return}
+function renderUp(){const own=save.owned.includes(gSel);if(!own){$('gUp').innerHTML='';$('gStyle').innerHTML='';$('gTune').innerHTML='';return}renderTune();
   const lv=upOf(gSel);
   $('gUp').innerHTML='<h3>Прокачка</h3>'+UPN.map(([n,em,d],i)=>{const l=lv[i],cost=upCost(gSel,l);
     return `<div class="uprow"><span class="ue">${em}</span><div class="un"><b>${n}</b><small>${d} +${l*3}%</small><div class="pips">${[0,1,2,3,4].map(k=>`<i class="${k<l?'on':''}"></i>`).join('')}</div></div>${l>=5?'<span class="umax">МАКС</span>':`<button data-u="${i}" ${save.coins<cost?'class="poor"':''}>+3% · ${cost}${coinHTML}</button>`}</div>`}).join('');
@@ -3714,6 +3802,15 @@ function renderUp(){const own=save.owned.includes(gSel);if(!own){$('gUp').innerH
     return `<button class="ci ${save.cos[k]===c.id?'on':''} ${own?'':'lock'}" data-k="${k}" data-id="${c.id}">${k==='frame'?`<span class="fav ${c.id}">${c.em}</span>`:c.em}<small>${own?c.n:c.price?c.price+'🪙':c.pass?'Сезон, рів. '+c.pass:c.ach?'🏅 Досягнення':'Щоденна нагорода'}</small></button>`}).join('')}</div></div>`).join('')}
 $('gUp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.u,lv=upOf(gSel).slice(),cost=upCost(gSel,lv[i]);
   if(save.coins<cost){toast('Недостатньо монет');return}save.coins-=cost;lv[i]++;save.up=save.up||{};save.up[gSel]=lv;persist();SFX.up();toast(`${UPN[i][1]} ${UPN[i][0]}: рівень ${lv[i]}`);renderGarage()};
+function renderTune(){ensureTune();const t=tuneFor(gSel);
+  $('gTune').innerHTML='<h3>Тюнінг</h3><small class="gsn">Для цієї машинки · куплене діє на всіх</small>'+Object.entries(TUNEK).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
+    <button class="ci ${!t[k]&&!tunePrev[k]?'on':''}" data-k="${k}" data-id="">✖<small>Стандарт</small></button>${TUNE.filter(c=>c.k===k).map(c=>{const own=save.tune.own.includes(c.id);
+    return `<button class="ci ${t[k]===c.id?'on':''} ${tunePrev[k]===c.id?'prev':''} ${own?'':'lock'}" data-k="${k}" data-id="${c.id}">${c.em}<small>${own?c.n:c.n+' · '+c.price+'🪙'}</small></button>`}).join('')}</div></div>`).join('')}
+$('gTune').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureTune();const k=b.dataset.k,id=b.dataset.id,t=tuneFor(gSel);SFX.click();
+  if(!id||save.tune.own.includes(id)){delete tunePrev[k];if(id)t[k]=id;else delete t[k];persist();showCos=null;renderGarage();return}
+  const c=tuneOf(id);if(tunePrev[k]!==id){tunePrev[k]=id;showCos=null;renderGarage();return}
+  if(save.coins<c.price){toast('Недостатньо монет');return}
+  confirmBox(c.em+' '+c.n,`Купити за ${c.price} монет?`,'Купити',()=>{save.coins-=c.price;save.tune.own.push(id);t[k]=id;delete tunePrev[k];persist();SFX.coin();showCos=null;renderGarage()})};
 $('gStyle').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureCos();const k=b.dataset.k,id=b.dataset.id;SFX.click();
   if(!id||save.cos.own.includes(id)){delete cosPrev[k];save.cos[k]=id||null;persist();showCos=null;renderGarage();if(k==='boom'&&id&&show.visible)boomFx(show.position.x,show.position.z,id);return}
   cosPrev[k]=id;showCos=null;renderGarage();document.querySelectorAll('#gStyle .ci').forEach(x=>x.classList.toggle('prev',!!x.dataset.id&&cosPrev[x.dataset.k]===x.dataset.id));
@@ -3805,8 +3902,8 @@ function renderGarage(){showCoins();
   setShowCar(gSel,cur);renderUp();
 }
 let gPaint=null,gPaintFor=null;
-$('gTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();gTab=b.dataset.t;gSel=CARS.find(c=>c.cls===gTab).id;gPaint=null;renderGarage()};
-$('gCars').onclick=e=>{const b=e.target.closest('.carc');if(!b)return;SFX.click();gSel=b.dataset.c;gPaint=null;renderGarage()};
+$('gTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();gTab=b.dataset.t;gSel=CARS.find(c=>c.cls===gTab).id;gPaint=null;tunePrev={};renderGarage()};
+$('gCars').onclick=e=>{const b=e.target.closest('.carc');if(!b)return;SFX.click();gSel=b.dataset.c;gPaint=null;tunePrev={};renderGarage()};
 $('gPaints').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();gPaint=+b.dataset.p;gPaintFor=gSel;
   if(save.owned.includes(gSel)){save.paint[gSel]=gPaint;persist()}renderGarage()};
 $('gAct').onclick=()=>{const c=CAR[gSel];
