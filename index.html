@@ -66,7 +66,7 @@ small,.muted{color:#a99bd0;font-size:13px}
 .pips{display:flex;gap:4px;margin-top:4px}.pips i{width:18px;height:6px;border-radius:3px;background:#140b26}.pips i.on{background:var(--y)}
 .uprow button{min-height:40px;border-radius:12px;border:0;background:var(--y);color:var(--ink);font:700 13px Rubik,sans-serif;padding:0 10px;display:flex;align-items:center;gap:3px}.uprow button.poor{opacity:.5}.umax{font:14px "Russo One",sans-serif;color:var(--y)}
 .ck{margin-top:8px;text-align:left}.citems{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px}.ci{flex:0 0 76px;min-height:72px;border-radius:14px;border:2px solid #5a4690;background:#2a1c48;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
-.ci small{font:600 10px Rubik,sans-serif;opacity:.85;line-height:1.1;text-align:center}.ci.on{border-color:var(--y);background:#4a3480}#gTune .ci{flex-basis:92px;min-height:84px;position:relative}.ci .tic{width:74px;height:46px;display:block}#gTune .ci.lock{opacity:.9}.ci .tlk{position:absolute;top:3px;right:4px;font-size:11px;font-style:normal}.ci .tpr{color:var(--y);font-weight:700}#gTune .ci.prev{border-color:#7fe0ff;box-shadow:0 0 0 2px #7fe0ff55}.ci.lock{opacity:.55}
+.ci small{font:600 10px Rubik,sans-serif;opacity:.85;line-height:1.1;text-align:center}.ci.on{border-color:var(--y);background:#4a3480}#gTune .ci{flex-basis:92px;min-height:84px;position:relative}#gTune .ci.r1{background:radial-gradient(circle at 50% 38%,#3b7be6 0,#243a78 50%,#1c1a3c 100%);border-color:#4f8cf5}#gTune .ci.r2{background:radial-gradient(circle at 50% 38%,#a457ff 0,#4a2588 50%,#231640 100%);border-color:#b07aff}#gTune .ci.r3{background:radial-gradient(circle at 50% 38%,#ffa53a 0,#8a3a1c 52%,#2e1626 100%);border-color:#ffb44f}#gTune .ci.on{border-color:var(--y);box-shadow:0 0 0 2px var(--y),0 0 14px #ffd23f88}#gTune .ci small{opacity:1;text-shadow:0 1px 2px #000a}#gTune .ci .tic{filter:drop-shadow(0 2px 0 #0006)}.ci .tic{width:74px;height:46px;display:block}#gTune .ci.lock{opacity:.9}.ci .tlk{position:absolute;top:3px;right:4px;font-size:11px;font-style:normal}.ci .tpr{color:var(--y);font-weight:700}#gTune .ci.prev{border-color:#7fe0ff;box-shadow:0 0 0 2px #7fe0ff55}.ci.lock{opacity:.55}
 .ptier{display:flex;align-items:center;gap:10px;background:#2a1c48;border-radius:12px;padding:8px 10px;margin-top:6px;text-align:left;opacity:.6}.ptier.ok{opacity:1}.ptier.got{opacity:.5}
 .ptier .pn{font:16px "Russo One",sans-serif;width:28px;color:var(--y)}.ptier .pr{flex:1;display:flex;align-items:center;gap:4px}.ptier button{min-height:34px;border-radius:10px;border:0;background:var(--y);color:var(--ink);font:700 13px Rubik,sans-serif;padding:0 10px}
 .alist{max-height:58vh;overflow:auto}.quest .ad{display:block;opacity:.7;font-size:12px;margin:2px 0 4px}
@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.19',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.20',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -3802,58 +3802,79 @@ function renderUp(){const own=save.owned.includes(gSel);if(!own){$('gUp').innerH
     return `<button class="ci ${save.cos[k]===c.id?'on':''} ${own?'':'lock'}" data-k="${k}" data-id="${c.id}">${k==='frame'?`<span class="fav ${c.id}">${c.em}</span>`:c.em}<small>${own?c.n:c.price?c.price+'🪙':c.pass?'Сезон, рів. '+c.pass:c.ach?'🏅 Досягнення':'Щоденна нагорода'}</small></button>`}).join('')}</div></div>`).join('')}
 $('gUp').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.u,lv=upOf(gSel).slice(),cost=upCost(gSel,lv[i]);
   if(save.coins<cost){toast('Недостатньо монет');return}save.coins-=cost;lv[i]++;save.up=save.up||{};save.up[gSel]=lv;persist();SFX.up();toast(`${UPN[i][1]} ${UPN[i][0]}: рівень ${lv[i]}`);renderGarage()};
-// tuning icons: small SVG drawings of each part, painted in the car's colour
-const TIC=(()=>{const A='#4ff0ff',D='#16131f',S='#c9d2e0',W='#f4f4f4';
-  const SIL={sport:'M3 29 L4 23 Q5 20 11 19 L21 18 L27 11 Q29 9 33 9 L42 9 Q45 9 48 12 L54 18 Q60 19 61 23 L61 29 Z',
-    box:'M3 29 L3 19 Q3 16 7 16 L14 16 L17 7 Q18 5 21 5 L44 5 Q47 5 49 8 L53 15 Q61 16 61 21 L61 29 Z'};
-  const WIN={sport:'M23 18 L28 12 Q29 11 32 11 L41 11 Q43 11 45 13 L50 18 Z',box:'M17 16 L19 8 Q20 7 22 7 L43 7 Q45 7 46 9 L50 16 Z'};
+// tuning icons: chunky cartoon SVGs with outlines, gradients and glints, painted in the car's colour
+const TIC=(()=>{const O='#120c22',A1='#6ff8ff',A2='#0b9fd6',W='#ffffff';
+  const SIL={sport:'M4 27.5 Q3 22 8.5 20.5 L20 18.6 Q24.5 11 30.5 10 L41 10 Q46 10 50 15 L53 18.6 Q60 19.6 61 23 L61 27.5 Q61 30 58.5 30 L6.5 30 Q4 30 4 27.5 Z',
+    box:'M4 27.5 L4 18 Q4 15 7 15 L15 15 L18 7.5 Q19 5.5 22 5.5 L44 5.5 Q47 5.5 49 8 L53 14.5 Q60 15.5 61 19 L61 27.5 Q61 30 58.5 30 L6.5 30 Q4 30 4 27.5 Z'};
+  const WIN={sport:'M23 18.6 Q26.5 12.6 31 12 L40 12 Q44 12 47 15.6 L49 18.6 Z',box:'M17.6 15 L20 8.6 Q20.6 7.5 22.2 7.5 L43 7.5 Q45 7.5 46.2 9.2 L50 15 Z'};
+  const PIL={sport:'M35.5 12 L35 18.6',box:'M33 7.5 L33 15'};
   const shape=id=>['bolt','storm','bug'].includes(id)?'sport':'box';
-  const wheels=(r=6)=>[16,49].map(x=>`<circle cx="${x}" cy="29" r="${r}" fill="${D}"/><circle cx="${x}" cy="29" r="${r*.5}" fill="${S}"/>`).join('');
-  const car=(c,sh,extra='',op=1,winFill='#2b3550')=>`<path d="${SIL[sh]}" fill="${c}" opacity="${op}"/><path d="${WIN[sh]}" fill="${winFill}" opacity="${op}"/>${extra}${wheels()}`;
-  const svg=(b,vb='0 0 64 40')=>`<svg viewBox="${vb}" class="tic" aria-hidden="true">${b}</svg>`;
+  const mix=(c,t,k)=>'#'+new THREE.Color(c).lerp(new THREE.Color(t),k).getHexString();
+  const hx=c=>c.slice(1);
+  const lin=(id,stops,x2=0,y2=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!=null?` stop-opacity="${a}"`:''}/>`).join('')}</linearGradient>`;
+  const rad=(id,stops,cx=.35,cy=.3,r=.8)=>`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!=null?` stop-opacity="${a}"`:''}/>`).join('')}</radialGradient>`;
+  const DEFS=`${lin('tAcc',[[0,A1],[1,A2]])}${lin('tHl',[[0,W,.55],[.45,W,0]])}${lin('tGl',[[0,'#bfe8ff'],[.55,'#4a6db0'],[1,'#1d2550']])}${rad('tRim',[[0,'#ffffff'],[.6,'#b9c4d6'],[1,'#6c7890']],.4,.35,.75)}`;
+  const svg=(b,vb='0 0 64 40')=>`<svg viewBox="${vb}" class="tic" aria-hidden="true"><defs>${DEFS}</defs><g stroke="${O}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`;
+  const shadow=(cx,cy,rx,ry)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity=".35" stroke="none"/>`;
+  const wheel=x=>`<circle cx="${x}" cy="29" r="7.4" fill="${O}"/><circle cx="${x}" cy="29" r="6" fill="#2a2734"/><circle cx="${x}" cy="29" r="3.4" fill="url(#tRim)"/><circle cx="${x}" cy="29" r="1" fill="${O}" stroke="none"/>`;
+  // car(c): body painted c; under: drawn below the body (e.g. stands), over: on top of the paint
+  const car=(c,sh,over='',o={})=>{const g='tB'+hx(c);
+    return `<defs>${lin(g,[[0,mix(c,'#fff',.35)],[.55,c],[1,mix(c,'#000',.45)]])}</defs>${shadow(32,36,28,2.6)}${o.under||''}
+      <path d="${SIL[sh]}" fill="url(#${g})"/>${o.paint||''}<path d="${SIL[sh]}" fill="url(#tHl)" stroke="none"/>
+      <path d="${WIN[sh]}" fill="${o.win||'url(#tGl)'}"/><path d="${PIL[sh]}" stroke-width="1.8"/>
+      <path d="M${sh==='box'?'24 13.5 L28.5 8.4':'30 17.5 L34 12.6'}" stroke="#fff" stroke-width="1.4" opacity=".7"/>
+      <path d="M58 21.5 L61 21.6 L61 23.5 L58 23.3 Z" fill="#fff6c8" stroke-width=".8"/><path d="M4.2 20 L6.5 20 L6.5 22.4 L4.2 22.4 Z" fill="#ff4058" stroke-width=".8"/>
+      ${wheel(16)}${wheel(49)}${over}`};
   const ring=(n,f)=>Array.from({length:n},(_,k)=>f(k/n*Math.PI*2,k)).join('');
-  const rim=(inner,tyre='')=>svg(`<circle cx="20" cy="20" r="19" fill="${D}"/>${tyre}<circle cx="20" cy="20" r="13" fill="#6d7686"/><circle cx="20" cy="20" r="12" fill="#2a2f3a"/>${inner}<circle cx="20" cy="20" r="3" fill="${S}"/><circle cx="20" cy="20" r="1.2" fill="${A}"/>`,'0 0 40 40');
-  const spoke=(a,w,len=11,c=S)=>{const x=20+Math.sin(a)*len,y=20-Math.cos(a)*len;return `<line x1="20" y1="20" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`};
-  const sphere=(id,stops,extra='')=>svg(`<defs><radialGradient id="g${id}" cx=".35" cy=".3" r=".8">${stops.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</radialGradient></defs><circle cx="20" cy="20" r="17" fill="url(#g${id})"/>${extra}`,'0 0 40 40');
-  const mix=(c,t,k)=>{const a=new THREE.Color(c),b=new THREE.Color(t);return '#'+a.lerp(b,k).getHexString()};
-  return (id,col,cid)=>{const c='#'+new THREE.Color(col).getHexString(),sh=shape(cid),dim=mix(c,'#2a1c48',.22);
+  const P=(a,r)=>[(20+Math.sin(a)*r).toFixed(2),(20-Math.cos(a)*r).toFixed(2)];
+  const spk=(a,w,r0=3.5,r1=11,c='url(#tRim)')=>{const [x1,y1]=P(a,r0),[x2,y2]=P(a,r1);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${O}" stroke-width="${w+1.6}"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c==='url(#tRim)'?'#dfe6f2':c}" stroke-width="${w}"/>`};
+  const rim=(inner,o={})=>svg(`${shadow(20,37.5,15,2)}<circle cx="20" cy="20" r="18" fill="#1d1a26"/>${o.tread||ring(20,a=>{const [x,y]=P(a,17);return `<circle cx="${x}" cy="${y}" r="1.1" fill="#3a3646" stroke="none"/>`})}
+    <circle cx="20" cy="20" r="14.6" fill="#2c2937"/><path d="M8 13 A13.5 13.5 0 0 1 20 6" fill="none" stroke="#fff" stroke-width="1.2" opacity=".25"/>
+    <circle cx="20" cy="20" r="12.6" fill="url(#tRim)"/><circle cx="20" cy="20" r="11" fill="#2b303c"/>${inner}
+    <circle cx="20" cy="20" r="3.6" fill="url(#tRim)"/><circle cx="20" cy="20" r="1.6" fill="url(#tAcc)" stroke-width=".8"/>`,'0 0 40 40');
+  const sphere=(id,stops,extra='')=>svg(`<defs>${rad('tS'+id,stops)}</defs>${shadow(20,37,13,2.2)}<circle cx="20" cy="19" r="16" fill="url(#tS${id})" stroke-width="1.6"/>${extra}<ellipse cx="13.5" cy="11.5" rx="5" ry="3" fill="#fff" opacity=".75" stroke="none" transform="rotate(-30 13.5 11.5)"/><circle cx="25" cy="27" r="1.2" fill="#fff" opacity=".5" stroke="none"/>`,'0 0 40 40');
+  const acc='fill="url(#tAcc)"';
+  return (id,col,cid)=>{const c='#'+new THREE.Color(col).getHexString(),sh=shape(cid),bx=sh==='box';
     switch(id){
-      case 'std':return svg(car(dim,sh));
-      case 'std_rim':return rim(ring(5,a=>spoke(a,3)));
-      case 'std_fin':return sphere('std',[[0,mix(c,'#fff',.5)],[.5,c],[1,mix(c,'#000',.5)]]);
-      case 'sp_lip':return svg(car(dim,sh,`<path d="M3 20 L2 16.5 L9 18.5 Z" fill="${A}"/>`));
-      case 'sp_duck':return svg(car(dim,sh,`<path d="M3 21 Q2 15 1 13.5 Q8 15 13 18.5 L4 20 Z" fill="${A}"/>`));
-      case 'sp_roof':return svg(car(dim,sh,sh==='box'?`<path d="M14 5.5 L22 5 L21 6.5 L13 8 Z" fill="${A}"/>`:`<path d="M20 11 L30 8.5 L29 10.5 L22 13 Z" fill="${A}"/>`));
-      case 'sp_gt':return svg(car(dim,sh,`<rect x="6" y="13" width="2" height="6" fill="${A}"/><rect x="1" y="10" width="13" height="3" rx="1" fill="${A}"/><rect x="0.5" y="8" width="1.6" height="6" fill="${A}"/>`));
-      case 'sp_twin':return svg(car(dim,sh,`<rect x="6" y="9" width="2" height="10" fill="${A}"/><rect x="1" y="11" width="13" height="2.4" rx="1" fill="${A}"/><rect x="1" y="6" width="13" height="2.4" rx="1" fill="${A}"/><rect x="0.5" y="5" width="1.6" height="9" fill="${A}"/>`));
-      case 'rim_mesh':return rim(ring(12,a=>spoke(a+.25,1)+spoke(a-.25,1)));
-      case 'rim_turbo':return rim(ring(14,a=>{const p=(r,da)=>[(20+Math.sin(a+da)*r).toFixed(1),(20-Math.cos(a+da)*r).toFixed(1)];const [x1,y1]=p(3.5,0),[x2,y2]=p(8,.5),[x3,y3]=p(11.5,.35);return `<path d="M${x1} ${y1} Q${x2} ${y2} ${x3} ${y3}" stroke="${S}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`}));
-      case 'rim_aero':return rim(`<circle cx="20" cy="20" r="11.5" fill="${S}"/>`+ring(6,a=>`<circle cx="${(20+Math.sin(a)*7).toFixed(1)}" cy="${(20-Math.cos(a)*7).toFixed(1)}" r="2.2" fill="#2a2f3a"/>`));
-      case 'rim_star':return rim(ring(5,a=>spoke(a+.14,2.2)+spoke(a-.14,2.2)));
-      case 'rim_deep':return rim(`<circle cx="20" cy="20" r="11.5" fill="none" stroke="${S}" stroke-width="3"/><circle cx="20" cy="20" r="7" fill="#454c5a"/>`+ring(6,a=>spoke(a,2.6,7)));
-      case 'rim_off':return rim(ring(5,a=>spoke(a,3.6))+ring(10,a=>`<circle cx="${(20+Math.sin(a)*11).toFixed(1)}" cy="${(20-Math.cos(a)*11).toFixed(1)}" r="1" fill="${A}"/>`),ring(16,a=>`<rect x="18" y="0.5" width="4" height="3.5" rx="1" fill="#3a3646" transform="rotate(${(a*180/Math.PI).toFixed(0)} 20 20)"/>`));
-      case 'kit_street':return svg(car(c,sh,`<rect x="22" y="28" width="22" height="2.4" rx="1" fill="${A}"/><path d="M57 28 L63 28 L62 30.5 L56 30.5 Z" fill="${A}"/>`));
-      case 'kit_race':return svg(car(c,sh,`<rect x="22" y="28" width="22" height="2.6" fill="${A}"/><path d="M55 28 L64 28.5 L64 31 L55 30.5 Z" fill="${A}"/><path d="M1 27 L9 27 L8 31 L2 31 Z" fill="${A}"/><path d="M2 31 L3 33 M5 31 L5.5 33 M7.5 31 L7.5 33" stroke="${A}" stroke-width="1"/>`));
-      case 'kit_wide':return svg(car(c,sh,[16,49].map(x=>`<path d="M${x-9} 26 Q${x-9} 19 ${x} 19 Q${x+9} 19 ${x+9} 26 L${x+7} 26 Q${x+7} 21.5 ${x} 21.5 Q${x-7} 21.5 ${x-7} 26 Z" fill="${A}"/>`).join('')));
-      case 'kit_rally':return svg(car(c,sh,`<rect x="${sh==='box'?20:29}" y="${sh==='box'?2.5:6.5}" width="14" height="2" fill="${A}"/>`+[0,1,2].map(k=>`<circle cx="${(sh==='box'?22.5:31.5)+k*4.5}" cy="${sh==='box'?2:6}" r="1.5" fill="${W}"/>`).join('')+`<rect x="7" y="27" width="2" height="7" fill="${A}"/><rect x="40" y="27" width="2" height="7" fill="${A}"/>`));
-      case 'fin_metal':return sphere(id,[[0,'#fff'],[.12,mix(c,'#fff',.4)],[.6,c],[1,mix(c,'#000',.55)]],ring(9,(a,k)=>`<circle cx="${(20+Math.sin(a*2.3)*(4+k%4*3)).toFixed(1)}" cy="${(20+Math.cos(a*1.7)*(4+k%3*3.5)).toFixed(1)}" r=".7" fill="#fff" opacity=".8"/>`));
-      case 'fin_matte':return sphere(id,[[0,mix(c,'#fff',.12)],[.7,c],[1,mix(c,'#000',.35)]]);
-      case 'fin_pearl':return sphere(id,[[0,'#fff'],[.25,mix(c,'#ffd6f4',.5)],[.55,c],[.8,mix(c,'#7fe0ff',.45)],[1,mix(c,'#000',.5)]]);
-      case 'fin_chrome':return svg(`<defs><linearGradient id="gch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#9fb2cc"/><stop offset=".5" stop-color="#2d3442"/><stop offset=".75" stop-color="#6e7a8c"/><stop offset="1" stop-color="#dfe6ef"/></linearGradient></defs><circle cx="20" cy="20" r="17" fill="url(#gch)"/><ellipse cx="14" cy="11" rx="5" ry="2.5" fill="#fff" opacity=".85"/>`,'0 0 40 40');
-      case 'liv_stripe':return svg(car(c,sh,`<rect x="4" y="21" width="56" height="2" fill="${W}"/><rect x="4" y="24.5" width="56" height="2" fill="${W}"/>`));
-      case 'liv_two':return svg(`<clipPath id="cl2"><path d="${SIL[sh]}"/></clipPath>`+car(c,sh,`<rect x="0" y="23" width="64" height="8" fill="${W}" clip-path="url(#cl2)"/>`));
-      case 'liv_flame':return svg(car(c,sh,`<path d="M61 22 Q50 20 44 22 Q48 23 40 24.5 Q46 25 36 27.5 Q46 27 44 28.5 L61 28.5 Z" fill="#ff7a1a"/><path d="M61 23.5 Q53 22.5 48 24 Q51 24.5 45 26.5 L61 27 Z" fill="${A}"/>`));
-      case 'liv_check':return svg(`<clipPath id="cl4"><path d="${SIL[sh]}"/></clipPath>`+car(c,sh,`<g clip-path="url(#cl4)">${Array.from({length:24},(_,k)=>{const i=k%8,j=k/8|0;return (i+j)%2?'':`<rect x="${3+i*3}" y="${20+j*3}" width="3" height="3" fill="${W}"/>`}).join('')}<rect x="3" y="20" width="24" height="9" fill="none"/></g>`));
-      case 'liv_round':return svg(car(c,sh,`<circle cx="33" cy="23.5" r="5" fill="${W}"/><text x="33" y="26.3" font-size="7.5" font-weight="800" text-anchor="middle" fill="${D}" font-family="Rubik,sans-serif">7</text>`));
-      case 'tint_dark':return svg(car(dim,sh,'',1,'#07070b')+`<path d="${WIN[sh]}" fill="none" stroke="${A}" stroke-width="1"/>`);
-      case 'tint_mirror':return svg(`<defs><linearGradient id="gtm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f6ff"/><stop offset=".5" stop-color="#5aa8ff"/><stop offset="1" stop-color="#8a6cff"/></linearGradient></defs>`+car(dim,sh,'',1,'url(#gtm)')+`<path d="${WIN[sh]}" fill="none" stroke="${A}" stroke-width="1"/>`);
-      default:if(id&&id.startsWith('led_')){const l='#'+new THREE.Color(LEDC[id]).getHexString();
-        return svg(`<defs><linearGradient id="gl${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${l}" stop-opacity=".95"/><stop offset="1" stop-color="${l}" stop-opacity="0"/></linearGradient></defs><path d="M22 13 L64 3 L64 37 L22 27 Z" fill="url(#gl${id})"/><rect x="4" y="12" width="20" height="16" rx="5" fill="${D}"/><rect x="7" y="17" width="15" height="3" rx="1.5" fill="${l}"/><circle cx="11" cy="23.5" r="2.4" fill="${l}"/><circle cx="17.5" cy="23.5" r="2.4" fill="${l}"/>`)}
+      case 'std':return svg(car(c,sh));
+      case 'std_rim':return rim(ring(5,a=>spk(a,3)));
+      case 'std_fin':return sphere('s'+hx(c),[[0,mix(c,'#fff',.6)],[.5,c],[1,mix(c,'#000',.55)]]);
+      case 'sp_lip':return svg(car(c,sh,`<path d="M4.5 ${bx?15.5:21} L1 ${bx?12.5:17.5} L9 ${bx?14.5:19.5} Z" ${acc}/>`));
+      case 'sp_duck':return svg(car(c,sh,`<path d="M4.5 ${bx?16:21.5} Q2 ${bx?11:15} 0.8 ${bx?9.5:13.5} Q8 ${bx?11:15} 14 ${bx?14.8:19} Z" ${acc}/>`));
+      case 'sp_roof':return svg(car(c,sh,bx?`<path d="M13 4.5 L23.5 4 L22.5 6.4 L13.5 7.8 Z" ${acc}/>`:`<path d="M20.5 11 L31 8.2 L30 10.6 L22.5 13.4 Z" ${acc}/>`));
+      case 'sp_gt':{const y=bx?7:11.5;return svg(car(c,sh,`<path d="M1 ${y} L14.5 ${y-1} L14 ${y+2.6} L1.5 ${y+2.6} Z" ${acc}/><rect x="0.2" y="${y-2.5}" width="2" height="7" rx=".6" ${acc}/>`,{under:`<rect x="6.5" y="${y+2}" width="2.2" height="${(bx?15:19)-y}" fill="#2a2734"/><rect x="10.5" y="${y+2}" width="2.2" height="${(bx?15:19)-y}" fill="#2a2734"/>`}))}
+      case 'sp_twin':{const y=bx?4:8.5;return svg(car(c,sh,`<path d="M1 ${y} L14.5 ${y-1} L14 ${y+2.2} L1.5 ${y+2.2} Z" ${acc}/><path d="M1 ${y+4.5} L14.5 ${y+3.5} L14 ${y+6.7} L1.5 ${y+6.7} Z" ${acc}/><rect x="0.2" y="${y-2}" width="2" height="10.5" rx=".6" ${acc}/>`,{under:`<rect x="7.5" y="${y+2}" width="2.4" height="${(bx?15:19)-y}" fill="#2a2734"/>`}))}
+      case 'rim_mesh':return rim(ring(12,a=>spk(a+.22,.9)+spk(a-.22,.9)));
+      case 'rim_turbo':return rim(ring(12,a=>{const [x1,y1]=P(a,3.6),[x2,y2]=P(a+.55,8),[x3,y3]=P(a+.35,11.2);const d=`M${x1} ${y1} Q${x2} ${y2} ${x3} ${y3}`;return `<path d="${d}" fill="none" stroke="${O}" stroke-width="3.2"/><path d="${d}" fill="none" stroke="#dfe6f2" stroke-width="1.6"/>`}));
+      case 'rim_aero':return rim(`<circle cx="20" cy="20" r="10.8" fill="url(#tRim)"/>`+ring(6,a=>{const [x,y]=P(a,7);return `<circle cx="${x}" cy="${y}" r="2.3" fill="#2b303c"/>`}));
+      case 'rim_star':return rim(ring(5,a=>spk(a+.15,2)+spk(a-.15,2)));
+      case 'rim_deep':return rim(`<circle cx="20" cy="20" r="10.2" fill="none" stroke="#dfe6f2" stroke-width="2.6"/><circle cx="20" cy="20" r="8.4" fill="#454c5a"/>`+ring(6,a=>spk(a,2.4,3.5,8)));
+      case 'rim_off':return rim(ring(5,a=>spk(a,3.4))+ring(10,a=>{const [x,y]=P(a,11.6);return `<circle cx="${x}" cy="${y}" r=".9" fill="url(#tAcc)" stroke-width=".5"/>`}),{tread:ring(14,a=>`<rect x="17.5" y="0.3" width="5" height="4" rx="1" fill="#3a3646" transform="rotate(${(a*180/Math.PI).toFixed(1)} 20 20)"/>`)});
+      case 'kit_street':return svg(car(c,sh,`<path d="M22.5 28.5 L43 28.5 L43 31 L22.5 31 Z" ${acc}/><path d="M55.5 28.5 L63 28.5 L62 31.2 L55 31.2 Z" ${acc}/>`));
+      case 'kit_race':return svg(car(c,sh,`<path d="M22.5 28.5 L43 28.5 L43 31.3 L22.5 31.3 Z" ${acc}/><path d="M54.5 28.2 L64 28.8 L64 31.6 L54.5 31.2 Z" ${acc}/><path d="M1 27 L9 27 L8.4 31.4 L1.6 31.4 Z" ${acc}/><path d="M3 31.4 L3 33.6 M5 31.4 L5 33.6 M7 31.4 L7 33.6" stroke-width="1.2"/>`));
+      case 'kit_wide':return svg(car(c,sh,[16,49].map(x=>`<path d="M${x-10} 27 Q${x-10} 18.5 ${x} 18.5 Q${x+10} 18.5 ${x+10} 27 L${x+7.8} 27 Q${x+7.8} 21 ${x} 21 Q${x-7.8} 21 ${x-7.8} 27 Z" ${acc}/>`).join('')));
+      case 'kit_rally':{const rx=bx?20:29,ry=bx?2.6:6.6;return svg(car(c,sh,`<rect x="${rx}" y="${ry}" width="14" height="2.2" rx=".8" fill="#2a2734"/>`+[0,1,2].map(k=>`<circle cx="${rx+2.5+k*4.5}" cy="${ry-.6}" r="1.8" fill="#fff6c8"/>`).join('')+`<rect x="7" y="27" width="2.4" height="7.4" rx=".6" ${acc}/><rect x="40" y="27" width="2.4" height="7.4" rx=".6" ${acc}/>`))}
+      case 'fin_metal':return sphere('m'+hx(c),[[0,'#fff'],[.15,mix(c,'#fff',.45)],[.6,c],[1,mix(c,'#000',.6)]],ring(10,(a,k)=>`<circle cx="${(20+Math.sin(a*2.3)*(3+k%4*3)).toFixed(1)}" cy="${(19+Math.cos(a*1.7)*(3+k%3*3.5)).toFixed(1)}" r=".75" fill="#fff" opacity=".85" stroke="none"/>`));
+      case 'fin_matte':return sphere('t'+hx(c),[[0,mix(c,'#fff',.15)],[.75,c],[1,mix(c,'#000',.3)]]).replace('opacity=".75"','opacity=".18"');
+      case 'fin_pearl':return sphere('p'+hx(c),[[0,'#fff'],[.25,mix(c,'#ffc8f0',.55)],[.55,c],[.8,mix(c,'#6fe0ff',.5)],[1,mix(c,'#000',.5)]]);
+      case 'fin_chrome':return svg(`<defs>${lin('tCh',[[0,'#fff'],[.42,'#a9bdd8'],[.5,'#262c3a'],[.72,'#6e7a8c'],[1,'#e6edf6']])}</defs>${shadow(20,37,13,2.2)}<circle cx="20" cy="19" r="16" fill="url(#tCh)" stroke-width="1.6"/><ellipse cx="13.5" cy="10.5" rx="5" ry="2.6" fill="#fff" stroke="none" transform="rotate(-25 13.5 10.5)"/><path d="M27 6 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#fff" stroke="none"/>`,'0 0 40 40');
+      case 'liv_stripe':return svg(car(c,sh,'',{paint:`<path d="M4.2 21.5 L61 21.5 L61 23.3 L4.2 23.3 Z M4.2 25 L61 25 L61 26.8 L4.2 26.8 Z" fill="#fff" stroke-width=".7"/>`}));
+      case 'liv_two':return svg(`<clipPath id="tc2${sh}"><path d="${SIL[sh]}"/></clipPath>`+car(c,sh,'',{paint:`<rect x="0" y="23" width="64" height="9" fill="#f4f4f8" stroke="none" clip-path="url(#tc2${sh})"/><path d="M4 23 L61 23" stroke-width="1"/>`}));
+      case 'liv_flame':return svg(car(c,sh,'',{paint:`<path d="M61 21.5 Q49 19.5 43 22 Q47.5 22.8 39 24.4 Q45.5 25 35 27.6 Q45.5 27 43.5 29 L61 29 Z" fill="#ff6a1a" stroke-width="1"/><path d="M61 23.2 Q53 22.2 47.5 24 Q51 24.6 44.5 26.6 L61 27.2 Z" fill="#ffd23f" stroke="none"/>`}));
+      case 'liv_check':return svg(`<clipPath id="tc4${sh}"><path d="${SIL[sh]}"/></clipPath>`+car(c,sh,'',{paint:`<g clip-path="url(#tc4${sh})" stroke="none">${Array.from({length:30},(_,k)=>{const i=k%10,j=k/10|0;return (i+j)%2?'':`<rect x="${3+i*3}" y="${21+j*3}" width="3" height="3" fill="#fff"/>`}).join('')}</g>`}));
+      case 'liv_round':return svg(car(c,sh,'',{paint:`<circle cx="33" cy="23.6" r="5.4" fill="#fff" stroke-width="1"/><text x="33" y="26.6" font-size="8" font-weight="900" text-anchor="middle" fill="${O}" stroke="none" font-family="Rubik,sans-serif">7</text>`}));
+      case 'tint_dark':return svg(car(c,sh,`<path d="${WIN[sh]}" fill="none" stroke="url(#tAcc)" stroke-width="1.2"/>`,{win:'#0a0910'}));
+      case 'tint_mirror':return svg(`<defs>${lin('tMr',[[0,'#f2fbff'],[.45,'#6fb6ff'],[1,'#9a6cff']],1,1)}</defs>`+car(c,sh,`<path d="${WIN[sh]}" fill="none" stroke="url(#tAcc)" stroke-width="1.2"/>`,{win:'url(#tMr)'}));
+      default:if(id&&id.startsWith('led_')){const l='#'+new THREE.Color(LEDC[id]).getHexString(),g='tL'+hx(l);
+        return svg(`<defs>${lin(g,[[0,l,.95],[1,l,0]],1,0)}${rad(g+'r',[[0,'#fff'],[.4,l],[1,l,0]],.5,.5,.5)}</defs><path d="M22 12 L64 1 L64 39 L22 28 Z" fill="url(#${g})" stroke="none"/>
+          <rect x="3" y="10.5" width="21" height="19" rx="6" fill="#2a2734" stroke-width="1.6"/><rect x="5.5" y="13" width="16" height="14" rx="4" fill="#15131d"/>
+          <rect x="7" y="15" width="13" height="3" rx="1.5" fill="${l}" stroke-width=".8"/><circle cx="10" cy="22.6" r="2.7" fill="url(#${g}r)" stroke-width=".8"/><circle cx="17" cy="22.6" r="2.7" fill="url(#${g}r)" stroke-width=".8"/>
+          <path d="M8 13 L12 11.5" stroke="#fff" stroke-width="1" opacity=".5"/>`)}
         return ''}}})();
 function renderTune(){ensureTune();const t=tuneFor(gSel);
   $('gTune').innerHTML='<h3>Тюнінг</h3><small class="gsn">Для цієї машинки · куплене діє на всіх</small>'+Object.entries(TUNEK).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
     <button class="ci ${!t[k]&&!tunePrev[k]?'on':''}" data-k="${k}" data-id="">${TIC(k==='rim'?'std_rim':k==='fin'?'std_fin':'std',showCol,gSel)}<small>Стандарт</small></button>${TUNE.filter(c=>c.k===k).map(c=>{const own=save.tune.own.includes(c.id);
-    return `<button class="ci ${t[k]===c.id?'on':''} ${tunePrev[k]===c.id?'prev':''} ${own?'':'lock'}" data-k="${k}" data-id="${c.id}">${TIC(c.id,showCol,gSel)||c.em}${own?'':'<i class="tlk">🔒</i>'}<small>${own?c.n:c.n+'<br><b class="tpr">'+c.price+' 🪙</b>'}</small></button>`}).join('')}</div></div>`).join('')}
+    return `<button class="ci r${c.price<=300?1:c.price<=600?2:3} ${t[k]===c.id?'on':''} ${tunePrev[k]===c.id?'prev':''} ${own?'':'lock'}" data-k="${k}" data-id="${c.id}">${TIC(c.id,showCol,gSel)||c.em}${own?'':'<i class="tlk">🔒</i>'}<small>${own?c.n:c.n+'<br><b class="tpr">'+c.price+' 🪙</b>'}</small></button>`}).join('')}</div></div>`).join('')}
 $('gTune').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureTune();const k=b.dataset.k,id=b.dataset.id,t=tuneFor(gSel);SFX.click();
   if(!id||save.tune.own.includes(id)){delete tunePrev[k];if(id)t[k]=id;else delete t[k];persist();showCos=null;renderGarage();return}
   const c=tuneOf(id);if(tunePrev[k]!==id){tunePrev[k]=id;showCos=null;renderGarage();return}
