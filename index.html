@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.13',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.14',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -522,7 +522,7 @@ const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(50,1,0.8,400);
 const hemi=new THREE.HemisphereLight(0xfff0dd,0x5a3a7a,0.6);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2e0,1.15);
-sun.castShadow=true;sun.shadow.mapSize.set(HI()&&!MOBILE?2048:1024,HI()&&!MOBILE?2048:1024);sun.shadow.bias=-0.0008;sun.shadow.normalBias=.06;
+sun.castShadow=true;sun.shadow.mapSize.set(HI()&&!MOBILE?2048:1024,HI()&&!MOBILE?2048:1024);sun.shadow.bias=-0.0016;sun.shadow.normalBias=.11;
 const flashL=new THREE.PointLight(0xffa040,0,26,2);scene.add(flashL);
 // studio-like environment for reflections on paint, glass and chrome
 function makeEnv(){const es=new THREE.Scene(),g=new THREE.SphereGeometry(50,32,16),p=g.attributes.position,cols=[];
