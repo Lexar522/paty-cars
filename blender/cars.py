@@ -442,6 +442,24 @@ def fender_band(x0, x1, cy, cz, r, t, a0, a1, n):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
+
+def fender_wall(xa, xb, cy, cz, r, wall_y, a0, a1, n):
+    """Inner liner: closes the gap between a fender band and the body side below it."""
+    bm = bmesh.new()
+    cols = []
+    for i in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * i / n)
+        y, z = cy + math.sin(a) * r, cz + math.cos(a) * r
+        lo = min(wall_y, y)
+        cols.append([bm.verts.new(v) for v in ((xa, lo, z), (xa, y, z), (xb, y, z), (xb, lo, z))])
+    for a, b in zip(cols, cols[1:]):
+        for k in range(4):
+            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+    bm.faces.new(cols[0][::-1])
+    bm.faces.new(cols[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
 # ---------------------------------------------------------------- monster
 def monster_details(car, s):
     car.add(bm_box(1.1, 0.26, 2.7, 0.04), 'Black', trs((0, 0.86, 0)))                   # chassis
@@ -467,7 +485,8 @@ def monster_details(car, s):
     car.add(bm_box(1.36, 0.04, 0.82, 0.015), 'Black', trs((0, 1.31, -1.0)))
     for x in (-1, 1):                                                                       # fender flares over the tyres
         for wz in (1.05, -1.05):
-            car.add(fender_band(x * 0.7, x * 1.36, 0.72, wz, 0.86, 0.05, 30, 150, 20), 'Paint', sharp=50)
+            car.add(fender_band(x * 0.6, x * 1.36, 0.72, wz, 0.86, 0.05, 30, 150, 20), 'Paint', sharp=50)
+            car.add(fender_wall(x * 0.6, x * 0.66, 0.72, wz, 0.865, 1.0, 30, 150, 20), 'Paint', sharp=50)
             car.add(bm_tube(arc_points((x * 1.36, 0.72, wz), 0.885, math.radians(30), math.radians(150), 20), 0.035), 'Black', sharp=70)
     d.plate(car, s, 1.12, -1)
     d.mirrors(car, s, 1.56, 0.68, 'Black')
