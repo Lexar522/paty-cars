@@ -7,6 +7,7 @@ import math
 import bmesh
 
 import details as d
+import supercar
 from carkit import arc_points, bm_box, bm_cyl, bm_sphere, bm_tube, frame, trs
 
 
@@ -75,27 +76,27 @@ HATCH = dict(
 # ---------------------------------------------------------------- gt: mid-engine wedge supercar
 def gt_details(car, s):
     # slim headlamps set into the pointed nose, joined by an LED blade; full-width tail light bar
-    d.lamp(car, s, 0.5, 0.31, 0.3, 0.04, 'Head', 1)
-    d.led_line(car, s, 0.27, 0.66, 1)
-    d.led_line(car, s, 0.48, 0.8, -1, 'Tail', 0.026)
+    d.lamp(car, s, 0.48, 0.33, 0.26, 0.04, 'Head', 1)
+    d.led_line(car, s, 0.29, 0.62, 1)
+    d.led_line(car, s, 0.5, 0.82, -1, 'Tail', 0.026)
     d.bumper(car, s, 0.23, 1.5, 0.04, 0.2, 1)                   # front splitter
     car.add(bm_box(1.3, 0.05, 0.3), 'Gloss', trs((0, 0.25, -1.4)))   # diffuser with fins
     for k in range(-3, 4):
         car.add(bm_box(0.02, 0.12, 0.28), 'Gloss', trs((k * 0.17, 0.3, -1.4)))
     d.plate(car, s, 0.38, -1)
     for x in (0.12, -0.12):                                     # centre twin exhaust
-        car.add(bm_cyl(0.07, 0.07, 0.2, 18), 'Chrome', trs((x, 0.37, -1.46)))
-        car.add(bm_cyl(0.048, 0.048, 0.22, 14), 'Black', trs((x, 0.37, -1.465)))
+        car.add(bm_cyl(0.07, 0.07, 0.2, 18), 'Chrome', trs((x, 0.36, -1.5)))
+        car.add(bm_cyl(0.048, 0.048, 0.22, 14), 'Black', trs((x, 0.36, -1.505)))
     # flush side intakes in front of the rear wheels
     for side in (-1, 1):
-        hit = s.side(0.4, -0.3, side)
+        hit = s.side(0.44, -0.28, side)
         if hit:
             m = frame(hit[0] - hit[1] * 0.01, hit[1])
             car.add(bm_box(0.36, 0.14, 0.03, 0.03), 'Trim', m)
             for k in range(3):
                 car.add(bm_box(0.32, 0.01, 0.034), 'Paint', m @ trs((0, -0.045 + k * 0.045, 0)))
     # bonnet: two NACA ducts; tail: integrated ducktail lip
-    d.vents(car, s, 0.22, 1.0, 0.14, 0.26, 2)
+    d.vents(car, s, 0, 1.05, 0.3, 0.3, 4)
     top = s.top(0, -1.42)
     y0 = top[0].y if top else 0.62
     car.add(bm_box(1.5, 0.035, 0.16, 0.012), 'Paint', trs((0, y0 + 0.03, -1.44), (-0.32, 0, 0)))
@@ -107,19 +108,15 @@ def gt_details(car, s):
 
 
 GT = dict(
-    body=[(1.52, 0.24, 0.32, 0.56), (1.44, 0.22, 0.37, 0.74), (1.1, 0.22, 0.43, 0.84), (0.6, 0.22, 0.47, 0.88),
-          (0.0, 0.22, 0.5, 0.9), (-0.6, 0.22, 0.52, 0.93), (-1.1, 0.22, 0.55, 0.94), (-1.42, 0.24, 0.55, 0.88),
-          (-1.52, 0.28, 0.52, 0.8)],
-    chamfer=0.22,
-    wheels=[(0.78, 0.92, 0.34, 0.32, 1), (0.8, -0.9, 0.36, 0.4, 0)],
-    skin=0.09,
-    lift_in=-0.12,
-    hold=False,
-    cabin=dict(zA=0.66, zB=0.08, zC=-0.32, zD=-1.3, belt=0.53, roof=0.94, hwb=0.78, hwr=0.5, bpillar=None),
-    cockpit=(0.5, -0.6, 0.56, 0.3),
-    seams=(0.9, (0.42, -0.2), 0.3, 0.42),
+    shell=supercar.wedge_shell,
+    wells=supercar.wells,
+    body=None,
+    wheels=[(0.78, 0.92, 0.34, 0.32, 1), (0.8, -0.92, 0.36, 0.36, 0)],
+    cabin=dict(zA=0.64, zB=0.1, zC=-0.26, zD=-1.2, belt=0.57, roof=0.92, hwb=0.58, hwr=0.42, bpillar=None),
+    cockpit=(0.55, -0.55, 0.5, 0.3),
+    seams=(0.86, (0.42, -0.24), 0.33, 0.5),
     details=gt_details,
-    meta=dict(driver=[0.22, 0.32, -0.02], hw=0.92, hl=1.5, top=0.96, roof=dict(y=0.94, z=-0.15)),
+    meta=dict(driver=[0.2, 0.3, -0.02], hw=0.92, hl=1.5, top=0.94, roof=dict(y=0.92, z=-0.1)),
 )
 
 
