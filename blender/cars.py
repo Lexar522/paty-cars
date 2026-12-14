@@ -424,6 +424,24 @@ DOZER = dict(
 )
 
 
+
+def fender_band(x0, x1, cy, cz, r, t, a0, a1, n):
+    """Solid wide fender: a box-section band bent over the wheel from x0 to x1."""
+    bm = bmesh.new()
+    rings = []
+    for i in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * i / n)
+        sa, ca = math.sin(a), math.cos(a)
+        ring = [bm.verts.new((x, cy + sa * rr, cz + ca * rr)) for x, rr in ((x0, r), (x1, r), (x1, r + t), (x0, r + t))]
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(4):
+            bm.faces.new((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
 # ---------------------------------------------------------------- monster
 def monster_details(car, s):
     car.add(bm_box(1.1, 0.26, 2.7, 0.04), 'Black', trs((0, 0.86, 0)))                   # chassis
@@ -449,9 +467,8 @@ def monster_details(car, s):
     car.add(bm_box(1.36, 0.04, 0.82, 0.015), 'Black', trs((0, 1.31, -1.0)))
     for x in (-1, 1):                                                                       # fender flares over the tyres
         for wz in (1.05, -1.05):
-            pts = arc_points((x * 0.98, 0.72, wz), 0.8, math.radians(20), math.radians(160), 18)
-            car.add(bm_tube(pts, 0.05), 'Black', sharp=70)
-            car.add(bm_box(0.34, 0.03, 0.06), 'Black', trs((x * 0.86, 1.48, wz)))
+            car.add(fender_band(x * 0.7, x * 1.36, 0.72, wz, 0.86, 0.05, 30, 150, 20), 'Paint', sharp=50)
+            car.add(bm_tube(arc_points((x * 1.36, 0.72, wz), 0.885, math.radians(30), math.radians(150), 20), 0.035), 'Black', sharp=70)
     d.plate(car, s, 1.12, -1)
     d.mirrors(car, s, 1.56, 0.68, 'Black')
     d.handles(car, s, 1.38, (0.2,))
