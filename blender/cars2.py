@@ -88,12 +88,12 @@ def gt_details(car, s):
         car.add(bm_cyl(0.05, 0.05, 0.22, 14), 'Black', trs((x, 0.42, -1.465)))
     # big side intakes behind the doors
     for side in (-1, 1):
-        hit = s.side(0.48, -0.42, side)
-        if hit:
-            m = frame(hit[0], hit[1])
-            car.add(bm_box(0.5, 0.2, 0.08, 0.04), 'Gloss', m)
-            for k in range(4):
-                car.add(bm_box(0.46, 0.012, 0.09), 'Trim', m @ trs((0, -0.07 + k * 0.047, 0)))
+        hit = s.side(0.5, -0.12, side)
+        if hit:  # flush intake: a shallow dark recess with slats, no box sticking out
+            m = frame(hit[0] - hit[1] * 0.01, hit[1])
+            car.add(bm_box(0.34, 0.13, 0.03, 0.03), 'Trim', m)
+            for k in range(3):
+                car.add(bm_box(0.3, 0.01, 0.034), 'Paint', m @ trs((0, -0.04 + k * 0.04, 0)))
     # engine cover louvres and hood vents
     d.vents(car, s, 0, -0.95, 0.7, 0.5, 7)
     d.vents(car, s, 0.32, 0.95, 0.24, 0.32, 4)
@@ -104,8 +104,8 @@ def gt_details(car, s):
     for sx in (-1, 1):
         car.add(bm_box(0.03, 0.22, 0.2, 0.01), 'Gloss', trs((sx * 0.45, y0 + 0.1, -1.28)))
     d.mirrors(car, s, 0.72, 0.36, 'Gloss')
-    d.arch_lips(car, s, GT['wheels'], 'Gloss', 0.03, 0.02)
-    d.skirts(car, s, 0.55, -0.55, 0.28, 'Gloss')
+    d.arch_lips(car, s, GT['wheels'], 'Paint', 0.025, 0.01)
+    d.skirts(car, s, 0.45, -0.42, 0.28, 'Paint')
     d.fuel_cap(car, s, 0.62, -0.75)
 
 
