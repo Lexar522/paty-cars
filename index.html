@@ -127,6 +127,8 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
 #feed{margin-top:6px;font-size:14px;text-align:center;text-shadow:0 1px 3px #000}
 #feed div{animation:fd 3s forwards}
 @keyframes fd{0%,70%{opacity:1}100%{opacity:0}}
+#mapHint{position:fixed;left:50%;top:calc(var(--sa-t,0px) + 108px);transform:translateX(-50%);max-width:92vw;background:rgba(30,20,50,.72);color:#fff;border-radius:14px;padding:8px 14px;font:600 14px/1.35 Nunito,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:6}
+#mapHint.on{opacity:1}#mapHint b{color:var(--y);font-family:'Russo One',sans-serif;font-weight:400}
 #banner{position:fixed;left:0;right:0;top:28%;text-align:center;font:52px/1 "Russo One",sans-serif;color:var(--y);text-shadow:0 4px 0 var(--ink),0 0 24px rgba(0,0,0,.4);pointer-events:none;padding:0 10px}
 #banner.small{font-size:30px}
 #dash{position:fixed;right:max(22px,var(--sa-right));bottom:max(28px,var(--sa-bottom));width:104px;height:104px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#ff7a90,var(--r) 60%,#b0122f);color:#fff;font:17px "Russo One",sans-serif;box-shadow:0 6px 0 #7a0a20,0 10px 20px rgba(0,0,0,.35);pointer-events:auto;touch-action:none}
@@ -319,7 +321,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
   <button id="dash" aria-label="Ривок"><svg viewBox="0 0 116 116"><circle id="cdc" cx="58" cy="58" r="54" fill="none" stroke="#ffd23f" stroke-width="6" stroke-dasharray="339.3" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="dashTxt">ТАРАН</span></button>
   <div id="bombTag" class="hide"></div>
 </div>
-<div id="banner"></div><div id="hurt"></div>
+<div id="banner"></div><div id="mapHint"></div><div id="hurt"></div>
 
 <!-- MODALS -->
 <div class="modal hide" id="mSettings"><div class="card">
@@ -432,18 +434,18 @@ if(!window.THREE){$('load').textContent='Не вдалося завантажи�
 
 // ================= CATALOG =================
 const CLASSES={
-  light: {n:'Легкий', m:1.0, acc:36,turn:7.6,grip:6.0,drag:2.3,dash:19,cd:1.2,hp:90},
+  light: {n:'Легкий', m:1.08, acc:37,turn:7.6,grip:6.4,drag:2.3,dash:21,cd:1.05,hp:95},
   medium:{n:'Середній',m:1.45,acc:31,turn:6.3,grip:6.5,drag:2.2,dash:18,cd:1.5,hp:110},
-  heavy: {n:'Важкий', m:2.1, acc:27,turn:5.1,grip:7.0,drag:2.1,dash:17,cd:1.9,hp:140}};
+  heavy: {n:'Важкий', m:2.1, acc:26.5,turn:4.9,grip:7.0,drag:2.1,dash:17,cd:2.05,hp:135}};
 const CARS=[
   {id:'bolt',   n:'Блискавка',cls:'light', price:0,   col:0xffd23f,d:'Низький спорткар. Швидкий і верткий, але легко відлітає від ударів.'},
   {id:'bug',    n:'Жук',      cls:'light', price:400, col:0x34d399,d:'Баггі з каркасом. Найкраще прискорення в грі.',t:{acc:39,turn:8}},
   {id:'cube',   n:'Кубик',    cls:'medium',price:700, col:0x4d7cff,d:'Міцний хетчбек. Золота середина між швидкістю і масою.'},
   {id:'storm',  n:'Буревій',  cls:'medium',price:1000, col:0xff3b5c,d:'Масл-кар з довгим капотом. Найсильніший таран серед середніх.',t:{dash:20,m:1.55}},
-  {id:'spring', n:'Пружинка', cls:'light', price:1300,col:0xff7bd0,d:'Стрибає на пружинах! Здібність: високий стрибок, приземлення розкидає всіх поруч.',t:{ab:'spring',abCd:5}},
-  {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:7}},
+  {id:'spring', n:'Пружинка', cls:'light', price:1300,col:0xff7bd0,d:'Стрибає на пружинах! Здібність: високий стрибок, приземлення розкидає всіх поруч.',t:{ab:'spring',abCd:4.5}},
+  {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:6}},
   {id:'dozer',  n:'Бульдозер',cls:'heavy', price:1500,col:0xff8a3d,d:'Пікап з кенгурятником. Його дуже важко зрушити з місця.'},
-  {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.4,acc:28}}];
+  {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.3,acc:27.5}}];
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
 const PAINTS=[0xffd23f,0xff3b5c,0x4d7cff,0x34d399,0xff8a3d,0xb36bff,0xf4f4f4,0x2b2b36,0x3ee0e0,0xff7bd0];
 const MODES={
@@ -484,6 +486,10 @@ function noise(t,vol,freq){const a=ac();if(!a)return;if(!noiseBuf){noiseBuf=a.cr
   g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(f).connect(g).connect(a.destination);s.start(n);s.stop(n+t)}
 const SFX={
   hit:v=>noise(.14,Math.min(.55,v*.035),1200),
+  crash:(v,far)=>{const k=far?.4:1;noise(.12+Math.min(.18,v*.008),Math.min(.6,v*.038)*k,900+Math.min(1600,v*70));tone(150-Math.min(90,v*3),.16+Math.min(.12,v*.006),'triangle',Math.min(.3,v*.018)*k,45);
+    if(v>13&&!far)setTimeout(()=>tone(rnd(900,1300),.09,'square',.035,rnd(500,700)),25)},
+  skid:v=>{const a=ac();if(!a)return;if(!noiseBuf)noise(.01,.001,100);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),n=a.currentTime;s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=1700+Math.random()*500;f.Q.value=4;
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.03);g.gain.linearRampToValueAtTime(0,n+.14);s.connect(f).connect(g).connect(a.destination);s.start(n,Math.random()*.5);s.stop(n+.15)},
   dash:()=>tone(180,.18,'sawtooth',.05,420),
   boom:()=>{noise(.9,.8,500);tone(90,.7,'sine',.35,30)},
   goal:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.28,'triangle',.14),i*90)),
@@ -1176,7 +1182,7 @@ function cullSkids(R){skS.set(0,0,0);for(let i=0;i<skidIM.count;i++){if(Math.hyp
 // ================= PARTICLES =================
 const parts=[];
 const pGeo={cube:box(.16,.16,.16),puff:new THREE.IcosahedronGeometry(.5,0),ball:new THREE.SphereGeometry(1,12,10)};
-const pMat={spark:new THREE.MeshBasicMaterial({color:0xffe08a}),fire:new THREE.MeshBasicMaterial({color:0xff7a2a})};
+const pMat={spark:new THREE.MeshBasicMaterial({color:0xffe08a}),fire:new THREE.MeshBasicMaterial({color:0xff7a2a}),debris:new THREE.MeshLambertMaterial({color:0x3a3d44})};
 function spawn(geo,mat,x,y,z,vx,vy,vz,life,o){if(parts.length>260)return;o=o||{};
   const m=geo==='spr'?new THREE.Sprite(o.fade?mat.clone():mat):new THREE.Mesh(geo,o.fade?mat.clone():mat);if(geo==='spr')m.material.rotation=Math.random()*6;m.position.set(x,y,z);if(o.s)m.scale.setScalar(o.s);scene.add(m);
   parts.push({m,vx,vy,vz,t:life,life,g:o.g==null?-25:o.g,grow:o.grow||0,fade:!!o.fade,o0:o.fade?mat.opacity:1,s0:o.s||1})}
@@ -1980,7 +1986,7 @@ function propsInit(S,list){S.props=[];S.plist=list;
 const _q=new THREE.Quaternion(),_ax=new THREE.Vector3();
 function propKill(S,p,t){p.dead=true;p.g.visible=false;p.rt=t||12}
 function propBoom(S,p){explosion(p.x,p.z);shake=Math.max(shake,.35);SFX.hit&&SFX.hit(10);propKill(S,p,15);
-  for(const c of G.cars){if(!c.alive||c.falling)continue;const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;if(d>4.5)continue;const f=(4.5-d)/4.5;c.vx+=dx/d*f*16;c.vz+=dz/d*f*16;c.w+=(Math.random()-.5)*8*f;damage(c,22*f,null,'fire');if(c.player)buzz(80)}
+  for(const c of G.cars){if(!c.alive||c.falling)continue;const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;if(d>4.5)continue;const f=(4.5-d)/4.5;c.vx+=dx/d*f*16;c.vz+=dz/d*f*16;c.w+=(Math.random()-.5)*8*f;const by=p.lastBy&&p.lastBy!==c&&G.T-p.lastAt<6?p.lastBy:null;damage(c,22*f,by,'fire');if(by){c.hitBy=by;c.hitAt=G.T;c.hitByProp=true}if(c.player)buzz(80)}
   for(const q of S.props){if(q===p||q.dead)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)||1;if(d>5)continue;const f=(5-d)/5;q.vx+=dx/d*f*14;q.vz+=dz/d*f*14;q.vy+=f*8;if(q.kind==='xbarrel'&&!q.fuse)q.fuse=.25}}
 function propBreak(S,p){const m=propMats().wood;for(let i=0;i<10;i++)spawn(cg('plank',()=>new THREE.BoxGeometry(.5,.08,.14)),m,p.x+rnd(-.3,.3),.5,p.z+rnd(-.3,.3),p.vx*.4+rnd(-5,5),rnd(4,9),p.vz*.4+rnd(-5,5),rnd(.8,1.3),{g:-22});puff(p.x,.5,p.z,1.2);propKill(S,p,12)}
 function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,x,z,1)>-.05;
@@ -1990,7 +1996,8 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
     if(p.y>1.2)continue;
     for(const c of G.cars){if(!c.alive||c.falling||c.y>.6)continue;const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz)||1,R=p.r+Math.max(c.hw,c.hl)*.78;if(d>=R)continue;
       const nx=dx/d,nz=dz/d,ov=R-d,mr=p.m/(c.m||1);p.x+=nx*ov*.85;p.z+=nz*ov*.85;c.x-=nx*ov*.15;c.z-=nz*ov*.15;
-      const rv=(c.vx-p.vx)*nx+(c.vz-p.vz)*nz;if(rv<=0)continue;const j=rv*1.6/(1+mr);p.vx+=nx*j;p.vz+=nz*j;c.vx-=nx*j*mr*.5;c.vz-=nz*j*mr*.5;
+      const rv=(c.vx-p.vx)*nx+(c.vz-p.vz)*nz;if(rv<=0)continue;
+      {const cv=c.vx*nx+c.vz*nz,pv=-(p.vx*nx+p.vz*nz);if(cv>=pv){p.lastBy=c;p.lastAt=G.T}else if(pv>4&&p.m>=.3&&p.lastBy&&p.lastBy!==c&&G.T-p.lastAt<4&&G.mode!=='soccer'){c.hitBy=p.lastBy;c.hitAt=G.T;c.hitByProp=true}}const j=rv*1.6/(1+mr);p.vx+=nx*j;p.vz+=nz*j;c.vx-=nx*j*mr*.5;c.vz-=nz*j*mr*.5;
       p.spin+=(Math.random()-.5)*rv*1.8;if(rv>2.5)p.vy=Math.max(p.vy,rv*p.K.pop*(.8+Math.random()*.4));
       if((p.kind==='barrel'||p.kind==='xbarrel'||p.kind==='cone'||p.kind==='pin')&&rv>(p.kind==='cone'?2.5:p.kind==='pin'?1.6:6.5)&&!p.tip){p.tip=1e-3;p.tipY=Math.atan2(p.vx,p.vz)}
       if(p.kind==='crate'&&rv>9.5){propBreak(S,p);break}
@@ -1998,7 +2005,7 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
       if(rv>4&&c.player){SFX.hit(Math.min(6,rv*.5));buzz(15)}if(rv>3)puff(p.x,.4,p.z,.8)}}
   for(let i=0;i<P.length;i++){const a=P[i];if(a.dead||a.fall)continue;for(let j=i+1;j<P.length;j++){const b=P[j];if(b.dead||b.fall||Math.abs(a.y-b.y)>.9)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||1,R=a.r+b.r;if(d>=R)continue;
     const nx=dx/d,nz=dz/d,ov=R-d,wa=b.m/(a.m+b.m),wb=a.m/(a.m+b.m);a.x-=nx*ov*wa;a.z-=nz*ov*wa;b.x+=nx*ov*wb;b.z+=nz*ov*wb;const rv=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;
-    if(rv>0){const J=2*rv/(a.m+b.m)*.85;a.vx-=nx*J*b.m;a.vz-=nz*J*b.m;b.vx+=nx*J*a.m;b.vz+=nz*J*a.m;if(rv>8){if(a.kind==='xbarrel')a.fuse=a.fuse||.08;if(b.kind==='xbarrel')b.fuse=b.fuse||.08}
+    if(rv>0){if(a.lastBy&&!b.lastBy||a.lastAt>(b.lastAt||-9)){b.lastBy=a.lastBy;b.lastAt=a.lastAt}else if(b.lastBy){a.lastBy=b.lastBy;a.lastAt=b.lastAt}const J=2*rv/(a.m+b.m)*.85;a.vx-=nx*J*b.m;a.vz-=nz*J*b.m;b.vx+=nx*J*a.m;b.vz+=nz*J*a.m;if(rv>8){if(a.kind==='xbarrel')a.fuse=a.fuse||.08;if(b.kind==='xbarrel')b.fuse=b.fuse||.08}
       if(rv>1.2)for(const q of [a,b])if(q.kind==='pin'&&!q.tip){q.tip=1e-3;q.tipY=Math.atan2(q.vx,q.vz);q.spin+=(Math.random()-.5)*4}}}}
   for(const p of P){if(p.dead)continue;
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=25*dt;p.y+=p.vy*dt;
@@ -2205,7 +2212,7 @@ function newCar(id,col,name,isP,team,ci){
 }
 function place(c,x,z,a){c.x=x;c.z=z;c.a=a==null?Math.atan2(-x,-z):a;c.vx=c.vz=c.w=0;c.y=0;c.vy=0}
 
-function clearMatch(){mapClear();if(typeof xClear==='function')xClear();if(!G)return;if(G.starL)for(const s of G.starL)scene.remove(s.g);for(const c of G.cars)scene.remove(c.g);if(G.ball)scene.remove(G.ball.m);if(G.bomb)G.bomb.parent&&G.bomb.parent.remove(G.bomb);
+function clearMatch(){mapClear();for(const b of bubbles)b.t=99;if(typeof xClear==='function')xClear();if(!G)return;if(G.starL)for(const s of G.starL)scene.remove(s.g);for(const c of G.cars)scene.remove(c.g);if(G.ball)scene.remove(G.ball.m);if(G.bomb)G.bomb.parent&&G.bomb.parent.remove(G.bomb);
   for(const p of parts){scene.remove(p.m)}parts.length=0;for(const f of flyers)scene.remove(f.g);flyers.length=0;G=null}
 
 function startMatch(mode,auto,forceMap){
@@ -2237,6 +2244,13 @@ function startMatch(mode,auto,forceMap){
   }
   if(MP&&!(typeof NET!=='undefined'&&NET.role==='client'))propsInit(MP,randomProps(MP,mode));
   G.player=G.cars[0];
+  {const el=$('mapHint');el.classList.remove('on');clearTimeout(el._t);if(!auto&&G.map&&FEAT[G.map]){save.mh=save.mh||{};const key=G.map+(G.mk!==G.mode?':'+G.mk:'');
+    if((save.mh[key]||0)<3){save.mh[key]=(save.mh[key]||0)+1;persist();const f=FEAT[G.map],L=[];
+      if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='pinball')L.push('🎯 флипери й бампери відкидають');
+      if(f.tele&&f.tele.length)L.push('🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');
+      if(f.ramps&&f.ramps.length&&G.map!=='bridge')L.push('🛹 трампліни');if(f.train)L.push('🚂 поїзд збиває');if(f.spin)L.push('🔄 вертушка');if(f.pend&&f.pend.length)L.push('⛓️ маятники');
+      if(MP&&MP.props&&MP.props.length)L.push('📦 предмети можна штовхати, 💥 червоні бочки вибухають');
+      const nm=(MAPS[G.map]||ZMAPS[G.map]||{}).n||'';el.innerHTML=`<b>${nm}</b><br>`+L.join(' · ');el.classList.add('on');el._t=setTimeout(()=>el.classList.remove('on'),5200)}}}
   $('feed').textContent='';$('dashTxt').textContent=MODES[mk].btn;
   const ab=G.player.ab;$('abil').classList.toggle('hide',!ab);if(ab)$('abTxt').textContent=AB[ab].em+' '+AB[ab].n;
   $('hint').classList.toggle('hide',!!save.hintSeen||!!G.tut);
@@ -2356,11 +2370,14 @@ function carCar(A,B){
   if(B.dashT>0&&-(B.vx*nx+B.vz*nz)>0){ram(B,A,-1);B.dashT=0}
   const imp=-vn,ht=Math.min(.7,.25+imp*.025);A.hitT=Math.max(A.hitT,ht);B.hitT=Math.max(B.hitT,ht);
   const atk=(A.vx*nx+A.vz*nz)*A.m>-(B.vx*nx+B.vz*nz)*B.m?A:B,vic=atk===A?B:A;
-  if(G.mode!=='soccer'||atk.team!==vic.team){vic.hitBy=atk;vic.hitAt=G.T}
+  if(G.mode!=='soccer'||atk.team!==vic.team){vic.hitBy=atk;vic.hitAt=G.T;vic.hitByProp=false}
   if(G.xhit)G.xhit(A,B,atk,vic,imp);
   if(G.stars&&imp>8&&vic.hs>=1&&(vic.dropCd||0)<G.T){vic.dropCd=G.T+1;const n=Math.min(vic.hs|0,Math.max(1,Math.ceil(vic.hs/2)),5);vic.hs-=n;for(let i=0;i<n;i++)addStar(vic.x,vic.z,false);if(vic.player)flash(`-⭐${n}`,.6,true);SFX.tick()}
   if(G.mode==='derby'&&imp>12){const dm=(imp-12)*.8*(rammed?1.4:1);if(vic.maxHp)damage(vic,dm*Math.sqrt(Math.min(4,atk.m/vic.m)),atk);if(atk.maxHp)damage(atk,dm*.25,null)}
-  if(imp>5){sparks(px,pz,Math.min(14,imp|0));if(A.player||B.player){shake=Math.min(.4,imp*.022);SFX.hit(imp);if(imp>9)buzz(25)}}
+  if(imp>5){sparks(px,pz,Math.min(14,imp|0));if(A.player||B.player){shake=Math.min(.4,imp*.022);SFX.crash(imp);if(imp>7)buzz(imp>16?60:imp>11?32:14)}
+    else if(G.player&&imp>8&&Math.hypot(px-G.player.x,pz-G.player.z)<14)SFX.crash(imp,1)}
+  if(imp>12)for(let i=0,n=Math.min(8,(imp-10)|0);i<n;i++)spawn(pGeo.cube,i%3||!vic.v?pMat.debris:vic.v.paint,px+rnd(-.3,.3),.6,pz+rnd(-.3,.3),rnd(-6,6)+(A.vx+B.vx)*.25,rnd(4,9),rnd(-6,6)+(A.vz+B.vz)*.25,rnd(.7,1.1),{g:-26});
+  if(imp>13&&!vic.player&&atk.player&&Math.random()<.3)say(vic,pick(SAY.ouch));
   if(imp>8){shockRing(px,pz,imp);A.sq=Math.max(A.sq||0,Math.min(1,imp/16));B.sq=Math.max(B.sq||0,Math.min(1,imp/16));if((A.player||B.player)&&imp>11&&!G.auto)hitStop=Math.min(.07,imp*.004)}
 }
 
@@ -2464,6 +2481,14 @@ function thinkDerby(c,dt){dt0=dt;
   // hazards: fire, bumpers are fine, avoid fire zones (also ones about to light up)
   for(const f of MP.fires){if(!(f.on||f.warn)&&!(f.pulse))continue;const dx=c.x-f.x,dz=c.z-f.z,d=Math.hypot(dx,dz)||1,m=f.r+2.6;if(d<m){const w=(m-d)/m*2.5;ix+=dx/d*w;iz+=dz/d*w}}
   for(const p of MP.pend){const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;if(d<4.5){ix+=dx/d*1.8;iz+=dz/d*1.8}}
+  // toy train: step aside from wagons that are coming at us
+  if(MP.train)for(const w of MP.train.wag){const dx=c.x-w.x,dz=c.z-w.z,d=Math.hypot(dx,dz)||1;if(d<4.2){const ap=(w.vx*dx+w.vz*dz)/d;if(ap>0||d<2.4){const s2=(4.2-d)/4.2*2.4;ix+=dx/d*s2;iz+=dz/d*s2}}}
+  // props: run from lit explosive barrels; line up a barrel behind a rival and shove it into them
+  if(MP.props&&!cross&&!c.air){for(const p of MP.props){if(p.dead||p.kind!=='xbarrel')continue;const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;if(p.fuse&&d<6){ix+=dx/d*3;iz+=dz/d*3}}
+    if(t&&!weak&&ai.dodge<=0&&!G.hill&&!G.stars&&ch.agg>.7){let bb=null,bsc=1e9;for(const p of MP.props){if(p.dead||p.fall||p.fuse||p.kind!=='xbarrel'||p.y>.3)continue;const dt2=Math.hypot(t.x-p.x,t.z-p.z),dc=Math.hypot(c.x-p.x,c.z-p.z);
+        if(dt2<6&&dc<10&&dc>1.2){const sc=dt2+dc*.5;if(sc<bsc){bsc=sc;bb=p}}}
+      if(bb){const ux=t.x-bb.x,uz=t.z-bb.z,ul=Math.hypot(ux,uz)||1,ax0=bb.x-ux/ul*1.5,az0=bb.z-uz/ul*1.5,ad=Math.hypot(ax0-c.x,az0-c.z);
+        if(ad>1.1&&E(ax0,az0)>1.5){ix=(ax0-c.x)/ad;iz=(az0-c.z)/ad}else{ix=ux/ul;iz=uz/ul;if(c.dashCd<=0&&Math.abs(wrap(Math.atan2(ux,uz)-c.a))<.3&&E(c.x+fx*6,c.z+fz*6)>1.5)dash=true}}}}
   // edge fear, judged by where we will be in half a second
   const qx=c.x+c.vx*.5,qz=c.z+c.vz*.5,e=E(qx,qz,cross),margin=Math.max(1.6,ch.care*(.35+.65*k)*(31/c.spec.acc)+c.hl*.3)*(weak?1.3:1);
   if(e<margin&&!c.air){const w=(margin-e)/margin*3,[gx,gz]=edgeGrad(qx,qz,cross);ix=ix*(1-Math.min(1,w*.5))+gx*w;iz=iz*(1-Math.min(1,w*.5))+gz*w;
@@ -2537,6 +2562,18 @@ function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='
   if(src&&src.maxHp&&c.hp<c.maxHp*.22&&amt>5)c.hp=0; // a hard crash on a wrecked car throws the driver out
   if(c.hp<=0){c.hp=0;ejectDriver(c);explosion(c.x,c.z);SFX.boom();if(c.player)buzz(120);shake=Math.max(shake,c.player?.5:.15);
     c.falling=true;c.boom=true;c.vy=12;c.vx*=.3;c.vz*=.3;c.v.paint.color.setHex(0x222222);eliminate(c,'wreck')}}
+// bot speech bubbles: short lines over the car, rate-limited
+const SAY={ko:['Бувай!','Хто наступний?','Легко!','Ще один!','Я тут бос!','Лети-лети!'],fall:['Аааа!','Не честно!','Я ще повернусь!','Ой-ой-ой!','Мамо!'],
+  wreck:['Мій мотор!','Ну от...','Кхе-кхе'],ouch:['Ей!','Обережно!','Ну все, тримайся!','Ай!','За що?!'],start:['Готуйтеся!','Сьогодні я виграю!','Хто сміливий?','Поїхали!'],win:['Перемога!','Я найкращий!']};
+const bubbles=[];
+function say(c,txt){if(!c||!G||!G.cars.includes(c)||c.player||G.auto&&!window.__sayTest)return;const now=G.T;if((c.sayT||-9)>now-5||(G.sayG||-9)>now-1.6)return;c.sayT=G.sayG=now;
+  const W=320,H=96,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.font='bold 40px Nunito,sans-serif';const tw=Math.min(W-30,x.measureText(txt).width+44);
+  x.fillStyle='rgba(255,255,255,.95)';x.beginPath();const l=(W-tw)/2;x.moveTo(l+18,8);x.arcTo(l+tw,8,l+tw,70,18);x.arcTo(l+tw,70,l,70,18);x.lineTo(W/2+12,70);x.lineTo(W/2,90);x.lineTo(W/2-12,70);x.arcTo(l,70,l,8,18);x.arcTo(l,8,l+tw,8,18);x.fill();
+  x.fillStyle='#2a2140';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,W/2,40,tw-20);
+  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.renderOrder=20;sp.scale.set(4.4,1.32,1);scene.add(sp);
+  for(const b of bubbles)if(b.c===c)b.t=99;bubbles.push({c,sp,t:0})}
+function stepBubbles(dt){for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.t+=dt;const c=b.c;b.sp.position.set(c.x,(c.y||0)+(c.v?c.v.top:1.4)+2.1,c.z);
+  b.sp.material.opacity=b.t<.15?b.t/.15:b.t>1.9?Math.max(0,1-(b.t-1.9)/.3):1;if(b.t>2.2||!G){scene.remove(b.sp);b.sp.material.map.dispose();b.sp.material.dispose();bubbles.splice(i,1)}}}
 const flyers=[];
 function ejectDriver(c){const d=c.v.driver;if(!d||d.out)return;d.out=true;const g=d.g;if(!d.home){d.home=g.position.clone();d.homeR=g.rotation.clone();d.par=g.parent}scene.attach(g);
   flyers.push({d,g,vx:c.vx*.5+rnd(-3,3),vy:rnd(13,16),vz:c.vz*.5+rnd(-3,3),sx:rnd(-8,8),sz:rnd(-8,8),t:0});if(c.player)flash('Водій вилетів!',1,true)}
@@ -2550,7 +2587,10 @@ function stepFlyers(dt){for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.
   if(f.t>7||f.g.position.y<-30){scene.remove(f.g);flyers.splice(i,1)}}}
 function eliminate(c,how){G.elim.push(c);
   let msg=how==='boom'?`${c.name} вибухнув`:how==='wreck'?`${c.name} згорів`:`${c.name} впав`;
-  if(how!=='boom'&&c.hitBy&&G.T-c.hitAt<4&&c.hitBy!==c){if(c.hitBy.kos!=null&&G.cars.includes(c.hitBy)){c.hitBy.kos++;comboHit(c.hitBy);if(c.hitBy.cos&&c.hitBy.cos.boom)boomFx(c.x,c.z,c.hitBy.cos.boom)}msg=how==='wreck'?`${c.hitBy.name} знищив ${c.name}`:`${c.hitBy.name} скинув ${c.name}`}
+  if(how!=='boom'&&c.hitBy&&G.T-c.hitAt<4&&c.hitBy!==c){if(c.hitBy.kos!=null&&G.cars.includes(c.hitBy)){c.hitBy.kos++;comboHit(c.hitBy);if(c.hitBy.cos&&c.hitBy.cos.boom)boomFx(c.x,c.z,c.hitBy.cos.boom)}msg=how==='wreck'?`${c.hitBy.name} знищив ${c.name}`:`${c.hitBy.name} скинув ${c.name}`;
+    if(c.hitByProp){msg+=' предметом';if(c.hitBy.player&&!G.auto){G.bonus=(G.bonus||0)+15;flash('Влучно предметом! +15',1,true);SFX.coin()}}
+    if(!c.hitBy.player&&Math.random()<.5)say(c.hitBy,pick(SAY.ko))}
+  if(!c.player&&how!=='boom'&&Math.random()<.4)say(c,pick(how==='wreck'?SAY.wreck:SAY.fall));
   feed(msg);if(G.resp){G.elim.pop();if(c.player)SFX.fall();c.resT=null;if(G.xfall)G.xfall(c);if(G.stars&&c.hs>0){const n=c.hs|0;c.hs=0;for(let i=0;i<n;i++)addStar(null,null,true);if(c.player)flash(`Втрачено ⭐${n}`,.8,true)}return}
   if(c.player){SFX.fall();const g=G;setTimeout(()=>{if(G===g)finish(false)},how==='boom'||how==='wreck'?1300:900)}
   else if(G.mode==='bomb'&&G.player.alive&&!G.player.falling)G.survived++}
@@ -2761,7 +2801,7 @@ function hillVisual(t){const on=!!(G&&G.hill&&G.zone);zoneGroup.visible=on;if(!o
 function step(dt){
   if(!G)return;const live=G.state==='play',m=G.mode;
   if(live)G.T+=dt;if(G.tut&&G.tut.step<2)G.T=0;
-  if(G.state==='count'){G.cd-=dt;if(G.cd<=0){G.state='play';flash('Вперед!',.7)}}
+  if(G.state==='count'){G.cd-=dt;if(G.cd<1.6&&!G.taunt){G.taunt=1;const bots=G.cars.filter(c=>!c.player);if(bots.length&&Math.random()<.5){G.sayG=-9;say(pick(bots),pick(SAY.start))}}if(G.cd<=0){G.state='play';flash('Вперед!',.7)}}
   if(G.hill&&live)hillStep(dt);if(G.stars)starsStep(dt,live);if(G.xstep)G.xstep(dt,live);
   if(m==='derby'&&live&&!G.resp){const rmin=G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-.3*dt);if(!G.shrinkMsg){G.shrinkMsg=true;flash(MAPS[G.map].shrink,1.6,true)}}}
   if(MP)mapUpdate(dt,G.R/R0);
@@ -3174,6 +3214,7 @@ function updateCarVisual(c,dt){
   if(c.bubble){c.bubble.visible=c.shieldT>0&&!c.falling&&(c.shieldT>1.5||Math.sin(performance.now()/60)>0);c.bubble.material.opacity=.2+.08*Math.sin(performance.now()/150)}
   const fx=Math.sin(c.a),fz=Math.cos(c.a),fwd=c.vx*fx+c.vz*fz,lat=c.vx*Math.cos(c.a)-c.vz*Math.sin(c.a);
   c.dist+=fwd*dt;
+  if(c.player&&!G.auto&&c.alive&&!c.falling&&!c.air&&c.slip>4.5&&Math.abs(fwd)>4){c.skT=(c.skT||0)-dt;if(c.skT<=0){c.skT=.11;SFX.skid(Math.min(.09,(c.slip-4)*.012))}}
   const acc=(fwd-c.lastF)/Math.max(dt,1e-3);c.lastF=fwd;
   c.pitch+=(clamp(acc*.006,-.1,.1)-c.pitch)*Math.min(1,dt*6);
   c.roll+=(clamp(-c.w*fwd*.0045+lat*.01,-.14,.14)-c.roll)*Math.min(1,dt*6);
@@ -3249,7 +3290,7 @@ function frame(now){
   if(save.cap===1&&now-last<31)return;
   const dt=Math.min(.1,(now-last)/1000);last=now;
   if(hitStop>0)hitStop-=dt;else if(G&&G.state!=='pause'){acc+=dt;let n=0;while(acc>=H&&n<20){step(H);acc-=H;n++}if(n>=20)acc=0}
-  stepParts(dt);stepFlyers(dt);stepRings(dt);flashL.intensity*=Math.exp(-dt*7);
+  stepParts(dt);stepFlyers(dt);stepBubbles(dt);stepRings(dt);flashL.intensity*=Math.exp(-dt*7);
   if(flashT>0){flashT-=dt;if(flashT<=0)$('banner').textContent=''}
   if(G&&G.state==='count'){const n=Math.ceil(G.cd);if(n>0)flash(String(n),.1)}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
@@ -3696,7 +3737,7 @@ addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'by
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
 loadCarModels();loadMapModels();
-window.__pc={snapshot:()=>{NET.ev=NET.ev||[];return snapshot()},mapState:m=>mapState(m),spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
+window.__pc={say:(c,t)=>{say(c,t);return bubbles.map(b=>[b.t,b.sp.position.toArray(),b.c.name])},snapshot:()=>{NET.ev=NET.ev||[];return snapshot()},mapState:m=>mapState(m),spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
 
 // merge static decor of every derby map (anything an animation moves or recolours stays separate)
 const matKey=m=>[m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.map&&m.map.uuid,m.roughness,m.metalness,m.transparent,m.opacity,m.side,m.flatShading,m.depthWrite,m.blending,m.envMap&&m.envMap.uuid,m.clearcoat,m.alphaTest,m.polygonOffset].join('|');
