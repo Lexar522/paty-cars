@@ -24,7 +24,7 @@ def build(cid, spec):
     car = Car(cid)
     wheels = spec['wheels']
     body_wheels = wheels if spec.get('body_wheels', True) else ()
-    body = shells.body_shell(spec['body'], body_wheels, chamfer=spec.get('chamfer', 0.4), skin=spec.get('skin', 0.1))
+    body = shells.body_shell(spec['body'], body_wheels, chamfer=spec.get('chamfer', 0.4), skin=spec.get('skin', 0.1), lift_in=spec.get('lift_in', 0.05))
     cutters = shells.well_cutters(body_wheels)
     if spec.get('seams'):
         cutters += shells.seam_cutters(*spec['seams'])

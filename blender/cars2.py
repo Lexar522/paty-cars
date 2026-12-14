@@ -74,8 +74,8 @@ HATCH = dict(
 
 # ---------------------------------------------------------------- gt: mid-engine wedge supercar
 def gt_details(car, s):
-    d.lamp(car, s, 0.56, 0.42, 0.3, 0.045, 'Head', 1)
-    d.led_line(car, s, 0.38, 0.72, 1)
+    d.lamp(car, s, 0.54, 0.37, 0.28, 0.045, 'Head', 1)
+    d.led_line(car, s, 0.32, 0.7, 1)
     d.led_line(car, s, 0.55, 0.74, -1, 'Tail', 0.024)
     d.bumper(car, s, 0.27, 1.5, 0.05, 0.22, 1)                  # splitter
     for k in range(-3, 4):                                      # diffuser fins
@@ -96,7 +96,6 @@ def gt_details(car, s):
                 car.add(bm_box(0.3, 0.01, 0.034), 'Paint', m @ trs((0, -0.04 + k * 0.04, 0)))
     # engine cover louvres and hood vents
     d.vents(car, s, 0, -0.95, 0.7, 0.5, 7)
-    d.vents(car, s, 0.32, 0.95, 0.24, 0.32, 4)
     # fixed ducktail wing riding on two fins
     top = s.top(0.3, -1.3)
     y0 = top[0].y if top else 0.66
@@ -104,20 +103,20 @@ def gt_details(car, s):
     for sx in (-1, 1):
         car.add(bm_box(0.03, 0.22, 0.2, 0.01), 'Gloss', trs((sx * 0.45, y0 + 0.1, -1.28)))
     d.mirrors(car, s, 0.72, 0.36, 'Gloss')
-    d.arch_lips(car, s, GT['wheels'], 'Paint', 0.025, 0.01)
     d.skirts(car, s, 0.45, -0.42, 0.28, 'Paint')
     d.fuel_cap(car, s, 0.62, -0.75)
 
 
 GT = dict(
     body=[(1.5, 0.26, 0.42, 0.62), (1.42, 0.24, 0.48, 0.78), (1.0, 0.24, 0.56, 0.86), (0.4, 0.24, 0.6, 0.88),
-          (-0.3, 0.24, 0.64, 0.9), (-1.0, 0.24, 0.68, 0.91), (-1.42, 0.26, 0.66, 0.86), (-1.5, 0.3, 0.62, 0.76)],
+          (-0.3, 0.24, 0.7, 0.9), (-1.0, 0.24, 0.82, 0.91), (-1.42, 0.26, 0.8, 0.86), (-1.5, 0.3, 0.74, 0.76)],
     chamfer=0.32,
     wheels=[(0.78, 0.92, 0.34, 0.32, 1), (0.8, -0.9, 0.36, 0.4, 0)],
     skin=0.05,
+    lift_in=-0.1,
     cabin=dict(zA=0.6, zB=0.05, zC=-0.4, zD=-1.02, belt=0.66, roof=1.0, hwb=0.72, hwr=0.5, bpillar=None, roof_mat='Gloss'),
     cockpit=(0.45, -0.55, 0.55, 0.34),
-    seams=(0.88, (0.42, -0.3), 0.3, 0.6),
+    seams=(0.88, (0.42, -0.3), 0.3, 0.5),
     details=gt_details,
     meta=dict(driver=[0.22, 0.38, -0.05], hw=0.92, hl=1.5, top=1.02, roof=dict(y=1.0, z=-0.2)),
 )
