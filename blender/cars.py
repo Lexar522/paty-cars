@@ -471,7 +471,6 @@ def monster_details(car, s):
                 a, b = (sx * 0.4, 1.22, z + dz), (sx * 0.72, 0.74, z + dz)
                 car.add(bm_tube([a, b], 0.05), 'Chrome')
                 car.add(bm_tube([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2])], 0.07), 'Red')
-    d.lamp(car, s, 0.5, 1.28, 0.24, 0.14, 'Head', 1)
     d.lamp(car, s, 0.6, 1.32, 0.12, 0.22, 'Tail', -1)
     d.grille(car, s, 1.2, 0.62, 0.2, 3)
     d.tube_frame(car, [((-0.85, 1.02, 1.6), (0.85, 1.02, 1.6)), ((-0.85, 1.02, -1.6), (0.85, 1.02, -1.6))]
@@ -487,7 +486,26 @@ def monster_details(car, s):
         for wz in (1.05, -1.05):
             car.add(fender_band(x * 0.6, x * 1.36, 0.72, wz, 0.86, 0.05, 30, 150, 20), 'Paint', sharp=50)
             car.add(fender_wall(x * 0.6, x * 0.66, 0.72, wz, 0.865, 1.0, 30, 150, 20), 'Paint', sharp=50)
-            car.add(bm_tube(arc_points((x * 1.36, 0.72, wz), 0.885, math.radians(30), math.radians(150), 20), 0.035), 'Black', sharp=70)
+            car.add(fender_band(x * 1.3, x * 1.44, 0.72, wz, 0.84, 0.1, 26, 154, 22), 'Gloss', sharp=50)   # black over-fender lip
+            if wz < 0:                                                                           # mud flaps
+                car.add(bm_box(0.5, 0.78, 0.03, 0.01), 'Black', trs((x * 1.05, 0.7, wz - 0.8)))
+            for k in (-1, 0, 1):                                                                 # fender bolts
+                a = math.radians(90 + k * 45)
+                car.add(bm_sphere(0.028, 10, 6), 'Chrome', trs((x * 1.45, 0.72 + math.sin(a) * 0.9, wz + math.cos(a) * 0.9)))
+    d.lamp(car, s, 0.48, 1.22, 0.22, 0.22, 'Head', 1, 'round')                                   # round spot lamps under the grille line
+    d.scoop(car, s, 0.95, 0.46, 0.46, 0.09, 'Gloss')                                         # blower scoop
+    for x in (0.17, -0.17):                                                                  # racing stripes
+        d.stripe(car, s, x - 0.06, x + 0.06, 1.5, 0.78, 'Gloss')
+    for x in (-1, 1):                                                                        # chrome side steps
+        car.add(bm_tube([(x * 0.8, 0.98, 0.55), (x * 0.8, 0.98, -0.55)], 0.045), 'Chrome', sharp=60)
+        for z in (0.45, -0.45):
+            car.add(bm_box(0.1, 0.04, 0.05), 'Black', trs((x * 0.76, 0.98, z)))
+    for x in (-0.62, 0.62):                                                                  # sport bar over the bed
+        car.add(bm_tube([(x, 1.3, -0.68), (x, 1.86, -0.62), (x * 0.6, 1.9, -0.62)], 0.045), 'Gloss', sharp=60)
+    car.add(bm_tube([(-0.38, 1.9, -0.62), (0.38, 1.9, -0.62)], 0.045), 'Gloss', sharp=60)
+    for x in (-0.25, 0.25):
+        car.add(bm_cyl(0.09, 0.09, 0.08, 18, 'z'), 'Trim', trs((x, 2.0, -0.6)))
+        car.add(bm_cyl(0.075, 0.075, 0.09, 18, 'z'), 'Head', trs((x, 2.0, -0.61)))
     d.plate(car, s, 1.12, -1)
     d.mirrors(car, s, 1.56, 0.68, 'Black')
     d.handles(car, s, 1.38, (0.2,))
