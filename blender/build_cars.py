@@ -15,6 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shells  # noqa: E402
 from carkit import Car, Surface, flat_panels  # noqa: E402
 from cars import CARS  # noqa: E402
+from cars2 import CARS2  # noqa: E402
+
+CARS.update(CARS2)
 
 
 def build(cid, spec):

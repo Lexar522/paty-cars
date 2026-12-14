@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.20',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.21',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -448,6 +448,10 @@ const CARS=[
   {id:'spring', n:'Пружинка', cls:'light', price:1300,col:0xff7bd0,d:'Стрибає на пружинах! Здібність: високий стрибок, приземлення розкидає всіх поруч.',t:{ab:'spring',abCd:4.5}},
   {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:6}},
   {id:'dozer',  n:'Бульдозер',cls:'heavy', price:1500,col:0xff8a3d,d:'Пікап з кенгурятником. Його дуже важко зрушити з місця.'},
+  {id:'hatch',  n:'Крихта',   cls:'light', price:900, col:0xf4f4f4,d:'Ралійний хетчбек з люстрою фар. Найкраще керування серед легких.',t:{turn:8.2,grip:7.0},fb:{hw:.86,hl:1.24,top:1.42,y:.27,h:.5,w:[[.72,.76,.36,.32,1],[.72,-.74,.36,.32,0]]}},
+  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22,m:1.02,hp:90},fb:{hw:.92,hl:1.5,top:1.02,y:.24,h:.4,w:[[.78,.92,.35,.32,1],[.8,-.9,.4,.4,0]]}},
+  {id:'rod',    n:'Хот-род',  cls:'medium',price:1700,col:0xff3b5c,d:'Хот-род з відкритим мотором. Потужний ривок і сильний таран.',t:{dash:21,m:1.6,acc:32},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
+  {id:'van',    n:'Мандрівник',cls:'heavy',price:1200,col:0x3ee0e0,d:'Ретро-фургон з дошкою для серфу. Високий і важкий, добре таранить.',t:{acc:28,turn:5.3,m:2.0},fb:{hw:.9,hl:1.52,top:1.95,y:.3,h:.74,w:[[.76,.95,.38,.32,1],[.76,-.9,.38,.32,0]]}},
   {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.3,acc:27.5}}];
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
 const PAINTS=[0xffd23f,0xff3b5c,0x4d7cff,0x34d399,0xff8a3d,0xb36bff,0xf4f4f4,0x2b2b36,0x3ee0e0,0xff7bd0];
@@ -766,7 +770,7 @@ function buildCar(id,color){
     :new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.25,envMapIntensity:.7}),.18);
   const P=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;body.add(o);return o};
   const wheels=[];
-  const wst=id==='bug'||id==='monster'||id==='dozer'?'off':id==='bolt'||id==='storm'||id==='spring'?'sport':'std';
+  const wst=id==='bug'||id==='monster'||id==='dozer'?'off':id==='bolt'||id==='storm'||id==='spring'||id==='gt'||id==='rod'?'sport':'std';
   const W=(x,z,r,w,front)=>{const G=wheelGeo(r,w,wst);for(const sx of [-1,1]){const p=new THREE.Group();p.position.set(x*sx,r,z);const s=new THREE.Group();p.add(s);
     const t=new THREE.Mesh(G.tyre,MAT.tyreT);t.castShadow=true;s.add(t);s.add(new THREE.Mesh(G.rim,wst==='off'?MAT.rimOff:MAT.rim),new THREE.Mesh(G.dark,MAT.dark),new THREE.Mesh(G.cap,paint));
     if(wst!=='off'){const cal=new THREE.Mesh(G.cal,MAT.caliper);cal.rotation.x=front?-.7:.7;p.add(cal)}
@@ -948,6 +952,8 @@ function buildCar(id,color){
     lamp(.55,1.26,1.43,.26,.14,MAT.head);lamp(.72,1.3,-1.465,.12,.24,MAT.tail);
     W(1.05,1.05,.72,.6,1);W(1.05,-1.05,.72,.6,0);
     D({wiper:[1.49,.73,1.0],plate:[[-1.47,1.12,1]],grille:[1.44,1.2,.7],mirror:[.93,1.53,.46],cabin:[1.48,.5,1.2,1.22,.0],driver:[.25,1.28,.05],doors:[.862,[.4,-.4],1.02,1.46,-.25],stack:[[.5,1.8,-1.25,1.0],[-.5,1.8,-1.25,1.0]]});hw=1.36;hl=1.62;top=2.02;break;
+  default:{const f=CAR[id].fb;P(box(f.hw*1.84,f.h,f.hl*1.94),paint,0,f.y+f.h/2,0);P(box(f.hw*1.5,f.top-f.y-f.h-.04,f.hl*.9),MAT.glass,0,(f.top+f.y+f.h)/2-.02,-.1);
+    for(const w of f.w)W(...w);hw=f.hw;hl=f.hl;top=f.top;break}
   }
   flushB();
   const blob=new THREE.Mesh(cg('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),blobMat);blob.scale.set(hw*2.9,1,hl*2.6);blob.position.y=.03;blob.renderOrder=-1;root.add(blob);
@@ -3808,7 +3814,7 @@ const TIC=(()=>{const O='#120c22',A1='#6ff8ff',A2='#0b9fd6',W='#ffffff';
     box:'M4 27.5 L4 18 Q4 15 7 15 L15 15 L18 7.5 Q19 5.5 22 5.5 L44 5.5 Q47 5.5 49 8 L53 14.5 Q60 15.5 61 19 L61 27.5 Q61 30 58.5 30 L6.5 30 Q4 30 4 27.5 Z'};
   const WIN={sport:'M23 18.6 Q26.5 12.6 31 12 L40 12 Q44 12 47 15.6 L49 18.6 Z',box:'M17.6 15 L20 8.6 Q20.6 7.5 22.2 7.5 L43 7.5 Q45 7.5 46.2 9.2 L50 15 Z'};
   const PIL={sport:'M35.5 12 L35 18.6',box:'M33 7.5 L33 15'};
-  const shape=id=>['bolt','storm','bug'].includes(id)?'sport':'box';
+  const shape=id=>['bolt','storm','bug','gt','rod','hatch'].includes(id)?'sport':'box';
   const mix=(c,t,k)=>'#'+new THREE.Color(c).lerp(new THREE.Color(t),k).getHexString();
   const hx=c=>c.slice(1);
   const lin=(id,stops,x2=0,y2=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!=null?` stop-opacity="${a}"`:''}/>`).join('')}</linearGradient>`;
