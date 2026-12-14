@@ -70,7 +70,7 @@ def _fender_lift(x, y, z, hw, wheels, skin=0.1, fade=0.4):
     return need * k * _smoothstep(inner - 0.3, inner + 0.05, abs(x))
 
 
-def body_shell(stations, wheels=(), chamfer=0.4, bevel=0.022):
+def body_shell(stations, wheels=(), chamfer=0.4, bevel=0.022, skin=0.1):
     """Loft (z, ybot, ytop, hw) stations front to back into one closed painted body.
 
     The section is made of flat panels with crisp creases (lightly bevelled), and the outer
@@ -81,7 +81,7 @@ def body_shell(stations, wheels=(), chamfer=0.4, bevel=0.022):
     rings = []
     for z, yb, yt, hw in stations:
         pts = _ring(z, yb, yt, hw, chamfer)
-        pts = [(x, y + (_fender_lift(x, y, z, hw, wheels) if y > (yb + yt) / 2 else 0), z) for x, y, z in pts]
+        pts = [(x, y + (_fender_lift(x, y, z, hw, wheels, skin) if y > (yb + yt) / 2 else 0), z) for x, y, z in pts]
         rings.append([bm.verts.new(p) for p in pts])
     for a, b in zip(rings, rings[1:]):
         for i in range(RING):
