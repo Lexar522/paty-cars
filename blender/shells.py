@@ -164,7 +164,7 @@ def cockpit_cutter(z0, z1, hw, yfloor, ytop=5.0):
     return bm, 'Interior'
 
 
-def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055, bevel=0.035, sink=0.08):
+def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055, bevel=0.035, sink=0.08, roof_mat=None):
     """Greenhouse: windshield base zA -> roof front zB -> roof rear zC -> rear glass base zD.
 
     Windows are inset into the shell so the painted pillars and roof frame them.
@@ -216,6 +216,13 @@ def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055,
         f.material_index = 0
     for f in windows:
         f.material_index = 1
-    ob = obj_from_bm('cabin', bm, ['Paint', 'Glass'])
+    mats = ['Paint', 'Glass']
+    if roof_mat:  # contrasting roof panel ("floating roof")
+        mats.append(roof_mat)
+        win = set(windows)
+        for f in bm.faces:
+            if f not in win and f.normal.y > 0.55 and f.calc_center_median().y > roof - 0.05:
+                f.material_index = 2
+    ob = obj_from_bm('cabin', bm, mats)
     smooth(ob.data, 50)
     return ob

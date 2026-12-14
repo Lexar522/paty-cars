@@ -38,7 +38,7 @@ def lamp(car, surf, x, y, w, h, kind='Head', end=1, shape='rect', depth=0.07):
         car.glow(kind.lower(), pos + n * 0.08)
 
 
-def grille(car, surf, y, w, h, slats=3, frame_mat='Chrome', mesh_mat='Black'):
+def grille(car, surf, y, w, h, slats=3, frame_mat='Gloss', mesh_mat='Black'):
     hit = surf.front(0, y)
     if not hit:
         return
@@ -71,7 +71,7 @@ def plate(car, surf, y, end=1):
     car.add(bm, 'Plate', m, sharp=10)
 
 
-def bumper(car, surf, y, w, h, d, end=1, mat='Black', inset=0.04):
+def bumper(car, surf, y, w, h, d, end=1, mat='Gloss', inset=0.04):
     hit = surf.front(0, y) if end > 0 else surf.back(0, y)
     if not hit:
         return
@@ -286,3 +286,15 @@ def mirror_x(segs):
         out.append(((-a[0], a[1], a[2]), (-b[0], b[1], b[2])))
     return out
 
+
+
+def led_line(car, surf, y, half, end=1, kind='Head', r=0.02, n=16, lift=0.016):
+    """Thin LED strip that follows the nose (end=1) or tail (end=-1) contour across the car."""
+    pts = []
+    for i in range(n + 1):
+        x = -half + 2 * half * i / n
+        hit = surf.front(x, y) if end > 0 else surf.back(x, y)
+        if hit:
+            pts.append(hit[0] + _toward(hit[1], FORWARD * end, 1.5) * lift)
+    if len(pts) > 2:
+        car.add(bm_tube([tuple(p) for p in pts], r, res=6), kind, sharp=80)

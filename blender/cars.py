@@ -13,8 +13,10 @@ from carkit import arc_points, bm_box, bm_cyl, bm_sphere, bm_tube, frame, helix_
 
 # ---------------------------------------------------------------- bolt
 def bolt_details(car, s):
-    d.lamp(car, s, 0.5, 0.5, 0.3, 0.085, 'Head', 1)
-    d.lamp(car, s, 0.5, 0.6, 0.34, 0.07, 'Tail', -1)
+    d.lamp(car, s, 0.5, 0.49, 0.3, 0.055, 'Head', 1)
+    d.lamp(car, s, 0.5, 0.6, 0.34, 0.06, 'Tail', -1)
+    d.led_line(car, s, 0.44, 0.64, 1)
+    d.led_line(car, s, 0.6, 0.62, -1, 'Tail')
     d.grille(car, s, 0.36, 0.7, 0.1, 2, 'Trim')
     d.bumper(car, s, 0.28, 1.36, 0.05, 0.16, 1)                       # front splitter
     d.bumper(car, s, 0.32, 1.2, 0.09, 0.14, -1)                       # rear diffuser
@@ -23,7 +25,7 @@ def bolt_details(car, s):
     d.plate(car, s, 0.46, -1)
     d.exhausts(car, s, (0.32, -0.32), 0.33)
     d.wing(car, s, -0.98, 1.32, 0.3, 0.16)
-    d.mirrors(car, s, 0.86, 0.33)
+    d.mirrors(car, s, 0.86, 0.33, 'Gloss')
     d.handles(car, s, 0.6, (-0.3,))
     d.fuel_cap(car, s, 0.62, -0.85)
     d.wipers(car, s, 0.38, (-0.42, 0.02))
@@ -44,7 +46,8 @@ BOLT = dict(
           (0.0, 0.25, 0.72, 0.82), (-0.5, 0.25, 0.74, 0.82), (-1.0, 0.25, 0.76, 0.81), (-1.28, 0.27, 0.74, 0.78),
           (-1.36, 0.32, 0.68, 0.68)],
     wheels=[(0.7, 0.8, 0.36, 0.3, 1), (0.72, -0.82, 0.37, 0.34, 0)],
-    cabin=dict(zA=0.45, zB=-0.1, zC=-0.42, zD=-1.05, belt=0.8, roof=1.1, hwb=0.68, hwr=0.52, bpillar=0.45),
+    cabin=dict(zA=0.45, zB=-0.1, zC=-0.42, zD=-1.05, belt=0.8, roof=1.1, hwb=0.68, hwr=0.52, bpillar=0.45, roof_mat='Gloss'),
+    chamfer=0.3,
     cockpit=(0.3, -0.75, 0.5, 0.4),
     seams=(0.82, (0.42, -0.5), 0.34, 0.62),
     details=bolt_details,
@@ -192,7 +195,9 @@ BUG = dict(
 
 # ---------------------------------------------------------------- cube
 def cube_details(car, s):
-    d.lamp(car, s, 0.53, 0.63, 0.32, 0.13, 'Head', 1)
+    d.lamp(car, s, 0.53, 0.66, 0.32, 0.08, 'Head', 1)
+    d.led_line(car, s, 0.58, 0.64, 1)
+    d.led_line(car, s, 0.7, 0.6, -1, 'Tail')
     d.lamp(car, s, 0.66, 0.9, 0.13, 0.3, 'Tail', -1)
     d.grille(car, s, 0.55, 0.52, 0.14, 3)
     d.bumper(car, s, 0.38, 1.64, 0.2, 0.16, 1)
@@ -201,7 +206,7 @@ def cube_details(car, s):
     d.plate(car, s, 0.6, -1)
     d.roof_rails(car, s, 0.52, -0.05, -0.95)
     car.add(bm_box(1.2, 0.04, 0.22, 0.02), 'Paint', trs((0, 1.37, -1.17)))   # roof spoiler
-    d.mirrors(car, s, 0.86, 0.44)
+    d.mirrors(car, s, 0.86, 0.44, 'Gloss')
     d.handles(car, s, 0.68, (0.25, -0.45))
     d.fuel_cap(car, s, 0.7, -0.75)
     d.wipers(car, s, 0.43, (-0.46, 0.02))
@@ -216,7 +221,8 @@ CUBE = dict(
     body=[(1.38, 0.30, 0.58, 0.7), (1.3, 0.27, 0.66, 0.8), (0.9, 0.27, 0.76, 0.83), (0.4, 0.27, 0.8, 0.84),
           (-0.4, 0.27, 0.82, 0.84), (-1.1, 0.27, 0.82, 0.83), (-1.3, 0.28, 0.78, 0.8), (-1.38, 0.32, 0.72, 0.72)],
     wheels=[(0.74, 0.82, 0.38, 0.32, 1), (0.74, -0.82, 0.38, 0.32, 0)],
-    cabin=dict(zA=0.5, zB=0.0, zC=-1.14, zD=-1.3, belt=0.8, roof=1.36, hwb=0.74, hwr=0.64, bpillar=0.5),
+    cabin=dict(zA=0.5, zB=0.0, zC=-1.14, zD=-1.3, belt=0.8, roof=1.36, hwb=0.74, hwr=0.64, bpillar=0.5, roof_mat='Gloss'),
+    chamfer=0.3,
     cockpit=(0.35, -1.0, 0.55, 0.5),
     seams=(0.84, (0.5, -0.32), 0.36, 0.74),
     details=cube_details,
@@ -226,31 +232,33 @@ CUBE = dict(
 
 # ---------------------------------------------------------------- storm
 def storm_details(car, s):
-    d.lamp(car, s, 0.62, 0.54, 0.19, 0.19, 'Head', 1, 'round')
-    d.lamp(car, s, 0.4, 0.54, 0.14, 0.14, 'Head', 1, 'round')
+    d.lamp(car, s, 0.52, 0.57, 0.36, 0.065, 'Head', 1)
+    d.led_line(car, s, 0.5, 0.68, 1)
+    d.led_line(car, s, 0.62, 0.7, -1, 'Tail')
     d.lamp(car, s, 0.5, 0.62, 0.42, 0.085, 'Tail', -1)
     d.grille(car, s, 0.54, 0.5, 0.16, 2, 'Chrome')
-    d.bumper(car, s, 0.35, 1.56, 0.09, 0.12, 1, 'Chrome')
-    d.bumper(car, s, 0.37, 1.56, 0.09, 0.12, -1, 'Chrome')
+    d.bumper(car, s, 0.35, 1.56, 0.09, 0.12, 1)
+    d.bumper(car, s, 0.37, 1.56, 0.09, 0.12, -1)
     d.plate(car, s, 0.44, -1)
     d.scoop(car, s, 0.62, 0.46, 0.5, 0.06)
     for x in (0.18, -0.18):
         d.stripe(car, s, x - 0.07, x + 0.07, 1.52, -1.52)
     d.wing(car, s, -1.22, 1.5, 0.32, 0.17, 'Paint', 'Paint')
-    d.mirrors(car, s, 0.94, 0.1)
+    d.mirrors(car, s, 0.94, 0.1, 'Gloss')
     d.handles(car, s, 0.64, (-0.2,))
     d.fuel_cap(car, s, 0.66, -0.95, -1)
     d.exhausts(car, s, (0.42, -0.42), 0.32, 0.065)
     d.wipers(car, s, 0.08, (-0.45, 0.02))
     d.arch_lips(car, s, STORM['wheels'], 'Paint', 0.03)
-    d.skirts(car, s, 0.5, -0.55, 0.3, 'Chrome')
+    d.skirts(car, s, 0.5, -0.55, 0.3, 'Gloss')
 
 
 STORM = dict(
     body=[(1.5, 0.30, 0.56, 0.74), (1.42, 0.27, 0.64, 0.84), (0.9, 0.27, 0.72, 0.86), (0.2, 0.27, 0.74, 0.86),
           (-0.5, 0.27, 0.76, 0.86), (-1.1, 0.27, 0.78, 0.86), (-1.42, 0.28, 0.76, 0.84), (-1.5, 0.32, 0.7, 0.74)],
     wheels=[(0.76, 0.92, 0.38, 0.32, 1), (0.76, -0.92, 0.42, 0.4, 0)],
-    cabin=dict(zA=0.15, zB=-0.32, zC=-0.72, zD=-1.08, belt=0.88, roof=1.2, hwb=0.7, hwr=0.58, bpillar=0.6),
+    cabin=dict(zA=0.15, zB=-0.32, zC=-0.72, zD=-1.08, belt=0.88, roof=1.2, hwb=0.7, hwr=0.58, bpillar=0.6, roof_mat='Gloss'),
+    chamfer=0.3,
     cockpit=(0.05, -0.95, 0.55, 0.42),
     seams=(0.86, (0.12, -0.8), 0.36, 0.7),
     details=storm_details,
@@ -312,6 +320,8 @@ def magnet_details(car, s):
     d.lamp(car, s, 0.52, 0.68, 0.34, 0.1, 'Head', 1)
     d.lamp(car, s, 0.69, 0.92, 0.12, 0.3, 'Tail', -1)
     d.grille(car, s, 0.6, 0.62, 0.18, 4)
+    d.led_line(car, s, 0.75, 0.62, 1)
+    d.led_line(car, s, 0.72, 0.56, -1, 'Tail')
     d.bumper(car, s, 0.42, 1.72, 0.22, 0.18, 1, 'Steel')
     d.bumper(car, s, 0.4, 1.68, 0.2, 0.16, -1)
     nose = s.front(0, 0.42)
@@ -368,6 +378,8 @@ def dozer_details(car, s):
     d.lamp(car, s, 0.6, 0.88, 0.28, 0.16, 'Head', 1)
     d.lamp(car, s, 0.82, 0.92, 0.12, 0.3, 'Tail', -1)
     d.grille(car, s, 0.78, 0.8, 0.26, 4)
+    d.led_line(car, s, 0.95, 0.78, 1)
+    d.led_line(car, s, 0.98, 0.7, -1, 'Tail')
     d.bumper(car, s, 0.55, 1.78, 0.16, 0.18, 1, 'Steel')
     d.bumper(car, s, 0.52, 1.78, 0.16, 0.16, -1)
     # kangaroo bar with spot lights
