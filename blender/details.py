@@ -298,3 +298,21 @@ def led_line(car, surf, y, half, end=1, kind='Head', r=0.02, n=16, lift=0.016):
             pts.append(hit[0] + _toward(hit[1], FORWARD * end, 1.5) * lift)
     if len(pts) > 2:
         car.add(bm_tube([tuple(p) for p in pts], r, res=6), kind, sharp=80)
+
+
+def side_strip(car, surf, y, z0, z1, mat='Chrome', r=0.016, n=18, lift=0.012):
+    """Trim strip along both body sides at height y; skips samples that miss the body."""
+    for sgn in (-1, 1):
+        pts = []
+        for i in range(n + 1):
+            z = z0 + (z1 - z0) * i / n
+            hit = surf.side(y, z, sgn)
+            if hit and abs(hit[0].y - y) < 0.05:
+                pts.append(tuple(hit[0] + hit[1] * lift))
+            elif len(pts) > 1:
+                car.add(bm_tube(pts, r), mat, sharp=60)
+                pts = []
+            else:
+                pts = []
+        if len(pts) > 1:
+            car.add(bm_tube(pts, r), mat, sharp=60)

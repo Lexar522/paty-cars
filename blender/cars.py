@@ -200,6 +200,9 @@ def cube_details(car, s):
     d.lamp(car, s, 0.66, 0.9, 0.13, 0.3, 'Tail', -1)
     d.grille(car, s, 0.55, 0.52, 0.14, 3)
     d.bumper(car, s, 0.38, 1.64, 0.2, 0.16, 1)
+    d.lamp(car, s, 0.62, 0.38, 0.09, 0.09, 'Head', 1, 'round', 0.05)    # fog lamps in the bumper
+    d.vents(car, s, 0.3, 0.95, 0.2, 0.26, 3)
+    d.side_strip(car, s, 0.5, 1.1, -1.1, 'Gloss', 0.018)
     d.bumper(car, s, 0.38, 1.64, 0.2, 0.16, -1)
     d.plate(car, s, 0.38, 1)
     d.plate(car, s, 0.6, -1)
@@ -279,8 +282,9 @@ def spring_details(car, s):
     car.add(bm_cyl(0.22, 0.24, 0.05, 20, 'y'), 'Steel', trs((0, 1.44, -0.2)))
     d.lamp(car, s, 0.36, 0.86, 0.16, 0.16, 'Head', 1, 'round')
     d.lamp(car, s, 0.42, 0.9, 0.14, 0.1, 'Tail', -1)
-    d.bumper(car, s, 0.68, 1.3, 0.12, 0.12, 1)
-    d.bumper(car, s, 0.68, 1.3, 0.12, 0.12, -1)
+    d.bumper(car, s, 0.68, 1.3, 0.12, 0.12, 1, 'Chrome')
+    d.bumper(car, s, 0.68, 1.3, 0.12, 0.12, -1, 'Chrome')
+    d.side_strip(car, s, 0.84, 1.0, -1.0)
     d.plate(car, s, 0.82, -1)
     d.mirrors(car, s, 1.06, 0.45)
     d.handles(car, s, 0.95, (-0.15,))
@@ -292,7 +296,7 @@ SPRING = dict(
     body=[(1.04, 0.66, 0.86, 0.6), (0.96, 0.62, 0.95, 0.68), (0.5, 0.6, 1.0, 0.72), (-0.3, 0.6, 1.02, 0.72),
           (-0.86, 0.62, 0.98, 0.68), (-1.04, 0.66, 0.9, 0.6)],
     wheels=[(0.74, 0.66, 0.36, 0.3, 1), (0.74, -0.62, 0.36, 0.3, 0)],
-    cabin=dict(zA=0.5, zB=0.15, zC=-0.45, zD=-0.78, belt=1.0, roof=1.42, hwb=0.62, hwr=0.52, bpillar=0.5),
+    cabin=dict(zA=0.5, zB=0.15, zC=-0.45, zD=-0.78, belt=1.0, roof=1.42, hwb=0.62, hwr=0.52, bpillar=0.5, roof_mat='White'),
     cockpit=(0.38, -0.65, 0.48, 0.8),
     seams=(0.72, (0.46, -0.48), 0.66, 0.96),
     details=spring_details,

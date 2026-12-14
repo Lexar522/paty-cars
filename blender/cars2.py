@@ -112,7 +112,7 @@ GT = dict(
     wells=supercar.wells,
     body=None,
     wheels=[(0.78, 0.92, 0.34, 0.32, 1), (0.8, -0.92, 0.36, 0.36, 0)],
-    cabin=dict(zA=0.64, zB=0.1, zC=-0.26, zD=-1.2, belt=0.57, roof=0.92, hwb=0.58, hwr=0.42, bpillar=None),
+    cabin=dict(zA=0.64, zB=0.1, zC=-0.26, zD=-1.2, belt=0.57, roof=0.92, hwb=0.58, hwr=0.42, bpillar=None, roof_mat='Gloss'),
     cockpit=(0.55, -0.55, 0.5, 0.3),
     seams=(0.86, (0.42, -0.24), 0.33, 0.5),
     details=gt_details,
