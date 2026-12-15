@@ -427,7 +427,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.50',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.51',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -3374,6 +3374,7 @@ function carCar(A,B){
   if(G.mode!=='soccer'||atk.team!==vic.team){vic.hitBy=atk;vic.hitAt=G.T;vic.hitByProp=false}
   if(G.xhit)G.xhit(A,B,atk,vic,imp);
   if(G.stars&&imp>8&&vic.hs>=1&&(vic.dropCd||0)<G.T){vic.dropCd=G.T+1;const n=Math.min(vic.hs|0,Math.max(1,Math.ceil(vic.hs/2)),5);vic.hs-=n;for(let i=0;i<n;i++)addStar(vic.x,vic.z,false);if(vic.player)flash(`-⭐${n}`,.6,true);SFX.tick()}
+  if(G.mode==='derby'&&imp>9){dent(vic,px,pz,imp);dent(atk,px,pz,imp*.6)}
   if(G.mode==='derby'&&imp>12){const dm=(imp-12)*.8*(rammed?1.4:1);if(vic.maxHp)damage(vic,dm*Math.sqrt(Math.min(4,atk.m/vic.m)),atk);if(atk.maxHp)damage(atk,dm*.25,null)}
   if(imp>5){sparks(px,pz,Math.min(14,imp|0));if(A.player||B.player){shake=Math.min(.4,imp*.022);SFX.crash(imp);if(imp>7)buzz(imp>16?60:imp>11?32:14)}
     else if(G.player&&imp>8&&Math.hypot(px-G.player.x,pz-G.player.z)<14)SFX.crash(imp,1)}
@@ -3558,6 +3559,26 @@ function thinkBomb(c,dt){
 function feed(msg){const d=document.createElement('div');d.textContent=msg;$('feed').prepend(d);while($('feed').children.length>3)$('feed').lastChild.remove()}
 let flashT=0;function flash(t,s,small){$('banner').textContent=t;$('banner').classList.toggle('small',!!small);flashT=s}
 
+// body damage: hard hits push the panels in around the contact point, and parts break off as health drops
+const _dv=new THREE.Vector3(),_dm=new THREE.Matrix4();
+function dent(c,px,pz,imp){if(!c||!c.v||!c.maxHp||G.mode!=='derby'||imp<9||(c.dentT||0)>G.T||!c.alive||c.falling)return;c.dentT=G.T+.18;
+  const a=c.a,dx=px-c.x,dz=pz-c.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a),ll=Math.hypot(lx,lz)||1,nx=-lx/ll,nz=-lz/ll;  // inward push direction (body frame)
+  const str=Math.min(.2,(imp-7)*.02),Rr=.5+Math.min(.25,imp*.012);
+  for(const o of c.v.body.children){if(!o.isMesh||o.userData.nodent||!o.geometry.attributes.position)continue;
+    if(!o.userData.dent){o.geometry=o.geometry.clone();o.userData.dent=1;o.userData.orig=o.geometry.attributes.position.array.slice();(c.dents||(c.dents=[])).push(o)}
+    o.updateMatrix();_dm.copy(o.matrix).invert();const P=o.geometry.attributes.position,A=P.array,O=o.userData.orig;
+    // contact point and push direction in the mesh's own space
+    _dv.set(lx,0,lz).applyMatrix4(_dm);const cx=_dv.x,cz=_dv.z;_dv.set(nx,0,nz).transformDirection(_dm);const ux=_dv.x,uz=_dv.z;let ch=false;
+    for(let i=0;i<A.length;i+=3){if(A[i+1]<.12)continue;const d=Math.hypot(A[i]-cx,A[i+2]-cz);if(d>=Rr)continue;const f=(1-d/Rr),k=f*f*str;
+      let x=A[i]+ux*k,z=A[i+2]+uz*k;const ox=x-O[i],oz=z-O[i+2],od=Math.hypot(ox,oz);if(od>.3){x=O[i]+ox/od*.3;z=O[i+2]+oz/od*.3}A[i]=x;A[i+2]=z;A[i+1]-=k*.25;ch=true}
+    if(ch){P.needsUpdate=true;o.geometry.computeVertexNormals()}}
+  // bits fly off at 65 % and 35 % health: paint chips and a piece of bumper from the hit side
+  const lvl=c.hp<c.maxHp*.35?2:c.hp<c.maxHp*.65?1:0;if(lvl>(c.brk||0)){c.brk=lvl;const bx=c.x+(px-c.x)*.7,bz=c.z+(pz-c.z)*.7;
+    for(let i=0;i<5;i++)spawn(pGeo.cube,c.v.paint,bx,.6,bz,c.vx*.3+rnd(-4,4)-nx*2,rnd(4,8),c.vz*.3+rnd(-4,4)-nz*2,rnd(1,1.6),{g:-22});
+    spawn(cg('bumpG',()=>box(1.1,.18,.2)),MAT.dark,bx,.4,bz,c.vx*.3+rnd(-3,3),rnd(5,8),c.vz*.3+rnd(-3,3),1.8,{g:-22});
+    if(c.player||Math.hypot(c.x-G.player.x,c.z-G.player.z)<14)SFX.crash&&SFX.crash(10)}}
+window.__dent=(...a)=>dent(...a);
+function undent(c){if(c.dents)for(const o of c.dents){const P=o.geometry.attributes.position;P.array.set(o.userData.orig);P.needsUpdate=true;o.geometry.computeVertexNormals()}c.brk=0}
 function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=2;c.hp-=amt;
   if(src&&src!==c&&src.name){c.hitBy=src;c.hitAt=G.T}
   if(c.player&&amt>3){hurtT=.35}
@@ -3675,7 +3696,7 @@ function starsStep(dt,live){const L=G.starL;if(live){G.starT-=dt;if(G.starT<=0&&
   if(live){G.time-=dt;const lead=G.cars.reduce((a,b)=>b.hs>a.hs?b:a);if(lead.hs>=G.goal||G.time<=0){G.time=Math.max(0,G.time);finish(G.cars.slice().sort((a,b)=>b.hs-a.hs)[0]===G.player)}}}
 function respawn(c){const s=(G.xspawn&&G.xspawn(c))||randomSpot()||[0,0];place(c,s[0],s[1]);
   setGiant(c,false);c.giantT=0;c.shieldT=1.5;
-  Object.assign(c,{alive:true,falling:false,boom:false,fallScale:1,tumX:0,tumZ:0,air:false,springJ:false,onRamp:null,hp:c.maxHp,hitBy:null,resT:null,dashCd:.5});
+  Object.assign(c,{alive:true,falling:false,boom:false,fallScale:1,tumX:0,tumZ:0,air:false,springJ:false,onRamp:null,hp:c.maxHp,hitBy:null,resT:null,dashCd:.5});undent(c);
   c.g.visible=true;c.g.scale.setScalar(1);c.v.paint.color.setHex(c.col);
   const d=c.v.driver;if(d&&d.out){const i=flyers.findIndex(f=>f.d===d);if(i>=0){flyers.splice(i,1)}d.out=false;d.chute.visible=false;d.par.add(d.g);d.g.position.copy(d.home);d.g.rotation.copy(d.homeR);d.g.scale.setScalar(1)}
   for(let i=0;i<12;i++)spawn(pGeo.cube,pMat.spark,c.x,1,c.z,rnd(-4,4),rnd(3,7),rnd(-4,4),.5);if(c.player)flash('Знову в бій!',.6)}
