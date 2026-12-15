@@ -118,6 +118,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .maps{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
 .maps button{flex:none;min-height:40px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--ink2);font:700 14px Rubik,sans-serif;white-space:nowrap}
 .maps button.on{border-color:var(--y);background:#3a2a5e}
+.maps{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,52px);grid-auto-columns:92px;gap:6px}
+.maps button.mapc{position:relative;min-height:0;height:52px;padding:4px 4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(150deg,var(--a),var(--b));border:2px solid rgba(255,255,255,.12);box-shadow:0 3px 0 #120a22,inset 0 -18px 18px rgba(0,0,0,.35);overflow:hidden}
+.maps button.mapc b{font-size:20px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.maps button.mapc span{font:700 11px Rubik,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #000;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.maps button.mapc.on{border-color:var(--y);box-shadow:0 0 0 2px rgba(255,210,63,.35),0 3px 0 #120a22,inset 0 -18px 18px rgba(0,0,0,.25);transform:translateY(-1px)}
+.maps button.mapc .mnew{position:absolute;top:2px;right:2px;font:800 8px Rubik,sans-serif;font-style:normal;background:#ff3b5c;border-radius:5px;padding:1px 4px}
 body.map-crater{background:radial-gradient(circle at 50% 70%,#ff6a1a 0%,#8a1e12 35%,#2a0c10 75%)}
 body.map-parking{background:linear-gradient(#2a2c34 0%,#1a1c22 100%)}
 body.map-office{background:linear-gradient(#0a1024 0%,#1a2240 100%)}
@@ -135,8 +141,8 @@ body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624
 #feed{margin-top:6px;font-size:14px;text-align:center;text-shadow:0 1px 3px #000}
 #feed div{animation:fd 3s forwards}
 @keyframes fd{0%,70%{opacity:1}100%{opacity:0}}
-#mapHint{position:fixed;left:50%;top:calc(var(--sa-t,0px) + 108px);transform:translateX(-50%);max-width:92vw;background:rgba(30,20,50,.72);color:#fff;border-radius:14px;padding:8px 14px;font:600 14px/1.35 Nunito,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:6}
-#mapHint.on{opacity:1}#mapHint b{color:var(--y);font-family:'Russo One',sans-serif;font-weight:400}
+#mapHint{position:fixed;left:50%;top:calc(var(--sa-t,0px) + 108px);transform:translateX(-50%);max-width:min(92vw,420px);background:rgba(30,20,50,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#fff;border-radius:14px;padding:7px 10px 8px;font:600 12.5px/1.3 Nunito,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:6}
+#mapHint.on{opacity:1}#mapHint i{display:inline-block;font-style:normal;background:rgba(255,255,255,.12);border-radius:9px;padding:2px 7px;margin:3px 2px 0;white-space:nowrap}#mapHint b{color:var(--y);font-family:'Russo One',sans-serif;font-weight:400}
 #banner{position:fixed;left:0;right:0;top:28%;text-align:center;font:52px/1 "Russo One",sans-serif;color:var(--y);text-shadow:0 4px 0 var(--ink),0 0 24px rgba(0,0,0,.4);pointer-events:none;padding:0 10px}
 #banner.small{font-size:30px}
 #dash{position:fixed;right:max(22px,var(--sa-right));bottom:max(28px,var(--sa-bottom));width:104px;height:104px;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#ff7a90,var(--r) 60%,#b0122f);color:#fff;font:17px "Russo One",sans-serif;box-shadow:0 6px 0 #7a0a20,0 10px 20px rgba(0,0,0,.35);pointer-events:auto;touch-action:none}
@@ -431,7 +437,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.63',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.64',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -989,8 +995,11 @@ function buildCar(id,color){
     const q=v=>Math.round(v*15),c=m.color,nb=c.r<.03&&c.g<.03&&c.b<.03&&!(m.emissive&&m.emissive.getHex()),k=nb?'nearblack|'+m.type+'|'+m.side:[m.type,q(c.r),q(c.g),q(c.b),Math.round((m.roughness||0)*4),Math.round((m.metalness||0)*4),m.emissive?m.emissive.getHex()>>4:0,m.flatShading?1:0,m.side,m.clearcoat?1:0].join('|');
     o.material=CANON[k]||(CANON[k]=m)}
   mergeStatic(body);
-  {const parts=[];for(const o of body.children)if(o.isMesh&&o.castShadow&&!Array.isArray(o.material)&&o.geometry.attributes.normal){o.updateMatrix();parts.push([o.geometry,o.matrix]);o.castShadow=false}
-   if(parts.length&&typeof wheels!=='undefined')for(const w of wheels){const t=w.s.children[0];if(t&&t.geometry)parts.push([t.geometry,new THREE.Matrix4().makeTranslation(w.p.position.x-body.position.x,w.p.position.y-body.position.y,w.p.position.z-body.position.z)])} // tyres join the one shadow proxy
+  {const parts=[];for(const o of body.children)if(o.isMesh&&o.castShadow&&!Array.isArray(o.material)&&o.geometry.attributes.normal){o.updateMatrix();let g=o.geometry;
+     // heavy non-paint parts (merged trim, interior) cast their shadow as a bounding box: the shadow pass stays cheap, the silhouette barely changes
+     if(g.attributes.position.count>700&&o.material!==paint){if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,sz=new THREE.Vector3(),c=new THREE.Vector3();bb.getSize(sz);bb.getCenter(c);g=new THREE.BoxGeometry(Math.max(sz.x,.01),Math.max(sz.y,.01),Math.max(sz.z,.01)).translate(c.x,c.y,c.z)}
+     parts.push([g,o.matrix]);o.castShadow=false}
+   if(parts.length&&typeof wheels!=='undefined')for(const w of wheels){const t=w.s.children[0];if(t&&t.geometry){if(!t.geometry.boundingBox)t.geometry.computeBoundingBox();const bb=t.geometry.boundingBox,r=Math.max(bb.max.y,bb.max.z),hw=bb.max.x-bb.min.x;parts.push([cg('shTyre'+r.toFixed(2)+hw.toFixed(2),()=>new THREE.CylinderGeometry(r,r,hw,12).rotateZ(Math.PI/2).translate((bb.max.x+bb.min.x)/2,0,0)),new THREE.Matrix4().makeTranslation(w.p.position.x-body.position.x,w.p.position.y-body.position.y,w.p.position.z-body.position.z)])}} // tyres join the one shadow proxy
    if(parts.length){const geo=mergeG(parts),sh=new THREE.Mesh(geo,SHADOWM);sh.castShadow=true;sh.frustumCulled=false;body.add(sh);
      if(HI()&&window.__outline){const pp=[];const hasShell=body.children.some(o=>o.userData.shell);for(const o of body.children)if(o.isMesh&&o.material===paint&&(!hasShell||o.userData.shell))pp.push([o.geometry,o.matrix]);if(pp.length){const og=mergeG(pp);{const P=og.attributes.position,N=og.attributes.normal,acc=new Map();for(let i=0;i<P.count;i++){const k=P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3);const v=acc.get(k)||[0,0,0];v[0]+=N.getX(i);v[1]+=N.getY(i);v[2]+=N.getZ(i);acc.set(k,v)}
        for(let i=0;i<P.count;i++){const v=acc.get(P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3)),l=Math.hypot(v[0],v[1],v[2])||1;N.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}}const ol=new THREE.Mesh(og,OUTLINEM);ol.renderOrder=-.5;body.add(ol)}}}}
@@ -3619,7 +3628,7 @@ function mapStart(map,mode){
      for(const k in v)mark(v[k],d+1)};for(const k in S)if(k!=='root')mark(S[k],0);
    const fresh=mapAnim.slice(anim0),all=[];root.traverse(o=>{if(o!==root)all.push(o)});const sn=o=>o.position.toArray().concat(o.quaternion.toArray(),o.scale.toArray(),[+o.visible]).map(v=>v.toFixed(4)).join();
    const s0=new Map(all.map(o=>[o,sn(o)]));for(const t of [1.3,4.7,9.1])for(const f of fresh)try{f(t,.016)}catch(e){}for(const o of all)if(sn(o)!==s0.get(o))o.userData.keep=true;
-   mergeDeep(root)}
+   mergeDeep(root);colorMerge(root)}
   return S}
 function mapClear(){if(!MP)return;scene.remove(MP.root);for(const p of MP.picks)scene.remove(p.g);MP=null}
 
@@ -4150,9 +4159,9 @@ function startMatch(mode,auto,forceMap){
     if((save.mh[key]||0)<3){save.mh[key]=(save.mh[key]||0)+1;persist();const f=FEAT[G.map],L=[];
       if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='moon')L.push('🌙 низька гравітація: трампліни кидають далеко','🚀 катапульти підкидають у небо','🕳️ провали й край плато = виліт');if(G.map==='build')L.push('🕳️ шахта ліфта й сходовий проріз = виліт','🏗️ кран розгойдує бадью з бетоном','🧱 краї без огорожі = обрив');if(G.map==='market')L.push('🛗 ескалатори біля перил = виліт','🚚 ворота складу відчиняються, за ними обрив','🛒 візки легко розлітаються');if(G.map==='garage')L.push('🕳️ оглядові ями = виліт','⬆️ підйомник кидає вгору, коли блимає','🚪 ворота відчиняються, за ними обрив');if(G.map==='pinball')L.push('🎯 флипери й бампери відкидають');if(G.map==='office')L.push('🪟 скло б\'ється від удару','🌃 розбиті вікна = вихід у прірву','💧 кулери розливають воду');if(G.map==='kitchen')L.push('🚰 мийка з водою = провалля','🔥 газова плита по черзі палає','🥖 дошки-трампліни: перестрибуй між стільницею й островом, підлога = виліт');if(G.map==='lab')L.push('☣ не падай у резервуари з кислотою','🧪 колби розбиваються й розливають отруту','💨 жовте кільце = зараз вирветься газ');if(G.map==='parking')L.push('🧱 зони обвалюються по черзі','🛗 ліфт опускається','🚧 шлагбаум закривається','🛢️ на оливі слизько');
       if(f.tele&&f.tele.length)L.push('🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');
-      if(f.ramps&&f.ramps.length&&G.map!=='bridge')L.push('🛹 трампліни');if(f.train)L.push('🚂 поїзд збиває');if(f.spin)L.push('🔄 вертушка штовхає, а коли блимає, розганяється');if(f.pend&&f.pend.length)L.push('⛓️ маятники');
-      if(MP&&MP.props&&MP.props.length)L.push('📦 предмети можна штовхати, 💥 червоні бочки вибухають');
-      const nm=(MAPS[G.map]||ZMAPS[G.map]||{}).n||'';el.innerHTML=`<b>${nm}</b><br>`+L.join(' · ');el.classList.add('on');el._t=setTimeout(()=>el.classList.remove('on'),5200)}}}
+      if(f.ramps&&f.ramps.length&&G.map!=='bridge')L.push('🛹 трампліни');if(f.train)L.push('🚂 поїзд збиває');if(f.spin)L.push('🔄 вертушка, що блимає, розганяється');if(f.pend&&f.pend.length)L.push('⛓️ маятники');
+      if(MP&&MP.props&&MP.props.length)L.push('📦 предмети штовхаються','💥 червоні бочки вибухають');
+      const nm=(MAPS[G.map]||ZMAPS[G.map]||{}).n||'';el.innerHTML=`<b>${nm}</b><br>`+L.slice(0,6).map(t=>`<i>${t}</i>`).join('');el.classList.add('on');el._t=setTimeout(()=>el.classList.remove('on'),5200)}}}
   $('feed').textContent='';$('dashTxt').textContent=MODES[mk].btn;
   const ab=G.player.ab;$('abil').classList.toggle('hide',!ab);if(ab)$('abTxt').textContent=AB[ab].em+' '+AB[ab].n;
   $('hint').classList.toggle('hide',!!save.hintSeen||!!G.tut);
@@ -4872,7 +4881,10 @@ function renderHome(){requestAnimationFrame(()=>{const m=document.querySelector(
     return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}">${k==='weekly'?`<span class="wkb">${save.wkDone===WK.key?'✓ виконано':'+300'}</span>`:''}<span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
 function playLabel(){const m=MODES[save.mode]||MODES.derby,mp=['derby','hill','stars','lava','weekly'].includes(save.mode);$('play').innerHTML=`ГРАТИ<small>${m.em} ${m.n}${mp?' · '+(save.map==='random'||!MAPS[save.map]?'випадкова карта':MAPS[save.map].n):''}</small>`}
 function renderMaps(){playLabel();const el=$('maps');el.classList.toggle('hide',!['derby','hill','stars','lava','weekly'].includes(save.mode));
-  el.innerHTML=[['random','🎲 Випадкова'],...MAPKEYS.map(k=>[k,MAPS[k].em+' '+MAPS[k].n])].map(([k,n])=>`<button data-k="${k}" class="${save.map===k?'on':''}">${n}</button>`).join('')}
+  el.innerHTML=[['random','🎲','Випадкова'],...MAPKEYS.map(k=>[k,MAPS[k].em,{bridge:'Міст',toys:'Дитяча',city:'Дах міста'}[k]||MAPS[k].n])].map(([k,e,n])=>{const c=MAPC[k]||MAPC.random;return `<button data-k="${k}" class="mapc ${save.map===k?'on':''}" style="--a:${c[0]};--b:${c[1]}">${k==='moon'?'<i class="mnew">НОВА</i>':''}<b>${e}</b><span>${n}</span></button>`}).join('');
+  const on=el.querySelector('.on');if(on&&el.scrollWidth>el.clientWidth){const x=on.offsetLeft-el.clientWidth/2+on.offsetWidth/2;el.scrollTo({left:Math.max(0,x),behavior:el._init?'smooth':'auto'});el._init=1}}
+const MAPC={random:['#5a3f9a','#2a1c48'],crater:['#ff6a1a','#4a1210'],beach:['#38c8e0','#e6c385'],city:['#6a4ab8','#1c1236'],bridge:['#f08a5a','#5a2a4a'],pinball:['#8a3aff','#1a1040'],toys:['#ffb35a','#d8507a'],
+  parking:['#5a6070','#1c1e24'],office:['#3a5a8a','#0d1424'],lab:['#3aff8a','#08140c'],kitchen:['#f0c890','#b86a4a'],garage:['#5a8ac8','#2a3440'],market:['#f04a4a','#d8d4cc'],build:['#ffc21a','#6a6a72'],moon:['#9aa4c0','#05060c']};
 $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();save.map=b.dataset.k;persist();renderMaps()};
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const k=b.dataset.m,m=MODES[k];SFX.click();
   if(save.modes.includes(k)||!m.price){save.mode=k;persist();renderHome();return}
@@ -5928,6 +5940,22 @@ function mergeDeep(g,top){g.updateMatrixWorld(true);const inv=new THREE.Matrix4(
     for(const o of list)gone.add(o);g.add(m)}
   for(const o of gone){for(const ch of o.children.slice())if(!gone.has(ch))g.attach(ch);o.parent&&o.parent.remove(o)}
   for(const c of subs)mergeDeep(c)}
+// plain-coloured static parts that differ only in colour become one mesh per surface type: colour goes into vertex colours (far fewer draw calls)
+function colorMerge(g){g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),by=new Map(),OBR=THREE.Object3D.prototype.onBeforeRender;
+  const ok=o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||Array.isArray(o.material))return false;const m=o.material,ga=o.geometry.attributes;
+    return m.type==='MeshStandardMaterial'&&!m.map&&!m.normalMap&&!m.roughnessMap&&!m.bumpMap&&!m.alphaMap&&!m.transparent&&!m.vertexColors&&!(m.emissive&&m.emissive.getHex())&&m.colorWrite!==false&&!m.polygonOffset&&!m.onBeforeCompile.toString().includes('sh')&&
+      o.onBeforeRender===OBR&&ga.position&&ga.normal&&!ga.color&&!(o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length)};
+  const walk=o=>{for(const c of o.children){if(c.userData.keep||!c.visible)continue;if(ok(c)){const m=c.material,k=[Math.round(m.roughness*5),Math.round(m.metalness*4),m.flatShading?1:0,m.side,m.envMapIntensity,c.renderOrder,c.castShadow,c.receiveShadow,c.layers.mask].join('|');if(!by.has(k))by.set(k,[]);by.get(k).push(c)}else walk(c)}};
+  walk(g);let n=0;
+  for(const list of by.values()){if(list.length<3)continue;let cnt=0;const gs=list.map(o=>{const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry;cnt+=q.attributes.position.count;return q});
+    const pos=new Float32Array(cnt*3),nor=new Float32Array(cnt*3),col=new Float32Array(cnt*3),M=new THREE.Matrix4(),N=new THREE.Matrix3(),v=new THREE.Vector3();let off=0;
+    list.forEach((o,i)=>{const q=gs[i],P=q.attributes.position,Nn=q.attributes.normal,c=o.material.color;M.multiplyMatrices(inv,o.matrixWorld);N.getNormalMatrix(M);
+      for(let j=0;j<P.count;j++){v.fromBufferAttribute(P,j).applyMatrix4(M);pos.set([v.x,v.y,v.z],(off+j)*3);v.fromBufferAttribute(Nn,j).applyMatrix3(N).normalize();nor.set([v.x,v.y,v.z],(off+j)*3);col.set([c.r,c.g,c.b],(off+j)*3)}off+=P.count});
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+    const m0=list[0].material,mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:m0.roughness,metalness:m0.metalness,flatShading:m0.flatShading,side:m0.side,envMapIntensity:m0.envMapIntensity});
+    const mm=new THREE.Mesh(geo,mat);mm.castShadow=list[0].castShadow;mm.receiveShadow=list[0].receiveShadow;mm.renderOrder=list[0].renderOrder;mm.layers.mask=list[0].layers.mask;g.add(mm);
+    for(const o of list)o.parent&&o.parent.remove(o);n+=list.length-1}
+  return n}
 // static look of the zombie maps
 for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;g.visible=false;const town=key==='ztown',f=FEAT[key],S=40;
   // ground: one painted texture (streets, sidewalks, markings, stains)
@@ -6105,7 +6133,7 @@ if(mapGroups.toys){bakeContact(mapGroups.toys,0);const bb=new THREE.Box3();mapGr
   const mark=o=>{for(const c of o.children){if(c.userData.keep||c.isSprite||c.isLight)continue;
     if(c.isMesh&&!c.isInstancedMesh&&!c.isSkinnedMesh&&!Array.isArray(c.material)&&!c.material.isShaderMaterial&&!c.material.isMeshBasicMaterial&&!c.material.transparent&&c.material.colorWrite!==false){c.castShadow=true;c.receiveShadow=true;c.layers.set(5)}
     mark(c)}};
-  groups.forEach((g,i)=>{mergeDeep(g,1);mark(g);g.visible=vis[i]})})();bakeShadows();
+  groups.forEach((g,i)=>{mergeDeep(g,1);colorMerge(g);mark(g);g.visible=vis[i]})})();bakeShadows();
 $('load').remove();
 ui('home');
 try{applyGfx()}catch(e){console.warn(e)}
