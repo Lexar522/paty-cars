@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.35',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.36',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1261,7 +1261,7 @@ const FEAT={
   crater:{sc:1,tele:[[-11.5,3],[11.5,-3]],fire:[[0,-10,1.5,1],[0,10,1.5,1]],spin:{hl:4.2,w:1.1},ramps:[],obst:[[7,-6,1.4],[-7,6,1.4]],pend:[]},
   beach:{sc:1,tele:[[-12,6],[12,-6]],fire:[[-4,-8.5,1.2,0],[6,8,1.2,0]],ramps:[],obst:[[4.5,-1.5,.95],[-4,1.8,.95]],palms:[[-9,-3],[8.5,-5],[2,6.5],[-6,8.5],[13.5,3]],ball:1,pend:[]},
   city:{sc:1,tele:[[-12.5,-12.5],[12.5,12.5]],fire:[[12.5,-12.5,1.4,1],[-12.5,12.5,1.4,1]],spin:{hl:3.6,w:-1.3},
-    ramps:[[0,11,Math.PI,4,3,1.0],[0,-11,0,4,3,1.0]],obst:[[-11,0,1.0],[11,0,1.0]],pend:[]},
+    ramps:[[0,11,Math.PI,4,3,1.0],[0,-11,0,4,3,1.0]],obst:[[-11,0,1.0],[11,0,1.0],[-6.5,-5.5,1.4,'pl'],[6.5,5.5,1.4,'pl']],pend:[]},
   bridge:{sc:0,tele:[[-6.5,-21.5],[6.5,21.5]],fire:[[5.5,-15.5,1.3,0],[-5.5,15.5,1.3,0]],pend:[[0,-11.5,5.5,.9],[0,11.5,5.5,1.05]],
     ramps:[[0,5.7,Math.PI,4.6,3.1,1.25],[0,-5.7,0,4.6,3.1,1.25]],obst:[[3.5,18,1.6],[-3.5,-18,1.6]],
     // concrete barriers: safe stretches of the edge and a funnel towards the jump ramp; open edge between them
@@ -1322,6 +1322,17 @@ function botAvoid(c,ix,iz,dt){if(!MP||!G)return [ix,iz];let ax=0,az=0;const zm=i
     c.zstk=Math.max(0,(c.zstk||0)+(sp<1.6&&!blocked&&G.state==='play'&&Math.hypot(ix,iz)>.6?dt:-dt*2));if(c.zstk>.7){c.zstk=0;c.zsT=.7;c.zsd=Math.random()<.5?1:-1}}
   const x=ix+ax,z=iz+az,l=Math.hypot(x,z)||1;return [x/l,z/l]}
 
+
+// city cover: concrete rooftop planter with a small tree, bushes and a bench
+function roofPlanter(g){const con=cg('plCon',()=>std(0xb8b4ac,{roughness:.85})),soil=cg('plSoil',()=>std(0x4a3626,{roughness:1})),leaf=cg('plLeaf',()=>std(0x3f9a4a,{roughness:.8,flatShading:true})),leaf2=cg('plLeaf2',()=>std(0x67b84a,{roughness:.8,flatShading:true}));
+  const b=new THREE.Mesh(box(2.1,.7,2.1),con);b.position.y=.35;b.castShadow=b.receiveShadow=true;g.add(b);
+  const rim=new THREE.Mesh(box(2.3,.1,2.3),cg('plRim',()=>std(0xd8d4cc,{roughness:.7})));rim.position.y=.72;g.add(rim);
+  const so=new THREE.Mesh(box(1.8,.06,1.8),soil);so.position.y=.72;g.add(so);
+  const tr=new THREE.Mesh(cyl(.08,.12,1.1,7),cg('plTrunk',()=>std(0x6b4a2a)));tr.position.y=1.25;g.add(tr);
+  for(const [x,y,z,r,m] of [[0,2,0,.62,leaf],[.25,2.35,.1,.42,leaf2],[-.2,1.85,-.25,.45,leaf2]]){const c=new THREE.Mesh(new THREE.IcosahedronGeometry(r,0),m);c.position.set(x,y,z);c.castShadow=true;g.add(c)}
+  for(const [x,z] of [[.65,.6],[-.65,.55],[.6,-.65],[-.6,-.6]]){const c=new THREE.Mesh(new THREE.IcosahedronGeometry(.28,0),leaf);c.position.set(x,.92,z);g.add(c)}
+  for(const k of [0,1,2,3]){const fl=new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),cg('plFl'+k%2,()=>std(k%2?0xff5a8a:0xffd23f)));fl.position.set(rnd(-.7,.7),.82,rnd(-.7,.7));g.add(fl)}
+  const lp=new THREE.Sprite(GLOW.lamp);lp.scale.setScalar(1.2);lp.position.set(1.05,.8,1.05);g.add(lp)}
 // crater cover: cluster of hexagonal basalt columns with glowing lava seams
 function basaltCluster(g){const m1=cg('basM1',()=>std(0x6a5450,{roughness:.85,flatShading:true})),m2=cg('basM2',()=>std(0x8a6c60,{roughness:.8,flatShading:true})),
   hot=cg('basHot',()=>new THREE.MeshBasicMaterial({color:0xff7a1a}));
@@ -2343,6 +2354,7 @@ function mapStart(map,mode){
   for(const o of f.obst){if(f.z){S.obst.push({x:o[0],z:o[1],r:o[2],on:true});continue}const g=new THREE.Group();g.position.set(o[0],0,o[1]);root.add(g);
     if(map==='bridge'){wreckTruck(g,o[1]>0?.5:-2.6);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
     if(map==='crater'){basaltCluster(g);g.scale.setScalar(1.3);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
+    if(o[3]==='pl'){roofPlanter(g);g.scale.setScalar(1.25);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
     if(map==='beach'){sandCastle(g);g.scale.setScalar(1.15);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
     const ac=new THREE.Mesh(box(1.7,1.1,1.7),std(0xb8bcc6,{metalness:.4,roughness:.5}));ac.position.y=.55;ac.castShadow=true;g.add(ac);
     const fan=new THREE.Mesh(cyl(.6,.6,.08,16),MAT.dark);fan.position.y=1.12;g.add(fan);const bl=new THREE.Mesh(box(1.1,.04,.18),MAT.chrome);bl.position.y=1.17;g.add(bl);
