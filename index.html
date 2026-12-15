@@ -424,7 +424,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.42',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.43',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2511,7 +2511,7 @@ function mapStart(map,mode){
         x.strokeStyle='rgba(80,45,15,.5)';x.lineWidth=6;x.strokeRect(3,3,W-6,H-6)})}));
       const sideW=cg('kBoardS',()=>std(0xa8743c,{roughness:.8}));
       const sl=Math.hypot(len,h),bd=new THREE.Mesh(box(w,.3,sl+.2,.1),[sideW,sideW,wood,sideW,sideW,sideW]);bd.rotation.x=-Math.atan2(h,len);bd.position.set(0,h/2+.1,len/2);bd.castShadow=bd.receiveShadow=true;g.add(bd);
-      const hdl=new THREE.Mesh(box(w*.45,.3,1.2,.1),sideW);hdl.position.set(0,.15,-.55);g.add(hdl);const hole=new THREE.Mesh(cyl(.28,.28,.32,14),cg('kHole',()=>std(0x3a2414)));hole.position.set(0,.16,-.7);g.add(hole);
+      const hdl=new THREE.Mesh(box(w*.34,.16,1,.08),sideW);hdl.position.set(0,.08,-.4);g.add(hdl);const hole=new THREE.Mesh(new THREE.TorusGeometry(.2,.05,6,16),cg('kHole',()=>std(0x7a4a22)));hole.rotation.x=Math.PI/2;hole.position.set(0,.17,-.58);g.add(hole);
       const cov=[0x2f7ad8,0xd84a3a,0x34a86a],zf=len-1.35,bh=(h*zf/len-.17)/2;for(let i=0;i<2;i++){const bw=w*.92-i*.3,bd2=1.4-i*.1,ty=bh*i;
         const pg=new THREE.Mesh(box(bw-.2,bh-.12,bd2-.15),cg('kPages',()=>std(0xf6f0e0,{roughness:.9})));pg.position.set(rnd(-.1,.1),ty+bh/2,zf+bd2/2);g.add(pg);
         const c=std(cov[(Math.abs(Math.round(x*3+z))+i)%3],{roughness:.6});for(const yy of [ty+.03,ty+bh-.03]){const cv=new THREE.Mesh(box(bw,.07,bd2),c);cv.position.set(0,yy,zf+bd2/2);g.add(cv)}
