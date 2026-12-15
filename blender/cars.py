@@ -179,8 +179,8 @@ def bug_details(car, s):
 
 
 BUG = dict(
-    body=[(1.18, 0.42, 0.56, 0.34), (1.08, 0.38, 0.64, 0.46), (0.8, 0.36, 0.7, 0.52), (0.5, 0.36, 0.76, 0.56),
-          (0.1, 0.36, 0.66, 0.58), (-0.4, 0.36, 0.64, 0.58), (-0.62, 0.38, 0.62, 0.54), (-0.72, 0.42, 0.56, 0.44)],
+    shell=lambda: supercar.wedge_shell(supercar.BUG_KEYS),
+    body=None,
     chamfer=0.6,
     wheels=[(0.76, 0.78, 0.34, 0.3, 1), (0.8, -0.66, 0.44, 0.42, 0)],
     body_wheels=False,
@@ -214,14 +214,14 @@ def cube_details(car, s):
     d.wipers(car, s, 0.43, (-0.46, 0.02))
     d.antenna(car, s, -0.5, -0.95)
     d.exhausts(car, s, (0.5,), 0.3)
-    d.arch_lips(car, s, CUBE['wheels'], 'Black', 0.03)
     d.skirts(car, s, 0.4, -0.42, 0.32)
     car.add(bm_box(0.36, 0.035, 0.03, 0.01), 'Tail', trs((0, 1.33, -1.25)))   # third brake light
 
 
 CUBE = dict(
-    body=[(1.38, 0.30, 0.58, 0.7), (1.3, 0.27, 0.66, 0.8), (0.9, 0.27, 0.76, 0.83), (0.4, 0.27, 0.8, 0.84),
-          (-0.4, 0.27, 0.82, 0.84), (-1.1, 0.27, 0.82, 0.83), (-1.3, 0.28, 0.78, 0.8), (-1.38, 0.32, 0.72, 0.72)],
+    shell=lambda: supercar.wedge_shell(supercar.CUBE_KEYS),
+    wells=supercar.wells,
+    body=None,
     wheels=[(0.74, 0.82, 0.38, 0.32, 1), (0.74, -0.82, 0.38, 0.32, 0)],
     cabin=dict(zA=0.5, zB=0.0, zC=-1.14, zD=-1.3, belt=0.8, roof=1.36, hwb=0.74, hwr=0.64, bpillar=0.5, roof_mat='Gloss'),
     chamfer=0.3,
@@ -363,8 +363,9 @@ def magnet_details(car, s):
 
 
 MAGNET = dict(
-    body=[(1.4, 0.34, 0.66, 0.72), (1.32, 0.3, 0.76, 0.82), (0.9, 0.3, 0.82, 0.84), (0.3, 0.3, 0.84, 0.85),
-          (-0.6, 0.3, 0.86, 0.85), (-1.25, 0.3, 0.86, 0.84), (-1.38, 0.34, 0.8, 0.76)],
+    shell=lambda: supercar.wedge_shell(supercar.MAGNET_KEYS),
+    wells=supercar.wells,
+    body=None,
     chamfer=0.15,
     wheels=[(0.74, 0.82, 0.4, 0.34, 1), (0.74, -0.82, 0.4, 0.34, 0)],
     cabin=dict(zA=0.55, zB=0.2, zC=-1.2, zD=-1.3, belt=0.84, roof=1.4, hwb=0.76, hwr=0.7, bpillar=0.45),
@@ -415,8 +416,9 @@ def dozer_details(car, s):
 
 
 DOZER = dict(
-    body=[(1.72, 0.45, 0.82, 0.82), (1.64, 0.42, 0.92, 0.94), (1.0, 0.42, 1.04, 0.96), (0.0, 0.42, 1.06, 0.96),
-          (-1.0, 0.42, 1.08, 0.96), (-1.62, 0.42, 1.08, 0.95), (-1.72, 0.46, 1.02, 0.88)],
+    shell=lambda: supercar.wedge_shell(supercar.DOZER_KEYS),
+    wells=supercar.wells,
+    body=None,
     chamfer=0.15,
     wheels=[(0.86, 1.02, 0.48, 0.4, 1), (0.86, -1.02, 0.48, 0.4, 0)],
     cabin=dict(zA=0.95, zB=0.62, zC=-0.3, zD=-0.42, belt=1.06, roof=1.62, hwb=0.86, hwr=0.78, bpillar=0.5),
