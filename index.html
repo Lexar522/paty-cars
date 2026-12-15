@@ -427,7 +427,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.47',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.48',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1263,7 +1263,7 @@ const MAPS={crater:{n:'Кратер',em:'🌋',shrink:'Арена звужуєт
 const MAPKEYS=Object.keys(MAPS);
 const FOGS={crater:0x4a1a14,beach:0xa8e6f0,city:0x4a3a6e,bridge:0xf08a5a,pinball:0x1a1040,toys:0xf3d9b0,parking:0x1c1e24,office:0x0d1424,lab:0x08140c,kitchen:0xb89a80};
 function mapEdge(map,k,x,z,noGap){switch(map){
-  case 'beach':{const a=19*k,b=15*k,q=Math.hypot(x/a,z/b);return (1-q)*Math.min(a,b)}
+  case 'beach':{const a=BA*k,b=BB*k,q=Math.hypot(x/a,z/b);return (islF(Math.atan2(z/b,x/a))-q)*Math.min(a,b)*.92}
   case 'city':{const h=20*k;return Math.min(h-Math.abs(x),h-Math.abs(z))}
   case 'toys':return Math.min(18*k-Math.abs(x),14*k-Math.abs(z));
   case 'parking':return parkEdge(x,z,noGap);
@@ -1276,7 +1276,7 @@ function mapEdge(map,k,x,z,noGap){switch(map){
   default:return R0*k-Math.hypot(x,z)}}
 const FEAT={
   crater:{sc:1,tele:[[-11.5,3],[11.5,-3]],fire:[[0,-10,1.5,1],[0,10,1.5,1]],spin:{hl:4.2,w:1.1},ramps:[],obst:[[7,-6,1.4],[-7,6,1.4]],pend:[]},
-  beach:{sc:1,tele:[[-12,6],[12,-6]],fire:[[-4,-8.5,1.2,0],[6,8,1.2,0]],ramps:[],obst:[[4.5,-1.5,.95],[-4,1.8,.95]],palms:[[-9,-3],[8.5,-5],[2,6.5],[-6,8.5],[13.5,3]],ball:1,pend:[]},
+  beach:{sc:1,tele:[[-16,7],[14,-5.5]],fire:[[-5,-11,1.2,0],[8,10,1.2,0]],ramps:[],obst:[[6,-2,.95],[-5.5,2.5,.95],[-14,-8,.95],[15,6,.95]],palms:[[-12,-4],[11,-6.5],[2.5,8.5],[-8,11],[18,3],[-19,4],[6,-13]],ball:1,pend:[]},
   city:{sc:1,tele:[[-14.8,-14.8],[14.8,14.8]],fire:[[14.8,-14.8,1.4,1],[-14.8,14.8,1.4,1]],spin:{hl:3.6,w:-1.3},
     ramps:[[0,13,Math.PI,4,3,1.0],[0,-13,0,4,3,1.0]],obst:[[-13,0,1.0],[13,0,1.0],[-7.6,-6.5,1.4,'pl'],[7.6,6.5,1.4,'pl'],[7.6,-6.5,1.1,'vt'],[-7.6,6.5,1.1,'vt']],pend:[]},
   bridge:{sc:0,tele:[[-6.5,-21.5],[6.5,21.5]],fire:[[5.5,-15.5,1.3,0],[-5.5,15.5,1.3,0]],pend:[[0,-11.5,5.5,.9],[0,11.5,5.5,1.05]],
@@ -1418,7 +1418,7 @@ function waterMat(kind){const u={uT:{value:0},uA:{value:19},uB:{value:15}};
     float ex=fbm((p+.7)*.18+vec2(uT*.08,uT*.05))*.6+fbm((p+.7)*.35-vec2(uT*.06,-uT*.09))*.4;float ez=fbm((p+vec2(0,.7))*.18+vec2(uT*.08,uT*.05))*.6+fbm((p+vec2(0,.7))*.35-vec2(uT*.06,-uT*.09))*.4;
     vec3 nrm=normalize(vec3((h-ex)*6.,1.,(h-ez)*6.));vec3 V=normalize(cameraPosition-vP);vec3 L=normalize(vec3(-.5,.8,.35));
     float spec=pow(max(dot(reflect(-L,nrm),V),0.),140.)*.9;float fres=pow(1.-max(dot(nrm,V),0.),3.);
-    ${kind==='river'?'float shore=0.;float depth=.9;':'float q=length(vec2(vW.x/uA,vW.y/uB));float shore=1.-smoothstep(1.08,1.5,q);float depth=smoothstep(1.1,2.6,q);'}
+    ${kind==='river'?'float shore=0.;float depth=.9;':'vec2 qn=vec2(vW.x/uA,vW.y/uB);float qt=atan(qn.y,qn.x);float q=length(qn)/(1.+.11*sin(2.*qt+.7)+.08*cos(3.*qt-.4)+.05*sin(5.*qt+1.3));float shore=1.-smoothstep(1.08,1.5,q);float depth=smoothstep(1.1,2.6,q);'}
     vec3 shallow=vec3(.25,.85,.88),deep=vec3(.05,.42,.62);vec3 col=mix(shallow,deep,depth);col*=.85+h*.35;col+=vec3(.7,.85,1.)*fres*.25;
     float caust=pow(1.-cell(p*.45+uT*.15).x,8.)*(1.-depth)*.16;col+=caust;
     ${kind==='river'?'':'float foamLine=smoothstep(.04,0.,abs(q-1.13-.03*sin(uT*1.3)-.04*(n1-.5)))+shore*smoothstep(.55,.75,n2)*.6;col=mix(col,vec3(1.),clamp(foamLine,0.,1.)*.85);'}
@@ -1469,6 +1469,10 @@ function blotch(x,w,h,n,cols,rmin,rmax){for(let i=0;i<n;i++){const px=Math.rando
 function texNoise(x,w,h,n,a){for(let i=0;i<n;i++){x.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${Math.random()*a})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}}
 
 // ---------- BEACH ----------
+// the island is not round: a few harmonics give it bays and headlands (same function in the sea shader for the surf line)
+const BA=25,BB=20,islF=t=>1+.11*Math.sin(2*t+.7)+.08*Math.cos(3*t-.4)+.05*Math.sin(5*t+1.3);
+const islShape=(k,hole)=>{const sh=new THREE.Shape();for(let i=0;i<=120;i++){const t=i/120*Math.PI*2,f=islF(t)*k;i?sh.lineTo(f*Math.cos(t),-f*Math.sin(t)):sh.moveTo(f*Math.cos(t),-f*Math.sin(t))}
+  if(hole){const h=new THREE.Path();for(let i=120;i>=0;i--){const t=i/120*Math.PI*2,f=islF(t)*hole;i<120?h.lineTo(f*Math.cos(t),-f*Math.sin(t)):h.moveTo(f*Math.cos(t),-f*Math.sin(t))}sh.holes.push(h)}return sh};
 const beachTop=new THREE.Group();let beachWater=null;
 {const g=new THREE.Group();scene.add(g);mapGroups.beach=g;g.add(beachTop);
  const sand=canvasTex(1024,1024,(x)=>{x.fillStyle='#e6c385';x.fillRect(0,0,1024,1024);texNoise(x,1024,1024,14000,.08);
@@ -1477,17 +1481,18 @@ const beachTop=new THREE.Group();let beachWater=null;
      for(let k=0;k<=12;k++){const u=x0+k*l/12;x.lineTo(u,y+Math.sin(k*.9+ph)*4)}x.stroke();x.strokeStyle='rgba(255,250,230,.18)';x.beginPath();for(let k=0;k<=12;k++){const u=x0+k*l/12;x.lineTo(u,y+3+Math.sin(k*.9+ph)*4)}x.stroke()}
    x.strokeStyle='rgba(140,105,60,.18)';x.lineWidth=9;x.setLineDash([6,5]);for(let i=0;i<3;i++){const a=Math.random()*6;x.beginPath();x.arc(512+rnd(-80,80),512+rnd(-80,80),200+i*90,a,a+1.6);x.stroke()}x.setLineDash([]);
    texNoise(x,1024,1024,20000,.06);
-   const gr=x.createRadialGradient(512,512,380,512,512,512);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.8,'rgba(150,110,60,.2)');gr.addColorStop(.93,'rgba(120,85,50,.55)');gr.addColorStop(1,'rgba(90,70,50,.7)');x.fillStyle=gr;x.fillRect(0,0,1024,1024);
    for(let i=0;i<70;i++){x.fillStyle=['#ffffff','#f6b2a0','#e9e2d0','#c9b8a0'][i%4];x.beginPath();x.ellipse(Math.random()*1024,Math.random()*1024,3+Math.random()*4,2+Math.random()*2,Math.random()*3,0,7);x.fill()}
    x.fillStyle='rgba(90,70,40,.35)';for(let i=0;i<120;i++){x.fillRect(Math.random()*1024,Math.random()*1024,2,2)}});
- const top=new THREE.Mesh(new THREE.CylinderGeometry(1,1.1,1.4,72),[std(0xc9a46a,{flatShading:false}),new THREE.MeshStandardMaterial({map:sand,roughness:1}),std(0xc9a46a)]);
- top.position.y=-.7;top.receiveShadow=true;beachTop.add(top);
- const foam=new THREE.Mesh(new THREE.RingGeometry(1.0,1.13,72),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));foam.rotation.x=-Math.PI/2;foam.position.y=-.84;beachTop.add(foam);
+ const tg=new THREE.ExtrudeGeometry(islShape(1),{depth:1.4,bevelEnabled:false,curveSegments:1});{const pa=tg.attributes.position,uv=tg.attributes.uv;for(let i=0;i<pa.count;i++)uv.setXY(i,pa.getX(i)/2.7+.5,pa.getY(i)/2.7+.5)}
+ tg.rotateX(-Math.PI/2);tg.translate(0,-1.4,0);
+ const top=new THREE.Mesh(tg,[new THREE.MeshStandardMaterial({map:sand,roughness:1}),std(0xc9a46a,{flatShading:false})]);top.receiveShadow=true;beachTop.add(top);
+ const wet=new THREE.Mesh(new THREE.ShapeGeometry(islShape(1.045),1).rotateX(-Math.PI/2),std(0xa88450,{roughness:.35}));wet.position.y=-.55;beachTop.add(wet);
+ const foam=new THREE.Mesh(new THREE.ShapeGeometry(islShape(1.11,1.05),1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));foam.position.y=-.84;beachTop.add(foam);
  mapAnim.push(t=>{foam.scale.setScalar(1+Math.sin(t*1.3)*.012);foam.material.opacity=.45+Math.sin(t*1.3)*.2});
  {const towel=(c1,c2)=>canvasTex(64,128,(x)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?c1:c2;x.fillRect(0,i*16,64,16)}x.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<8;i++){x.fillRect(i*8+1,0,4,4);x.fillRect(i*8+1,124,4,4)}});
   const star=canvasTex(64,64,(x)=>{x.translate(32,32);x.fillStyle='#ff7a4a';x.beginPath();for(let i=0;i<10;i++){const r=i%2?11:30,a=i/10*Math.PI*2;x.lineTo(Math.sin(a)*r,-Math.cos(a)*r)}x.fill();
     x.fillStyle='#ffd0a0';for(let i=0;i<5;i++){const a=i/5*Math.PI*2;for(let k=1;k<4;k++){x.beginPath();x.arc(Math.sin(a)*k*6,-Math.cos(a)*k*6,1.6,0,7);x.fill()}}});
-  const flat=(tex,x,z,w,l,a)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w/19,l/15),new THREE.MeshLambertMaterial({map:tex,transparent:true}));m.rotation.set(-Math.PI/2,0,a);m.position.set(x/19,.012,z/15);m.receiveShadow=true;beachTop.add(m)};
+  const flat=(tex,x,z,w,l,a)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w/BA,l/BB),new THREE.MeshLambertMaterial({map:tex,transparent:true}));m.rotation.set(-Math.PI/2,0,a);m.position.set(x/BA,.012,z/BB);m.receiveShadow=true;beachTop.add(m)};
   flat(towel('#ff3b5c','#ffffff'),-3.5,-10,1.3,2.4,.4);flat(towel('#4d7cff','#ffd23f'),11,2,1.3,2.4,-1.2);flat(towel('#3ec1d3','#ffffff'),-12,2.5,1.3,2.4,1.9);flat(towel('#7bd04f','#ff8a3d'),4,11,1.3,2.4,2.6);
   for(const [x,z,a] of [[-7,4,.3],[10,-9,1],[-14,-6,2],[15,8,.7],[1,-12,1.5],[-1,13,2.2]])flat(star,x,z,.8,.8,a);}
  const wt=canvasTex(256,256,(x)=>{x.fillStyle='#2ab7c9';x.fillRect(0,0,256,256);x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=2;
@@ -1503,15 +1508,15 @@ const beachTop=new THREE.Group();let beachWater=null;
    const mast=new THREE.Mesh(cyl(.05,.05,3.4,5),std(0xdddddd));mast.position.y=2.3;b.add(mast);
    const sail=new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,.9,-.2),new THREE.Vector3(0,3.9,-.1),new THREE.Vector3(0,1,-1.8)]),new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide}));b.add(sail);
    const p=Math.random()*7;mapAnim.push(t=>{b.position.y=-.85+Math.sin(t*1.3+p)*.12;b.rotation.z=Math.sin(t*1.1+p)*.06})};
- boat(-30,-12,.6,0xff3b5c);boat(32,10,-2.2,0x4d7cff);boat(8,-34,2.4,0xffd23f);
- for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.2,d=26+(i%3)*5,bu=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),std(i%2?0xff5a3c:0xffffff,{flatShading:false}));
+ boat(-42,-14,.6,0xff3b5c);boat(44,12,-2.2,0x4d7cff);boat(10,-42,2.4,0xffd23f);
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.2,d=36+(i%3)*5,bu=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),std(i%2?0xff5a3c:0xffffff,{flatShading:false}));
    bu.position.set(Math.sin(a)*d,-.8,Math.cos(a)*d);g.add(bu);const p=i;mapAnim.push(t=>{bu.position.y=-.8+Math.sin(t*2+p)*.12})}
  const islet=(x,z,s)=>{const i=new THREE.Mesh(new THREE.CylinderGeometry(s,s*1.15,.8,24),std(0xe6c385,{flatShading:false}));i.position.set(x,-.75,z);g.add(i);
    const pole=new THREE.Mesh(cyl(.05,.05,2,5),std(0xffffff));pole.position.set(x,.3,z);g.add(pole);
    const um=new THREE.Mesh(new THREE.ConeGeometry(1.3,.6,8),std(0xff3b5c));um.position.set(x,1.4,z);g.add(um);
    const bed=new THREE.Mesh(box(.7,.12,1.6),std(0x4d7cff));bed.position.set(x+1,-.25,z+.3);g.add(bed)};
- islet(-27,14,3);islet(24,-22,2.5);islet(36,-6,2);
- flock(g,9,0xffffff,0,0,30,11,1.2);
+ islet(-40,18,3);islet(34,-32,2.5);islet(48,-6,2);
+ flock(g,9,0xffffff,0,0,40,11,1.2);
 }
 function frondGeo(L,W,droop){return cg(`frond${L},${W},${droop}`,()=>{const N=9,pos=[],idx=[];
   for(let i=0;i<=N;i++){const t=i/N,w=W*Math.sin(Math.PI*Math.min(1,t*.9+.08)),y=.45*t-droop*t*t,z=L*t;
@@ -3081,7 +3086,7 @@ function mapVisual(t,dt){if(!MP)return;
   if(MP.ball){const b=MP.ball;b.m.position.set(b.x,b.y,b.z);const sp=Math.hypot(b.vx,b.vz);if(sp>.01){v3.set(b.vz/sp,0,-b.vx/sp);b.m.rotateOnWorldAxis(v3,sp*dt/b.r)}}
   const k=MP.k;
   if(MP.map==='crater')derbyTop.scale.set(k,1,k);
-  if(MP.map==='beach'){beachTop.scale.set(19*k,1,15*k);beachWater.uA.value=19*k;beachWater.uB.value=15*k}
+  if(MP.map==='beach'){beachTop.scale.set(BA*k,1,BB*k);beachWater.uA.value=BA*k;beachWater.uB.value=BB*k}
   if(MP.map==='city')cityTop.scale.set(k*CITYS,1,k*CITYS);
   if(MP.map==='toys'){toysTop.scale.set(k,1,k);for(const l of toysLegs.children)l.position.set(l.userData.bx*k,l.position.y,l.userData.bz*k)}
   if(MP.map==='bridge'){const L=Math.max(8,24*k);for(const h of bridgeHalves)h.scale.z=(L-2.5)/21.5}
@@ -3106,7 +3111,7 @@ function mapSpawns(map,n){
 function mapSpawns0(map,n,o0){const out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+o0;
   if(map==='pinball')out.push([(i%3-1)*6.5,[-11.5,-6,9][i/3|0],Math.PI]);
   else if(map==='bridge'){const side=i%2?1:-1,row=i>>1,P=[[-2.2,14.2],[2.2,14.2],[-5.5,19.5],[0,21],[5.6,12.6]][row%5];out.push([P[0]*side,side*P[1],side>0?Math.PI:0])}
-  else if(map==='beach')out.push([Math.sin(a)*12.5,Math.cos(a)*9.5]);
+  else if(map==='beach')out.push([Math.sin(a)*15,Math.cos(a)*11.5]);
   else if(map==='city'){const r=14;out.push([Math.sin(a+.4)*r,Math.cos(a+.4)*r])}
   else if(map==='toys')out.push([Math.sin(a+.3)*13.5,Math.cos(a+.3)*9.3]);
   else if(map==='kitchen'){const P=[[-4,-6,0],[6,5,Math.PI],[-16,-14,Math.PI/2],[4,-19,Math.PI/2],[12,-16,0],[24,-9,Math.PI],[19.5,16.5,-Math.PI/2],[24,-1,Math.PI]];out.push(P[i%P.length])}
