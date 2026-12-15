@@ -20,6 +20,9 @@ from cars2 import CARS2  # noqa: E402
 CARS.update(CARS2)
 
 
+WSCALE = dict(bolt=0.88, cube=0.88, storm=0.88, spring=0.88, magnet=0.88, hatch=0.88, gt=0.88, van=0.88, dozer=0.92)
+
+
 def build(cid, spec):
     car = Car(cid)
     wheels = spec['wheels']
@@ -48,9 +51,27 @@ def build(cid, spec):
         import details
         details.interior(car, spec['cockpit'], spec['meta']['driver'], spec['cabin']['belt'])
     spec['details'](car, surf)
-    meta = dict(spec['meta'])
-    meta['wheels'] = [list(w) for w in wheels]
-    return car.finish(json.dumps(meta))
+    meta = json.loads(json.dumps(spec['meta']))
+    # realistic proportions: smaller wheels, body lowered so the arches stay centred on them (the arch gap grows a little, like on a real car)
+    ws = WSCALE.get(cid, 1.0)
+    drop = sum(w[2] for w in wheels) / len(wheels) * (1 - ws)
+    meta['wheels'] = [[w[0], w[1], round(w[2] * ws, 4), w[3], w[4]] for w in wheels]
+    if drop:
+        meta['driver'][1] -= drop
+        meta['top'] -= drop
+        if meta.get('roof'):
+            meta['roof']['y'] -= drop
+        if meta.get('steer'):
+            meta['steer'][1] -= drop
+    root = car.finish(json.dumps(meta))
+    if drop:
+        from mathutils import Matrix
+        for ch in root.children:
+            if ch.type == 'MESH':
+                ch.data.transform(Matrix.Translation((0, -drop, 0)))
+            else:
+                ch.location.y -= drop
+    return root
 
 
 def export(root, path):
