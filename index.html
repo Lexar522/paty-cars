@@ -109,7 +109,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #htop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 #htop .ico{pointer-events:auto;width:44px;height:44px;font-size:16px}
 #hmid{text-align:center;flex:1}
-#hInfo{font-size:17px}
+#hInfo{font-size:17px;white-space:nowrap;max-width:calc(100vw - 150px);overflow:hidden;text-overflow:ellipsis}
 #hInfo .s0{color:#8fb0ff}#hInfo .s1{color:#ff8fa3}
 #hpWrap{position:relative;width:min(200px,50vw);height:16px;margin:6px auto 0;border-radius:9px;background:rgba(26,15,46,.8);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
 #hpFill{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#34d399,#7ef0b8);transition:width .15s}
@@ -424,7 +424,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.44',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.45',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2798,7 +2798,7 @@ function buildProp(kind,ci){const M=propMats(),g=new THREE.Group(),b=new THREE.G
   return {g,b,hc:HC[0],lr:HC[1]}}
 // random layout every match: themed kinds per arena, placed away from hazards, features, cars and each other
 const PPOOL={crater:['barrel','xbarrel','crate','tyres','barrel','crate'],beach:['ball','crate','barrel','cone','tyres','ball'],city:['cone','cone','xbarrel','crate','tyres','barrel'],
-  bridge:['cone','cone','xbarrel','tyres','crate'],pinball:['ball','cube','duck','cube'],kitchen:['ball','cube','duck','pin','cube','pin'],toys:['ball','brick','brick','duck','cube','cube'],
+  bridge:['cone','cone','xbarrel','tyres','crate'],pinball:['ball','cube','duck','cube'],kitchen:['ball','duck','ball','duck','pin'],toys:['ball','brick','brick','duck','cube','cube'],
   ztown:['barrel','crate','cone','xbarrel','tyres','barrel','crate'],zyard:['barrel','crate','xbarrel','tyres','crate','cone'],parking:['cone','cone','barrel','xbarrel','tyres','crate','cart'],lab:['barrel','barrel','xbarrel','xbarrel','crate','crate','cone','cart','chair','cabinet'],office:['chair','chair','pc','pc','plant','cooler','copier','crate','cabinet','bean'],soccer:['cone','cone','tyres','crate'],bomb:['barrel','xbarrel','crate','tyres','cone']};
 function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key];if(!pool)return [];const out=[],cars=G.cars||[],zm=key==='ztown'||key==='zyard';
   const ok=(x,z,rr,nc)=>{if(mode==='soccer'){if(Math.abs(x)>F.W-2.2||Math.abs(z)>F.L-3||Math.hypot(x,z)<5.5||(Math.abs(z)>F.L-7&&Math.abs(x)<7))return false}
@@ -3719,7 +3719,7 @@ function zomInit(){G.time=60;const bots=G.cars.filter(c=>!c.player);const z0=pic
     c.goalZ=null;if(close>14)return [-c.x*.05+Math.sin(G.T*.7+c.team)*.5,-c.z*.05+Math.cos(G.T*.7+c.team)*.5,false];
     const [gx,gz]=edgeGrad(c.x,c.z),e=mapEdge(MP.map,MP.k,c.x,c.z);const w=e<5?(5-e)*.9:0;fx+=gx*w*3;fz+=gz*w*3;const l=Math.hypot(fx,fz)||1;
     return [fx/l,fz/l,close<4.5&&c.dashCd<=0&&Math.random()<.5]};
-  G.xhud=()=>{const hum=G.cars.filter(c=>!c.zombie).length;return `🧟 Людей: <b>${hum}</b> · зомбі: <b>${G.cars.length-hum}</b>${G.player.zombie?' · <b style="color:#9aff6a">лови!</b>':' · тікай!'}`}}
+  G.xhud=()=>{const hum=G.cars.filter(c=>!c.zombie).length;return `🙂 <b>${hum}</b> · 🧟 <b>${G.cars.length-hum}</b>${G.player.zombie?' · <b style="color:#9aff6a">лови!</b>':' · тікай!'}`}}
 function hillVisual(t){const on=!!(G&&G.hill&&G.zone);zoneGroup.visible=on;if(!on)return;const Z=G.zone,u=zoneGroup.userData;
   zoneGroup.position.set(Z.x,0,Z.z);zoneGroup.scale.set(Z.r,1,Z.r);const col=Z.owner?(Z.owner.player?0xffd23f:0xff3b5c):Z.cont?0xff8a3d:0xffffff;
   for(const m of [u.disc,u.ring,u.wall])m.material.color.setHex(col);u.disc.material.opacity=.18+.1*Math.sin(t*4);
