@@ -430,7 +430,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.56',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.57',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -562,8 +562,10 @@ scene.add(sun,sun.target);sun.shadow.radius=2.2;
 // baked shadows: a second sun with a fixed frustum over the whole arena renders static map geometry (layer 5) once per arena; the moving sun only draws cars, props and animated parts
 const sunS=new THREE.DirectionalLight(0xfff2e0,.7);sunS.castShadow=true;sunS.shadow.autoUpdate=false;sunS.shadow.mapSize.set(2048,2048);sunS.shadow.bias=-0.0008;sunS.shadow.normalBias=.2;sunS.shadow.radius=4.5;
 sunS.shadow.camera.layers.set(5);cam.layers.enable(5);scene.add(sunS,sunS.target);const SUNK=.6; // share of direct light that comes from the baked sun
+// maps whose decor reaches far out (city around, ground below): bake only the playing area so the shadow map keeps its detail
+const BAKER={build:[0,-1,30],market:[0,3,31],garage:[0,4,33]};
 function bakeShadows(){let g=Object.values(mapGroups).find(o=>o.visible);try{if(!g)g=[field,bombArena,show].find(o=>o&&o.visible)}catch(e){}let cx=0,cz=0,R=30;
-  if(g){const b=new THREE.Box3().setFromObject(g),lo=-48,hi=48;const x0=Math.max(lo,b.min.x),x1=Math.min(hi,b.max.x),z0=Math.max(lo,b.min.z),z1=Math.min(hi,b.max.z);if(x1>x0&&z1>z0){cx=(x0+x1)/2;cz=(z0+z1)/2;R=Math.max(12,Math.hypot(x1-x0,z1-z0)/2+2)}}
+  const bk=g&&BAKER[Object.keys(mapGroups).find(k=>mapGroups[k]===g)];if(bk){[cx,cz,R]=bk}else if(g){const b=new THREE.Box3().setFromObject(g),lo=-48,hi=48;const x0=Math.max(lo,b.min.x),x1=Math.min(hi,b.max.x),z0=Math.max(lo,b.min.z),z1=Math.min(hi,b.max.z);if(x1>x0&&z1>z0){cx=(x0+x1)/2;cz=(z0+z1)/2;R=Math.max(12,Math.hypot(x1-x0,z1-z0)/2+2)}}
   const d=new THREE.Vector3(-17,24,9).normalize();sunS.position.set(cx+d.x*70,d.y*70,cz+d.z*70);sunS.target.position.set(cx,0,cz);sunS.target.updateMatrixWorld();sunS.updateMatrixWorld();
   Object.assign(sunS.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:5,far:140+R});sunS.shadow.camera.updateProjectionMatrix();sunS.shadow.needsUpdate=true}
 
@@ -2596,6 +2598,8 @@ const BHOLES=[{x:-8,z:-.5,hw:3,hd:2},{x:6.5,z:6,hw:1.5,hd:3}];        // lift sh
 const BCOLS=[[-16,-10],[-2,-10],[12,-10],[-16,10],[-2,10],[18,10],[-16,0],[16,0]];
 const BFENCE=[[-24,-18,-14,-18],[-6,-18,10,-18],[17,-18,24,-18],[-24,18,-17,18],[-9,18,4,18],[12,18,24,18],[-24,-18,-24,-9],[-24,-2,-24,8],[24,-12,24,-3],[24,4,24,18]];
 const BMIX={x:17,z:-14.6},BSTACK=[[-10,-13],[10,13.5],[20,-3],[-20,5]];
+const BPUD=[...Array(8)].map(()=>[rnd(-21,21),rnd(-15,15),rnd(1.2,3),rnd(0,3)]).filter(([x,z])=>bdEdge(x,z)>2);
+const BLAMP=[[21.5,-9],[-21.5,11]],BGEN=[-21.5,-15.5],BSPOOL=[[-6,15.2,.8],[-4.2,15.6,.6]],BTIMB=[2.5,15.6],BWB=[-14,8.5],BIBC=[22.6,1];
 function bdEdge(x,z){let e=Math.min(BX-Math.abs(x),BZ-Math.abs(z));for(const h of BHOLES){const d=Math.max(Math.abs(x-h.x)-h.hw,Math.abs(z-h.z)-h.hd);if(d<e)e=d}return e}
 {const g=new THREE.Group();scene.add(g);mapGroups.build=g;g.visible=false;
  const M=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;g.add(o);return o};
@@ -2608,13 +2612,20 @@ function bdEdge(x,z){let e=Math.min(BX-Math.abs(x),BZ-Math.abs(z));for(const h o
    blotch(x,w,h,60,['rgba(60,58,52,.12)','rgba(255,250,240,.08)','rgba(120,100,70,.08)'],20,120);texNoise(x,w,h,60000,.08);
    x.strokeStyle='rgba(30,80,200,.55)';x.lineWidth=2;x.setLineDash([10,6]);for(const [a,b,c,d] of [[-20,-14,-8,-14],[-20,-14,-20,4],[2,-14,20,-14],[2,-14,2,-4],[-12,6,-2,6],[10,12,20,12],[14,-6,14,6]]){x.beginPath();x.moveTo(PX(a),PZ(b));x.lineTo(PX(c),PZ(d));x.stroke()}x.setLineDash([]);
    x.fillStyle='rgba(200,40,40,.7)';x.font='bold 22px Arial';for(const [t,a,b] of [['СТІНА',-14,-13.4],['ВІКНО',8,-13.4],['ДВЕРІ',-7,6.6]])x.fillText(t,PX(a),PZ(b));
-   for(let i=0;i<7;i++){const px=Math.random()*w,py=Math.random()*h,r=20+Math.random()*50,gr=x.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,'rgba(70,74,80,.45)');gr.addColorStop(.8,'rgba(70,74,80,.3)');gr.addColorStop(1,'rgba(70,74,80,0)');x.fillStyle=gr;x.beginPath();x.ellipse(px,py,r,r*.6,Math.random()*3,0,7);x.fill()}
+   for(const [px0,pz0,r0,a0] of BPUD){const px=PX(px0),py=PZ(pz0),r=r0*U,gr=x.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,'rgba(64,68,74,.55)');gr.addColorStop(.75,'rgba(64,68,74,.4)');gr.addColorStop(1,'rgba(64,68,74,0)');x.fillStyle=gr;x.beginPath();x.ellipse(px,py,r,r*.6,a0,0,7);x.fill()}
+   // contact shadows: columns, brick pallets, the core, the mixer truck, timber
+   const ao=(cx,cz,rx,rz,a)=>{const gr=x.createRadialGradient(PX(cx),PZ(cz),0,PX(cx),PZ(cz),Math.max(rx,rz)*U);gr.addColorStop(0,`rgba(20,20,18,${a})`);gr.addColorStop(1,'rgba(20,20,18,0)');x.save();x.translate(PX(cx),PZ(cz));x.scale(rx/Math.max(rx,rz),rz/Math.max(rx,rz));x.translate(-PX(cx),-PZ(cz));x.fillStyle=gr;x.fillRect(PX(cx)-Math.max(rx,rz)*U,PZ(cz)-Math.max(rx,rz)*U,Math.max(rx,rz)*2*U,Math.max(rx,rz)*2*U);x.restore()};
+   for(const [cx,cz] of BCOLS)ao(cx,cz,1.3,1.3,.5);for(const [cx,cz] of BSTACK)ao(cx,cz,1.5,1.3,.45);ao(BMIX.x,BMIX.z,4.6,2,.4);ao(BTIMB[0],BTIMB[1],2.4,1,.35);ao(BGEN[0],BGEN[1],1.5,1,.4);ao(BIBC[0],BIBC[1],1.1,1.1,.35);
+   // cement spill near the mixer, grey footprints of wheelbarrows
+   x.fillStyle='rgba(190,188,180,.55)';x.beginPath();x.ellipse(PX(BMIX.x-4.6),PZ(BMIX.z+1),2*U,1*U,.3,0,7);x.fill();
    x.strokeStyle='rgba(60,50,40,.25)';x.lineWidth=6;for(let i=0;i<14;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,60+Math.random()*120,a,a+.8);x.stroke()}
    for(const q of BHOLES){x.fillStyle='rgba(30,28,24,.35)';x.fillRect(PX(q.x-q.hw-.4),PZ(q.z-q.hd-.4),(q.hw*2+.8)*U,(q.hd*2+.8)*U)}});
  {const sh=new THREE.Shape();sh.moveTo(-BX,BZ);sh.lineTo(BX,BZ);sh.lineTo(BX,-BZ);sh.lineTo(-BX,-BZ);sh.closePath();
    for(const q of BHOLES){const p=new THREE.Path();p.moveTo(q.x-q.hw,-(q.z-q.hd));p.lineTo(q.x+q.hw,-(q.z-q.hd));p.lineTo(q.x+q.hw,-(q.z+q.hd));p.lineTo(q.x-q.hw,-(q.z+q.hd));p.closePath();sh.holes.push(p)}
    const ge=new THREE.ShapeGeometry(sh),pa=ge.attributes.position,uv=ge.attributes.uv;for(let i=0;i<pa.count;i++)uv.setXY(i,(pa.getX(i)+BX)/(BX*2),(pa.getY(i)+BZ)/(BZ*2));ge.rotateX(-Math.PI/2);
-   const f=M(ge,new THREE.MeshStandardMaterial({map:slabT,roughness:.9}),0,0,0);f.receiveShadow=true}
+   const rT=canvasTex(W2/4,H2/4,(x,w,h)=>{const q=v=>v/4;x.fillStyle='rgb(235,235,235)';x.fillRect(0,0,w,h);texNoise(x,w,h,4000,.12);
+     for(const [px0,pz0,r0,a0] of BPUD){x.fillStyle='rgb(40,40,40)';x.beginPath();x.ellipse(q(PX(px0)),q(PZ(pz0)),r0*U/4*.85,r0*U/4*.5,a0,0,7);x.fill()}});
+   const f=M(ge,new THREE.MeshStandardMaterial({map:slabT,roughness:1,roughnessMap:rT,envMapIntensity:1}),0,0,0);f.receiveShadow=true}
  const conc=std(0x9a9a94,{roughness:.95}),concD=std(0x6e6e6a,{roughness:.95}),reb=std(0x7a4a2a,{roughness:.6,metalness:.4}),orng=std(0xff6a1a,{roughness:.6}),ylw=std(0xffc21a,{roughness:.5,metalness:.3}),dk=std(0x2a2c30,{roughness:.7});
  // slab edge and the floors below (open frame with columns), rebar sticking out of the edge
  B(-BX,BX,-.5,0,BZ,BZ+.02,concD);B(-BX,BX,-.5,0,-BZ-.02,-BZ,concD);B(BX,BX+.02,-.5,0,-BZ,BZ,concD);B(-BX-.02,-BX,-.5,0,-BZ,BZ,concD);
@@ -2668,6 +2679,35 @@ function bdEdge(x,z){let e=Math.min(BX-Math.abs(x),BZ-Math.abs(z));for(const h o
  {const cn=std(0x3a8a5a,{roughness:.6});B(-36,-30,gy,gy+2.6,-4,-1.5,cn);B(-36,-30,gy+2.6,gy+5.2,-4,-1.5,std(0x2f6fd8,{roughness:.6}))}
  const fT=canvasTex(128,32,(x,w,h)=>{x.fillStyle='#2e7a46';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 16px Arial';x.textAlign='center';x.fillText('БУДІВНИЦТВО ЖК',w/2,21)});
  for(const [x1,z1,x2,z2] of [[-40,-34,40,-34],[40,-34,40,34],[40,34,-40,34],[-40,34,-40,-34]]){const L=Math.hypot(x2-x1,z2-z1),m=new THREE.Mesh(new THREE.PlaneGeometry(L,2.4),new THREE.MeshStandardMaterial({map:tx(fT,L/8,1),side:THREE.DoubleSide,roughness:.8}));m.position.set((x1+x2)/2,gy+1.2,(z1+z2)/2);m.rotation.y=-Math.atan2(z2-z1,x2-x1);g.add(m)}
+ // ---- more site life (0.9.57): scaffolding with green netting along the back, a material hoist, light towers, generator, cable drums, timber, wheelbarrow, water tank ----
+ {const tube=std(0xb8bec6,{metalness:.7,roughness:.35}),plank=std(0xb88a4a,{roughness:.85}),net=new THREE.MeshStandardMaterial({color:0x2e7a46,transparent:true,opacity:.55,side:THREE.DoubleSide,roughness:.9});
+   const parts=[],pl=[];for(let x=-20;x<=22;x+=2.5){for(const z of [-BZ-.4,-BZ-1.6])parts.push([new THREE.CylinderGeometry(.05,.05,14.8,5),new THREE.Matrix4().makeTranslation(x,-4.6,z)])}
+   for(let y=-12;y<=2.2;y+=2){for(const z of [-BZ-.4,-BZ-1.6])parts.push([new THREE.CylinderGeometry(.04,.04,42,5),new THREE.Matrix4().compose(new THREE.Vector3(1,y+.9,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,Math.PI/2)),new THREE.Vector3(1,1,1))]);
+     pl.push([new THREE.BoxGeometry(42,.06,1.1),new THREE.Matrix4().makeTranslation(1,y+.2,-BZ-1)])}
+   M(mergeG(parts),tube,0,0,0);M(mergeG(pl),plank,0,0,0);const n=new THREE.Mesh(new THREE.PlaneGeometry(43,15),net);n.position.set(1,-4.8,-BZ-1.7);g.add(n)}
+ {const hx=BX+1.6,hz=5;const ht=std(0xf2c21a,{roughness:.5,metalness:.3});for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])B(hx+sx*.8-.07,hx+sx*.8+.07,-12,6,hz+sz*.9-.07,hz+sz*.9+.07,ht);
+   const cage=new THREE.Group();cage.position.set(hx,-5,hz);g.add(cage);const cm=std(0x9aa0a8,{metalness:.6,roughness:.4});const c1=new THREE.Mesh(box(1.4,2.2,1.6),cm);c1.position.y=1.1;cage.add(c1);
+   mapAnim.push(t=>{cage.position.y=-11+(Math.sin(t*.25)*.5+.5)*11})}
+ const lampM=std(0x2a2c30,{roughness:.6}),lampH=std(0xf0f0f0,{roughness:.3,emissive:0x707060});
+ for(const [x,z] of BLAMP){B(x-.05,x+.05,0,5.2,z-.05,z+.05,lampM);for(const a of [0,2.1,4.2])M(cyl(.03,.03,1.6,4),lampM,x+Math.sin(a)*.4,.7,z+Math.cos(a)*.4).rotation.set(Math.cos(a)*.3,0,-Math.sin(a)*.3);
+   for(let k=0;k<4;k++){M(box(.5,.4,.15),lampH,x-.75+k*.5,5.3,z);const gl=new THREE.Sprite(GLOW.lamp);gl.position.set(x-.75+k*.5,5.3,z+.3);gl.scale.setScalar(1.4);g.add(gl)}}
+ {const gen=std(0xe8a020,{roughness:.45,metalness:.2});const [x,z]=BGEN;B(x-1,x+1,0,1.3,z-.6,z+.6,gen);B(x-1.05,x+1.05,.05,.25,z-.65,z+.65,dk);M(cyl(.06,.06,.6,6),dk,x+.6,1.6,z-.2);
+   M(new THREE.PlaneGeometry(1,.3),new THREE.MeshBasicMaterial({map:canvasTex(128,40,(c,w,h)=>{c.fillStyle='#e8a020';c.fillRect(0,0,w,h);c.fillStyle='#111';c.font='bold 24px Arial';c.textAlign='center';c.fillText('⚡ 380V',w/2,28)})}),x,.9,z+.61);
+   mapAnim.push(t=>{if(g.visible&&Math.random()<.04)puff(x+.6,1.9,z-.2,.35,false)})}
+ {const spool=std(0x9a6a3a,{roughness:.85}),cab=std(0x1a1a1c,{roughness:.6});for(const [x,z,r] of BSPOOL){const s=M(cyl(r,r,.9,14),spool,x,r,z);s.rotation.x=Math.PI/2;const c=M(cyl(r*.72,r*.72,.8,14),cab,x,r,z);c.rotation.x=Math.PI/2}}
+ {const tw=std(0xc8a068,{roughness:.85});const [x,z]=BTIMB;for(let i=0;i<4;i++)for(let j=0;j<5;j++)B(x-1.8,x+1.8,.12+i*.2,.3+i*.2,z-.55+j*.23,z-.37+j*.23,tw);for(const dx of [-1.3,0,1.3])B(x+dx-.08,x+dx+.08,0,.12,z-.6,z+.6,tw)}
+ {const [x,z]=BWB;const wb=new THREE.Group();wb.position.set(x,0,z);wb.rotation.y=.7;g.add(wb);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.55,.35,.45,4,1).rotateY(Math.PI/4),std(0x2f8a4a,{roughness:.5,metalness:.3}));tr.scale.z=1.5;tr.position.y=.65;wb.add(tr);
+   const w=new THREE.Mesh(cyl(.22,.22,.1,10),MAT.tyre);w.rotation.z=Math.PI/2;w.position.set(0,.22,.75);wb.add(w);for(const s of [-1,1]){const h=new THREE.Mesh(box(.05,.05,1.3),dk);h.position.set(s*.3,.55,-.6);wb.add(h)}}
+ const tube2=std(0xb8bec6,{metalness:.7,roughness:.35});{const [x,z]=BIBC;B(x-.6,x+.6,0,.15,z-.6,z+.6,pal);M(box(1.1,1.05,1.1),std(0xeef2f4,{roughness:.3,transparent:false}),x,.7,z);const cg2=[];for(let k=0;k<4;k++)cg2.push([new THREE.BoxGeometry(1.2,.04,.04),new THREE.Matrix4().makeTranslation(0,.25+k*.3,.58)],[new THREE.BoxGeometry(1.2,.04,.04),new THREE.Matrix4().makeTranslation(0,.25+k*.3,-.58)],[new THREE.BoxGeometry(.04,.04,1.2),new THREE.Matrix4().makeTranslation(.58,.25+k*.3,0)],[new THREE.BoxGeometry(.04,.04,1.2),new THREE.Matrix4().makeTranslation(-.58,.25+k*.3,0)]);M(mergeG(cg2),tube2,x,0,z)}
+ // warning board at the stairs
+ {const sb=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1),new THREE.MeshBasicMaterial({map:canvasTex(140,100,(c,w,h)=>{c.fillStyle='#ffd23f';c.fillRect(0,0,w,h);c.strokeStyle='#111';c.lineWidth=6;c.strokeRect(3,3,w-6,h-6);c.fillStyle='#111';c.font='900 22px Arial';c.textAlign='center';c.fillText('⚠ ОБЕРЕЖНО',w/2,40);c.font='bold 16px Arial';c.fillText('ПРОРІЗ У ПІДЛОЗІ',w/2,72)})}));sb.position.set(BHOLES[1].x,1.4,BHOLES[1].z-BHOLES[1].hd-.6);g.add(sb);B(BHOLES[1].x-.03,BHOLES[1].x+.03,0,.9,BHOLES[1].z-BHOLES[1].hd-.62,BHOLES[1].z-BHOLES[1].hd-.56,dk)}
+ // ground level: excavator, dump truck, sand and gravel piles, stacked site cabins
+ {const gy2=-12;const sand=std(0xd8b878,{roughness:1}),grav=std(0x8a8a86,{roughness:1});for(const [x,z,r,m] of [[30,-10,5,sand],[34,4,4,grav],[-32,14,4.5,sand]]){const c=M(new THREE.ConeGeometry(r,r*.55,10),m,x,gy2+r*.27,z);c.scale.z=.8}
+   const ex=new THREE.Group();ex.position.set(30,gy2,-24);ex.rotation.y=-.6;g.add(ex);const yel=std(0xf2b81a,{roughness:.45});const P2=(geo,m,x,y,z,rx)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;ex.add(o)};
+   P2(box(3,1,4.4),dk,0,.5,0);P2(box(3,1.4,3),yel,0,1.7,-.2);P2(box(1.3,1.3,1.3),std(0x22303a,{roughness:.1,metalness:.4}),.8,2.9,.5);P2(box(.5,.5,4.5),yel,-.5,3.6,2.4,-.6);P2(box(.45,.45,3.4),yel,-.5,3.2,5.2,1);P2(box(1.4,.9,.9),dk,-.5,1.4,6.2);
+   const dt=new THREE.Group();dt.position.set(-30,gy2,-20);dt.rotation.y=.4;g.add(dt);const P3=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);dt.add(o)};P3(box(2.6,.6,8),dk,0,1,0);P3(box(2.6,2,2.2),std(0x2f6fd8,{roughness:.4}),0,2.3,3);P3(box(2.6,1.6,5),std(0x9a9a94,{roughness:.7}),0,2.1,-1.2);
+   for(const z of [3,-1,-3])for(const s of [-1,1]){const w=new THREE.Mesh(cyl(.6,.6,.5,10),MAT.tyre);w.rotation.z=Math.PI/2;w.position.set(s*1.2,.6,z);dt.add(w)}
+   const cab2=std(0xe8e8e8,{roughness:.6});for(const [x,z,y,c] of [[-36,-12,0,cab2],[-36,-12,2.6,std(0x3a8a5a,{roughness:.6})],[-36,-7,0,std(0x2f6fd8,{roughness:.6})]])B(x-3,x+3,gy2+y,gy2+y+2.6,z-1.25,z+1.25,c)}
 }
 function buildStart(S){const root=S.root;S.bd={};
   const W=(x1,z1,x2,z2,r,solid)=>{const w={x1,z1,x2,z2,r:r||.4,g:new THREE.Group(),on:true,solid:solid===0?0:1};S.walls.push(w);return w};
@@ -2676,7 +2716,8 @@ function buildStart(S){const root=S.root;S.bd={};
   {const q=BHOLES[0];W(q.x-q.hw-.2,q.z-q.hd-.2,q.x+q.hw+.2,q.z-q.hd-.2,.3);W(q.x-q.hw-.2,q.z-q.hd-.2,q.x-q.hw-.2,q.z+q.hd+.2,.3)}
   W(BMIX.x-3.8,BMIX.z,BMIX.x+3.8,BMIX.z,1.25);
   for(const [x,z] of BSTACK)S.obst.push({x,z,r:.85,on:true});
-  S.obst.push({x:22,z:15.5,r:.9,on:true},{x:-21.5,z:-7,r:1.1,on:true});W(18.5,8,21.5,8,1.5,0);
+  S.obst.push({x:22,z:15.5,r:.9,on:true},{x:-21.5,z:-7,r:1.1,on:true});
+  for(const [x,z] of BLAMP)S.obst.push({x,z,r:.5,on:true});W(BGEN[0]-1,BGEN[1],BGEN[0]+1,BGEN[1],.7);for(const [x,z,r] of BSPOOL)S.obst.push({x,z,r:r+.1,on:true});W(BTIMB[0]-1.8,BTIMB[1],BTIMB[0]+1.8,BTIMB[1],.65,0);S.obst.push({x:BWB[0],z:BWB[1],r:.6,on:true},{x:BIBC[0],z:BIBC[1],r:.8,on:true});W(18.5,8,21.5,8,1.5,0);
   S.haz=S.haz||[];for(const q of BHOLES)S.haz.push({x:q.x,z:q.z,on:true,d:(px,pz)=>Math.max(Math.abs(px-q.x)-q.hw,Math.abs(pz-q.z)-q.hd)})}
 // ================= KITCHEN: a real kitchen room. L-shaped worktop along the window wall and the side wall, island in the middle, gaps = floor =================
 const KR=[[-32,28,-24,-12],[16,28,-24,20],[-13,13,-9,9]];  // back worktop, side worktop, island [x0,x1,z0,z1]
