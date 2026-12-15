@@ -424,7 +424,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.46',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.47',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -464,8 +464,13 @@ const MODES={
   stars:{n:'Збери зірки',em:'⭐',price:250,d:'Збирай зірки й вибивай їх з інших. 15 = перемога',btn:'ТАРАН'},
   race:{n:'Гонка',em:'🏁',price:250,d:'3 кола через ворота. Таранити можна!',btn:'ТАРАН'},
   flag:{n:'Прапор',em:'🚩',price:250,d:'Вкради прапор і привези на базу. 3 = перемога',btn:'ТАРАН'},
-  zombie:{n:'Зомбі',em:'🧟',price:250,d:'Тікай 60 с. Кого торкнувся зомбі, той теж зомбі',btn:'РИВОК'}};
-const XMODES=['hill','stars','race','flag','zombie'];
+  zombie:{n:'Зомбі',em:'🧟',price:250,d:'Тікай 60 с. Кого торкнувся зомбі, той теж зомбі',btn:'РИВОК'},
+  lava:{n:'Лава',em:'🌋',price:250,d:'Арену заливає лава калюжа за калюжею. Останній живий перемагає',btn:'ТАРАН'}};
+// weekly challenge: one special rule per calendar week, a win pays a bonus once a week
+const WKS=[{id:'lowg',n:'Місячна гравітація',d:'стрибки вдвічі довші'},{id:'giant',n:'Гіганти',d:'усі машинки гігантські весь матч'},{id:'chaos',n:'Хаос',d:'підбирачки падають утричі частіше'},{id:'turbo',n:'Турбо',d:'усі на 30% швидші'}];
+const WKN=Math.floor((Date.now()/864e5+3)/7),WK=Object.assign({key:WKS[WKN%WKS.length].id+'-'+WKN},WKS[WKN%WKS.length]);
+MODES.weekly={n:'Виклик тижня',em:'🏆',price:0,d:`${WK.n}: ${WK.d}. Перемога = +300 раз на тиждень`,btn:'ТАРАН'};
+const XMODES=['hill','stars','race','flag','zombie','lava','weekly'],RESPM=['hill','stars','race','flag','zombie'];
 const AB={magnet:{n:'МАГНІТ',em:'🧲'},spring:{n:'СТРИБОК',em:'🦘'}};
 const NAMES=['Рубі','Блю','Мята','Апельсин','Бузок','Сніжок','Тінь','Турбо','Гвинт','Шина','Ракета','Комета','Бублик','Шторм'];
 const specOf=id=>Object.assign({},CLASSES[CAR[id].cls],CAR[id].t||{});
@@ -1215,7 +1220,7 @@ function spawn(geo,mat,x,y,z,vx,vy,vz,life,o){if(parts.length>260)return;o=o||{}
   const m=geo==='spr'?new THREE.Sprite(o.fade?mat.clone():mat):new THREE.Mesh(geo,o.fade?mat.clone():mat);if(geo==='spr')m.material.rotation=Math.random()*6;m.position.set(x,y,z);if(o.s)m.scale.setScalar(o.s);scene.add(m);
   parts.push({m,vx,vy,vz,t:life,life,g:o.g==null?-25:o.g,grow:o.grow||0,fade:!!o.fade,o0:o.fade?mat.opacity:1,s0:o.s||1})}
 function sparks(x,z,n){for(let i=0;i<n;i++)spawn(pGeo.cube,pMat.spark,x,.7,z,rnd(-7,7),rnd(4,10),rnd(-7,7),rnd(.4,.8))}
-let hitStop=0;
+let hitStop=0,slowMo=0,slowC=null;
 const ringGeo=new THREE.RingGeometry(.75,1,40).rotateX(-Math.PI/2),rings=[];
 function shockRing(x,z,imp){if(rings.length>8)return;const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xfff4d0,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}));
   m.position.set(x,.08,z);m.scale.setScalar(.4);scene.add(m);rings.push({m,t:0,s:1.6+imp*.12})}
@@ -1806,6 +1811,8 @@ const swirlTex=canvasTex(128,128,(x)=>{x.translate(64,64);for(let i=0;i<5;i++){x
   for(let t=0;t<1;t+=.05){const r=t*58,a=t*4;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.stroke()}});
 const iconTex=kind=>cg('icon'+kind,()=>canvasTex(64,64,(x)=>{if(kind==='hp'){x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='#e8283c';x.fillRect(24,10,16,44);x.fillRect(10,24,44,16)}
   else if(kind==='shield'){x.fillStyle='#4dc8ff';x.fillRect(0,0,64,64);x.fillStyle='#fff';x.beginPath();x.moveTo(32,8);x.lineTo(52,16);x.quadraticCurveTo(52,44,32,56);x.quadraticCurveTo(12,44,12,16);x.closePath();x.fill();x.fillStyle='#4dc8ff';x.fillRect(29,18,6,26);x.fillRect(20,26,24,6)}
+  else if(kind==='oil'){x.fillStyle='#3a3a44';x.fillRect(0,0,64,64);x.fillStyle='#0c0c10';x.beginPath();x.moveTo(32,8);x.quadraticCurveTo(52,36,46,46);x.arc(32,42,14,0,Math.PI);x.quadraticCurveTo(12,36,32,8);x.fill();x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.arc(26,40,4,0,7);x.fill()}
+  else if(kind==='spring'){x.fillStyle='#4ac04a';x.fillRect(0,0,64,64);x.strokeStyle='#fff';x.lineWidth=6;x.beginPath();for(let i=0;i<=5;i++){x.lineTo(i%2?48:16,54-i*9)}x.stroke();x.fillStyle='#fff';x.fillRect(12,54,40,5)}
   else if(kind==='giant'){x.fillStyle='#b36bff';x.fillRect(0,0,64,64);x.fillStyle='#fff';x.beginPath();x.moveTo(32,6);x.lineTo(56,32);x.lineTo(42,32);x.lineTo(42,56);x.lineTo(22,56);x.lineTo(22,32);x.lineTo(8,32);x.closePath();x.fill()}
   else{x.fillStyle='#ffd23f';x.fillRect(0,0,64,64);x.fillStyle='#1a0f2e';x.beginPath();x.moveTo(36,6);x.lineTo(16,36);x.lineTo(30,36);x.lineTo(26,58);x.lineTo(48,26);x.lineTo(34,26);x.closePath();x.fill()}
   x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=4;x.strokeRect(2,2,60,60)}));
@@ -2399,11 +2406,15 @@ function kitObst(g,t){g.scale.setScalar({ts:2.8,kt:3,jr:2,fb:2,pm:1.8,fc:2.2,mw:
   else if(t==='pan'){const p=new THREE.Mesh(cyl(1.1,.9,.35,20),dk);p.position.y=.35;p.castShadow=true;g.add(p);const h=new THREE.Mesh(box(.25,.15,1.8),dk);h.position.set(0,.45,1.8);g.add(h);
     const egg=new THREE.Mesh(cyl(.6,.6,.05,14),std(0xffffff));egg.position.y=.54;g.add(egg);const y=new THREE.Mesh(new THREE.SphereGeometry(.25,10,6),std(0xffb020));y.scale.y=.5;y.position.y=.58;g.add(y);
     mapAnim.push(t=>{if(g.parent&&g.visible&&Math.random()<.05)puff(g.position.x,1,g.position.z,.4,false)})}}
-function kitchenStart(S){S.kit={};S.haz=[{x:KS.x,z:KS.z,on:true,d:(px,pz)=>Math.max(Math.abs(px-KS.x)-KS.hw,Math.abs(pz-KS.z)-KS.hd)}];
+function kitchenStart(S){S.kit={fl:0,fT:0};const root=S.root,wm=cg('kitWater',()=>new THREE.MeshStandardMaterial({color:0x9ad8ff,roughness:.02,metalness:.3,transparent:true,opacity:.5}));
+  S.oilAt=(x,z,r,water)=>{const m=new THREE.Mesh(cg('pkOilG',()=>new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2)),water?wm:cg('pkOil',()=>new THREE.MeshStandardMaterial({color:0x0c0a08,roughness:.05,metalness:.6,transparent:true,opacity:.88})));m.scale.set(r,1,r*rnd(.7,1));m.rotation.y=rnd(0,6);m.position.set(x,.02,z);m.renderOrder=-1;root.add(m);S.oil.push({x,z,r,m})};S.haz=[{x:KS.x,z:KS.z,on:true,d:(px,pz)=>Math.max(Math.abs(px-KS.x)-KS.hw,Math.abs(pz-KS.z)-KS.hd)}];
   const W=(x1,z1,x2,z2)=>S.walls.push({x1,z1,x2,z2,r:.4,g:new THREE.Group(),on:true,solid:1});
   W(-32,-24.3,28,-24.3);W(28.3,-24,28.3,20);W(-20,-24,-20,-12);W(-32,-12,-20,-12);   // window wall, side wall, fridge
   S.fires.forEach((f,i)=>f.ph=(i===0||i===3)?0:3)}
-function kitchenUpdate(S,dt){if(G&&G.mode==='derby'&&G.T>75){if(!S.kit.max){S.kit.max=1;if(G.state==='play')feed('🔥 Плита на максимум!');for(const f of S.fires){f.r=1.6;f.g.scale.setScalar(1.3)}}for(const f of S.fires)f.on=true}
+function kitchenUpdate(S,dt){
+  // the sink overflows after 90 s: water spreads over the back worktop, it is slippery like oil
+  if(G&&G.mode==='derby'&&G.T>60&&G.state==='play'&&S.kit.fl<18){S.kit.fT-=dt;if(S.kit.fT<=0){S.kit.fT=.55;if(!S.kit.fl)feed('💧 Мийка переповнилась! Стільниця слизька');
+    for(let n=0;n<10;n++){const a=rnd(0,Math.PI*2),d=KS.hw+.8+S.kit.fl*.55*rnd(.6,1.2),x=KS.x+Math.cos(a)*d,z=KS.z+Math.sin(a)*d*.55;if(kitEdge(x,z)>.9){S.oilAt(x,z,rnd(1.4,2.2),true);S.kit.fl++;break}}}}if(G&&G.mode==='derby'&&G.T>75){if(!S.kit.max){S.kit.max=1;if(G.state==='play')feed('🔥 Плита на максимум!');for(const f of S.fires){f.r=1.6;f.g.scale.setScalar(1.3)}}for(const f of S.fires)f.on=true}
   for(const f of S.fires){const cm=f.g.userData.coil;if(!cm)continue;const tgt=f.on?1.8:f.warn?.5:0;cm.emissiveIntensity+=(tgt-cm.emissiveIntensity)*Math.min(1,dt*5);
     const gl=f.g.userData.gl;if(gl){gl.visible=cm.emissiveIntensity>.1;gl.material.opacity=Math.min(1,cm.emissiveIntensity/1.8)}}}
 function labStart(S){const root=S.root;LBR.on=1;S.lab=1;S.haz=[];S.labMsg={};
@@ -2543,6 +2554,7 @@ function mapStart(map,mode){
     const ac=new THREE.Mesh(box(1.7,1.1,1.7),std(0xb8bcc6,{metalness:.4,roughness:.5}));ac.position.y=.55;ac.castShadow=true;g.add(ac);
     const fan=new THREE.Mesh(cyl(.6,.6,.08,16),MAT.dark);fan.position.y=1.12;g.add(fan);const bl=new THREE.Mesh(box(1.1,.04,.18),MAT.chrome);bl.position.y=1.17;g.add(bl);
     mapAnim.push(t=>{bl.rotation.y=t*12});S.obst.push({x:o[0],z:o[1],r:o[2],g})}
+  S.oil=S.oil||[];S.oilAt=(x,z,r)=>{const m=new THREE.Mesh(cg('pkOilG',()=>new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2)),cg('pkOil',()=>new THREE.MeshStandardMaterial({color:0x0c0a08,roughness:.05,metalness:.6,transparent:true,opacity:.88})));m.scale.set(r,1,r*rnd(.7,1));m.rotation.y=rnd(0,6);m.position.set(x,.025,z);m.renderOrder=-1;root.add(m);S.oil.push({x,z,r,m})};
   if(f.park)parkStart(S);if(f.office)officeStart(S);if(f.lab)labStart(S);if(f.kitchen)kitchenStart(S);
   if(map==='city'){const conc=std(0xa8a49c,{roughness:.9}),dk=std(0x2a2c33,{roughness:.6}),met=std(0x9aa0aa,{metalness:.6,roughness:.4}),blob=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,color:0x101018,opacity:.55});
     const shadowBlob=(g,w,d)=>{const m=new THREE.Mesh(cg('glowPl',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),blob);m.scale.set(w,1,d);m.position.y=.02;m.renderOrder=-1;g.add(m)};
@@ -2693,6 +2705,7 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
       if(w.g.userData.ch&&Math.random()<dt*5)puff(x,1.9,z,.5,false)}}
   for(const p of S.pend){const nx=p.x0+Math.sin(t*p.sp)*p.amp;p.vx=(nx-p.x)/dt;p.x=nx;p.g.position.set(p.x,0,p.z);const ang=Math.atan2(p.x-p.x0,p.py-2.4);p.g.rotation.z=ang*.9;
     if(p.chain){const dx=p.x-p.x0,dy=2.4-p.py,l=Math.hypot(dx,dy);p.chain.position.set(p.x0+dx/2,p.py+dy/2,p.z);p.chain.scale.set(1,l,1);p.chain.rotation.set(0,0,Math.atan2(dx,-dy))}}
+  if(S.oil&&S.oil.length&&G)for(let i=S.oil.length-1;i>=0;i--){const q=S.oil[i];if(q.exp&&G.T>q.exp){q.m.parent&&q.m.parent.remove(q.m);S.oil.splice(i,1)}else if(q.exp&&q.exp-G.T<1.5)q.m.scale.setScalar(Math.max(.05,q.r*(q.exp-G.T)/1.5))}
   if(G&&G.mk==='derby'&&!S.office&&G.T>110&&!S.ot&&G.state==='play'){S.ot=1;flash('Овертайм! Удари вдвічі сильніші',1.8,true)}if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);if(S.lab)labUpdate(S,dt);if(S.kit)kitchenUpdate(S,dt);
   for(const w of S.walls){if(w.bar||w.glass||w.shelf||w.door||w.tube)continue;const mx=(w.x1+w.x2)/2,mz=(w.z1+w.z2)/2;w.on=mapEdge(S.map,k,mx,mz)>-.6&&mapEdge(S.map,k,w.x1,w.z1)>-1.5&&mapEdge(S.map,k,w.x2,w.z2)>-1.5;if(!w.on){w.g.position.y-=dt*4;if(w.g.position.y<-8)w.g.visible=false}}
   if(S.spin){const s=S.spin;if(!G.online||NET.role==='host'){s.ct+=dt;const cy=s.ct%14;if(cy<dt&&s.ct>1&&((s.ct/14)|0)%2===0)s.dir=-s.dir;
@@ -2700,7 +2713,7 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
     if(s.cap){const bl=s.warn?(Math.sin(G.T*28)>0?1.9:1):Math.abs(s.wNow)>Math.abs(s.w0)*1.5?1.5:1;s.cap.scale.setScalar(bl);if(s.warn&&!s.wt){s.wt=1;if(G.player&&Math.hypot(G.player.x,G.player.z)<s.hl+6)SFX.tick()}if(!s.warn)s.wt=0}
     s.a+=s.wNow*dt;s.hl=Math.max(1.5,s.base*k);s.g.rotation.y=s.a-Math.PI/2;s.bar.scale.x=s.hl*2;s.bar.material.map.repeat.set(Math.max(1,Math.round(s.hl)),1)}
   // pickups
-  if(G.state==='play'){S.pickT-=dt;if(S.pickT<=0&&S.picks.length<3){S.pickT=rnd(4,7);spawnPick()}}
+  if(G.state==='play'){S.pickT-=dt;if(S.pickT<=0&&S.picks.length<(G.wk==='chaos'?6:3)){S.pickT=rnd(4,7)/(G.wk==='chaos'?3:1);spawnPick()}}
   for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
 }
 function randomSpot(){for(let n=0;n<40;n++){let x,z;
@@ -2708,15 +2721,15 @@ function randomSpot(){for(let n=0;n<40;n++){let x,z;
   else if(MP.map==='pinball'){x=rnd(-12,12);z=rnd(-18,12);if(MP.pin&&MP.pin.bumps.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5))continue;if(MP.pin&&MP.pin.saucers&&MP.pin.saucers.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue}
   else{const zb=isZ(MP.map);x=zb?rnd(-ZH+3,ZH-3):MP.map==='lab'?rnd(-32,32):MP.map==='office'?rnd(-24,24):rnd(-20,20);z=zb?rnd(-ZH+3,ZH-3):rnd(-24,24);if(mapEdge(MP.map,MP.k,x,z)<2.5)continue;if(zb&&zIn(x,z,1.8))continue;if(MP.fires.some(f=>Math.hypot(f.x-x,f.z-z)<f.r+2))continue;if(MP.obst.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1.5))continue}
   return [x,z]}return null}
-function spawnPick(){const s=randomSpot();if(!s)return;const r=Math.random(),kind=G.mode==='derby'&&!G.stars?(r<.35?'hp':r<.6?'boost':r<.8?'shield':'giant'):(r<.4?'boost':r<.7?'shield':'giant');
+function spawnPick(){const s=randomSpot();if(!s)return;const r=Math.random(),kind=G.mode==='derby'&&!G.stars?(r<.3?'hp':r<.5?'boost':r<.65?'shield':r<.8?'giant':r<.9?'oil':'spring'):(r<.3?'boost':r<.55?'shield':r<.75?'giant':r<.87?'oil':'spring');
   const g=new THREE.Group();g.position.set(s[0],0,s[1]);scene.add(g);
-  const b=new THREE.Mesh(box(.85,.85,.85),new THREE.MeshStandardMaterial({map:iconTex(kind),roughness:.35,emissive:{hp:0x330000,boost:0x332200,shield:0x002233,giant:0x220033}[kind]}));b.position.y=.9;b.castShadow=true;g.add(b);
-  const PC={hp:0xff4060,boost:0xffd23f,shield:0x4dc8ff,giant:0xb36bff}[kind];const gl=new THREE.Sprite(glowMat(PC));gl.scale.setScalar(2.6);gl.position.y=.9;g.add(gl);
+  const b=new THREE.Mesh(box(.85,.85,.85),new THREE.MeshStandardMaterial({map:iconTex(kind),roughness:.35,emissive:{hp:0x330000,boost:0x332200,shield:0x002233,giant:0x220033,oil:0x111111,spring:0x113311}[kind]}));b.position.y=.9;b.castShadow=true;g.add(b);
+  const PC={hp:0xff4060,boost:0xffd23f,shield:0x4dc8ff,giant:0xb36bff,oil:0x8a8a9a,spring:0x6ae06a}[kind];const gl=new THREE.Sprite(glowMat(PC));gl.scale.setScalar(2.6);gl.position.y=.9;g.add(gl);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1,24),new THREE.MeshBasicMaterial({color:PC,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;g.add(ring);
   MP.picks.push({kind,x:s[0],z:s[1],g,b,life:16})}
-function takePick(c,p){if(p.kind==='hp'){c.hp=Math.min(c.maxHp,c.hp+45)}else if(p.kind==='shield'){c.shieldT=6}else if(p.kind==='giant'){setGiant(c,true);c.giantT=6}else{c.boostT=4}
+function takePick(c,p){if(p.kind==='hp'){c.hp=Math.min(c.maxHp,c.hp+45)}else if(p.kind==='shield'){c.shieldT=6}else if(p.kind==='giant'){setGiant(c,true);c.giantT=6}else if(p.kind==='oil'){c.oilT=5;c.oilD=0}else if(p.kind==='spring'){c.sprN=1;c.sprT=14}else{c.boostT=4}
   for(let i=0;i<14;i++)spawn(pGeo.cube,p.kind==='hp'?pMat.fire:pMat.spark,p.x,1,p.z,rnd(-4,4),rnd(3,7),rnd(-4,4),rnd(.4,.7));
-  if(c.player){SFX.coin();flash({hp:'+45 здоров\'я',boost:'Прискорення!',shield:'🛡 Щит на 6 с',giant:'⬆ Гігант!'}[p.kind],.8,true)}}
+  if(c.player){SFX.coin();flash({hp:'+45 здоров\'я',boost:'Прискорення!',shield:'🛡 Щит на 6 с',giant:'⬆ Гігант!',oil:'🛢 Олива: лишаєш калюжі позаду',spring:'🦘 Пружина: ТАРАН = стрибок'}[p.kind],.8,true)}}
 function setGiant(c,on){if(!!c.giant===on)return;c.giant=on;const k=on?1.32:1/1.32;c.hw*=k;c.hl*=k;c.m=on?c.spec.m*2.2:c.spec.m;c.I=c.m*((2*c.hw)**2+(2*c.hl)**2)/12;c.gs=on?1.35:1}
 
 // collision of a car with a static or moving circle (palm, AC unit, wrecking ball)
@@ -2937,7 +2950,7 @@ function mapStep(dt){ // after cars moved, before/after collisions
   const S=MP,k=S.k;
   for(const c of G.cars){if(!c.alive||c.falling)continue;
     // ramps & jumps
-    if(c.air){c.vy-=30*dt;c.y+=c.vy*dt;if(c.y<=0){c.y=0;c.air=false;puff(c.x,.3,c.z,1);if(c.springJ)springLand(c);if(c.player){shake=.25;SFX.hit(8)}}}
+    if(c.air){c.vy-=(G.grav||30)*dt;c.y+=c.vy*dt;if(c.y<=0){c.y=0;c.air=false;puff(c.x,.3,c.z,1);if(c.springJ)springLand(c);if(c.player){shake=.25;SFX.hit(8)}}}
     else if(S.ramps.length){const q=rampAt(c);
       if(q){c.y=q.r.h*Math.max(0,q.u)/q.r.len;c.onRamp=q.r}
       else if(c.onRamp){const r=c.onRamp,dx=c.x-r.x,dz=c.z-r.z,u=dx*Math.sin(r.a)+dz*Math.cos(r.a),fs=c.vx*Math.sin(r.a)+c.vz*Math.cos(r.a);
@@ -2965,7 +2978,7 @@ function mapStep(dt){ // after cars moved, before/after collisions
       if(w.tube&&!w.tube.dead&&hv>8){tubeBreak(S,w.tube,c,v0x,v0z);c.vx=v0x*.7;c.vz=v0z*.7;continue}
       if(w.bar&&hv>8.5){w.brk=15;w.on=false;sparks(WP.x,WP.z,12);SFX.crash(hv,!c.player);for(let i=0;i<8;i++)spawn(pGeo.cube,pMat.spark,WP.x,1,WP.z,rnd(-5,5),rnd(3,7),rnd(-5,5),rnd(.4,.8));if(c.player)flash('Шлагбаум зламано!',1,true)}
       if(hv>6&&c.player){SFX.hit(6);shake=.12}}
-    if(S.oil){let o=!!S.wet;if(!o)for(const q of S.oil)if(Math.hypot(c.x-q.x,c.z-q.z)<q.r){o=true;break}c.oil=o;if(o&&c.slip>3&&Math.random()<dt*10)puff(c.x,.2,c.z,.5,true)}
+    if(S.oil){let o=!!S.wet;if(!o)for(const q of S.oil)if(q.by!==c&&Math.hypot(c.x-q.x,c.z-q.z)<q.r){o=true;break}c.oil=o;if(o&&c.slip>3&&Math.random()<dt*10)puff(c.x,.2,c.z,.5,true)}
     if(S.train)for(const w of S.train.wag){const v=circleHit(c,w,w.vx,w.vz,.7);if(v>2){c.hitBy=w;c.hitAt=G.T;damage(c,v*.5,w)}}
     for(const p of S.pend){const v=circleHit(c,p,p.vx,0,.6);if(v>2){c.hitBy=p;c.hitAt=G.T;c.vx+=Math.sign(p.vx)*3;damage(c,v*.6,p)}}
     // pickups
@@ -3149,9 +3162,9 @@ function clearMatch(){mapClear();for(const b of bubbles)b.t=99;if(typeof xClear=
   for(const p of parts){scene.remove(p.m)}parts.length=0;for(const f of flyers)scene.remove(f.g);flyers.length=0;G=null}
 
 function startMatch(mode,auto,forceMap){
-  clearMatch();
+  clearMatch();slowMo=0;slowC=null;
   const mk=mode;if(XMODES.includes(mode))mode='derby';
-  G={mode,mk,hill:mk==='hill',stars:mk==='stars',race:mk==='race',flag:mk==='flag',zom:mk==='zombie',resp:XMODES.includes(mk),cars:[],T:0,state:'count',cd:3.2,R:R0,Rw:RB,shrinkMsg:false,elim:[],auto:!!auto,survived:0};
+  G={mode,mk,hill:mk==='hill',stars:mk==='stars',race:mk==='race',flag:mk==='flag',zom:mk==='zombie',resp:RESPM.includes(mk),lava:mk==='lava',wk:mk==='weekly'?WK.id:null,cars:[],T:0,state:'count',cd:3.2,R:R0,Rw:RB,shrinkMsg:false,elim:[],auto:!!auto,survived:0};
   if(tutNext&&!auto){G.tut={step:0};tutNext=false}
   {const pt=upOf(save.sel).reduce((a,b)=>a+b,0);botLv=()=>randLv(G.tut?0:pt+rnd(-2,2))}
   G.map=mode==='derby'?(mk==='zombie'?(ZMAPS[forceMap]?forceMap:pick(ZKEYS)):MAPS[forceMap]?forceMap:save.map==='random'||!MAPS[save.map]?pick(MAPKEYS):save.map):null;
@@ -3256,6 +3269,7 @@ function drive(c,ix,iz,dash,dt){
   if(dash&&c.dashCd<=0&&c.player&&!c.aimed){let a=c.a;if(mag>.3)a+=clamp(wrap(Math.atan2(ix,iz)-a),-.6,.6);
     let best=null,bd=9;for(const o of G.cars)if(o!==c&&o.alive&&!o.falling&&(G.mode!=='soccer'||o.team!==c.team)){const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz);if(d<bd&&Math.abs(wrap(Math.atan2(dx,dz)-a))<.42){bd=d;best=o}}
     if(best)a=Math.atan2(best.x-c.x,best.z-c.z);if(a!==c.a){c.a=wrap(a);c.aimed=1;drive(c,ix,iz,dash,dt);c.aimed=0;return}}
+  if(dash&&c.sprN>0&&!c.air&&c.dashCd<=0){c.sprN--;c.air=true;c.vy=11.5;c.y=.05;c.vx+=fx*6;c.vz+=fz*6;c.dashCd=.6;puff(c.x,.3,c.z,1.2);if(c.player){SFX.dash();buzz(20)}return}
   if(dash&&c.dashCd<=0){c.vx+=fx*s.dash;if(c.player)buzz(15);c.vz+=fz*s.dash;c.dashCd=s.cd;c.dashT=.35;
     if(c.player){shake=.15;SFX.dash()}
     for(let i=0;i<5;i++)spawn(pGeo.cube,pMat.fire,c.x-fx*c.hl,.5,c.z-fz*c.hl,-fx*8+rnd(-2,2),rnd(1,3),-fz*8+rnd(-2,2),.3)}
@@ -3526,6 +3540,7 @@ function eliminate(c,how){G.elim.push(c);
     if(!c.hitBy.player&&Math.random()<.5)say(c.hitBy,pick(SAY.ko))}
   if(!c.player&&how!=='boom'&&Math.random()<.4)say(c,pick(how==='wreck'?SAY.wreck:SAY.fall));
   feed(msg);if(G.resp){G.elim.pop();if(c.player)SFX.fall();c.resT=null;if(G.xfall)G.xfall(c);if(G.stars&&c.hs>0){const n=c.hs|0;c.hs=0;for(let i=0;i<n;i++)addStar(null,null,true);if(c.player)flash(`Втрачено ⭐${n}`,.8,true)}return}
+  if(!c.player&&G.mode==='derby'&&!G.auto){const left=G.cars.filter(o=>o!==c&&o.alive&&!o.falling);if(left.length===1&&left[0].player){slowMo=1.5;slowC=c;flash('ФІНАЛ!',1.2,true)}}
   if(c.player){SFX.fall();const g=G;setTimeout(()=>{if(G===g)finish(false)},how==='boom'||how==='wreck'?1300:900)}
   else if(G.mode==='bomb'&&G.player.alive&&!G.player.falling)G.survived++}
 
@@ -3618,7 +3633,24 @@ const okSpot=(x,z,m)=>mapEdge(MP.map,1,x,z,1)>m&&!zIn(x,z,1.8)&&!MP.obst.some(o=
 // farthest safe point from the centre along a direction
 function rayPoint(a,m,max){for(let r=max||16;r>2;r-=.5){const x=Math.sin(a)*r,z=Math.cos(a)*r;if(okSpot(x,z,m))return [x,z]}return [Math.sin(a)*3,Math.cos(a)*3]}
 function xInit(){xClear();G.xstep=G.xhit=G.xfall=G.xai=G.osf=G.xspawn=G.xhud=null;G.endR=null;for(const c of G.cars)c.goalZ=null;
-  if(G.race)raceInit();if(G.flag)flagInit();if(G.zom)zomInit();const h=G.xhit;if(h)G.xhit=(A,B,a,v,i)=>{if(A.v&&B.v&&a&&v)h(A,B,a,v,i)}}
+  if(G.race)raceInit();if(G.flag)flagInit();if(G.zom)zomInit();if(G.lava)lavaInit();if(G.wk)weeklyInit();const h=G.xhit;if(h)G.xhit=(A,B,a,v,i)=>{if(A.v&&B.v&&a&&v)h(A,B,a,v,i)}}
+// ---------- lava: pools of lava open one by one; standing in lava burns, last car alive wins ----------
+const lavaTex=canvasTex(128,128,(x,w,h)=>{const g=x.createRadialGradient(64,64,4,64,64,64);g.addColorStop(0,'#ffe27a');g.addColorStop(.45,'#ff7a1a');g.addColorStop(.8,'#c42a08');g.addColorStop(1,'#5a1004');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.strokeStyle='rgba(60,10,0,.55)';x.lineWidth=3;for(let i=0;i<14;i++){x.beginPath();let px=64,py=64;x.moveTo(px,py);const a=Math.random()*7;for(let k=0;k<5;k++){px+=Math.cos(a+rnd(-.6,.6))*12;py+=Math.sin(a+rnd(-.6,.6))*12;x.lineTo(px,py)}x.stroke()}});
+function lavaInit(){G.lp=[];G.lavaT=9;G.time=0;MP.haz=MP.haz||[];const mat=new THREE.MeshBasicMaterial({map:lavaTex,transparent:true,depthWrite:false});
+  const add=()=>{let s=null;for(let n=0;n<20&&!s;n++){const q=randomSpot();if(q&&mapEdge(MP.map,MP.k,q[0],q[1])>2.4&&!G.cars.some(c=>c.alive&&Math.hypot(c.x-q[0],c.z-q[1])<1.8)&&!G.lp.some(l=>Math.hypot(l.x-q[0],l.z-q[1])<l.r*.9))s=q}if(!s)return;
+    const r=rnd(2.2,3.4)*(MP.map==='kitchen'?1.3:1),g=new THREE.Group();g.position.set(s[0],0,s[1]);MP.root.add(g);const d=new THREE.Mesh(cg('lavaD',()=>new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2)),mat);d.position.y=.04;d.scale.setScalar(.01);d.renderOrder=-1;g.add(d);
+    const ring=new THREE.Mesh(new THREE.RingGeometry(r-.15,r+.1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff3b1a,transparent:true,opacity:.8}));ring.position.y=.05;g.add(ring);
+    const gl=new THREE.Sprite(glowMat(0xff6a20));gl.scale.setScalar(r*2.4);gl.position.y=.5;gl.visible=false;g.add(gl);
+    const L={x:s[0],z:s[1],r,g,d,ring,gl,t:0,on:false};G.lp.push(L);MP.haz.push({x:L.x,z:L.z,on:true,d:(px,pz)=>Math.hypot(px-L.x,pz-L.z)-L.r*Math.min(1,L.t/2)});if(G.lp.length===1)feed('🌋 Лава прибуває!')};
+  G.xhud=()=>{const n=G.cars.filter(c=>c.alive&&!c.falling).length;return `🌋 Лава <b>${G.lp.length}</b> · живих <b>${n}</b>`};
+  G.xstep=(dt,live)=>{G.time=G.T;if(!live)return;G.lavaT-=dt;if(G.lavaT<=0){G.lavaT=Math.max(3.5,7-G.lp.length*.25);add()}
+    for(const L of G.lp){L.t+=dt;const k=Math.min(1,Math.max(0,(L.t-1.6)/1.2));L.d.scale.setScalar(Math.max(.01,L.r*k));L.ring.material.opacity=L.t<1.6?.4+.4*Math.abs(Math.sin(L.t*9)):.5;L.on=k>.5;L.gl.visible=k>0;L.d.rotation.y+=dt*.15;
+      if(!L.on)continue;for(const c of G.cars){if(!c.alive||c.falling||c.air||Math.hypot(c.x-L.x,c.z-L.z)>L.r*k)continue;damage(c,45*dt);c.burnT=.6;if(Math.random()<dt*12)puff(c.x,.4,c.z,.6,true)}}}}
+function weeklyInit(){G.xhud=null;if(G.wk==='lowg')G.grav=13;
+  if(G.wk==='giant'){G.allGiant=true;for(const c of G.cars){setGiant(c,true);c.giantT=1e9}}
+  if(G.wk==='turbo')for(const c of G.cars){c.boost*=1.3;c.b0=c.boost}
+  setTimeout(()=>{if(G&&G.wk)flash(`🏆 ${WK.n}`,1.6,true)},300)}
 const xEnd=(won,title,sub,rows)=>{const gain=rows.reduce((a,r)=>a+r[1],0);G.endR={won,title,sub,rows,gain};finish(won)};
 
 // ---------- race: gates in order, 3 laps ----------
@@ -3749,7 +3781,8 @@ function step(dt){
   if(m==='soccer'){if(live){G.time-=dt;if((G.roleT-=dt)<=0){G.roleT=.3;soccerRoles()}if(G.time<=0){G.time=0;finish()}}
     if(G.state==='goal'){G.goalT-=dt;if(G.goalT<=0)kickoff()}}
   for(const c of G.cars){
-    c.dashCd-=dt;c.dashT-=dt;c.hitT-=dt;c.passCd-=dt;c.tpCd-=dt;c.boostT-=dt;c.burnT-=dt;c.abCd-=dt;c.shieldT=(c.shieldT||0)-dt;c.giantT=(c.giantT||0)-dt;if(c.giant&&c.giantT<=0)setGiant(c,false);
+    c.dashCd-=dt;c.dashT-=dt;c.hitT-=dt;c.passCd-=dt;c.tpCd-=dt;c.boostT-=dt;c.burnT-=dt;c.abCd-=dt;c.shieldT=(c.shieldT||0)-dt;c.giantT=(c.giantT||0)-dt;if(c.giant&&c.giantT<=0&&!G.allGiant)setGiant(c,false);if(c.sprN>0){c.sprT-=dt;if(c.sprT<=0)c.sprN=0}
+    if(c.oilT>0){c.oilT-=dt;c.oilD-=dt;if(c.oilD<=0&&!c.air&&MP.oilAt){c.oilD=.28;const fx=Math.sin(c.a),fz=Math.cos(c.a);MP.oilAt(c.x-fx*(c.hl+.5),c.z-fz*(c.hl+.5),rnd(.8,1.15));const q=MP.oil[MP.oil.length-1];q.by=c;q.exp=G.T+10}};
     if(c.magT>0)magnetStep(c,dt);if(c.magRing){c.magRing.material.opacity=c.magT>0?.7:0;const q=(c.magT%.35)/.35;c.magRing.scale.setScalar(1+q*10)}
     if(!c.alive){if(G.resp&&live){c.resT=(c.resT==null?2.2:c.resT)-dt;if(c.resT<=0)respawn(c)}continue}
     if(c.falling){c.vy-=32*dt;c.y+=c.vy*dt;c.x+=c.vx*dt;c.z+=c.vz*dt;c.tumX+=dt*3;c.tumZ+=dt*2;
@@ -3773,7 +3806,7 @@ function step(dt){
   if(m==='bomb')for(const c of cs)if(c.alive&&!c.falling)ringWall(c,G.Rw);
   if(m==='derby')for(const c of cs)if(c.alive&&!c.falling&&!c.air&&c.y<.05&&mapEdge(G.map,G.R/R0,c.x,c.z)<-.15){c.falling=true;c.vy=2;eliminate(c)}
   if(m!=='soccer'&&G.state==='play'&&!G.resp){const left=cs.filter(c=>c.alive&&!c.falling);
-    if(left.length<=1&&G.player.alive&&!G.player.falling){G.state='won';const g=G;setTimeout(()=>{if(G===g)finish(true)},800)}
+    if(left.length<=1&&G.player.alive&&!G.player.falling){G.state='won';const g=G;setTimeout(()=>{if(G===g)finish(true)},slowMo>0?1900:800)}
     else if(G.auto&&left.length<=1){G.state='won';finish(false)}}
 }
 
@@ -3795,6 +3828,7 @@ function finish(won){
     if(m==='derby'){rows=[[pl,win],[`Скинуто суперників: ${p.kos}`,p.kos*10]];gain=win+p.kos*10}
     else{rows=[[pl,win],[`Пережито вибухів: ${G.survived}`,G.survived*10]];gain=win+G.survived*10}}
   if(G.bonus){rows.push(['Комбо-бонус',G.bonus]);gain+=G.bonus}
+  if(G.wk&&won&&!G.auto&&save.wkDone!==WK.key){rows.push(['🏆 Виклик тижня',300]);gain+=300;save.wkDone=WK.key}
   if(G.auto){G.result={title,sub,gain};return}
   questProgress(won);
   if(m==='soccer')won=G.score[0]>G.score[1];
@@ -3827,16 +3861,16 @@ function renderHome(){requestAnimationFrame(()=>{const m=document.querySelector(
   if(!dailyShown&&save.tut&&dailyNext()){dailyShown=true;setTimeout(()=>{if(screen==='home'&&!document.querySelector('.modal:not(.hide)')){renderDaily();open('mDaily')}},500)}
   const c=CAR[save.sel];$('hCar').textContent=c.n;$('hCls').textContent=CLASSES[c.cls].n+' клас';
   setShowCar(save.sel,paintOf(save.sel));
-  $('modes').innerHTML=Object.entries(MODES).map(([k,m])=>{const own=save.modes.includes(k);
+  $('modes').innerHTML=Object.entries(MODES).map(([k,m])=>{const own=save.modes.includes(k)||!m.price;
     return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}"><span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
-function renderMaps(){const el=$('maps');el.classList.toggle('hide',!['derby','hill','stars'].includes(save.mode));
+function renderMaps(){const el=$('maps');el.classList.toggle('hide',!['derby','hill','stars','lava','weekly'].includes(save.mode));
   el.innerHTML=[['random','🎲 Випадкова'],...MAPKEYS.map(k=>[k,MAPS[k].em+' '+MAPS[k].n])].map(([k,n])=>`<button data-k="${k}" class="${save.map===k?'on':''}">${n}</button>`).join('')}
 $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();save.map=b.dataset.k;persist();renderMaps()};
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const k=b.dataset.m,m=MODES[k];SFX.click();
-  if(save.modes.includes(k)){save.mode=k;persist();renderHome();return}
+  if(save.modes.includes(k)||!m.price){save.mode=k;persist();renderHome();return}
   if(save.coins<m.price){toast(`Потрібно ${m.price} монет. Вигравай у дербі!`);return}
   confirmBox(`Режим «${m.n}»`,`${m.d}. Купити за ${m.price} монет?`,'Купити',()=>{save.coins-=m.price;save.modes.push(k);save.mode=k;persist();SFX.coin();renderHome()})};
-$('play').onclick=()=>{SFX.click();if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}if(!save.modes.includes(save.mode))save.mode='derby';startMatch(save.mode)};
+$('play').onclick=()=>{SFX.click();if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}if(!save.modes.includes(save.mode)&&!(MODES[save.mode]&&!MODES[save.mode].price))save.mode='derby';startMatch(save.mode)};
 $('toGarage').onclick=()=>{SFX.click();gSel=save.sel;gTab=CAR[save.sel].cls;ui('garage')};
 // ---------- daily quests ----------
 const QUESTS=[{k:'win',n:'Виграй {g} матчі',g:2,r:80},{k:'kos',n:'Скинь {g} суперників',g:8,r:70},{k:'top3',n:'Потрап у трійку {g} рази',g:3,r:60},
@@ -4352,7 +4386,8 @@ function camera(dt,now){
   const portrait=cam.aspect<1,p=G.player,pAlive=p.alive&&!p.falling;let tx=0,tz=0,span;
   if(G.mode==='soccer'){const b=G.ball;tx=clamp(p.x*.55+b.x*.45,-8,8);tz=clamp(p.z*.55+b.z*.45,-F.L+13,F.L-13);span=portrait?14:18}
   else{const zb=G.map&&isZ(G.map),f=pAlive?(zb?1:portrait?.8:.55):0;tx=p.x*f+(pAlive?clamp(p.vx*.1,-1.8,1.8):0);tz=p.z*f+(pAlive?clamp(p.vz*.1,-1.8,1.8):0);span=(portrait?12:16)+(zb?2.5:0)}
-  camT.x+=(tx-camT.x)*Math.min(1,dt*3);camT.z+=(tz-camT.z)*Math.min(1,dt*3);
+  if(slowMo>0&&slowC){tx=slowC.x;tz=slowC.z;span*=.62}
+  camT.x+=(tx-camT.x)*Math.min(1,dt*(slowMo>0?5:3));camT.z+=(tz-camT.z)*Math.min(1,dt*(slowMo>0?5:3));
   const dist=portrait?span/(t25*cam.aspect):span/t25,hgt=dist*(portrait?.84:.9),back=dist*(portrait?.54:.44);
   shake=Math.max(0,shake-dt);const sh=shake*2;
   cam.position.set(camT.x+(Math.random()-.5)*sh,hgt,camT.z+back+(Math.random()-.5)*sh);cam.lookAt(camT.x,0,camT.z+1);
@@ -4385,7 +4420,7 @@ function frame(now){
   requestAnimationFrame(frame);
   if(save.cap===1&&now-last<31)return;
   const dt=Math.min(.1,(now-last)/1000);last=now;
-  if(hitStop>0)hitStop-=dt;else if(G&&G.state!=='pause'){acc+=dt;let n=0;while(acc>=H&&n<20){step(H);acc-=H;n++}if(n>=20)acc=0}
+  if(hitStop>0)hitStop-=dt;else if(G&&G.state!=='pause'){acc+=dt*(slowMo>0?.28:1);if(slowMo>0)slowMo-=dt;let n=0;while(acc>=H&&n<20){step(H);acc-=H;n++}if(n>=20)acc=0}
   stepParts(dt);stepFlyers(dt);stepBubbles(dt);stepRings(dt);flashL.intensity*=Math.exp(-dt*7);
   if(flashT>0){flashT-=dt;if(flashT<=0)$('banner').textContent=''}
   if(G&&G.state==='count'){const n=Math.ceil(G.cd);if(n>0)flash(String(n),.1)}
