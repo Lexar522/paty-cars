@@ -247,7 +247,10 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 .mode .em{font-size:34px}.mode small{line-height:1.2;margin-top:2px}
 .mode[data-m=derby]{background:linear-gradient(160deg,#ff6a4a,#b0203a 70%)}.mode[data-m=soccer]{background:linear-gradient(160deg,#3fd98a,#1a7a52 70%)}
 .mode[data-m=bomb]{background:linear-gradient(160deg,#5a4a6a,#24142e 70%)}.mode[data-m=hill]{background:linear-gradient(160deg,#ffcf4a,#b8741a 70%)}.mode[data-m=race]{background:linear-gradient(160deg,#9aa3b5,#3a3f52 70%)}.mode[data-m=flag]{background:linear-gradient(160deg,#ff8a6a,#2f5bd8 75%)}.mode[data-m=zombie]{background:linear-gradient(160deg,#9aff6a,#2d6a2a 70%)}.mode[data-m=stars]{background:linear-gradient(160deg,#5a8cff,#3a2aa8 70%)}
-.mode small{color:rgba(255,255,255,.85)}.mode b{text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.mode small{color:rgba(255,255,255,.85)}.prof small{white-space:nowrap}
+.mode[data-m=lava]{background:linear-gradient(160deg,#ffb347,#c4300a 70%)}.mode[data-m=weekly]{background:linear-gradient(160deg,#ffe27a,#c88a10 70%);border-color:#ffe9a8}
+.mode .wkb{position:absolute;top:6px;right:6px;background:#1a0f2e;color:#ffd23f;font-size:11px;font-weight:800;padding:2px 6px;border-radius:8px}
+#play{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}#play small{display:block;font-size:12px;font-weight:800;color:#6a3a00;opacity:1;letter-spacing:0;margin-top:2px;text-transform:none}.mode b{text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .mode:not(.on){filter:saturate(.75) brightness(.85)}.mode.lock{filter:grayscale(.6) brightness(.7)}
 .mode.on{filter:none;border-color:#fff;box-shadow:0 4px 0 #140b26,0 0 0 3px rgba(255,210,63,.85),0 0 22px rgba(255,210,63,.35)}
 .mode small{font-size:11px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.mode b{font-size:14px;line-height:1.1;min-height:2.2em;display:flex;align-items:center;justify-content:center}
@@ -3862,8 +3865,9 @@ function renderHome(){requestAnimationFrame(()=>{const m=document.querySelector(
   const c=CAR[save.sel];$('hCar').textContent=c.n;$('hCls').textContent=CLASSES[c.cls].n+' клас';
   setShowCar(save.sel,paintOf(save.sel));
   $('modes').innerHTML=Object.entries(MODES).map(([k,m])=>{const own=save.modes.includes(k)||!m.price;
-    return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}"><span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
-function renderMaps(){const el=$('maps');el.classList.toggle('hide',!['derby','hill','stars','lava','weekly'].includes(save.mode));
+    return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}">${k==='weekly'?`<span class="wkb">${save.wkDone===WK.key?'✓ виконано':'+300'}</span>`:''}<span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
+function playLabel(){const m=MODES[save.mode]||MODES.derby,mp=['derby','hill','stars','lava','weekly'].includes(save.mode);$('play').innerHTML=`ГРАТИ<small>${m.em} ${m.n}${mp?' · '+(save.map==='random'||!MAPS[save.map]?'випадкова карта':MAPS[save.map].n):''}</small>`}
+function renderMaps(){playLabel();const el=$('maps');el.classList.toggle('hide',!['derby','hill','stars','lava','weekly'].includes(save.mode));
   el.innerHTML=[['random','🎲 Випадкова'],...MAPKEYS.map(k=>[k,MAPS[k].em+' '+MAPS[k].n])].map(([k,n])=>`<button data-k="${k}" class="${save.map===k?'on':''}">${n}</button>`).join('')}
 $('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();save.map=b.dataset.k;persist();renderMaps()};
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const k=b.dataset.m,m=MODES[k];SFX.click();
@@ -4386,7 +4390,7 @@ function camera(dt,now){
   const portrait=cam.aspect<1,p=G.player,pAlive=p.alive&&!p.falling;let tx=0,tz=0,span;
   if(G.mode==='soccer'){const b=G.ball;tx=clamp(p.x*.55+b.x*.45,-8,8);tz=clamp(p.z*.55+b.z*.45,-F.L+13,F.L-13);span=portrait?14:18}
   else{const zb=G.map&&isZ(G.map),f=pAlive?(zb?1:portrait?.8:.55):0;tx=p.x*f+(pAlive?clamp(p.vx*.1,-1.8,1.8):0);tz=p.z*f+(pAlive?clamp(p.vz*.1,-1.8,1.8):0);span=(portrait?12:16)+(zb?2.5:0)}
-  if(slowMo>0&&slowC){tx=slowC.x;tz=slowC.z;span*=.62}
+  if(slowMo>0&&slowC){const q=pAlive?p:slowC;tx=(slowC.x*2+q.x)/3;tz=(slowC.z*2+q.z)/3;span*=.78}
   camT.x+=(tx-camT.x)*Math.min(1,dt*(slowMo>0?5:3));camT.z+=(tz-camT.z)*Math.min(1,dt*(slowMo>0?5:3));
   const dist=portrait?span/(t25*cam.aspect):span/t25,hgt=dist*(portrait?.84:.9),back=dist*(portrait?.54:.44);
   shake=Math.max(0,shake-dt);const sh=shake*2;
