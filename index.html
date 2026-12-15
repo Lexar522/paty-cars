@@ -121,6 +121,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 body.map-crater{background:radial-gradient(circle at 50% 70%,#ff6a1a 0%,#8a1e12 35%,#2a0c10 75%)}
 body.map-parking{background:linear-gradient(#2a2c34 0%,#1a1c22 100%)}
 body.map-office{background:linear-gradient(#0a1024 0%,#1a2240 100%)}
+body.map-build{background:linear-gradient(#a8d0f0 0%,#e0e8ee 100%)}
 body.map-market{background:linear-gradient(#e8f0f6 0%,#c8d4dc 100%)}
 body.map-garage{background:linear-gradient(#9cc8f0 0%,#d8e4ee 100%)}
 body.map-kitchen{background:linear-gradient(#fff1dc 0%,#e8c9a0 100%)}
@@ -429,7 +430,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.55',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.56',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1194,14 +1195,14 @@ function setShowCar(id,col){ensureCos();const sc=showCosOf(),tn=Object.assign({}
 const FOG={derby:0xe9707a,soccer:0x8cc4f0,bomb:0x5a2430};
 // per-location light mood: sky colour, ground bounce, sky strength, sun colour, sun strength
 const LIGHTS={crater:[0xffc8a0,0xff5a20,.7,0xffd6b0,1.05],beach:[0xd8ecff,0xb8925a,.5,0xffecd8,.95],city:[0xb0a0ff,0x3a2a5a,.55,0xffc890,1.0],
-  bridge:[0xffd8b8,0x6a3a5a,.55,0xffe0b8,1.05],pinball:[0xc0a0ff,0x3a1a6a,.65,0xe8d8ff,1.0],toys:[0xffe8cc,0x7a5038,.42,0xffd6a8,1.3],parking:[0xc8d8ff,0x2a2c36,.6,0xeef4ff,.8],office:[0xdde6ff,0x2a2a3a,.62,0xfff0e0,.85],lab:[0xd0ffe0,0x1a3a22,.55,0xeaffe8,.72],kitchen:[0xfff2e0,0x7a5a44,.45,0xfff0dc,.85],garage:[0xe8f0ff,0x4a4a52,.55,0xfff4e4,.9],market:[0xf4f8ff,0x5a5850,.62,0xfff8ec,.85]};
+  bridge:[0xffd8b8,0x6a3a5a,.55,0xffe0b8,1.05],pinball:[0xc0a0ff,0x3a1a6a,.65,0xe8d8ff,1.0],toys:[0xffe8cc,0x7a5038,.42,0xffd6a8,1.3],parking:[0xc8d8ff,0x2a2c36,.6,0xeef4ff,.8],office:[0xdde6ff,0x2a2a3a,.62,0xfff0e0,.85],lab:[0xd0ffe0,0x1a3a22,.55,0xeaffe8,.72],kitchen:[0xfff2e0,0x7a5a44,.45,0xfff0dc,.85],garage:[0xe8f0ff,0x4a4a52,.55,0xfff4e4,.9],market:[0xf4f8ff,0x5a5850,.62,0xfff8ec,.85],build:[0xd8e8ff,0x6a5a48,.55,0xffeed8,1.1]};
 // split toning per location: [shadow tint, highlight tint]
 const GRADE={menu:[[.01,-.01,.04],[.03,.01,-.01]],crater:[[.03,-.015,.02],[.04,.012,-.03]],beach:[[-.02,.01,.035],[.03,.02,-.02]],city:[[.01,-.02,.06],[.035,0,.02]],
-  bridge:[[-.02,0,.035],[.04,.02,-.015]],pinball:[[.03,-.02,.07],[.02,0,.03]],toys:[[.02,-.005,.03],[.045,.02,-.025]],parking:[[-.01,0,.04],[.02,.02,0]],office:[[-.02,0,.06],[.03,.015,-.01]],lab:[[-.02,.03,.01],[.0,.035,-.02]],kitchen:[[.02,0,.02],[.04,.02,-.02]],garage:[[-.01,0,.04],[.03,.02,-.01]],market:[[-.01,0,.03],[.03,.02,-.01]],soccer:[[-.015,.01,.035],[.03,.02,-.01]],bomb:[[.03,-.02,.02],[.04,0,-.02]]};
+  bridge:[[-.02,0,.035],[.04,.02,-.015]],pinball:[[.03,-.02,.07],[.02,0,.03]],toys:[[.02,-.005,.03],[.045,.02,-.025]],parking:[[-.01,0,.04],[.02,.02,0]],office:[[-.02,0,.06],[.03,.015,-.01]],lab:[[-.02,.03,.01],[.0,.035,-.02]],kitchen:[[.02,0,.02],[.04,.02,-.02]],garage:[[-.01,0,.04],[.03,.02,-.01]],market:[[-.01,0,.03],[.03,.02,-.01]],build:[[.0,0,.035],[.04,.02,-.02]],soccer:[[-.015,.01,.035],[.03,.02,-.01]],bomb:[[.03,-.02,.02],[.04,0,-.02]]};
 function setArena(m,map){for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
   const L=m==='derby'?LIGHTS[map]:null;hemi.color.setHex(L?L[0]:0xfff0dd);hemi.groundColor.setHex(L?L[1]:0x5a3a7a);hemi.intensity=L?L[2]:.6;sun.color.setHex(L?L[3]:0xfff2e0);const SI=L?L[4]:1.15;sun.intensity=SI*(1-SUNK);sunS.color.copy(sun.color);sunS.intensity=SI*SUNK;
-  if(window.FX){const gr=(m==='derby'&&GRADE[map])||(m&&GRADE[m])||GRADE.menu;FX.comp.uniforms.tSh.value.set(...gr[0]);FX.comp.uniforms.tHi.value.set(...gr[1]);FX.comp.uniforms.ex.value=m==='derby'?({crater:.97,beach:.86,city:.95,bridge:.9,pinball:.98,toys:.88,kitchen:.8,garage:.9,market:.8}[map]||.94):m?.92:1}
-  if(window.FX)FX.comp.uniforms.bloom.value=m==='derby'?({crater:.85,pinball:.95,city:.7,bridge:.3,beach:.08,toys:.1,parking:.55,office:.45,lab:.85,kitchen:.2,garage:.3,market:.25}[map]||.5):m?.35:.5;
+  if(window.FX){const gr=(m==='derby'&&GRADE[map])||(m&&GRADE[m])||GRADE.menu;FX.comp.uniforms.tSh.value.set(...gr[0]);FX.comp.uniforms.tHi.value.set(...gr[1]);FX.comp.uniforms.ex.value=m==='derby'?({crater:.97,beach:.86,city:.95,bridge:.9,pinball:.98,toys:.88,kitchen:.8,garage:.9,market:.8,build:.92}[map]||.94):m?.92:1}
+  if(window.FX)FX.comp.uniforms.bloom.value=m==='derby'?({crater:.85,pinball:.95,city:.7,bridge:.3,beach:.08,toys:.1,parking:.55,office:.45,lab:.85,kitchen:.2,garage:.3,market:.25,build:.2}[map]||.5):m?.35:.5;
   document.body.className=m==='derby'?'map-'+map:(m||'');bakeShadows();scene.fog=m?new THREE.Fog(m==='derby'?FOGS[map]:FOG[m],85,190):null;clearSkids()}
 // ---- skid marks: a ring buffer of dark quads on the ground
 const SKN=700,skidIM=new THREE.InstancedMesh(new THREE.PlaneGeometry(.22,1).rotateX(-Math.PI/2),
@@ -1231,7 +1232,7 @@ function shockRing(x,z,imp){if(rings.length>8)return;const m=new THREE.Mesh(ring
   m.position.set(x,.08,z);m.scale.setScalar(.4);scene.add(m);rings.push({m,t:0,s:1.6+imp*.12})}
 function stepRings(dt){for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt/.38;const e=1-Math.pow(1-Math.min(1,r.t),3);r.m.scale.setScalar(.4+e*r.s);r.m.material.opacity=.75*(1-r.t);
   if(r.t>=1){scene.remove(r.m);r.m.material.dispose();rings.splice(i,1)}}}
-const DUSTC={crater:0x6a4a44,beach:0xf0d9a8,city:0x9a9aa8,bridge:0x8a8a92,pinball:0x8a7ab8,toys:0xd8c8e8,parking:0x9a9aa2,office:0x8a90a0,lab:0x7a8a7a,kitchen:0xd8c8b0,garage:0x9a9a9e,market:0xb8b4ac};const dustM={};
+const DUSTC={crater:0x6a4a44,beach:0xf0d9a8,city:0x9a9aa8,bridge:0x8a8a92,pinball:0x8a7ab8,toys:0xd8c8e8,parking:0x9a9aa2,office:0x8a90a0,lab:0x7a8a7a,kitchen:0xd8c8b0,garage:0x9a9a9e,market:0xb8b4ac,build:0xa89c88};const dustM={};
 function dust(x,z){if(save.det===0)return;const k=(G&&G.map)||(G&&G.mode)||'x',col=DUSTC[k]||0xcab89a;const m=dustM[col]||(dustM[col]=new THREE.SpriteMaterial({map:smokeTex,color:col,transparent:true,opacity:.38,depthWrite:false}));
   spawn('spr',m,x+rnd(-.2,.2),.25,z+rnd(-.2,.2),rnd(-.4,.4),rnd(.3,.8),rnd(-.4,.4),rnd(.5,.8),{g:0,grow:1.4,fade:true,s:rnd(.5,.8)})}
 const smokeTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,2,32,32,31);
@@ -1261,9 +1262,9 @@ function stepParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=
 const MAPS={crater:{n:'Кратер',em:'🌋',shrink:'Арена звужується!'},beach:{n:'Пляж',em:'🏝️',shrink:'Приплив! Острів меншає'},
   city:{n:'Дах міста',em:'🏙️',shrink:'Дах обвалюється!'},bridge:{n:'Зламаний міст',em:'🌉',shrink:'Міст руйнується!'},
   pinball:{n:'Пінбол',em:'🎯',shrink:'Діра розширюється!'},toys:{n:'Дитяча кімната',em:'🧸',shrink:'Мама прибирає! Килимок згортається'},
-  parking:{n:'Паркінг',em:'🅿️',shrink:''},office:{n:'Офіс',em:'🏢',shrink:''},lab:{n:'Лабораторія',em:'🧪',shrink:''},kitchen:{n:'Кухня',em:'🍳',shrink:''},garage:{n:'Автосервіс',em:'🔧',shrink:''},market:{n:'Супермаркет',em:'🛒',shrink:''}};
+  parking:{n:'Паркінг',em:'🅿️',shrink:''},office:{n:'Офіс',em:'🏢',shrink:''},lab:{n:'Лабораторія',em:'🧪',shrink:''},kitchen:{n:'Кухня',em:'🍳',shrink:''},garage:{n:'Автосервіс',em:'🔧',shrink:''},market:{n:'Супермаркет',em:'🛒',shrink:''},build:{n:'Будмайданчик',em:'🏗️',shrink:''}};
 const MAPKEYS=Object.keys(MAPS);
-const FOGS={crater:0x4a1a14,beach:0xa8e6f0,city:0x4a3a6e,bridge:0xf08a5a,pinball:0x1a1040,toys:0xf3d9b0,parking:0x1c1e24,office:0x0d1424,lab:0x08140c,kitchen:0xb89a80,garage:0xa8c0d8,market:0xd8d4cc};
+const FOGS={crater:0x4a1a14,beach:0xa8e6f0,city:0x4a3a6e,bridge:0xf08a5a,pinball:0x1a1040,toys:0xf3d9b0,parking:0x1c1e24,office:0x0d1424,lab:0x08140c,kitchen:0xb89a80,garage:0xa8c0d8,market:0xd8d4cc,build:0xb8c8d8};
 function mapEdge(map,k,x,z,noGap){switch(map){
   case 'beach':{const a=BA*k,b=BB*k,q=Math.hypot(x/a,z/b);return (islF(Math.atan2(z/b,x/a))-q)*Math.min(a,b)*.92}
   case 'city':{const h=20*k;return Math.min(h-Math.abs(x),h-Math.abs(z))}
@@ -1274,6 +1275,7 @@ function mapEdge(map,k,x,z,noGap){switch(map){
   case 'kitchen':return kitEdge(x,z,noGap);
   case 'garage':return garEdge(x,z);
   case 'market':return mkEdge(x,z);
+  case 'build':return bdEdge(x,z);
   case 'pinball':return Math.min(20.4-z,14-Math.abs(x)+1,z+21);
   case 'bridge':{const L=Math.max(8,24*k),e=Math.min(9-Math.abs(x),L-Math.abs(z));return noGap?e:Math.min(e,Math.abs(z)-2.5)}
   case 'ztown':case 'zyard':return ZH-Math.max(Math.abs(x),Math.abs(z));
@@ -1296,6 +1298,7 @@ const FEAT={
   lab:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[],lab:1},
   garage:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[],garage:1},
   market:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[],market:1},
+  build:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[[3,-7,8,.55,'crane']],build:1},
   kitchen:{sc:0,tele:[[19,-17],[25.5,18]],fire:[[19.5,5.5,1.25,1],[24.5,5.5,1.25,1],[19.5,10.5,1.25,1],[24.5,10.5,1.25,1]],spin:{hl:3,w:1.1},
     ramps:[[6,-5.8,Math.PI,4.6,3.1,1.6],[0.5,-15.2,0,4.6,3.1,1.6],[9.8,-3,Math.PI/2,4.6,3.1,1.6],[19.2,-7,-Math.PI/2,4.6,3.1,1.6]],
     obst:[[12.5,-21.4,2.4,'ts'],[8.6,-22.2,1.6,'kt'],[-17.5,-22,1,'jr'],[-17.5,-19.4,.9,'jr'],[-8,-23.1,.8,'fc'],[16.2,-22.3,1.4,'kb'],[24.2,-20.4,3.3,'mw'],[19,17.6,1.2,'pt'],[-6,4.8,2.4,'fb'],[-10.5,6.5,.7,'pm'],[-9,-4.5,2.2,'pan']],pend:[],kitchen:1}};
@@ -2587,6 +2590,94 @@ function marketUpdate(S,dt){const R=S.mk;if(!R)return;const T=G?G.T:0,play=G&&G.
   const due=G&&G.resp?3:T>90?3:T>60?2:T>30?1:0;
   if(play&&due>R.open){const d=R.doors[R.order[R.open]];R.open++;d.open=true;d.w.on=false;flash(R.open===1?'🚚 Відчинились ворота складу! За ними обрив':'🚚 Ще одні ворота складу відчинено',1.6,true);if(SFX.tick)SFX.tick()}
   for(const d of R.doors){if(d.open&&d.o<1){d.o=Math.min(1,d.o+dt*.6);d.m.position.y=2-d.o*1.9;d.m.scale.y=1-d.o*.95;if(d.o>=1)d.m.visible=false}}}
+// ================= BUILD: a construction site. Bare concrete floor of a building going up: open edges, lift shaft and stair openings, a tower crane swinging a concrete bucket, a mixer truck =================
+const BX=24,BZ=18;
+const BHOLES=[{x:-8,z:-.5,hw:3,hd:2},{x:6.5,z:6,hw:1.5,hd:3}];        // lift shaft, stair opening
+const BCOLS=[[-16,-10],[-2,-10],[12,-10],[-16,10],[-2,10],[18,10],[-16,0],[16,0]];
+const BFENCE=[[-24,-18,-14,-18],[-6,-18,10,-18],[17,-18,24,-18],[-24,18,-17,18],[-9,18,4,18],[12,18,24,18],[-24,-18,-24,-9],[-24,-2,-24,8],[24,-12,24,-3],[24,4,24,18]];
+const BMIX={x:17,z:-14.6},BSTACK=[[-10,-13],[10,13.5],[20,-3],[-20,5]];
+function bdEdge(x,z){let e=Math.min(BX-Math.abs(x),BZ-Math.abs(z));for(const h of BHOLES){const d=Math.max(Math.abs(x-h.x)-h.hw,Math.abs(z-h.z)-h.hd);if(d<e)e=d}return e}
+{const g=new THREE.Group();scene.add(g);mapGroups.build=g;g.visible=false;
+ const M=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;g.add(o);return o};
+ const B=(x0,x1,y0,y1,z0,z1,m)=>M(box(x1-x0,y1-y0,z1-z0),m,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+ const tx=(t,rx,ry)=>{const c=t.clone();c.needsUpdate=true;c.wrapS=c.wrapT=THREE.RepeatWrapping;c.repeat.set(rx,ry);return c};
+ // slab: fresh concrete with formwork board prints, chalk lines for the walls to come, dust and puddles; holes for the shaft and stairs
+ const U=16,W2=BX*2*U,H2=BZ*2*U,PX=v=>(v+BX)*U,PZ=v=>(v+BZ)*U;
+ const slabT=canvasTex(W2,H2,(x,w,h)=>{x.fillStyle='#a3a39d';x.fillRect(0,0,w,h);
+   for(let i=0;i<w;i+=40){x.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${.02+Math.random()*.03})`;x.fillRect(i,0,40,h);x.fillStyle='rgba(0,0,0,.08)';x.fillRect(i,0,1.5,h)}
+   blotch(x,w,h,60,['rgba(60,58,52,.12)','rgba(255,250,240,.08)','rgba(120,100,70,.08)'],20,120);texNoise(x,w,h,60000,.08);
+   x.strokeStyle='rgba(30,80,200,.55)';x.lineWidth=2;x.setLineDash([10,6]);for(const [a,b,c,d] of [[-20,-14,-8,-14],[-20,-14,-20,4],[2,-14,20,-14],[2,-14,2,-4],[-12,6,-2,6],[10,12,20,12],[14,-6,14,6]]){x.beginPath();x.moveTo(PX(a),PZ(b));x.lineTo(PX(c),PZ(d));x.stroke()}x.setLineDash([]);
+   x.fillStyle='rgba(200,40,40,.7)';x.font='bold 22px Arial';for(const [t,a,b] of [['СТІНА',-14,-13.4],['ВІКНО',8,-13.4],['ДВЕРІ',-7,6.6]])x.fillText(t,PX(a),PZ(b));
+   for(let i=0;i<7;i++){const px=Math.random()*w,py=Math.random()*h,r=20+Math.random()*50,gr=x.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,'rgba(70,74,80,.45)');gr.addColorStop(.8,'rgba(70,74,80,.3)');gr.addColorStop(1,'rgba(70,74,80,0)');x.fillStyle=gr;x.beginPath();x.ellipse(px,py,r,r*.6,Math.random()*3,0,7);x.fill()}
+   x.strokeStyle='rgba(60,50,40,.25)';x.lineWidth=6;for(let i=0;i<14;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,60+Math.random()*120,a,a+.8);x.stroke()}
+   for(const q of BHOLES){x.fillStyle='rgba(30,28,24,.35)';x.fillRect(PX(q.x-q.hw-.4),PZ(q.z-q.hd-.4),(q.hw*2+.8)*U,(q.hd*2+.8)*U)}});
+ {const sh=new THREE.Shape();sh.moveTo(-BX,BZ);sh.lineTo(BX,BZ);sh.lineTo(BX,-BZ);sh.lineTo(-BX,-BZ);sh.closePath();
+   for(const q of BHOLES){const p=new THREE.Path();p.moveTo(q.x-q.hw,-(q.z-q.hd));p.lineTo(q.x+q.hw,-(q.z-q.hd));p.lineTo(q.x+q.hw,-(q.z+q.hd));p.lineTo(q.x-q.hw,-(q.z+q.hd));p.closePath();sh.holes.push(p)}
+   const ge=new THREE.ShapeGeometry(sh),pa=ge.attributes.position,uv=ge.attributes.uv;for(let i=0;i<pa.count;i++)uv.setXY(i,(pa.getX(i)+BX)/(BX*2),(pa.getY(i)+BZ)/(BZ*2));ge.rotateX(-Math.PI/2);
+   const f=M(ge,new THREE.MeshStandardMaterial({map:slabT,roughness:.9}),0,0,0);f.receiveShadow=true}
+ const conc=std(0x9a9a94,{roughness:.95}),concD=std(0x6e6e6a,{roughness:.95}),reb=std(0x7a4a2a,{roughness:.6,metalness:.4}),orng=std(0xff6a1a,{roughness:.6}),ylw=std(0xffc21a,{roughness:.5,metalness:.3}),dk=std(0x2a2c30,{roughness:.7});
+ // slab edge and the floors below (open frame with columns), rebar sticking out of the edge
+ B(-BX,BX,-.5,0,BZ,BZ+.02,concD);B(-BX,BX,-.5,0,-BZ-.02,-BZ,concD);B(BX,BX+.02,-.5,0,-BZ,BZ,concD);B(-BX-.02,-BX,-.5,0,-BZ,BZ,concD);
+ for(const y of [-4.2,-8.4]){B(-BX+.5,BX-.5,y-.4,y,-BZ+.5,-BZ+2.5,concD);B(-BX+.5,BX-.5,y-.4,y,BZ-2.5,BZ-.5,concD);B(-BX+.5,-BX+2.5,y-.4,y,-BZ+2.5,BZ-2.5,concD);B(BX-2.5,BX-.5,y-.4,y,-BZ+2.5,BZ-2.5,concD)}
+ for(const [x,z] of BCOLS)B(x-.45,x+.45,-12,0,z-.45,z+.45,conc);
+ {const rb=[];for(let x=-BX+1;x<BX;x+=1.4)for(const z of [-BZ,BZ])rb.push([x,z]);for(let z=-BZ+1;z<BZ;z+=1.4)for(const x of [-BX,BX])rb.push([x,z]);
+   const parts=rb.map(([x,z])=>[new THREE.CylinderGeometry(.03,.03,.9,4),new THREE.Matrix4().compose(new THREE.Vector3(x,.25,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.abs(z)===BZ?Math.sign(z)*.5:0,0,Math.abs(x)===BX?-Math.sign(x)*.5:0)),new THREE.Vector3(1,1,1))]);
+   M(mergeG(parts),reb,0,0,0)}
+ // columns going up to the next floor with rebar cages on top
+ for(const [x,z] of BCOLS){B(x-.45,x+.45,0,3.2,z-.45,z+.45,conc);for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])M(cyl(.035,.035,1.4,4),reb,x+sx*.3,3.9,z+sz*.3)}
+ // lift shaft: concrete core on two sides, hazard frame; stair opening: the flight going down
+ {const q=BHOLES[0],sh=std(0x3a3a3e,{roughness:.95});B(q.x-q.hw-.35,q.x+q.hw+.35,0,3.4,q.z-q.hd-.35,q.z-q.hd,conc);B(q.x-q.hw-.35,q.x-q.hw,0,3.4,q.z-q.hd,q.z+q.hd,conc);
+   B(q.x-q.hw-.35,q.x+q.hw+.35,-12,0,q.z-q.hd-.35,q.z-q.hd,sh);B(q.x-q.hw-.35,q.x-q.hw,-12,0,q.z-q.hd,q.z+q.hd,sh);B(q.x-q.hw,q.x+q.hw+.35,-12,0,q.z+q.hd,q.z+q.hd+.35,sh);B(q.x+q.hw,q.x+q.hw+.35,-12,0,q.z-q.hd,q.z+q.hd,sh);
+   B(q.x-q.hw,q.x+q.hw,-12,-11.8,q.z-q.hd,q.z+q.hd,dk);for(const [a,b] of [[-.5,.5]]){}}
+ {const q=BHOLES[1];for(let k=0;k<10;k++)B(q.x-q.hw,q.x+q.hw,-4.2+k*.4,-4+k*.4,q.z-q.hd+k*.6,q.z-q.hd+k*.6+.6,conc)}
+ const haz=canvasTex(128,16,(x,w,h)=>{for(let i=-2;i<12;i++){x.fillStyle=i%2?'#161616':'#ffc21a';x.beginPath();x.moveTo(i*16,0);x.lineTo(i*16+16,0);x.lineTo(i*16+16-h,h);x.lineTo(i*16-h,h);x.fill()}});
+ for(const q of BHOLES)for(const [a,b,c,d,rot] of [[q.x-q.hw-.35,q.x+q.hw+.35,q.z-q.hd-.35,q.z-q.hd,0],[q.x-q.hw-.35,q.x+q.hw+.35,q.z+q.hd,q.z+q.hd+.35,0],[q.x-q.hw-.35,q.x-q.hw,q.z-q.hd,q.z+q.hd,1],[q.x+q.hw,q.x+q.hw+.35,q.z-q.hd,q.z+q.hd,1]]){
+   const L=rot?d-c:b-a,m=new THREE.Mesh(new THREE.PlaneGeometry(L,.35),new THREE.MeshStandardMaterial({map:tx(haz,L/1.4,1),roughness:.6}));m.rotation.set(-Math.PI/2,0,rot?Math.PI/2:0);m.position.set((a+b)/2,.02,(c+d)/2);g.add(m)}
+ // orange safety mesh fencing along part of the edges (gaps are where you fly off)
+ const meshT=canvasTex(64,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='#ff6a1a';x.lineWidth=5;x.beginPath();for(let i=-64;i<128;i+=16){x.moveTo(i,0);x.lineTo(i+32,h);x.moveTo(i+32,0);x.lineTo(i,h)}x.stroke()});
+ for(const [x1,z1,x2,z2] of BFENCE){const L=Math.hypot(x2-x1,z2-z1),a=-Math.atan2(z2-z1,x2-x1);const m=new THREE.Mesh(new THREE.PlaneGeometry(L,1.1),new THREE.MeshStandardMaterial({map:tx(meshT,L/1.2,1),transparent:true,alphaTest:.4,side:THREE.DoubleSide,roughness:.7}));
+   m.position.set((x1+x2)/2,.6,(z1+z2)/2);m.rotation.y=a;g.add(m);for(let k=0;k<=Math.round(L/2.5);k++){const t=k/Math.max(1,Math.round(L/2.5));M(cyl(.05,.05,1.3,5),dk,x1+(x2-x1)*t,.65,z1+(z2-z1)*t)}}
+ // tower crane: lattice mast from the ground, jib over the floor along x at z = -7, counter-jib with weights, cab
+ {const CX=-21.5,CZ=-7,JY=17;const lat=std(0xf2c21a,{roughness:.5,metalness:.3});
+   for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]])B(CX+sx*.7-.08,CX+sx*.7+.08,-12,JY,CZ+sz*.7-.08,CZ+sz*.7+.08,lat);
+   {const parts=[];for(let y=-12;y<JY;y+=1.4)for(const [ax,az,ry] of [[0,-.7,0],[0,.7,0],[-.7,0,Math.PI/2],[.7,0,Math.PI/2]])parts.push([new THREE.BoxGeometry(1.9,.07,.07),new THREE.Matrix4().compose(new THREE.Vector3(CX+ax,y+.7,CZ+az),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,ax||az?(y/1.4%2?.64:-.64):0)),new THREE.Vector3(1,1,1))]);M(mergeG(parts),lat,0,0,0)}
+   B(CX-1,CX+1,JY,JY+1.6,CZ-1,CZ+1,lat);B(CX+.4,CX+1.6,JY-1.2,JY+.2,CZ+.8,CZ+2.2,std(0xe8e8e8,{roughness:.4}));M(box(1.1,.7,.05),std(0x6ab0e8,{roughness:.1,metalness:.4}),CX+1,JY-.6,CZ+2.21);
+   B(CX,BX+2,JY+.2,JY+.35,CZ-.6,CZ+.6,lat);B(CX,BX+2,JY+1.3,JY+1.42,CZ-.1,CZ+.1,lat);
+   {const parts=[];for(let x=CX;x<BX+2;x+=1.2)parts.push([new THREE.BoxGeometry(.06,1.4,.06),new THREE.Matrix4().compose(new THREE.Vector3(x+.3,JY+.8,CZ),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,.45)),new THREE.Vector3(1,1,1))]);M(mergeG(parts),lat,0,0,0)}
+   B(CX-12,CX,JY+.2,JY+.4,CZ-.6,CZ+.6,lat);B(CX-11,CX-8,JY-1.6,JY+.2,CZ-.8,CZ+.8,concD);B(CX-.3,CX+.3,JY+1.6,JY+5,CZ-.3,CZ+.3,lat);
+   M(cyl(.03,.03,Math.hypot(14,4.6),4),dk,CX+7,JY+3.3,CZ).rotation.z=Math.atan2(14,-3.4)+Math.PI/2;
+   const sg=new THREE.Mesh(new THREE.PlaneGeometry(5,1),new THREE.MeshBasicMaterial({map:canvasTex(320,64,(x,w,h)=>{x.fillStyle='#1a2a4a';x.fillRect(0,0,w,h);x.fillStyle='#ffd23f';x.font='900 40px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('БУДМАЙСТЕР',w/2,h/2+2)}),side:THREE.DoubleSide}));sg.position.set(CX-9.5,JY-.6,CZ+.82);g.add(sg)}
+ // concrete mixer truck with a turning drum
+ {const t=new THREE.Group();t.position.set(BMIX.x,0,BMIX.z);t.rotation.y=Math.PI/2;g.add(t);const P=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);t.add(o);return o};
+   const wh=std(0xf4f4f0,{roughness:.4}),red=std(0xd8302c,{roughness:.35,metalness:.2});P(box(2.4,.5,7.6),dk,0,.9,0);P(box(2.4,1.8,2),red,0,2,3);P(box(2.2,.8,.05),std(0x22303a,{roughness:.1,metalness:.4}),0,2.4,4.01);
+   for(const z of [3,-1,-2.6])for(const s of [-1,1]){const w=P(cyl(.55,.55,.45,12),MAT.tyre,s*1.15,.55,z);w.rotation.z=Math.PI/2}
+   const drum=new THREE.Group();drum.position.set(0,2.6,-1.3);drum.rotation.x=-.18;t.add(drum);const d=new THREE.Mesh(new THREE.CylinderGeometry(.7,1.35,4.6,14).rotateX(Math.PI/2),wh);drum.add(d);
+   const stripe=new THREE.Mesh(new THREE.TorusGeometry(1.2,.08,6,20),red);stripe.position.z=-.6;drum.add(stripe);const fin=new THREE.Mesh(box(.12,.18,4.4),red);fin.position.set(0,1.05,0);drum.add(fin);
+   P(box(.6,.6,1.2),dk,0,2.4,-4.1).rotation.x=.5;mapAnim.push(tt=>{drum.rotation.z=tt*1.6})}
+ // material stacks on the slab: brick pallets, rebar bundles, formwork panels, cement bags, site toilet
+ const brick=new THREE.MeshStandardMaterial({roughness:.85,map:canvasTex(64,64,(x,w,h)=>{x.fillStyle='#b24a2e';x.fillRect(0,0,w,h);x.fillStyle='rgba(230,220,200,.6)';for(let r=0;r<8;r++){x.fillRect(0,r*8,w,1.5);for(let c=0;c<4;c++)x.fillRect(c*16+(r%2)*8,r*8,1.5,8)}})}),pal=std(0xa8784a,{roughness:.9});
+ for(const [x,z] of BSTACK){B(x-.75,x+.75,0,.15,z-.6,z+.6,pal);M(box(1.4,1,1.1),brick,x,.66,z)}
+ for(const [x,z,a] of [[-12,12.5,0],[2,-14,.2]]){const parts=[];for(let i=0;i<14;i++)parts.push([new THREE.CylinderGeometry(.05,.05,6,5),new THREE.Matrix4().compose(new THREE.Vector3((i%7-3)*.12,.1+(i>6?.1:0),0),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0)),new THREE.Vector3(1,1,1))]);
+   const m=M(mergeG(parts),reb,x,0,z);m.rotation.y=a+Math.PI/2}
+ {const pw=std(0xc8a038,{roughness:.8});for(let k=0;k<6;k++)B(18.5,21.5,k*.12,k*.12+.1,6.5+k*.03,9.5+k*.03,pw)}
+ {const bag=std(0xd8d0bc,{roughness:.9});for(let i=0;i<3;i++)for(let j=0;j<2;j++)M(box(.9,.25,.55),bag,-19+i*.95,.13+j*.26,14+(j?.25:0))}
+ {const tl=std(0x2f6fd8,{roughness:.5});B(21.3,22.7,0,2.4,14.8,16.2,tl);B(21.2,22.8,2.4,2.55,14.7,16.3,std(0xe8e8e8))}
+ // the city around: ground far below, site fence, a site office, other buildings
+ const gy=-12;{const gr=new THREE.Mesh(new THREE.PlaneGeometry(220,220),new THREE.MeshStandardMaterial({map:tx(canvasTex(128,128,(x,w,h)=>{x.fillStyle='#7a6a54';x.fillRect(0,0,w,h);blotch(x,w,h,20,['rgba(60,50,40,.3)','rgba(150,140,120,.25)'],8,30);texNoise(x,w,h,6000,.1)}),40,40),roughness:1}));gr.rotation.x=-Math.PI/2;gr.position.y=gy;g.add(gr)}
+ for(const [x,z,w,d,h,c] of [[-50,-30,24,20,30,0xd8c8a8],[0,-55,40,16,44,0xb8c8d8],[52,-28,22,22,26,0xe0b8a0],[55,25,24,30,34,0xc8d0c0],[-55,28,26,24,22,0xd8b8b8]]){B(x-w/2,x+w/2,gy,gy+h,z-d/2,z+d/2,std(c,{roughness:.9}))}
+ {const cn=std(0x3a8a5a,{roughness:.6});B(-36,-30,gy,gy+2.6,-4,-1.5,cn);B(-36,-30,gy+2.6,gy+5.2,-4,-1.5,std(0x2f6fd8,{roughness:.6}))}
+ const fT=canvasTex(128,32,(x,w,h)=>{x.fillStyle='#2e7a46';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 16px Arial';x.textAlign='center';x.fillText('БУДІВНИЦТВО ЖК',w/2,21)});
+ for(const [x1,z1,x2,z2] of [[-40,-34,40,-34],[40,-34,40,34],[40,34,-40,34],[-40,34,-40,-34]]){const L=Math.hypot(x2-x1,z2-z1),m=new THREE.Mesh(new THREE.PlaneGeometry(L,2.4),new THREE.MeshStandardMaterial({map:tx(fT,L/8,1),side:THREE.DoubleSide,roughness:.8}));m.position.set((x1+x2)/2,gy+1.2,(z1+z2)/2);m.rotation.y=-Math.atan2(z2-z1,x2-x1);g.add(m)}
+}
+function buildStart(S){const root=S.root;S.bd={};
+  const W=(x1,z1,x2,z2,r,solid)=>{const w={x1,z1,x2,z2,r:r||.4,g:new THREE.Group(),on:true,solid:solid===0?0:1};S.walls.push(w);return w};
+  for(const [x1,z1,x2,z2] of BFENCE)W(x1,z1,x2,z2,.2,0);
+  for(const [x,z] of BCOLS)S.obst.push({x,z,r:.65,on:true});
+  {const q=BHOLES[0];W(q.x-q.hw-.2,q.z-q.hd-.2,q.x+q.hw+.2,q.z-q.hd-.2,.3);W(q.x-q.hw-.2,q.z-q.hd-.2,q.x-q.hw-.2,q.z+q.hd+.2,.3)}
+  W(BMIX.x-3.8,BMIX.z,BMIX.x+3.8,BMIX.z,1.25);
+  for(const [x,z] of BSTACK)S.obst.push({x,z,r:.85,on:true});
+  S.obst.push({x:22,z:15.5,r:.9,on:true},{x:-21.5,z:-7,r:1.1,on:true});W(18.5,8,21.5,8,1.5,0);
+  S.haz=S.haz||[];for(const q of BHOLES)S.haz.push({x:q.x,z:q.z,on:true,d:(px,pz)=>Math.max(Math.abs(px-q.x)-q.hw,Math.abs(pz-q.z)-q.hd)})}
 // ================= KITCHEN: a real kitchen room. L-shaped worktop along the window wall and the side wall, island in the middle, gaps = floor =================
 const KR=[[-32,28,-24,-12],[16,28,-24,20],[-13,13,-9,9]];  // back worktop, side worktop, island [x0,x1,z0,z1]
 const KS={x:-8,z:-18,hw:5,hd:3.6};   // sink under the window (real size: 1 unit = 5 cm, toy cars are ~12 cm)
@@ -2893,7 +2984,7 @@ function mapStart(map,mode){
     const fan=new THREE.Mesh(cyl(.6,.6,.08,16),MAT.dark);fan.position.y=1.12;g.add(fan);const bl=new THREE.Mesh(box(1.1,.04,.18),MAT.chrome);bl.position.y=1.17;g.add(bl);
     mapAnim.push(t=>{bl.rotation.y=t*12});S.obst.push({x:o[0],z:o[1],r:o[2],g})}
   S.oil=S.oil||[];S.oilAt=(x,z,r)=>{const m=new THREE.Mesh(cg('pkOilG',()=>new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2)),cg('pkOil',()=>new THREE.MeshStandardMaterial({color:0x0c0a08,roughness:.05,metalness:.6,transparent:true,opacity:.88})));m.scale.set(r,1,r*rnd(.7,1));m.rotation.y=rnd(0,6);m.position.set(x,.025,z);m.renderOrder=-1;root.add(m);S.oil.push({x,z,r,m})};
-  if(f.park)parkStart(S);if(f.office)officeStart(S);if(f.lab)labStart(S);if(f.kitchen)kitchenStart(S);if(f.garage)garageStart(S);if(f.market)marketStart(S);
+  if(f.park)parkStart(S);if(f.office)officeStart(S);if(f.lab)labStart(S);if(f.kitchen)kitchenStart(S);if(f.garage)garageStart(S);if(f.market)marketStart(S);if(f.build)buildStart(S);
   if(map==='city'){const conc=std(0xa8a49c,{roughness:.9}),dk=std(0x2a2c33,{roughness:.6}),met=std(0x9aa0aa,{metalness:.6,roughness:.4}),blob=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,color:0x101018,opacity:.55});
     const shadowBlob=(g,w,d)=>{const m=new THREE.Mesh(cg('glowPl',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),blob);m.scale.set(w,1,d);m.position.y=.02;m.renderOrder=-1;g.add(m)};
     // stairwell exits: solid cover in two corners
@@ -2952,7 +3043,11 @@ function mapStart(map,mode){
     const E=ZH-.5;add(-E,-E,E,-E,.5);add(E,-E,E,E,.5);add(E,E,-E,E,.5);add(-E,E,-E,-E,.5)}
   for(const w of f.walls||[]){const [x1,z1,x2,z2]=w,g=new THREE.Group(),len=Math.hypot(x2-x1,z2-z1);g.position.set((x1+x2)/2,0,(z1+z2)/2);g.rotation.y=Math.atan2(x2-x1,z2-z1);root.add(g);jersey(g,len);
     S.walls.push({x1,z1,x2,z2,r:.42,g,on:true})}
-  for(const p of f.pend){const g=new THREE.Group();root.add(g);const PY=9.2;
+  for(const p of f.pend){const g=new THREE.Group();root.add(g);const crane=p[4]==='crane',PY=crane?17:9.2;
+    if(crane){const bm=std(0x8a8e94,{metalness:.5,roughness:.45});const b=new THREE.Mesh(new THREE.CylinderGeometry(1.05,.6,1.6,14),bm);b.position.y=1.3;b.castShadow=true;g.add(b);const rim=new THREE.Mesh(new THREE.TorusGeometry(1.02,.08,6,18).rotateX(Math.PI/2),std(0xffc21a,{roughness:.5}));rim.position.y=2.1;g.add(rim);
+      const gate=new THREE.Mesh(cyl(.35,.35,.4,10),std(0x2a2c30));gate.position.y=.35;g.add(gate);const ch=new THREE.Mesh(cyl(.25,.3,.35,10),MAT.chrome);ch.position.y=2.4;g.add(ch);
+      const chain=new THREE.Mesh(cyl(.05,.05,1,6),std(0x2a2c30,{metalness:.6,roughness:.4}));root.add(chain);const tr=new THREE.Mesh(box(1.2,.5,1.3),std(0xf2c21a,{roughness:.5}));tr.position.set(p[0],PY+.1,p[1]);root.add(tr);
+      S.pend.push({x0:p[0],z:p[1],amp:p[2],sp:p[3],x:p[0],vx:0,r:1.05,g,chain,py:PY,name:'Кран',m:55});continue}
     const ball=new THREE.Mesh(new THREE.SphereGeometry(1.05,18,14),std(0x2b2b33,{metalness:.75,roughness:.32,flatShading:false}));ball.position.y=1.1;ball.castShadow=true;g.add(ball);
     const hook=new THREE.Mesh(cyl(.22,.3,.35,10),MAT.chrome);hook.position.y=2.25;g.add(hook);
     for(let i=0;i<6;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.22,.45,6),std(0x3a3a44,{metalness:.6}));const a=i/6*Math.PI*2;sp.position.set(Math.sin(a)*1.05,1.1,Math.cos(a)*1.05);sp.rotation.set(Math.cos(a)*Math.PI/2,0,-Math.sin(a)*Math.PI/2);g.add(sp)}
@@ -3168,7 +3263,7 @@ function buildProp(kind,ci){const M=propMats(),g=new THREE.Group(),b=new THREE.G
   return {g,b,hc:HC[0],lr:HC[1]}}
 // random layout every match: themed kinds per arena, placed away from hazards, features, cars and each other
 const PPOOL={crater:['barrel','xbarrel','crate','tyres','barrel','crate'],beach:['ball','crate','barrel','cone','tyres','ball'],city:['cone','cone','xbarrel','crate','tyres','barrel'],
-  bridge:['cone','cone','xbarrel','tyres','crate'],pinball:['ball','cube','duck','cube'],kitchen:['ball','duck','ball','duck','pin'],garage:['tyres','tyres','barrel','xbarrel','crate','cart','cone','cabinet'],market:['cart','cart','crate','ball','cone','crate','cart','ball'],toys:['ball','brick','brick','duck','cube','cube'],
+  bridge:['cone','cone','xbarrel','tyres','crate'],pinball:['ball','cube','duck','cube'],kitchen:['ball','duck','ball','duck','pin'],garage:['tyres','tyres','barrel','xbarrel','crate','cart','cone','cabinet'],market:['cart','cart','crate','ball','cone','crate','cart','ball'],build:['cone','cone','barrel','crate','tyres','xbarrel','cone','crate'],toys:['ball','brick','brick','duck','cube','cube'],
   ztown:['barrel','crate','cone','xbarrel','tyres','barrel','crate'],zyard:['barrel','crate','xbarrel','tyres','crate','cone'],parking:['cone','cone','barrel','xbarrel','tyres','crate','cart'],lab:['barrel','barrel','xbarrel','xbarrel','crate','crate','cone','cart','chair','cabinet'],office:['chair','chair','pc','pc','plant','cooler','copier','crate','cabinet','bean'],soccer:['cone','cone','tyres','crate'],bomb:['barrel','xbarrel','crate','tyres','cone']};
 function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key];if(!pool)return [];const out=[],cars=G.cars||[],zm=key==='ztown'||key==='zyard';
   const ok=(x,z,rr,nc)=>{if(mode==='soccer'){if(Math.abs(x)>F.W-2.2||Math.abs(z)>F.L-3||Math.hypot(x,z)<5.5||(Math.abs(z)>F.L-7&&Math.abs(x)<7))return false}
@@ -3200,7 +3295,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
     const n=ri(g[1],g[2]),d=g[3],pts=[];
     for(let i=0;i<n;i++){let ox,oz;if(g[0]==='line'){const t=(i-(n-1)/2)*d;ox=ux*t;oz=uz*t}else if(g[0]==='grid'){const c=i%2,r=i>>1,t=(c-.5)*d,v=r*d;ox=ux*t+gx/gl*v;oz=uz*t+gz/gl*v}else{const a=i/n*Math.PI*2+rnd(0,1),r=i?d*.62:0;ox=Math.sin(a)*r;oz=Math.cos(a)*r}pts.push([p[0]+ox+rnd(-.06,.06),p[1]+oz+rnd(-.06,.06)])}
     ok.from=out.length;let k=0;for(const [x,z] of pts)if(ok(x,z,rr,2)){out.push([x,z,kind,rr+.25,g[0]==='line'||kind==='crate'?a0+rnd(-.15,.15):undefined]);k++}ok.from=null;return k};
-  const spot=rr=>{const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='lab'?32:key==='office'||key==='garage'||key==='market'?24:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
+  const spot=rr=>{const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='lab'?32:key==='office'||key==='garage'||key==='market'||key==='build'?22:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
   const N=key==='office'?0:key==='kitchen'?ri(5,7):key==='lab'?ri(24,30):zm?ri(22,28):mode==='soccer'?ri(6,8):mode==='bomb'?ri(7,9):key==='toys'?ri(9,11):ri(10,13);
   if(key==='kitchen'&&mode==='derby')for(const o of FEAT.kitchen.obst)if(o[3]!=='fc')out.push([o[0]+rnd(-.25,.25),o[1]+rnd(-.2,.2),'k_'+o[3],o[2],o[3]==='mw'?0:rnd(-.5,.5)+(o[3]==='pan'?rnd(0,6):0)]);
   if(key==='toys'){for(let i=0;i<4;i++){const p=spot(.9);if(p)out.push([p[0],p[1],'block',1])}
@@ -3456,6 +3551,7 @@ function mapSpawns0(map,n,o0){const out=[];for(let i=0;i<n;i++){const a=i/n*Math
   else if(map==='city'){const r=14;out.push([Math.sin(a+.4)*r,Math.cos(a+.4)*r])}
   else if(map==='toys')out.push([Math.sin(a+.3)*13.5,Math.cos(a+.3)*9.3]);
   else if(map==='kitchen'){const P=[[-4,-6,0],[6,5,Math.PI],[-16,-14,Math.PI/2],[4,-19,Math.PI/2],[12,-16,0],[24,-9,Math.PI],[19.5,16.5,-Math.PI/2],[24,-1,Math.PI]];out.push(P[i%P.length])}
+  else if(map==='build'){const P=[[-14,-4,Math.PI/2],[14,4,-Math.PI/2],[0,3,Math.PI],[-4,-13,0],[-12,13,Math.PI],[14,-5,0],[4,13,Math.PI],[-18,-12,0]];out.push(P[i%P.length])}
   else if(map==='market'){const P=[[-14,-8,0],[14,2,Math.PI],[-5,-3,Math.PI/2],[5,4,-Math.PI/2],[0,8.5,Math.PI],[-14,8.5,Math.PI],[14,-15,0],[-1,-15,0]];out.push(P[i%P.length])}
   else if(map==='garage'){const P=[[-20,-6,Math.PI/2],[20,6,-Math.PI/2],[-6,10,Math.PI],[4,-12,0],[-20,10,Math.PI],[22,-6,-Math.PI/2],[4,10,Math.PI],[-18,-14,0]];out.push(P[i%P.length])}
   else if(map==='lab'){const P=[[-12,-6.5,Math.PI/2],[12,6.5,-Math.PI/2],[-4.5,-8.5,Math.PI/2],[4.5,8.5,-Math.PI/2],[-25,-19,0],[25,19,Math.PI],[20,-13,Math.PI],[-20,13,0]];out.push(P[i%P.length])}
@@ -3543,7 +3639,7 @@ function startMatch(mode,auto,forceMap){
   G.player=G.cars[0];
   {const el=$('mapHint');el.classList.remove('on');clearTimeout(el._t);if(!auto&&G.map&&FEAT[G.map]){save.mh=save.mh||{};const key=G.map+(G.mk!==G.mode?':'+G.mk:'');
     if((save.mh[key]||0)<3){save.mh[key]=(save.mh[key]||0)+1;persist();const f=FEAT[G.map],L=[];
-      if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='market')L.push('🛗 ескалатори біля перил = виліт','🚚 ворота складу відчиняються, за ними обрив','🛒 візки легко розлітаються');if(G.map==='garage')L.push('🕳️ оглядові ями = виліт','⬆️ підйомник кидає вгору, коли блимає','🚪 ворота відчиняються, за ними обрив');if(G.map==='pinball')L.push('🎯 флипери й бампери відкидають');if(G.map==='office')L.push('🪟 скло б\'ється від удару','🌃 розбиті вікна = вихід у прірву','💧 кулери розливають воду');if(G.map==='kitchen')L.push('🚰 мийка з водою = провалля','🔥 газова плита по черзі палає','🥖 дошки-трампліни: перестрибуй між стільницею й островом, підлога = виліт');if(G.map==='lab')L.push('☣ не падай у резервуари з кислотою','🧪 колби розбиваються й розливають отруту','💨 жовте кільце = зараз вирветься газ');if(G.map==='parking')L.push('🧱 зони обвалюються по черзі','🛗 ліфт опускається','🚧 шлагбаум закривається','🛢️ на оливі слизько');
+      if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='build')L.push('🕳️ шахта ліфта й сходовий проріз = виліт','🏗️ кран розгойдує бадью з бетоном','🧱 краї без огорожі = обрив');if(G.map==='market')L.push('🛗 ескалатори біля перил = виліт','🚚 ворота складу відчиняються, за ними обрив','🛒 візки легко розлітаються');if(G.map==='garage')L.push('🕳️ оглядові ями = виліт','⬆️ підйомник кидає вгору, коли блимає','🚪 ворота відчиняються, за ними обрив');if(G.map==='pinball')L.push('🎯 флипери й бампери відкидають');if(G.map==='office')L.push('🪟 скло б\'ється від удару','🌃 розбиті вікна = вихід у прірву','💧 кулери розливають воду');if(G.map==='kitchen')L.push('🚰 мийка з водою = провалля','🔥 газова плита по черзі палає','🥖 дошки-трампліни: перестрибуй між стільницею й островом, підлога = виліт');if(G.map==='lab')L.push('☣ не падай у резервуари з кислотою','🧪 колби розбиваються й розливають отруту','💨 жовте кільце = зараз вирветься газ');if(G.map==='parking')L.push('🧱 зони обвалюються по черзі','🛗 ліфт опускається','🚧 шлагбаум закривається','🛢️ на оливі слизько');
       if(f.tele&&f.tele.length)L.push('🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');
       if(f.ramps&&f.ramps.length&&G.map!=='bridge')L.push('🛹 трампліни');if(f.train)L.push('🚂 поїзд збиває');if(f.spin)L.push('🔄 вертушка штовхає, а коли блимає, розганяється');if(f.pend&&f.pend.length)L.push('⛓️ маятники');
       if(MP&&MP.props&&MP.props.length)L.push('📦 предмети можна штовхати, 💥 червоні бочки вибухають');
@@ -4029,6 +4125,7 @@ const xEnd=(won,title,sub,rows)=>{const gain=rows.reduce((a,r)=>a+r[1],0);G.endR
 function raceInit(){const N=8,pts=[];
   if(MP.map==='bridge')pts.push([3,-9],[-5,-14],[0,-20],[5,-14],[-3,9],[5,14],[0,20],[-5,14]);
   else if(MP.map==='office')pts.push([-17,1.5],[-12,-8],[0,-11.5],[12,-8],[17,-1.5],[12,8],[0,11.5],[-12,8]);
+  else if(MP.map==='build')pts.push([-18,-14],[0,-14],[18,-6],[18,6],[0,13],[-12,13],[-20,0]);
   else if(MP.map==='market')pts.push([-14,-15.5],[0,-15.5],[14,-15.5],[22,-2],[14,8.8],[0,8.8],[-14,8.8],[-22,-2]);
   else if(MP.map==='garage')pts.push([-20,-8],[-7,-15],[7,-15],[22,-2],[7,14],[-7,14],[-20,8]);
   else if(MP.map==='lab')pts.push([-12,-8],[0,-15.5],[12,-8],[12,8],[0,15.5],[-12,8]);
@@ -4068,7 +4165,7 @@ let dt0=1/60;
 
 // ---------- capture the flag ----------
 const TEAMC=[0x4d7cff,0xff3b5c];
-function flagInit(){let A,B;if(MP.map==='bridge'){A=[0,-19.5];B=[0,19.5]}else if(MP.map==='parking'){A=[-14,-9];B=[15,8.5]}else if(MP.map==='office'){A=[-20,0];B=[20,0]}else if(MP.map==='lab'){A=[-12,-8.5];B=[12,8.5]}else if(MP.map==='garage'){A=[-21,0];B=[21,-1]}else if(MP.map==='market'){A=[-22,-15];B=[22,16]}else{const a=rnd(0,6.28);A=rayPoint(a,4.5,14);B=rayPoint(a+Math.PI,4.5,14)}
+function flagInit(){let A,B;if(MP.map==='bridge'){A=[0,-19.5];B=[0,19.5]}else if(MP.map==='parking'){A=[-14,-9];B=[15,8.5]}else if(MP.map==='office'){A=[-20,0];B=[20,0]}else if(MP.map==='lab'){A=[-12,-8.5];B=[12,8.5]}else if(MP.map==='garage'){A=[-21,0];B=[21,-1]}else if(MP.map==='market'){A=[-22,-15];B=[22,16]}else if(MP.map==='build'){A=[-19,-14];B=[19,13]}else{const a=rnd(0,6.28);A=rayPoint(a,4.5,14);B=rayPoint(a+Math.PI,4.5,14)}
   G.fs=[0,0];G.goal=3;G.time=150;
   G.bases=[A,B].map(([x,z],t)=>{const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TEAMC[t],transparent:true,opacity:.85}));ring.position.set(x,.06,z);xAdd(ring);
     const disc=new THREE.Mesh(new THREE.CircleGeometry(2.6,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TEAMC[t],transparent:true,opacity:.18,depthWrite:false}));disc.position.set(x,.05,z);xAdd(disc);return {x,z}});
@@ -4593,6 +4690,7 @@ const TRACKS={
   parking:{bpm:120,root:47,sc:[0,3,5,7,10],prog:[0,5,3,7],bass:'sawtooth',arp:'square',lead:'square',dr:1,cut:1500},
   office:{bpm:116,root:52,sc:[0,2,3,7,10],prog:[0,3,8,7],bass:'square',arp:'triangle',lead:'sawtooth',dr:.9,cut:2000},
   kitchen:{bpm:112,root:57,sc:[0,2,4,7,9],prog:[0,9,5,7],bass:'triangle',arp:'square',lead:'triangle',dr:.7,cut:2600},
+  build:{bpm:126,root:45,sc:[0,3,5,7,10],prog:[0,3,5,7],bass:'sawtooth',arp:'square',lead:'square',dr:1,cut:1700},
   market:{bpm:112,root:48,sc:[0,2,4,7,9],prog:[0,5,3,4],bass:'triangle',arp:'square',lead:'triangle',dr:1,cut:2200},
   garage:{bpm:118,root:43,sc:[0,3,5,7,10],prog:[0,5,3,7],bass:'sawtooth',arp:'square',lead:'square',dr:1,cut:1800},
   lab:{bpm:124,root:45,sc:[0,1,5,7,8],prog:[0,1,5,3],bass:'sawtooth',arp:'square',lead:'triangle',dr:1,cut:1400},
@@ -5067,7 +5165,7 @@ function hostStart(){if(NET.role!=='host'||NET.phase==='match')return;
   // seats: host is seat 0; in football humans alternate between the teams
   const seat=[];NET.players.forEach((p,i)=>{seat.push(soccer?(i%2?half+(i>>1):(i>>1)):i)});
   const roster=Array(n).fill(null);NET.players.forEach((p,i)=>{if(i>0)roster[seat[i]]={nick:p.nick,car:p.car,col:p.col}});
-  const NETMAPS=MAPKEYS.filter(k=>k!=='parking'&&k!=='office'&&k!=='lab'&&k!=='kitchen'&&k!=='garage'&&k!=='market'); // collapse and glass state are not sent to clients yet
+  const NETMAPS=MAPKEYS.filter(k=>k!=='parking'&&k!=='office'&&k!=='lab'&&k!=='kitchen'&&k!=='garage'&&k!=='market'&&k!=='build'); // collapse and glass state are not sent to clients yet
   const map=mk==='soccer'||mk==='bomb'?null:(save.map==='random'||!NETMAPS.includes(save.map)?pick(NETMAPS):save.map);
   close('mOnline');NET.phase='match';NET.qT=null;NET.ended=false;NET.over=false;NET.elimN=0;NET.ev=[];NET.lastSnap=0;
   netBuild({mk,map,n,roster},0);
