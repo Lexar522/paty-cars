@@ -16,6 +16,7 @@ so the fenders can rise above a low bonnet, with crisp creases between flat pane
 import math
 
 import bmesh
+import shells
 from mathutils import Vector
 
 from carkit import apply_modifiers, bm_box, bm_cyl, obj_from_bm, trs
@@ -99,7 +100,7 @@ def wells(wheels):
     for x, z, r, w, _front in wheels:
         inner = x - w / 2 - 0.02
         depth = 3.0 - inner
-        R = r + GAP
+        R = r * shells.ARCH_K + GAP
         for s in (-1, 1):
             cx = s * (inner + depth / 2)
             arch = bm_cyl(R, R, depth, 48, 'x')

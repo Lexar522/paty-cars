@@ -25,7 +25,7 @@ def well_liners(car, surf, wheels, gap):
     """Dark plastic liner inside every arch: closes the thin shell where the well was cut, so the edge reads clean."""
     import bmesh
     for wx, wz, r, w, _f in wheels:
-        R = r + gap - 0.004
+        R = r * shells.ARCH_K + gap - 0.004
         for s in (-1, 1):
             hit = surf.side(r + R * 0.75, wz, s)
             xo = abs(hit[0].x) - 0.012 if hit else wx + w / 2
@@ -63,6 +63,7 @@ WSCALE = dict(bolt=0.88, cube=0.88, storm=0.88, spring=0.88, magnet=0.88, hatch=
 def build(cid, spec):
     car = Car(cid)
     wheels = spec['wheels']
+    shells.ARCH_K = WSCALE.get(cid, 1.0)
     body_wheels = wheels if spec.get('body_wheels', True) else ()
     if spec.get('shell'):
         body = spec['shell']()

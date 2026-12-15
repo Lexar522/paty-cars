@@ -130,6 +130,7 @@ def cut(body, cutters):
 
 
 WELL_GAP = 0.045  # clearance between tyre and arch edge
+ARCH_K = 1.0  # tyre radius factor (WSCALE): the arch hugs the smaller tyre but stays centred where the body is lowered to
 
 
 def well_cutters(wheels):
@@ -138,7 +139,7 @@ def well_cutters(wheels):
     for x, z, r, w, _front in wheels:
         inner = x - w / 2 - 0.07
         depth = 3.0 - inner
-        R = r + WELL_GAP
+        R = r * ARCH_K + WELL_GAP
         for s in (-1, 1):
             cx = s * (inner + depth / 2)
             arch = bm_cyl(R, R, depth, 40, 'x')
