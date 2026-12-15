@@ -430,7 +430,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.58',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.59',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2964,6 +2964,142 @@ function labUpdate(S,dt){const t=G.T,live=G.state==='play',der=G.mode==='derby'&
       for(let i=0;i<20;i++)spawn(pGeo.cube,pMat.spark,rnd(-6,6),.2,rnd(-1.5,1.5),rnd(-3,3),rnd(3,7),rnd(-3,3),rnd(.4,.8))}
     if(t>85){const ov=Math.min(4,(t-85)*.05);for(const o of S.over)labOver(o,ov);if(!S.labMsg.o){S.labMsg.o=1;flash('☣ Басейни переливаються! Кислота розтікається',1.8,true)}}}}
 const toys0=m=>m==='toys';
+// ---------- PARKING: a tow truck takes away cars that stand still, a guard patrols the aisle on a cart ----------
+const TOW={still:3.2,sp:7.5,drag:4.2,rest:5,len:3.5};
+function towTruck(){const g=new THREE.Group(),y=std(0xf2b21c,{roughness:.35,metalness:.2}),dk=std(0x2a2c30,{roughness:.7}),gl=std(0x1a2a38,{roughness:.1,metalness:.5}),ch=std(0xb8bcc2,{metalness:.8,roughness:.3}),bl=new THREE.MeshBasicMaterial({color:0xff9a10});
+  const M=(geo,m,x,yy,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,yy,z);o.castShadow=true;g.add(o);return o};
+  M(box(1.9,.5,4.3),dk,0,.55,0);M(box(1.9,1.15,1.5),y,0,1.25,1.3);M(box(1.7,.5,.08),gl,0,1.55,2.06);M(box(1.92,.45,.9),gl,0,1.58,1.25);M(box(1.92,.35,.7),y,0,.95,1.95);
+  M(box(1.9,.18,2.5),y,0,.88,-.9);M(box(.25,.6,2.3),dk,0,1.25,-.9).rotation.x=-.18;M(box(.16,.16,1.6),ch,0,1.6,-2.2).rotation.x=.6;M(box(1.2,.12,.18),dk,0,.62,-2.3);
+  const hook=M(box(.1,.6,.1),ch,0,1,-2.6);const bar=M(box(1.6,.16,.22),dk,0,.95,2.25);const bk=M(box(.9,.14,.3),bl,0,1.9,1.1);
+  for(const [x,z] of [[-.9,1.35],[.9,1.35],[-.9,-1.2],[.9,-1.2]]){const w=new THREE.Mesh(cyl(.42,.42,.32,14),dk);w.rotation.z=Math.PI/2;w.position.set(x,.42,z);g.add(w)}
+  for(const s of [-1,1]){M(box(.3,.18,.05),new THREE.MeshBasicMaterial({color:0xfff4d0}),s*.6,1.05,2.36)}
+  const lt=new THREE.Sprite(glowMat(0xffa020));lt.scale.setScalar(2.2);lt.position.set(0,2,1.1);g.add(lt);return {g,bk,lt,hook}}
+function guardCart(){const g=new THREE.Group(),w=std(0xf4f4f0,{roughness:.4}),dk=std(0x2a2c30),bl=std(0x1c3c8c),sk=std(0xe0b090);
+  const M=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+  M(box(1.25,.35,2.1),w,0,.42,0);M(box(1.2,.06,1.3),w,0,1.75,-.1);for(const x of [-.55,.55])for(const z of [.5,-.7])M(box(.06,1.15,.06),dk,x,1.15,z);
+  M(box(1.1,.4,.5),dk,0,.8,-.35);M(box(.42,.55,.32),bl,0,1.15,-.25);M(cyl(.14,.14,.2,8),sk,0,1.55,-.25);M(box(.32,.08,.32),bl,0,1.69,-.25);
+  for(const [x,z] of [[-.6,.7],[.6,.7],[-.6,-.7],[.6,-.7]]){const wh=new THREE.Mesh(cyl(.22,.22,.16,10),dk);wh.rotation.z=Math.PI/2;wh.position.set(x,.22,z);g.add(wh)}
+  const lb=M(box(.5,.1,.14),new THREE.MeshBasicMaterial({color:0x2a6aff}),0,1.83,-.1);return {g,lb}}
+function parkMechStart(S){const T=towTruck();T.g.visible=false;S.root.add(T.g);
+  const cable=new THREE.Mesh(cg('towCab',()=>new THREE.CylinderGeometry(.04,.04,1,5).translate(0,.5,0).rotateX(Math.PI/2)),std(0x1a1a1a));cable.visible=false;S.root.add(cable);
+  S.tow={...T,cable,st:'off',x:0,z:0,a:0,vx:0,vz:0,r:1.05,tgt:null,cd:12,name:'Евакуатор',team:-1,kos:0,parts:[{x:0,z:0,r:1.05,vx:0,vz:0},{x:0,z:0,r:1.05,vx:0,vz:0}]};
+  const C=guardCart();S.root.add(C.g);S.guard={...C,u:rnd(0,6),x:0,z:0,vx:0,vz:0,r:.95,name:'Охоронець',team:-1,kos:0}}
+const towEdgeDir=(x,z)=>{let best=null,bd=1e9;for(let i=0;i<16;i++){const a=i/16*Math.PI*2,ex=Math.sin(a),ez=Math.cos(a);for(let d=1;d<22;d+=.5)if(parkEdge(x+ex*d,z+ez*d)<0){if(d<bd){bd=d;best=[ex,ez,d]}break}}return best};
+function towDrive(R,tx,tz,sp,dt,back){const dx=tx-R.x,dz=tz-R.z,d=Math.hypot(dx,dz);if(d<.15){R.vx=R.vz=0;return d}
+  let ux=dx/d,uz=dz/d;// steer around columns and pillars
+  for(const o of MP.obst){if(!o.on)continue;const ox=R.x-o.x,oz=R.z-o.z,od=Math.hypot(ox,oz);if(od<o.r+2.2){const k=(o.r+2.2-od)/2.2*1.6;ux+=ox/od*k;uz+=oz/od*k}}
+  const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const v=Math.min(sp,d*2.5);R.vx=ux*v;R.vz=uz*v;R.x+=R.vx*dt;R.z+=R.vz*dt;
+  const ta=back?Math.atan2(-ux,-uz):Math.atan2(ux,uz);R.a+=wrap(ta-R.a)*Math.min(1,dt*4);return d}
+function parkMechUpdate(S,dt){const R=S.tow,live=G.state==='play',t=G.T;
+  // who has been standing still for long
+  for(const c of G.cars){if(!c.alive||c.falling||c.air){c.stillT=0;continue}c.stillT=Math.hypot(c.vx,c.vz)<1.3?(c.stillT||0)+dt:Math.max(0,(c.stillT||0)-dt*2)}
+  R.cd-=dt;
+  if(R.st==='off'&&live&&R.cd<=0){const c=G.cars.filter(c=>c.alive&&!c.falling&&c.stillT>TOW.still&&towEdgeDir(c.x,c.z)).sort((a,b)=>b.stillT-a.stillT)[0];
+    if(c){const e=towEdgeDir(c.x,c.z);// drive in from the solid edge point farthest from the drop
+      let s=null,bd=-1;for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=clamp(Math.sin(a)*30,-17.2,17.2),z=clamp(Math.cos(a)*30,-13.2,13.2);if(parkEdge(x*.97,z*.97)<.3)continue;const d=-(x*e[0]+z*e[1]);if(d>bd){bd=d;s=[x,z]}}
+      if(s){R.tgt=c;R.st='in';R.x=s[0]*1.25;R.z=s[1]*1.25;R.a=Math.atan2(c.x-R.x,c.z-R.z);R.g.visible=true;R.t=0;feed('🚛 Евакуатор виїхав');if(c.player){flash('🚛 Евакуатор їде по тебе! Рушай!',1.6,true);buzz(40)}else if(Math.random()<.6)say(c,'Ой, евакуатор!')}}}
+  if(R.st!=='off'){R.t+=dt;const c=R.tgt;
+    if(R.st==='in'){const ok=c&&c.alive&&!c.falling;const e=ok&&towEdgeDir(c.x,c.z);
+      if(!ok||!e||c.stillT<.2&&R.t>1.5&&Math.hypot(c.vx,c.vz)>3){R.st='out';R.tgt=null}
+      else{const px=c.x-e[0]*TOW.len,pz=c.z-e[1]*TOW.len,d=towDrive(R,px,pz,TOW.sp,dt);if(d<.6){R.a+=wrap(Math.atan2(-e[0],-e[1])-R.a)*Math.min(1,dt*5);if(Math.abs(wrap(Math.atan2(-e[0],-e[1])-R.a))<.12){R.st='tow';R.e=e;R.t=0;SFXP.beep();if(c.player){flash('🪝 Тебе зачепили! Тисни ТАРАН!',1.4,true);buzz(80)}}}}}
+    else if(R.st==='tow'){const ok=c&&c.alive&&!c.falling;
+      if(!ok||c.dashT>.25||R.t>9){if(ok&&c.dashT>.25){c.vx-=R.e[0]*4;c.vz-=R.e[1]*4;sparks(c.x,c.z,8);if(c.player)flash('Вирвався!',.8,true)}R.st='out';R.tgt=null;R.cd=TOW.rest}
+      else{const e=R.e;R.vx=e[0]*TOW.drag;R.vz=e[1]*TOW.drag;R.x+=R.vx*dt;R.z+=R.vz*dt;R.a=Math.atan2(-e[0],-e[1]);
+        const hx=R.x+e[0]*2.7,hz=R.z+e[1]*2.7,cx=hx+e[0]*c.hl,cz=hz+e[1]*c.hl;c.x+=(cx-c.x)*Math.min(1,dt*8);c.z+=(cz-c.z)*Math.min(1,dt*8);c.vx=R.vx;c.vz=R.vz;c.w*=.8;c.hitBy=R;c.hitAt=G.T;
+        if(Math.random()<dt*6)sparks(hx,hz,1);
+        if(parkEdge(c.x+e[0]*c.hl,c.z+e[1]*c.hl)<-.2){c.vx=e[0]*9;c.vz=e[1]*9;R.st='out';R.tgt=null;R.cd=TOW.rest;if(G.player&&Math.hypot(G.player.x-c.x,G.player.z-c.z)<16)SFX.crash(8,false)}}}
+    else if(R.st==='out'){const e=towEdgeDir(R.x,R.z)||[Math.sign(R.x)||1,0,20];const ex=-R.x,ez=-R.z;// leave through the nearest outer side
+      const tx=Math.abs(R.x)/17>Math.abs(R.z)/13?Math.sign(R.x)*24:R.x,tz=Math.abs(R.x)/17>Math.abs(R.z)/13?R.z:Math.sign(R.z)*20;towDrive(R,tx,tz,TOW.sp,dt);
+      if(Math.abs(R.x)>21||Math.abs(R.z)>17){R.st='off';R.g.visible=false;R.cd=Math.max(R.cd,TOW.rest)}}
+    R.g.position.set(R.x,0,R.z);R.g.rotation.y=R.a;R.lt.material.opacity=Math.sin(t*14)>0?1:.25;R.bk.material.color.setHex(Math.sin(t*14)>0?0xffb020:0x7a4a00);
+    const fx=Math.sin(R.a),fz=Math.cos(R.a);R.parts[0].x=R.x+fx*1.1;R.parts[0].z=R.z+fz*1.1;R.parts[1].x=R.x-fx*1.1;R.parts[1].z=R.z-fz*1.1;for(const p of R.parts){p.vx=R.vx;p.vz=R.vz}
+    if(R.st==='tow'&&c){const hx=R.x-fx*2.6,hz=R.z-fz*2.6,dx=c.x-hx,dz=c.z-hz,l=Math.hypot(dx,dz);R.cable.visible=true;R.cable.position.set(hx,.95,hz);R.cable.scale.set(1,1,Math.max(.1,l*.6));R.cable.lookAt(c.x,.5,c.z)}else R.cable.visible=false}
+  // guard cart: loop around the central aisle, the light on the roof flashes
+  const Q=S.guard;if(Q){Q.u+=dt*.42;const x=1.5+Math.sin(Q.u)*8.6,z=Math.cos(Q.u)*2.3,nx=1.5+Math.sin(Q.u+.05)*8.6,nz=Math.cos(Q.u+.05)*2.3;
+    const ok=parkEdge(x,z,1)>.5;Q.vx=(x-Q.x)/dt;Q.vz=(z-Q.z)/dt;if(Math.hypot(Q.vx,Q.vz)>20){Q.vx=Q.vz=0}Q.x=x;Q.z=z;Q.on=ok;Q.g.visible=ok;Q.g.position.set(x,0,z);Q.g.rotation.y=Math.atan2(nx-x,nz-z);Q.lb.material.color.setHex(Math.sin(t*10)>0?0x2a6aff:0xff2a2a);
+    if(ok&&live&&Math.random()<dt*.08){const p=G.cars.find(c=>c.alive&&!c.falling&&Math.hypot(c.x-x,c.z-z)<4);if(p&&!p.player)say(p,['Охорона!','Та я просто паркуюсь!','Не свисти!'][(Math.random()*3)|0])}}}
+// collisions with the truck and the cart, and bots fleeing the truck
+function parkMechHit(S,c){const R=S.tow;if(R&&R.st!=='off'&&c!==R.tgt)for(const p of R.parts){const v=circleHit(c,p,p.vx,p.vz,.5);if(v>2){c.hitBy=R;c.hitAt=G.T;damage(c,v*.35,R)}}
+  const Q=S.guard;if(Q&&Q.on){const v=circleHit(c,Q,Q.vx,Q.vz,.6);if(v>2){c.hitBy=Q;c.hitAt=G.T;damage(c,v*.3,Q);if(c.player&&v>4)SFXP.alarm()}}}
+function parkSeek(c){const R=MP.tow;if(!R||R.tgt!==c)return null;const dx=c.x-R.x,dz=c.z-R.z,d=Math.hypot(dx,dz)||1;const e=towEdgeDir(c.x,c.z)||[0,0];let ix=-e[0]+dz/d*.4,iz=-e[1]-dx/d*.4;const l=Math.hypot(ix,iz)||1;return [ix/l,iz/l,R.st==='tow'&&R.t>1.6&&c.dashCd<=0&&Math.random()<.05]}
+// ---------- BEACH: tsunami every 30 s from one side; hide in the lee of a sand castle ----------
+const TSU={first:20,every:30,sp:17,start:70,W:150};
+function tsuGeo(){const s=new THREE.Shape();s.moveTo(0,0);s.lineTo(.2,1.8);s.quadraticCurveTo(.3,3.3,-.7,3.9);s.quadraticCurveTo(-1.9,4.4,-3.1,3.7);s.quadraticCurveTo(-5.5,2.6,-8,1.2);s.lineTo(-10,.7);s.lineTo(-10,0);s.lineTo(0,0);
+  const g=new THREE.ExtrudeGeometry(s,{depth:TSU.W,bevelEnabled:false,curveSegments:10,steps:1}).translate(0,0,-TSU.W/2),P=g.attributes.position,C=new Float32Array(P.count*3),a=new THREE.Color(0x1a6e9e),b=new THREE.Color(0x5fd4ee),w=new THREE.Color(0xf4fcff),t=new THREE.Color();
+  for(let i=0;i<P.count;i++){const y=P.getY(i),x=P.getX(i);if(y>3.35&&x>-2.6)t.copy(w);else t.copy(a).lerp(b,clamp((y-.6)/2.6,0,1));C.set([t.r,t.g,t.b],i*3)}g.setAttribute('color',new THREE.BufferAttribute(C,3));return g}
+function beachStart(S){const g=new THREE.Group();g.visible=false;S.root.add(g);
+  const w=new THREE.Mesh(cg('tsuG',tsuGeo),new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.1,metalness:.15,emissive:0x082a3a}));g.add(w);
+  const lee=new THREE.MeshBasicMaterial({color:0x7ff0ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+  const zones=S.obst.map(o=>{const m=new THREE.Mesh(cg('tsuLee',()=>new THREE.PlaneGeometry(3.6,5.2).rotateX(-Math.PI/2).translate(0,0,2.9)),lee);m.position.set(o.x,.04,o.z);m.renderOrder=-1;m.visible=false;S.root.add(m);return {o,m}});
+  S.tsu={g,t:TSU.first,on:false,s:0,dx:1,dz:0,id:0,lee,zones}}
+// how deep in the lee of a castle a point is (wave travels along d)
+function tsuLee(S,x,z){const T=S.tsu;for(const o of S.obst){if(!o.on)continue;const rx=x-o.x,rz=z-o.z,al=rx*T.dx+rz*T.dz,lat=Math.abs(-rx*T.dz+rz*T.dx);if(al>-.3&&al<5.6&&lat<1.75)return o}return null}
+function beachUpdate(S,dt){const T=S.tsu,live=G.state==='play';
+  if(!T.on){if(!live)return;T.t-=dt;if(T.t>0)return;
+    const a=Math.floor(Math.random()*4)*Math.PI/2+rnd(-.35,.35);T.dx=Math.sin(a);T.dz=Math.cos(a);T.s=-TSU.start;T.on=true;T.id++;T.t=TSU.every;T.warn=1;
+    T.g.visible=true;T.g.rotation.y=Math.atan2(-T.dz,T.dx);
+    for(const {o,m} of T.zones){m.visible=!!o.on;m.rotation.y=Math.atan2(T.dx,T.dz)}
+    const dirN=Math.abs(T.dz)>Math.abs(T.dx)?(T.dz>0?'півночі':'півдня'):(T.dx>0?'заходу':'сходу');
+    flash('🌊 Цунамі! Ховайся за замок',1.8,true);feed(`🌊 Хвиля з ${dirN}`);if(G.player)buzz(30)}
+  T.s+=TSU.sp*dt;T.g.position.set(T.dx*T.s,-1.05,T.dz*T.s);
+  const front=T.s,k=S.k;T.lee.opacity=front<0?.12+.1*Math.sin(G.T*8):Math.max(0,.2-front*.01);
+  // spray along the crest while over the island
+  if(front>-28&&front<28)for(let i=0;i<3;i++){const l=rnd(-22,22);puff(T.dx*(front-1)-T.dz*l,3,T.dz*(front-1)+T.dx*l,1.3,false)}
+  if(G.player&&!T.snd&&front>-30){T.snd=1;SFX.boom()}
+  for(const c of G.cars){if(!c.alive||c.falling)continue;const cs=c.x*T.dx+c.z*T.dz,b=front-cs;if(b<-.3||b>9)continue;
+    const o=tsuLee(S,c.x,c.z);if(o){if(c.tsuId!==T.id&&c.player){c.tsuId=T.id;flash('🏰 Сховався!',.8,true)}continue}
+    const m=Math.sqrt(c.m||1.5),f=b<2.2?1:.35;c.vx+=T.dx*24*f/m*dt*3;c.vz+=T.dz*24*f/m*dt*3;c.slip=Math.max(c.slip||0,.6);
+    if(c.tsuId!==T.id){c.tsuId=T.id;c.vx+=T.dx*7/m;c.vz+=T.dz*7/m;c.w+=rnd(-2,2);if(c.player){shake=Math.max(shake,.35);buzz(60)}}}
+  if(S.props)for(const p of S.props){if(p.dead||p.fall)continue;const b=front-(p.x*T.dx+p.z*T.dz);if(b>-.3&&b<4&&!tsuLee(S,p.x,p.z)){p.vx=(p.vx||0)+T.dx*30*dt;p.vz=(p.vz||0)+T.dz*30*dt}}
+  if(T.s>TSU.start){T.on=false;T.g.visible=false;T.snd=0;for(const z of T.zones)z.m.visible=false}}
+// bots: when a wave is coming, run to the lee of the nearest castle
+function beachSeek(c){const S=MP,T=S.tsu;if(!T||!T.on)return null;const cs=c.x*T.dx+c.z*T.dz;if(T.s-cs>0)return null;const eta=(cs-T.s)/TSU.sp;if(eta>4.5)return null;
+  if(tsuLee(S,c.x,c.z))return [-T.dx*.25,-T.dz*.25];let best=null,bd=1e9;for(const o of S.obst){if(!o.on)continue;const px=o.x+T.dx*2,pz=o.z+T.dz*2,d=Math.hypot(px-c.x,pz-c.z);if(d<bd){bd=d;best=[px,pz]}}
+  if(!best||bd>eta*11+2)return [-T.dx,-T.dz];const l=bd||1;return [(best[0]-c.x)/l,(best[1]-c.z)/l]}
+// ---------- CRATER: volcano eruption (lava bombs with a warning shadow, cracks of lava for 10 s) ----------
+const crackTex=canvasTex(256,256,(x,w,h)=>{const g=x.createRadialGradient(128,128,10,128,128,128);g.addColorStop(0,'rgba(20,8,6,.95)');g.addColorStop(.55,'rgba(30,12,8,.75)');g.addColorStop(1,'rgba(30,12,8,0)');x.fillStyle=g;x.fillRect(0,0,w,h);
+  const line=(lw,col)=>{x.strokeStyle=col;x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';for(let i=0;i<9;i++){let a=i/9*6.283+rnd(-.25,.25),r=8,px=128,py=128;x.beginPath();x.moveTo(px,py);
+    while(r<112){r+=rnd(9,16);a+=rnd(-.35,.35);px=128+Math.cos(a)*r;py=128+Math.sin(a)*r;x.lineTo(px,py)}x.stroke()}};
+  const st=Math.random;let s=7;Math.random=()=>((s=s*16807%2147483647)/2147483647);line(9,'rgba(255,80,10,.55)');s=7;line(4,'#ffb030');s=7;line(1.5,'#fff2a0');Math.random=st;
+  const c=x.createRadialGradient(128,128,0,128,128,34);c.addColorStop(0,'#fff0a0');c.addColorStop(.5,'rgba(255,120,20,.9)');c.addColorStop(1,'rgba(255,60,0,0)');x.fillStyle=c;x.fillRect(0,0,w,h)});
+const CR={first:18,gap:[6.5,9],R:2.7,crack:1.7,life:10};
+function craterStart(S){S.cr={t:CR.first,b:[],k:[],n:0};const R=S.cr;
+  R.shM=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.5,depthWrite:false});
+  R.rgM=new THREE.MeshBasicMaterial({color:0xff3010,transparent:true,opacity:.8,depthWrite:false});
+  R.rockM=new THREE.MeshStandardMaterial({color:0x2a1a16,roughness:1,emissive:0xff4a10,emissiveIntensity:.9});
+  R.ckM=new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false});
+  R.gwM=glowMat(0xff6a20)}
+function crBomb(S,x,z,delay){const R=S.cr,g=new THREE.Group();g.position.set(x,0,z);S.root.add(g);
+  const sh=new THREE.Mesh(cg('crSh',()=>new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2)),R.shM.clone());sh.position.y=.06;sh.renderOrder=-1;g.add(sh);
+  const rg=new THREE.Mesh(cg('crRg',()=>new THREE.RingGeometry(.9,1,40).rotateX(-Math.PI/2)),R.rgM.clone());rg.position.y=.07;rg.scale.setScalar(CR.R);g.add(rg);
+  const rk=new THREE.Mesh(cg('crRk',()=>new THREE.DodecahedronGeometry(.75,0)),R.rockM);const gl=new THREE.Sprite(R.gwM);gl.scale.setScalar(3.2);rk.add(gl);S.root.add(rk);
+  const T=1.8+(delay||0);R.b.push({x,z,g,sh,rg,rk,t:0,T,ox:x*.4+rnd(-6,6),oz:z*.4-26})}
+function crImpact(S,B){const R=S.cr,{x,z}=B;S.root.remove(B.g);S.root.remove(B.rk);
+  const near=G.player&&Math.hypot(G.player.x-x,G.player.z-z)<16;SFX.crash(14,!near);if(near){SFX.boom();shake=Math.max(shake,Math.hypot(G.player.x-x,G.player.z-z)<5?.55:.3);buzz(40)}
+  for(let i=0;i<16;i++)spawn(pGeo.cube,pMat.spark,x,.6,z,rnd(-8,8),rnd(5,12),rnd(-8,8),rnd(.5,1));for(let i=0;i<5;i++)puff(x+rnd(-1,1),.5,z+rnd(-1,1),1.3,true);
+  for(const c of G.cars){if(!c.alive||c.falling)continue;const dx=c.x-x,dz=c.z-z,d=Math.hypot(dx,dz);if(d>CR.R+c.hl*.5)continue;const f=1-Math.min(1,d/(CR.R+c.hl*.5)),k=(5+11*f)/Math.sqrt(c.m||1.5),ux=d>.05?dx/d:Math.sin(c.a),uz=d>.05?dz/d:Math.cos(c.a);
+    c.vx+=ux*k;c.vz+=uz*k;c.w+=rnd(-4,4)*f;c.slip=Math.max(c.slip||0,1);if(f>.35&&!c.air){c.air=true;c.vy=4+5*f;c.y=Math.max(c.y,.05)}damage(c,8+18*f,null,'fire');c.burnT=.8;c.hitAt=G.T;if(c.player){buzz(60);flash('🌋 Лавова бомба!',.9,true)}}
+  const m=new THREE.Mesh(cg('crCk',()=>new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2)),R.ckM.clone());m.position.set(x,.05,z);m.rotation.y=rnd(0,6.283);m.scale.setScalar(.2);m.renderOrder=-1;S.root.add(m);
+  const gl=new THREE.Sprite(R.gwM.clone());gl.position.set(x,.6,z);gl.scale.setScalar(CR.crack*3);S.root.add(gl);
+  const K={x,z,m,gl,t:0,r:CR.crack,on:true,d:(px,pz)=>Math.hypot(px-x,pz-z)-K.r*.85};S.haz=S.haz||[];S.haz.push(K);R.k.push(K)}
+function crTarget(S){// aim near a car (often the leader or the player), never over the edge
+  const live=G.cars.filter(c=>c.alive&&!c.falling);const c=live.length?live[(Math.random()*live.length)|0]:null;
+  for(let n=0;n<14;n++){let x,z;if(c&&n<9){const a=rnd(0,6.283),r=rnd(0,3.2);x=c.x+c.vx*.9+Math.sin(a)*r;z=c.z+c.vz*.9+Math.cos(a)*r}else{const q=randomSpot();if(!q)continue;[x,z]=q}
+    if(mapEdge(S.map,S.k,x,z)>1.2&&!S.cr.b.some(b=>Math.hypot(b.x-x,b.z-z)<3.5)&&!S.cr.k.some(k=>Math.hypot(k.x-x,k.z-z)<2.6))return [x,z]}return null}
+function craterUpdate(S,dt){const R=S.cr,live=G.state==='play';
+  if(live){R.t-=dt;if(R.t<=0){const late=G.T>70?1:0,n=1+(Math.random()<.55?1:0)+late;R.t=rnd(...CR.gap)-late*1.5;
+    if(R.n===0){flash('🌋 Вулкан прокинувся!',1.4,true);feed('🌋 Виверження: тікай від тіней')}R.n++;
+    for(let i=0;i<n;i++){const q=crTarget(S);if(q)crBomb(S,q[0],q[1],i*.45)}}}
+  for(let i=R.b.length-1;i>=0;i--){const B=R.b[i];B.t+=dt;const u=Math.min(1,B.t/B.T),s=CR.R*(.35+.65*u);
+    B.sh.scale.setScalar(s);B.sh.material.opacity=.15+.5*u;B.rg.material.opacity=.4+.5*Math.abs(Math.sin(B.t*(6+u*10)));
+    const v=Math.max(0,(B.t-(B.T-1.5))/1.5);B.rk.visible=v>0;B.rk.position.set(B.ox+(B.x-B.ox)*v,.4+26*(1-v*v),B.oz+(B.z-B.oz)*v);B.rk.rotation.x+=dt*5;B.rk.rotation.z+=dt*3;
+    if(v>0&&Math.random()<dt*20)puff(B.rk.position.x,B.rk.position.y,B.rk.position.z,.7,true);
+    if(B.t>=B.T){R.b.splice(i,1);crImpact(S,B)}}
+  for(let i=R.k.length-1;i>=0;i--){const K=R.k[i];K.t+=dt;const grow=Math.min(1,K.t/.25),fade=Math.max(0,Math.min(1,(CR.life-K.t)/1.5));K.r=CR.crack*grow*(.4+.6*fade);
+    K.m.scale.setScalar(CR.crack*1.3*grow);K.m.material.opacity=fade;K.gl.material.opacity=fade*(.6+.25*Math.sin(G.T*5+K.x));K.on=fade>.3;
+    if(K.on&&live)for(const c of G.cars)if(c.alive&&!c.falling&&!c.air&&Math.hypot(c.x-K.x,c.z-K.z)<K.r+.3){damage(c,30*dt,null,'fire');c.burnT=.5;if(Math.random()<dt*8)puff(c.x,.4,c.z,.6,true)}
+    if(Math.random()<dt*2*fade)spawn(pGeo.cube,pMat.spark,K.x+rnd(-1,1),.2,K.z+rnd(-1,1),rnd(-1,1),rnd(2,4),rnd(-1,1),.6);
+    if(K.t>CR.life){S.root.remove(K.m);S.root.remove(K.gl);R.k.splice(i,1);S.haz.splice(S.haz.indexOf(K),1)}}}
 function mapStart(map,mode){
   const anim0=mapAnim.length;
   const root=new THREE.Group();scene.add(root);
@@ -3025,7 +3161,7 @@ function mapStart(map,mode){
     const fan=new THREE.Mesh(cyl(.6,.6,.08,16),MAT.dark);fan.position.y=1.12;g.add(fan);const bl=new THREE.Mesh(box(1.1,.04,.18),MAT.chrome);bl.position.y=1.17;g.add(bl);
     mapAnim.push(t=>{bl.rotation.y=t*12});S.obst.push({x:o[0],z:o[1],r:o[2],g})}
   S.oil=S.oil||[];S.oilAt=(x,z,r)=>{const m=new THREE.Mesh(cg('pkOilG',()=>new THREE.CircleGeometry(1,20).rotateX(-Math.PI/2)),cg('pkOil',()=>new THREE.MeshStandardMaterial({color:0x0c0a08,roughness:.05,metalness:.6,transparent:true,opacity:.88})));m.scale.set(r,1,r*rnd(.7,1));m.rotation.y=rnd(0,6);m.position.set(x,.025,z);m.renderOrder=-1;root.add(m);S.oil.push({x,z,r,m})};
-  if(f.park)parkStart(S);if(f.office)officeStart(S);if(f.lab)labStart(S);if(f.kitchen)kitchenStart(S);if(f.garage)garageStart(S);if(f.market)marketStart(S);if(f.build)buildStart(S);
+  if(f.park)parkStart(S);if(f.office)officeStart(S);if(f.lab)labStart(S);if(f.kitchen)kitchenStart(S);if(f.garage)garageStart(S);if(f.market)marketStart(S);if(f.build)buildStart(S);if(map==='crater'&&mode==='derby'&&!G.online&&!G.tut)craterStart(S);if(map==='beach'&&mode==='derby'&&!G.online&&!G.tut){beachStart(S);S.seek=beachSeek}if(map==='parking'&&mode==='derby'&&!G.online&&!G.tut){parkMechStart(S);S.seek=parkSeek}
   if(map==='city'){const conc=std(0xa8a49c,{roughness:.9}),dk=std(0x2a2c33,{roughness:.6}),met=std(0x9aa0aa,{metalness:.6,roughness:.4}),blob=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,color:0x101018,opacity:.55});
     const shadowBlob=(g,w,d)=>{const m=new THREE.Mesh(cg('glowPl',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),blob);m.scale.set(w,1,d);m.position.y=.02;m.renderOrder=-1;g.add(m)};
     // stairwell exits: solid cover in two corners
@@ -3180,7 +3316,7 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
   for(const p of S.pend){const nx=p.x0+Math.sin(t*p.sp)*p.amp;p.vx=(nx-p.x)/dt;p.x=nx;p.g.position.set(p.x,0,p.z);const ang=Math.atan2(p.x-p.x0,p.py-2.4);p.g.rotation.z=ang*.9;
     if(p.chain){const dx=p.x-p.x0,dy=2.4-p.py,l=Math.hypot(dx,dy);p.chain.position.set(p.x0+dx/2,p.py+dy/2,p.z);p.chain.scale.set(1,l,1);p.chain.rotation.set(0,0,Math.atan2(dx,-dy))}}
   if(S.oil&&S.oil.length&&G)for(let i=S.oil.length-1;i>=0;i--){const q=S.oil[i];if(q.exp&&G.T>q.exp){q.m.parent&&q.m.parent.remove(q.m);S.oil.splice(i,1)}else if(q.exp&&q.exp-G.T<1.5)q.m.scale.setScalar(Math.max(.05,q.r*(q.exp-G.T)/1.5))}
-  if(G&&G.mk==='derby'&&!S.office&&G.T>110&&!S.ot&&G.state==='play'){S.ot=1;flash('Овертайм! Удари вдвічі сильніші',1.8,true)}if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);if(S.lab)labUpdate(S,dt);if(S.gar)garageUpdate(S,dt);if(S.mk)marketUpdate(S,dt);if(S.kit)kitchenUpdate(S,dt);
+  if(G&&G.mk==='derby'&&!S.office&&G.T>110&&!S.ot&&G.state==='play'){S.ot=1;flash('Овертайм! Удари вдвічі сильніші',1.8,true)}if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);if(S.lab)labUpdate(S,dt);if(S.gar)garageUpdate(S,dt);if(S.mk)marketUpdate(S,dt);if(S.kit)kitchenUpdate(S,dt);if(S.cr)craterUpdate(S,dt);if(S.tsu)beachUpdate(S,dt);if(S.tow)parkMechUpdate(S,dt);
   for(const w of S.walls){if(w.bar||w.glass||w.shelf||w.door||w.tube)continue;const mx=(w.x1+w.x2)/2,mz=(w.z1+w.z2)/2;w.on=mapEdge(S.map,k,mx,mz)>-.6&&mapEdge(S.map,k,w.x1,w.z1)>-1.5&&mapEdge(S.map,k,w.x2,w.z2)>-1.5;if(!w.on){w.g.position.y-=dt*4;if(w.g.position.y<-8)w.g.visible=false}}
   if(S.spin){const s=S.spin;if(!G.online||NET.role==='host'){s.ct+=dt;const cy=s.ct%14;if(cy<dt&&s.ct>1&&((s.ct/14)|0)%2===0)s.dir=-s.dir;
       const tgt=s.w0*s.dir*(cy>11.5?2.3:1);s.wNow+=(tgt-s.wNow)*Math.min(1,dt*1.6);s.warn=cy>10&&cy<11.5}
@@ -3464,6 +3600,7 @@ function mapStep(dt){ // after cars moved, before/after collisions
       if(w.bar&&hv>8.5){w.brk=15;w.on=false;sparks(WP.x,WP.z,12);SFX.crash(hv,!c.player);for(let i=0;i<8;i++)spawn(pGeo.cube,pMat.spark,WP.x,1,WP.z,rnd(-5,5),rnd(3,7),rnd(-5,5),rnd(.4,.8));if(c.player)flash('Шлагбаум зламано!',1,true)}
       if(hv>6&&c.player){SFX.hit(6);shake=.12}}
     if(S.oil){let o=!!S.wet;if(!o)for(const q of S.oil)if(q.by!==c&&Math.hypot(c.x-q.x,c.z-q.z)<q.r){o=true;break}c.oil=o;if(o&&c.slip>3&&Math.random()<dt*10)puff(c.x,.2,c.z,.5,true)}
+    if(S.tow)parkMechHit(S,c);
     if(S.train)for(const w of S.train.wag){const v=circleHit(c,w,w.vx,w.vz,.7);if(v>2){c.hitBy=w;c.hitAt=G.T;damage(c,v*.5,w)}}
     for(const p of S.pend){const v=circleHit(c,p,p.vx,0,.6);if(v>2){c.hitBy=p;c.hitAt=G.T;c.vx+=Math.sign(p.vx)*3;damage(c,v*.6,p)}}
     // pickups
@@ -3915,6 +4052,7 @@ function thinkDerby(c,dt){dt0=dt;
       if(rd<6&&Math.abs(wrap(Math.atan2(rx,rz)-c.a))<.35&&Math.random()<ch.agg*5*dt)dash=true}
     else{ix=zx/zd*.4+Math.sin(G.T+c.team)*.3;iz=zz/zd*.4+Math.cos(G.T+c.team)*.3}}
   if(G.xai&&!cross&&ai.dodge<=0){const r=G.xai(c,os,ai,ch,weak);if(r){ix=r[0];iz=r[1];dash=!!r[2];}}
+  if(MP.seek&&!c.air){const r=MP.seek(c);if(r){ix=r[0];iz=r[1];dash=!!r[2]}}
   // hazards: fire, bumpers are fine, avoid fire zones (also ones about to light up)
   for(const f of MP.fires){if(!(f.on||f.warn)&&!(f.pulse))continue;const dx=c.x-f.x,dz=c.z-f.z,d=Math.hypot(dx,dz)||1,m=f.r+2.6;if(d<m){const w=(m-d)/m*2.5;ix+=dx/d*w;iz+=dz/d*w}}
   for(const p of MP.pend){const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;if(d<4.5){ix+=dx/d*1.8;iz+=dz/d*1.8}}
@@ -5412,7 +5550,7 @@ addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'by
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
 loadCarModels();loadMapModels();
-window.__pc={PKS,TIC,TUNE,get MP(){return MP},scene,get cam(){return cam},say:(c,t)=>{say(c,t);return bubbles.map(b=>[b.t,b.sp.position.toArray(),b.c.name])},snapshot:()=>{NET.ev=NET.ev||[];return snapshot()},mapState:m=>mapState(m),spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
+window.__pc={crBomb,PKS,TIC,TUNE,get MP(){return MP},scene,get cam(){return cam},say:(c,t)=>{say(c,t);return bubbles.map(b=>[b.t,b.sp.position.toArray(),b.c.name])},snapshot:()=>{NET.ev=NET.ev||[];return snapshot()},mapState:m=>mapState(m),spin:()=>showSpin.rotation.y,cam,updateCarVisual,buildCar,scene,renderer,startMatch,step,get G(){return G},save:()=>save,get MP(){return MP},mapEdge,get mapGroups(){return mapGroups},mapSpawns,ui,preview:(id,ang)=>{setShowCar(id,CAR[id].col);showSpin.rotation.y=ang;freezeSpin=true;layoutDirty=true}};
 
 // merge static decor of every derby map (anything an animation moves or recolours stays separate)
 const matKey=m=>[m.type,m.color&&m.color.getHex(),m.emissive&&m.emissive.getHex(),m.emissiveIntensity,m.map&&m.map.uuid,m.roughness,m.metalness,m.transparent,m.opacity,m.side,m.flatShading,m.depthWrite,m.blending,m.envMap&&m.envMap.uuid,m.clearcoat,m.alphaTest,m.polygonOffset].join('|');
