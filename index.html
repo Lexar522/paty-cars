@@ -423,7 +423,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.34',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.35',VER_D='14.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -4621,7 +4621,18 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
     if(town){x.strokeStyle='rgba(240,230,200,.55)';x.lineWidth=3;x.setLineDash([18,16]);for(const c of [-9.5,9.5,-29,29]){x.beginPath();x.moveTo(P(c),0);x.lineTo(P(c),h);x.stroke();x.beginPath();x.moveTo(0,P(c));x.lineTo(w,P(c));x.stroke()}x.setLineDash([]);
       x.fillStyle='rgba(240,240,235,.6)';for(const c of [-9.5,9.5])for(const d of [-13.5,13.5,-5.5,5.5])for(let i=-3;i<=3;i++){x.fillRect(P(c+i*1.1)-4,P(d)-12,8,24);x.fillRect(P(d)-12,P(c+i*1.1)-4,24,8)}
       x.fillStyle='rgba(120,20,20,.35)';for(let i=0;i<12;i++){const px=Math.random()*w,py=Math.random()*h;x.beginPath();x.ellipse(px,py,8+Math.random()*20,5+Math.random()*10,Math.random()*3,0,7);x.fill()}}
-    else{x.fillStyle='rgba(255,200,40,.75)';for(const r of f.rects)if(r[5]==='c'){x.fillRect(P(r[0]-r[2]-.6),P(r[1]-r[3]-.6),(r[2]+.6)*2/(ZH*2)*w,4);x.fillRect(P(r[0]-r[2]-.6),P(r[1]+r[3]+.6)-4,(r[2]+.6)*2/(ZH*2)*w,4)}}
+    else{x.fillStyle='rgba(255,200,40,.75)';for(const r of f.rects)if(r[5]==='c'){x.fillRect(P(r[0]-r[2]-.6),P(r[1]-r[3]-.6),(r[2]+.6)*2/(ZH*2)*w,4);x.fillRect(P(r[0]-r[2]-.6),P(r[1]+r[3]+.6)-4,(r[2]+.6)*2/(ZH*2)*w,4)}
+      // forklift lanes: double yellow lines with direction arrows along the main aisles
+      x.strokeStyle='rgba(255,205,40,.7)';x.lineWidth=4;for(const c of [-11.5,11.5,0]){for(const o of [-3,3]){x.beginPath();x.moveTo(0,P(c)+o);x.lineTo(w,P(c)+o);x.stroke()}}
+      x.fillStyle='rgba(255,255,255,.55)';for(const c of [-11.5,11.5])for(let i=-30;i<=30;i+=10){const u=P(i),v=P(c),d=c>0?1:-1;x.beginPath();x.moveTo(u+d*14,v);x.lineTo(u-d*6,v-9);x.lineTo(u-d*6,v+9);x.fill()}
+      // hatched no-parking zones in front of the warehouses
+      for(const r of f.rects)if(r[5]==='w'){const z0=P(r[1]+(r[1]>0?-r[3]-2.6:r[3])),x0=P(r[0]-r[2]),ww=r[2]*2/(ZH*2)*w,hh=2.6/(ZH*2)*h;x.save();x.beginPath();x.rect(x0,z0,ww,hh);x.clip();
+        x.fillStyle='rgba(20,20,20,.25)';x.fillRect(x0,z0,ww,hh);x.strokeStyle='rgba(255,200,40,.8)';x.lineWidth=7;for(let k=-hh;k<ww;k+=22){x.beginPath();x.moveTo(x0+k,z0+hh);x.lineTo(x0+k+hh,z0);x.stroke()}x.restore()}
+      // oil stains and rain puddles
+      for(let i=0;i<26;i++){const px=Math.random()*w,py=Math.random()*h,r=6+Math.random()*16,g=x.createRadialGradient(px,py,0,px,py,r*1.6);g.addColorStop(0,'rgba(10,8,6,.55)');g.addColorStop(.6,'rgba(30,25,20,.3)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(px-r*2,py-r*2,r*4,r*4)}
+      for(let i=0;i<10;i++){const px=Math.random()*w,py=Math.random()*h;x.fillStyle='rgba(70,90,110,.28)';x.beginPath();x.ellipse(px,py,10+Math.random()*20,8+Math.random()*14,Math.random()*3,0,7);x.fill();
+        x.strokeStyle='rgba(200,220,240,.25)';x.lineWidth=2;x.stroke()}
+      x.strokeStyle='rgba(30,25,20,.5)';x.lineWidth=2;for(let i=0;i<30;i++){let px=Math.random()*w,py=Math.random()*h;x.beginPath();x.moveTo(px,py);for(let k=0;k<5;k++){px+=rnd(-14,14);py+=rnd(-14,14);x.lineTo(px,py)}x.stroke()}}
     // zombie hand-prints / tyre scuffs
     x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=5;for(let i=0;i<25;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,30+Math.random()*60,a,a+1.2);x.stroke()}});
   const top=new THREE.Mesh(new THREE.PlaneGeometry(ZH*2,ZH*2),new THREE.MeshStandardMaterial({map:tex,roughness:.92}));top.rotation.x=-Math.PI/2;top.receiveShadow=true;top.userData.keep=true;g.add(top);
