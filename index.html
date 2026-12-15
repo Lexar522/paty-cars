@@ -424,7 +424,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.45',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.46',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -438,22 +438,22 @@ if(!window.THREE){$('load').textContent='Не вдалося завантажи�
 
 // ================= CATALOG =================
 const CLASSES={
-  light: {n:'Легкий', m:1.08, acc:37,turn:7.6,grip:6.4,drag:2.3,dash:21,cd:1.05,hp:95},
-  medium:{n:'Середній',m:1.45,acc:31,turn:6.3,grip:6.5,drag:2.2,dash:18,cd:1.5,hp:110},
-  heavy: {n:'Важкий', m:2.1, acc:26.5,turn:4.9,grip:7.0,drag:2.1,dash:17,cd:2.05,hp:135}};
+  light: {n:'Легкий', m:1.16, acc:37.5,turn:7.6,grip:6.8,drag:2.3,dash:22,cd:1.0,hp:100},
+  medium:{n:'Середній',m:1.52,acc:31.5,turn:6.4,grip:6.6,drag:2.2,dash:19,cd:1.4,hp:115},
+  heavy: {n:'Важкий', m:2.0, acc:26.5,turn:4.9,grip:7.0,drag:2.1,dash:17,cd:2.05,hp:130}};
 const CARS=[
   {id:'bolt',   n:'Блискавка',cls:'light', price:0,   col:0xffd23f,d:'Низький спорткар. Швидкий і верткий, але легко відлітає від ударів.'},
   {id:'bug',    n:'Жук',      cls:'light', price:400, col:0x34d399,d:'Баггі з каркасом. Найкраще прискорення в грі.',t:{acc:39,turn:8}},
   {id:'cube',   n:'Кубик',    cls:'medium',price:700, col:0x4d7cff,d:'Міцний хетчбек. Золота середина між швидкістю і масою.'},
-  {id:'storm',  n:'Буревій',  cls:'medium',price:1000, col:0xff3b5c,d:'Масл-кар з довгим капотом. Найсильніший таран серед середніх.',t:{dash:20,m:1.55}},
+  {id:'storm',  n:'Буревій',  cls:'medium',price:1000, col:0xff3b5c,d:'Масл-кар з довгим капотом. Найсильніший таран серед середніх.',t:{dash:20.5,m:1.62}},
   {id:'spring', n:'Пружинка', cls:'light', price:1300,col:0xff7bd0,d:'Стрибає на пружинах! Здібність: високий стрибок, приземлення розкидає всіх поруч.',t:{ab:'spring',abCd:4.5}},
-  {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:6}},
+  {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:6,m:1.62}},
   {id:'dozer',  n:'Бульдозер',cls:'heavy', price:1500,col:0xff8a3d,d:'Пікап з кенгурятником. Його дуже важко зрушити з місця.'},
   {id:'hatch',  n:'Крихта',   cls:'light', price:900, col:0xf4f4f4,d:'Ралійний хетчбек з люстрою фар. Найкраще керування серед легких.',t:{turn:8.2,grip:7.0},fb:{hw:.86,hl:1.24,top:1.42,y:.27,h:.5,w:[[.72,.76,.36,.32,1],[.72,-.74,.36,.32,0]]}},
-  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22,m:1.02,hp:90},fb:{hw:.92,hl:1.5,top:.96,y:.22,h:.3,w:[[.78,.92,.34,.32,1],[.8,-.92,.36,.36,0]]}},
-  {id:'rod',    n:'Хот-род',  cls:'medium',price:1700,col:0xff3b5c,d:'Хот-род з відкритим мотором. Потужний ривок і сильний таран.',t:{dash:21,m:1.6,acc:32},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
-  {id:'van',    n:'Мандрівник',cls:'heavy',price:1200,col:0x3ee0e0,d:'Ретро-фургон з дошкою для серфу. Високий і важкий, добре таранить.',t:{acc:28,turn:5.3,m:2.0},fb:{hw:.9,hl:1.52,top:1.95,y:.3,h:.74,w:[[.76,.95,.38,.32,1],[.76,-.9,.38,.32,0]]}},
-  {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.3,acc:27.5}}];
+  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22.5,m:1.12,hp:95},fb:{hw:.92,hl:1.5,top:.96,y:.22,h:.3,w:[[.78,.92,.34,.32,1],[.8,-.92,.36,.36,0]]}},
+  {id:'rod',    n:'Хот-род',  cls:'medium',price:1700,col:0xff3b5c,d:'Хот-род з відкритим мотором. Потужний ривок і сильний таран.',t:{dash:20.5,m:1.6,acc:31.5},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
+  {id:'van',    n:'Мандрівник',cls:'heavy',price:1200,col:0x3ee0e0,d:'Ретро-фургон з дошкою для серфу. Високий і важкий, добре таранить.',t:{acc:26,turn:5.1,m:1.95},fb:{hw:.9,hl:1.52,top:1.95,y:.3,h:.74,w:[[.76,.95,.38,.32,1],[.76,-.9,.38,.32,0]]}},
+  {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.0,acc:25.5,turn:4.7}}];
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
 const PAINTS=[0xffd23f,0xff3b5c,0x4d7cff,0x34d399,0xff8a3d,0xb36bff,0xf4f4f4,0x2b2b36,0x3ee0e0,0xff7bd0];
 const MODES={
@@ -1261,7 +1261,7 @@ function mapEdge(map,k,x,z,noGap){switch(map){
   case 'parking':return parkEdge(x,z,noGap);
   case 'office':return officeEdge(x,z);
   case 'lab':return labEdge(x,z);
-  case 'kitchen':return kitEdge(x,z);
+  case 'kitchen':return kitEdge(x,z,noGap);
   case 'pinball':return Math.min(20.4-z,14-Math.abs(x)+1,z+21);
   case 'bridge':{const L=Math.max(8,24*k),e=Math.min(9-Math.abs(x),L-Math.abs(z));return noGap?e:Math.min(e,Math.abs(z)-2.5)}
   case 'ztown':case 'zyard':return ZH-Math.max(Math.abs(x),Math.abs(z));
@@ -2176,6 +2176,16 @@ function labNavBuild(S){const W=LNAV.W,H=LNAV.H,g=new Uint8Array(W*H),ws=S.walls
 function labNav(c,gx,gz){if(labLos(c.x,c.z,gx,gz))return null;const N=LNAV.N,n=N.length,D=LNAV.D,vc=[],vg=[];
   for(let i=0;i<n;i++){const q=N[i],dc=Math.hypot(q[0]-c.x,q[1]-c.z);if(dc>1.8&&labLos(c.x,c.z,q[0],q[1]))vc.push([i,dc]);if(labLos(gx,gz,q[0],q[1]))vg.push([i,Math.hypot(q[0]-gx,q[1]-gz)])}
   let best=1e9,bi=-1;for(const [a,da] of vc)for(const [b,db] of vg){const s=da+D[a*n+b]+db;if(s<best){best=s;bi=a}}return bi<0?null:N[bi]}
+// kitchen: island and worktops are separate pieces; a bot whose goal is on the other piece drives to a cutting-board ramp and jumps across
+const kitPiece=(x,z)=>Math.abs(x)<=13.2&&Math.abs(z)<=9.2?1:0;
+function kitSteer(c,ix,iz){const t=c.ai&&c.ai.target;let gx=null,gz=null;
+  if(G.zone){gx=G.zone.x;gz=G.zone.z}else if(t&&t.alive&&!t.falling){gx=t.x;gz=t.z}
+  if(gx==null&&G.starL&&G.starL.length){let bd=1e9;for(const q of G.starL){const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;gx=q.x;gz=q.z}}}
+  c.kRun=false;if(gx==null||c.air)return null;const my=kitPiece(c.x,c.z);if(kitPiece(gx,gz)===my){c.kR=null;return null}
+  if(!c.kR||kitPiece(c.kR.x,c.kR.z)!==my){let bd=1e9;c.kR=null;for(const R of MP.ramps){if(kitPiece(R.x,R.z)!==my)continue;const d=Math.hypot(R.x-c.x,R.z-c.z)+Math.hypot(R.x-gx,R.z-gz)*.5;if(d<bd){bd=d;c.kR=R}}}
+  const R=c.kR;if(!R)return null;const ux=Math.sin(R.a),uz=Math.cos(R.a),rx=c.x-R.x,rz=c.z-R.z,al=rx*ux+rz*uz,lat=rx*uz-rz*ux;
+  if(al>-3.2&&al<R.len+.5&&Math.abs(lat)<R.w*.35){c.kRun=true;return [ux-lat*uz*.25,uz+lat*ux*.25]}
+  const ax=R.x-ux*3.4-c.x,az=R.z-uz*3.4-c.z,l=Math.hypot(ax,az)||1;if(l<1)return [ux,uz];return [ax/l,az/l]}
 function labSteer(c,ix,iz,dt){c.navT=(c.navT||0)-dt;if(c.navT<=0){c.navT=.3;const cand=[],t=c.ai&&c.ai.target;if(t&&t.alive&&!t.falling)cand.push([t.x,t.z]);if(G.zone)cand.push([G.zone.x,G.zone.z]);
     if(G.gates&&G.gates.length){const q=G.gates[c.gi%G.gates.length];if(q)cand.push([q.x,q.z])}for(const p of MP.picks)cand.push([p.x,p.z]);if(G.starL)for(const s of G.starL)cand.push([s.x,s.z]);if(G.flags){for(const f of G.flags)cand.push([f.x,f.z]);for(const b of G.bases)cand.push([b.x,b.z])}
     const il=Math.hypot(ix,iz)||1;let goal=null,bd=.6;for(const q of cand){const dx=q[0]-c.x,dz=q[1]-c.z,l=Math.hypot(dx,dz)||1,dot=(dx*ix+dz*iz)/l/il;if(dot>bd){bd=dot;goal=q}}
@@ -2273,7 +2283,7 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
 // ================= KITCHEN: a real kitchen room. L-shaped worktop along the window wall and the side wall, island in the middle, gaps = floor =================
 const KR=[[-32,28,-24,-12],[16,28,-24,20],[-13,13,-9,9]];  // back worktop, side worktop, island [x0,x1,z0,z1]
 const KS={x:-8,z:-18,hw:5,hd:3.6};   // sink under the window (real size: 1 unit = 5 cm, toy cars are ~12 cm)
-function kitEdge(x,z){let e=-1e9;for(const [a,b,c,d] of KR)e=Math.max(e,Math.min(x-a,b-x,z-c,d-z));const s=Math.max(Math.abs(x-KS.x)-KS.hw,Math.abs(z-KS.z)-KS.hd),fr=Math.max(Math.abs(x+26)-6,Math.abs(z+18)-6);return Math.min(e,s,fr)}
+function kitEdge(x,z,ng){let e=-1e9;for(const [a,b,c,d] of KR)e=Math.max(e,Math.min(x-a,b-x,z-c,d-z));if(ng===true)e=Math.max(e,Math.min(x+13,13-x,z+24,9-z),Math.min(x+13,28-x,z+9,9-z));const s=Math.max(Math.abs(x-KS.x)-KS.hw,Math.abs(z-KS.z)-KS.hd),fr=Math.max(Math.abs(x+26)-6,Math.abs(z+18)-6);return Math.min(e,s,fr)}
 {const g=new THREE.Group();scene.add(g);mapGroups.kitchen=g;g.visible=false;
  const STV={x:22,z:8};const FY=-18;  // floor level: worktop 90 cm
  const marble=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#e6e2da';x.fillRect(0,0,w,h);blotch(x,w,h,24,['rgba(190,185,180,.3)','rgba(255,255,255,.4)'],30,110);
@@ -2683,7 +2693,7 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
       if(w.g.userData.ch&&Math.random()<dt*5)puff(x,1.9,z,.5,false)}}
   for(const p of S.pend){const nx=p.x0+Math.sin(t*p.sp)*p.amp;p.vx=(nx-p.x)/dt;p.x=nx;p.g.position.set(p.x,0,p.z);const ang=Math.atan2(p.x-p.x0,p.py-2.4);p.g.rotation.z=ang*.9;
     if(p.chain){const dx=p.x-p.x0,dy=2.4-p.py,l=Math.hypot(dx,dy);p.chain.position.set(p.x0+dx/2,p.py+dy/2,p.z);p.chain.scale.set(1,l,1);p.chain.rotation.set(0,0,Math.atan2(dx,-dy))}}
-  if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);if(S.lab)labUpdate(S,dt);if(S.kit)kitchenUpdate(S,dt);
+  if(G&&G.mk==='derby'&&!S.office&&G.T>110&&!S.ot&&G.state==='play'){S.ot=1;flash('Овертайм! Удари вдвічі сильніші',1.8,true)}if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);if(S.lab)labUpdate(S,dt);if(S.kit)kitchenUpdate(S,dt);
   for(const w of S.walls){if(w.bar||w.glass||w.shelf||w.door||w.tube)continue;const mx=(w.x1+w.x2)/2,mz=(w.z1+w.z2)/2;w.on=mapEdge(S.map,k,mx,mz)>-.6&&mapEdge(S.map,k,w.x1,w.z1)>-1.5&&mapEdge(S.map,k,w.x2,w.z2)>-1.5;if(!w.on){w.g.position.y-=dt*4;if(w.g.position.y<-8)w.g.visible=false}}
   if(S.spin){const s=S.spin;if(!G.online||NET.role==='host'){s.ct+=dt;const cy=s.ct%14;if(cy<dt&&s.ct>1&&((s.ct/14)|0)%2===0)s.dir=-s.dir;
       const tgt=s.w0*s.dir*(cy>11.5?2.3:1);s.wNow+=(tgt-s.wNow)*Math.min(1,dt*1.6);s.warn=cy>10&&cy<11.5}
@@ -3371,6 +3381,7 @@ function thinkDerby(c,dt){dt0=dt;
     if(Math.abs(c.x)>1.2||Math.abs(c.z)>9.5){const wx=0,wz=sd*10.5;ix=wx-c.x;iz=wz-c.z;const l=Math.hypot(ix,iz)||1;ix/=l;iz/=l;
       if(Math.abs(c.z)<9.5&&Math.abs(c.x)>1.2){iz=sd*.6;ix=-Math.sign(c.x)}}
     else{ix=-c.x*.3;iz=-sd;cross=true;if(c.dashCd<=0&&Math.abs(c.z)<8.5&&Math.abs(wrap(Math.atan2(0,-sd)-c.a))<.25)dash=true}}
+  else if(M==='kitchen'&&!c.air&&(c.kD=kitSteer(c,0,0))){ix=c.kD[0];iz=c.kD[1];if(c.kRun){cross=true;if(c.dashCd<=0&&Math.abs(wrap(Math.atan2(ix,iz)-c.a))<.25)dash=true}}
   else if(t&&!weak){const px=t.x+t.vx*.35,pz=t.z+t.vz*.35;let [ox,oz]=edgeGrad(px,pz);ox=-ox;oz=-oz; // way "out" for the victim
     const tx=px-c.x,tz=pz-c.z,td=Math.hypot(tx,tz)||1,behind=(tx*ox+tz*oz)/td,duel=os.length<2||k<.55,near=c.hl+t.hl+1;
     if(behind>.45||td<(duel?6:near+.5)){ix=tx/td;iz=tz/td}
@@ -3479,7 +3490,7 @@ function thinkBomb(c,dt){
 function feed(msg){const d=document.createElement('div');d.textContent=msg;$('feed').prepend(d);while($('feed').children.length>3)$('feed').lastChild.remove()}
 let flashT=0;function flash(t,s,small){$('banner').textContent=t;$('banner').classList.toggle('small',!!small);flashT=s}
 
-function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;c.hp-=amt;
+function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=2;c.hp-=amt;
   if(src&&src!==c&&src.name){c.hitBy=src;c.hitAt=G.T}
   if(c.player&&amt>3){hurtT=.35}
   if(src&&src.maxHp&&c.hp<c.maxHp*.22&&amt>5)c.hp=0; // a hard crash on a wrecked car throws the driver out
