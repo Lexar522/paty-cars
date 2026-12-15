@@ -431,7 +431,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.61',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.62',VER_D='15.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -445,7 +445,7 @@ if(!window.THREE){$('load').textContent='Не вдалося завантажи�
 
 // ================= CATALOG =================
 const CLASSES={
-  light: {n:'Легкий', m:1.16, acc:37.5,turn:7.6,grip:6.8,drag:2.3,dash:22,cd:1.0,hp:100},
+  light: {n:'Легкий', m:1.24, acc:37.5,turn:7.6,grip:7.0,drag:2.3,dash:22.5,cd:.95,hp:106},
   medium:{n:'Середній',m:1.52,acc:31.5,turn:6.4,grip:6.6,drag:2.2,dash:19,cd:1.4,hp:115},
   heavy: {n:'Важкий', m:2.0, acc:26.5,turn:4.9,grip:7.0,drag:2.1,dash:17,cd:2.05,hp:130}};
 const CARS=[
@@ -457,8 +457,8 @@ const CARS=[
   {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:6,m:1.62}},
   {id:'dozer',  n:'Бульдозер',cls:'heavy', price:1500,col:0xff8a3d,d:'Пікап з кенгурятником. Його дуже важко зрушити з місця.'},
   {id:'hatch',  n:'Крихта',   cls:'light', price:900, col:0xf4f4f4,d:'Ралійний хетчбек з люстрою фар. Найкраще керування серед легких.',t:{turn:8.2,grip:7.0},fb:{hw:.86,hl:1.24,top:1.42,y:.27,h:.5,w:[[.72,.76,.36,.32,1],[.72,-.74,.36,.32,0]]}},
-  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22.5,m:1.12,hp:95},fb:{hw:.92,hl:1.5,top:.96,y:.22,h:.3,w:[[.78,.92,.34,.32,1],[.8,-.92,.36,.36,0]]}},
-  {id:'rod',    n:'Хот-род',  cls:'medium',price:1700,col:0xff3b5c,d:'Хот-род з відкритим мотором. Потужний ривок і сильний таран.',t:{dash:20.5,m:1.6,acc:31.5},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
+  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22.5,m:1.2,hp:100},fb:{hw:.92,hl:1.5,top:.96,y:.22,h:.3,w:[[.78,.92,.34,.32,1],[.8,-.92,.36,.36,0]]}},
+  {id:'rod',    n:'Хот-род',  cls:'medium',price:1700,col:0xff3b5c,d:'Хот-род з відкритим мотором. Потужний ривок і сильний таран.',t:{dash:20,m:1.55,acc:31.5},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
   {id:'van',    n:'Мандрівник',cls:'heavy',price:1200,col:0x3ee0e0,d:'Ретро-фургон з дошкою для серфу. Високий і важкий, добре таранить.',t:{acc:26,turn:5.1,m:1.95},fb:{hw:.9,hl:1.52,top:1.95,y:.3,h:.74,w:[[.76,.95,.38,.32,1],[.76,-.9,.38,.32,0]]}},
   {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.0,acc:25.5,turn:4.7}}];
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
@@ -2591,8 +2591,8 @@ const MKSHELF=v=>cg('mkShelf'+v,()=>{const t=canvasTex(512,256,(x,w,h)=>{x.fillS
  B(-MX,MX,2.95,3.35,MZ-.15,MZ+.15,std(0x2e9a4e,{roughness:.5}));for(const x of [-15,15])M(new THREE.PlaneGeometry(7.5,.38),sign('🛒 СУПЕРМАРКЕТ','#2e9a4e','#fff',640,32,26),x,3.15,MZ+.16);
  // gallery: benches, planters, glass railing with a steel handrail, escalators going down to the atrium
  const plant=std(0x3d8a3a,{roughness:.8}),pot=std(0x6a6e74,{roughness:.6});
- for(const x of [-22,-6,6,22]){B(x-1.4,x+1.4,0,.45,MZ+3,MZ+3.6,std(0x9a6a3a,{roughness:.7}));B(x-1.4,x+1.4,0,.42,MZ+3,MZ+3.08,dk)}
- for(const x of [-24.5,-9.5,9.5,24.5]){M(cyl(.6,.5,.9,12),pot,x,.45,MZ+2);const p=M(new THREE.SphereGeometry(.85,8,6),plant,x,1.5,MZ+2);p.scale.y=1.2}
+ for(const x of [-6,6]){B(x-1.4,x+1.4,0,.45,MZ+3,MZ+3.6,std(0x9a6a3a,{roughness:.7}));B(x-1.4,x+1.4,0,.42,MZ+3,MZ+3.08,dk)}
+ for(const x of [-9.5,9.5]){M(cyl(.6,.5,.9,12),pot,x,.45,MZ+2);const p=M(new THREE.SphereGeometry(.85,8,6),plant,x,1.5,MZ+2);p.scale.y=1.2}
  const rail=new THREE.MeshStandardMaterial({color:0xcfeaf4,roughness:.05,metalness:.2,transparent:true,opacity:.3});
  {let px=-MX;for(const [a,b] of MESC){M(box(a-px,1.1,.05),rail,(px+a)/2,.6,MZ+MG-.1);B(px,a,1.1,1.18,MZ+MG-.16,MZ+MG-.04,steel);px=b}M(box(MX-px,1.1,.05),rail,(px+MX)/2,.6,MZ+MG-.1);B(px,MX,1.1,1.18,MZ+MG-.16,MZ+MG-.04,steel)}
  B(-MX,MX,-1,0,MZ+MG-.02,MZ+MG+.3,std(0xe8e6e0,{roughness:.6}));
@@ -2617,6 +2617,14 @@ function marketStart(S){const root=S.root;S.mk={doors:[],open:0,order:shuffle([0
   // railing with the two escalator gaps: low glass, a car in the air flies over it
   {let px=-MX;for(const [a,b] of MESC){W(px,MZ+MG-.1,a,MZ+MG-.1,.3,0);px=b}W(px,MZ+MG-.1,MX,MZ+MG-.1,.3,0)}
   for(const [a,b] of MFRONT)W(a,MZ,b,MZ,.3);
+  // gallery corners beside the glass shop front: big planters fill the dead-end pockets where cars used to get stuck
+  for(const sx of [-1,1]){const x0=sx*21.3,xc=sx*23.65;W(x0,MZ,x0,MZ+MG-.1,.5);S.obst.push({x:xc,z:MZ+3,r:2.4,on:true});
+    const g=new THREE.Group();g.position.set(xc,0,MZ+3);root.add(g);const pm=cg('mkPlanter',()=>std(0xd8d2c4,{roughness:.8})),so=cg('mkSoil',()=>std(0x4a3424,{roughness:1})),lf=cg('mkLeaf',()=>std(0x2f8a3a,{roughness:.7})),lf2=cg('mkLeaf2',()=>std(0x4caf50,{roughness:.7})),tr=cg('mkTrunk',()=>std(0x7a5a3a,{roughness:.9}));
+    const bx=new THREE.Mesh(box(4.6,.9,5.8),pm);bx.position.y=.45;bx.castShadow=bx.receiveShadow=true;g.add(bx);const sl=new THREE.Mesh(box(4.2,.05,5.4),so);sl.position.y=.9;g.add(sl);
+    const rim=new THREE.Mesh(box(4.8,.12,6),cg('mkRim',()=>std(0x8a8478,{roughness:.6})));rim.position.y=.92;g.add(rim);
+    for(const [px,pz,h] of [[-.8,-1.4,3.2],[.9,.8,2.6],[-.6,1.9,2.1]]){const t=new THREE.Mesh(cyl(.12,.18,h,7),tr);t.position.set(px,.9+h/2,pz);t.rotation.z=rnd(-.12,.12);t.castShadow=true;g.add(t);
+      for(let i=0;i<7;i++){const a=i/7*Math.PI*2,l=new THREE.Mesh(new THREE.ConeGeometry(.28,1.9,4),i%2?lf:lf2);l.position.set(px+Math.cos(a)*.75,.9+h+.05,pz+Math.sin(a)*.75);l.rotation.set(Math.sin(a)*1.25,0,-Math.cos(a)*1.25);l.castShadow=true;g.add(l)}}
+    for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(.3,.5),0),i%2?lf:lf2);b.position.set(rnd(-1.8,1.8),1.1,rnd(-2.4,2.4));g.add(b)}}
   for(const q of MGOND){W(q.x,q.z0-.5,q.x,q.z1+.5,.85)}
   for(const [z0,z1] of [[-13,-3],[0,10]]){W(-MX+1,z0,-MX+1,z1,1.05);W(MX-.65,z0,MX-.65,z1,.7)}
   for(const x of MCHK){W(x,10.5,x,14,.6);S.obst.push({x:x-1.05,z:13.65,r:.5,on:true})}
@@ -3612,10 +3620,12 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
     for(const w of R.wag){const a=R.u+w.ph,x=Math.sin(a)*R.T.a*kk,z=Math.cos(a)*R.T.b*kk;w.vx=(x-w.x)/dt;w.vz=(z-w.z)/dt;w.x=x;w.z=z;
       w.g.position.set(Math.sin(a)*R.T.a,0,Math.cos(a)*R.T.b);w.g.rotation.y=Math.atan2(Math.cos(a)*R.T.a,-Math.sin(a)*R.T.b);
       if(w.g.userData.ch&&Math.random()<dt*5)puff(x,1.9,z,.5,false)}}
-  for(const p of S.pend){const nx=p.x0+Math.sin(t*p.sp)*p.amp;p.vx=(nx-p.x)/dt;p.x=nx;p.g.position.set(p.x,0,p.z);const ang=Math.atan2(p.x-p.x0,p.py-2.4);p.g.rotation.z=ang*.9;
-    if(p.chain){const dx=p.x-p.x0,dy=(p.cy||2.4)-p.py,l=Math.hypot(dx,dy);p.chain.position.set(p.x0+dx/2,p.py+dy/2,p.z);p.chain.scale.set(1,l,1);p.chain.rotation.set(0,0,Math.atan2(dx,-dy))}}
+  for(const p of S.pend){const nx=p.x0+Math.sin(t*p.sp)*p.amp;p.vx=(nx-p.x)/dt;p.x=nx;if(p.cy){// crane skip hangs along its ropes: tilt about the skip bottom (its collision spot), rope ends exactly on the hook block
+      const th=Math.atan2(p.x-p.x0,p.py-.3),y0=p.py*(1-Math.cos(th))*.35;p.g.position.set(p.x,y0,p.z);p.g.rotation.z=th;p.hx=p.x-p.cy*Math.sin(th);p.hy=y0+p.cy*Math.cos(th)}
+    else{p.g.position.set(p.x,0,p.z);const ang=Math.atan2(p.x-p.x0,p.py-2.4)*.9;p.g.rotation.z=ang;p.hx=p.x-2.4*Math.sin(ang);p.hy=2.4*Math.cos(ang)}
+    if(p.chain){const dx=p.hx-p.x0,dy=p.hy-p.py,l=Math.hypot(dx,dy);p.chain.position.set(p.x0+dx/2,p.py+dy/2,p.z);p.chain.scale.set(1,l,1);p.chain.rotation.set(0,0,Math.atan2(dx,-dy))}}
   if(S.oil&&S.oil.length&&G)for(let i=S.oil.length-1;i>=0;i--){const q=S.oil[i];if(q.exp&&G.T>q.exp){q.m.parent&&q.m.parent.remove(q.m);S.oil.splice(i,1)}else if(q.exp&&q.exp-G.T<1.5)q.m.scale.setScalar(Math.max(.05,q.r*(q.exp-G.T)/1.5))}
-  if(G&&G.mk==='derby'&&!S.office&&G.T>110&&!S.ot&&G.state==='play'){S.ot=1;flash('Овертайм! Удари вдвічі сильніші',1.8,true)}if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);if(S.lab)labUpdate(S,dt);if(S.gar)garageUpdate(S,dt);if(S.mk)marketUpdate(S,dt);if(S.kit)kitchenUpdate(S,dt);if(S.cr)craterUpdate(S,dt);if(S.tsu)beachUpdate(S,dt);if(S.tow)parkMechUpdate(S,dt);if(S.heli)cityUpdate(S,dt);if(S.bl)bridgeUpdate(S,dt);if(S.moon)moonUpdate(S,dt);
+  if(G&&G.mk==='derby'&&!S.office&&G.T>110&&!S.ot&&G.state==='play'){S.ot=1;flash('Овертайм! Удари вдвічі сильніші',1.8,true)}if(G&&G.mk==='derby'&&!S.office&&G.T>140&&S.ot===1&&G.state==='play'){S.ot=2;flash('Овертайм ×3! Удари втричі сильніші',1.8,true)}if(S.pk)parkUpdate(S,dt);if(S.office)officeUpdate(S,dt);if(S.lab)labUpdate(S,dt);if(S.gar)garageUpdate(S,dt);if(S.mk)marketUpdate(S,dt);if(S.kit)kitchenUpdate(S,dt);if(S.cr)craterUpdate(S,dt);if(S.tsu)beachUpdate(S,dt);if(S.tow)parkMechUpdate(S,dt);if(S.heli)cityUpdate(S,dt);if(S.bl)bridgeUpdate(S,dt);if(S.moon)moonUpdate(S,dt);
   for(const w of S.walls){if(w.bar||w.glass||w.shelf||w.door||w.tube)continue;const mx=(w.x1+w.x2)/2,mz=(w.z1+w.z2)/2;w.on=mapEdge(S.map,k,mx,mz)>-.6&&mapEdge(S.map,k,w.x1,w.z1)>-1.5&&mapEdge(S.map,k,w.x2,w.z2)>-1.5;if(!w.on){w.g.position.y-=dt*4;if(w.g.position.y<-8)w.g.visible=false}}
   if(S.spin){const s=S.spin;if(!G.online||NET.role==='host'){s.ct+=dt;const cy=s.ct%14;if(cy<dt&&s.ct>1&&((s.ct/14)|0)%2===0)s.dir=-s.dir;
       const tgt=s.w0*s.dir*(cy>11.5?2.3:1);s.wNow+=(tgt-s.wNow)*Math.min(1,dt*1.6);s.warn=cy>10&&cy<11.5}
@@ -3630,7 +3640,7 @@ function randomSpot(){for(let n=0;n<40;n++){let x,z;
   else if(MP.map==='pinball'){x=rnd(-12,12);z=rnd(-18,12);if(MP.pin&&MP.pin.bumps.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5))continue;if(MP.pin&&MP.pin.saucers&&MP.pin.saucers.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue}
   else{const zb=isZ(MP.map);x=zb?rnd(-ZH+3,ZH-3):MP.map==='lab'?rnd(-32,32):MP.map==='office'?rnd(-24,24):rnd(-20,20);z=zb?rnd(-ZH+3,ZH-3):rnd(-24,24);if(mapEdge(MP.map,MP.k,x,z)<2.5)continue;if(zb&&zIn(x,z,1.8))continue;if(MP.fires.some(f=>Math.hypot(f.x-x,f.z-z)<f.r+2))continue;if(MP.obst.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1.5))continue}
   return [x,z]}return null}
-function spawnPick(){const s=randomSpot();if(!s)return;const r=Math.random(),kind=G.mode==='derby'&&!G.stars?(r<.3?'hp':r<.5?'boost':r<.65?'shield':r<.8?'giant':r<.9?'oil':'spring'):(r<.3?'boost':r<.55?'shield':r<.75?'giant':r<.87?'oil':'spring');
+function spawnPick(){const s=randomSpot();if(!s)return;const r=Math.random(),kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.3)?'hp':r<.5?'boost':r<.65?'shield':r<.8?'giant':r<.9?'oil':'spring'):(r<.3?'boost':r<.55?'shield':r<.75?'giant':r<.87?'oil':'spring');
   const g=new THREE.Group();g.position.set(s[0],0,s[1]);scene.add(g);
   const b=new THREE.Mesh(box(.85,.85,.85),new THREE.MeshStandardMaterial({map:iconTex(kind),roughness:.35,emissive:{hp:0x330000,boost:0x332200,shield:0x002233,giant:0x220033,oil:0x111111,spring:0x113311}[kind]}));b.position.y=.9;b.castShadow=true;g.add(b);
   const PC={hp:0xff4060,boost:0xffd23f,shield:0x4dc8ff,giant:0xb36bff,oil:0x8a8a9a,spring:0x6ae06a}[kind];const gl=new THREE.Sprite(glowMat(PC));gl.scale.setScalar(2.6);gl.position.y=.9;g.add(gl);
@@ -4310,7 +4320,7 @@ const others=c=>G.cars.filter(o=>o!==c&&o.alive&&!o.falling);
 
 function thinkDerby(c,dt){dt0=dt;
   const ai=c.ai,ch=ai.ch,os=G.osf?G.osf(c):others(c),M=MP.map,k=MP.k,E=(x,z,ng)=>mapEdge(M,k,x,z,ng);ai.t-=dt;ai.dodge-=dt;
-  const weak=c.hp<c.maxHp*.35;
+  const weak=c.hp<c.maxHp*.35&&!(os.length<2&&G.T>100);   // the last duel in overtime: no more running away
   if(ai.t<=0||!ai.target||!ai.target.alive||ai.target.falling){
     ai.t=ch.react+.25+Math.random()*.3;let best=null,bs=1e9;
     for(const o of os){const d=Math.hypot(o.x-c.x,o.z-c.z),edge=1-clamp(E(o.x,o.z)/9,0,1);
@@ -4335,6 +4345,15 @@ function thinkDerby(c,dt){dt0=dt;
     const da=Math.abs(wrap(Math.atan2(tx,tz)-c.a)),safe=E(c.x+fx*6,c.z+fz*6)>1.5||behind>.8;
     if(td<6.5&&da<.3&&behind>(duel?-.3:.3)&&safe&&Math.random()<ch.agg*(os.length<2?10:6)*dt)dash=true}
   else if(t&&weak){const dx=c.x-t.x,dz=c.z-t.z,d=Math.hypot(dx,dz)||1;const [gx,gz]=edgeGrad(c.x,c.z);ix=dx/d+gx*.8;iz=dz/d+gz*.8}
+  // wedged somewhere (counter, shelf corner) while the target is far: wander to a random open spot for a bit
+  if(!c.air){ai.lt=(ai.lt||0)+dt;if(ai.lt>2.5){const mv=ai.lx==null?9:Math.hypot(c.x-ai.lx,c.z-ai.lz);ai.lt=0;ai.lx=c.x;ai.lz=c.z;
+      if(mv<1.8&&!(t&&Math.hypot(t.x-c.x,t.z-c.z)<c.hl+t.hl+1.5)){const q=randomSpot();if(q){ai.wx=q[0];ai.wz=q[1];ai.wT=1.8}}}
+    if(ai.wT>0){ai.wT-=dt;const wx=ai.wx-c.x,wz=ai.wz-c.z,wl=Math.hypot(wx,wz)||1;if(wl<2)ai.wT=0;else if(!cross){ix=wx/wl;iz=wz/wl}}}
+  // pinned nose to nose in a corner: back off for a moment, then come again with a run-up and a dash
+  if(t&&!c.air&&!cross){const sp=Math.hypot(c.vx,c.vz),td=Math.hypot(t.x-c.x,t.z-c.z);ai.pin=(sp<1.6&&td<c.hl+t.hl+1.4)?(ai.pin||0)+dt:Math.max(0,(ai.pin||0)-dt*2);
+    if(ai.pin>1.3){ai.pin=0;ai.back=.6+Math.random()*.4}
+    if(ai.back>0){ai.back-=dt;const ux=(c.x-t.x)/(td||1),uz=(c.z-t.z)/(td||1);ix=ux+uz*.5;iz=uz-ux*.5;if(ai.back<=0)ai.charge=1.2}
+    else if(ai.charge>0){ai.charge-=dt;if(td<7&&c.dashCd<=0&&Math.abs(wrap(Math.atan2(t.x-c.x,t.z-c.z)-c.a))<.35)dash=true}}
   // pickups: grab health when hurt, boosts when nearby
   if(!cross){let bp=null,bd=1e9;for(const p of MP.picks){const d=Math.hypot(p.x-c.x,p.z-c.z);const want=p.kind==='hp'?(c.hp<c.maxHp*.7?(weak?30:12):0):p.kind==='boost'?(c.boostT>0?0:8):p.kind==='shield'?(c.shieldT>0?0:9):(c.giant?0:10);if(d<want&&d<bd){bd=d;bp=p}}
     if(bp&&!(t&&Math.hypot(t.x-c.x,t.z-c.z)<4&&!weak)){ix=bp.x-c.x;iz=bp.z-c.z;const l=Math.hypot(ix,iz)||1;ix/=l;iz/=l}}
@@ -4456,7 +4475,7 @@ function dent(c,px,pz,imp){if(!c||!c.v||!c.maxHp||G.mode!=='derby'||imp<9||(c.de
     if(c.player||Math.hypot(c.x-G.player.x,c.z-G.player.z)<14)SFX.crash&&SFX.crash(10)}}
 window.__dent=(...a)=>dent(...a);
 function undent(c){if(c.dents)for(const o of c.dents){const P=o.geometry.attributes.position;P.array.set(o.userData.orig);P.needsUpdate=true;o.geometry.computeVertexNormals()}c.brk=0}
-function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=2;c.hp-=amt;
+function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=G.T>140?3:2;c.hp-=amt;
   if(src&&src!==c&&src.name){c.hitBy=src;c.hitAt=G.T}
   if(c.player&&amt>3){hurtT=.35}
   if(src&&src.maxHp&&c.hp<c.maxHp*.22&&amt>5)c.hp=0; // a hard crash on a wrecked car throws the driver out
