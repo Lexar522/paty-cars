@@ -453,7 +453,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.78',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.79',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -471,22 +471,22 @@ const CLASSES={
   medium:{n:'Середній',m:1.52,acc:31.5,turn:6.4,grip:6.6,drag:2.2,dash:19,cd:1.4,hp:115},
   heavy: {n:'Важкий', m:2.0, acc:26.5,turn:4.9,grip:7.0,drag:2.1,dash:17,cd:2.05,hp:130}};
 const CARS=[
-  {id:'bolt',   n:'Блискавка',cls:'light', price:0,   col:0xffd23f,d:'Низький спорткар. Швидкий і верткий, але легко відлітає від ударів.'},
-  {id:'bug',    n:'Жук',      cls:'light', price:400, col:0x34d399,d:'Баггі з каркасом. Найкраще прискорення в грі.',t:{acc:39,turn:8}},
-  {id:'cube',   n:'Кубик',    cls:'medium',price:700, col:0x4d7cff,d:'Міцний хетчбек. Золота середина між швидкістю і масою.'},
-  {id:'storm',  n:'Буревій',  cls:'medium',price:1000, col:0xff3b5c,d:'Масл-кар з довгим капотом. Найсильніший таран серед середніх.',t:{dash:20.5,m:1.62}},
-  {id:'spring', n:'Пружинка', cls:'light', price:1300,col:0xff7bd0,d:'Стрибає на пружинах! Здібність: високий стрибок, приземлення розкидає всіх поруч.',t:{ab:'spring',abCd:4.5}},
-  {id:'magnet', n:'Магніт',   cls:'medium',price:1600,col:0x3ee0e0,d:'Позашляховик з електромагнітом на даху. Здібність: притягує суперників до себе.',t:{ab:'magnet',abCd:6,m:1.62}},
-  {id:'dozer',  n:'Бульдозер',cls:'heavy', price:1500,col:0xff8a3d,d:'Пікап з кенгурятником. Його дуже важко зрушити з місця.'},
-  {id:'hatch',  n:'Крихта',   cls:'light', price:900, col:0xf4f4f4,d:'Ралійний хетчбек з люстрою фар. Найкраще керування серед легких.',t:{turn:8.2,grip:7.0},fb:{hw:.86,hl:1.24,top:1.42,y:.27,h:.5,w:[[.72,.76,.36,.32,1],[.72,-.74,.36,.32,0]]}},
-  {id:'gt',     n:'Комета',   cls:'light', price:1900,col:0xb36bff,d:'Суперкар з мотором позаду. Найшвидший у грі, але легкий і низький.',t:{acc:40,dash:22.5,m:1.2,hp:100},fb:{hw:.92,hl:1.5,top:.96,y:.22,h:.3,w:[[.78,.92,.34,.32,1],[.8,-.92,.36,.36,0]]}},
-  {id:'rod',    n:'Хот-род',  cls:'medium',price:1700,col:0xff3b5c,d:'Хот-род з відкритим мотором. Потужний ривок і сильний таран.',t:{dash:20,m:1.55,acc:31.5},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
-  {id:'van',    n:'Мандрівник',cls:'heavy',price:1200,col:0x3ee0e0,d:'Ретро-фургон з дошкою для серфу. Високий і важкий, добре таранить.',t:{acc:26,turn:5.1,m:1.95},fb:{hw:.9,hl:1.52,top:1.95,y:.3,h:.74,w:[[.76,.95,.38,.32,1],[.76,-.9,.38,.32,0]]}},
+  {id:'bolt',   n:'911 Carrera',cls:'light', price:0,   col:0xdd9817,d:'Porsche 911 серії 993. Легке купе із заднім двигуном. Швидке й вертке.'},
+  {id:'bug',    n:'Manx',      cls:'light', price:400, col:0xcf6113,d:'Meyers Manx. Легкий відкритий багі з найкращим прискоренням у грі.',t:{acc:39,turn:8}},
+  {id:'cube',   n:'Golf II GTI',    cls:'medium',price:700, col:0x821111,d:'Volkswagen Golf II GTI. Тридверний хетчбек зі збалансованими швидкістю й масою.'},
+  {id:'storm',  n:'Mustang GT',  cls:'medium',price:1000, col:0x253f61,d:'Ford Mustang Fastback 1967 року. Найсильніший таран серед машин середнього класу.',t:{dash:20.5,m:1.62}},
+  {id:'spring', n:'Mini Cooper', cls:'light', price:1300,col:0x123e29,d:'Класичний Mini Cooper. Високо стрибає й розкидає суперників під час приземлення.',t:{ab:'spring',abCd:4.5}},
+  {id:'magnet', n:'Wrangler TJ',   cls:'medium',price:1600,col:0x465137,d:'Jeep Wrangler TJ. Магнітне поле притягує суперників до машини.',t:{ab:'magnet',abCd:6,m:1.62}},
+  {id:'dozer',  n:'F-150 Raptor',cls:'heavy', price:1500,col:0x9c3d12,d:'Ford F-150 Raptor. Важкий пікап, який складно зрушити з місця.'},
+  {id:'hatch',  n:'Delta HF',   cls:'light', price:900, col:0xddd6bf,d:'Lancia Delta HF Integrale. Ралійний хетчбек із точним керуванням.',t:{turn:8.2,grip:7.0},fb:{hw:.86,hl:1.24,top:1.42,y:.27,h:.5,w:[[.72,.76,.36,.32,1],[.72,-.74,.36,.32,0]]}},
+  {id:'gt',     n:'F40',   cls:'light', price:1900,col:0xac0909,d:'Ferrari F40. Низький суперкар із двигуном за сидіннями. Найвища швидкість у грі.',t:{acc:40,dash:22.5,m:1.2,hp:100},fb:{hw:.92,hl:1.5,top:.96,y:.22,h:.3,w:[[.78,.92,.34,.32,1],[.8,-.92,.36,.36,0]]}},
+  {id:'rod',    n:'Ford ’32',  cls:'medium',price:1700,col:0x701516,d:'Купе Ford 1932 року. Хот-род із потужним ривком і сильним тараном.',t:{dash:20,m:1.55,acc:31.5},fb:{hw:.98,hl:1.55,top:1.4,y:.36,h:.56,w:[[.74,1.05,.32,.24,1],[.8,-.85,.46,.46,0]]}},
+  {id:'van',    n:'T1 Samba',cls:'heavy',price:1200,col:0x287676,d:'Volkswagen T1 Samba. Високий і важкий мікроавтобус, добре таранить.',t:{acc:26,turn:5.1,m:1.95},fb:{hw:.9,hl:1.52,top:1.95,y:.3,h:.74,w:[[.76,.95,.38,.32,1],[.76,-.9,.38,.32,0]]}},
   {id:'w210',n:'W210',cls:'medium',price:700,col:0x26314f,builtIn:true,
    d:'Класичний седан з чотирма круглими фарами. Добре тримає дорогу й витримує сильні удари.',t:{m:1.62,grip:7.3,acc:30,turn:6.1,hp:120}},
   {id:'e55',n:'E55 AMG',cls:'medium',price:2100,col:0x9ca6b2,builtIn:true,
    d:'Спортивна W210 з V8. Швидкий старт і потужний ривок, але повільніше входить у поворот.',t:{m:1.67,acc:34.5,turn:5.8,grip:7.6,dash:21,cd:1.55,hp:120}},
-  {id:'monster',n:'Монстр',   cls:'heavy', price:2200,col:0xb36bff,d:'Монстр-трак на величезних колесах. Найважчий і найширший.',t:{m:2.0,acc:25.5,turn:4.7}}];
+  {id:'monster',n:'F-250',   cls:'heavy', price:2200,col:0x1d345d,d:'Ford F-250 з піднятою підвіскою. Найважча й найширша машина в гаражі.',t:{m:2.0,acc:25.5,turn:4.7}}];
 const isW210=id=>id==='w210'||id==='e55';
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
 const PAINTS=[0xffd23f,0xff3b5c,0x4d7cff,0x34d399,0xff8a3d,0xb36bff,0xf4f4f4,0x2b2b36,0x3ee0e0,0xff7bd0];
@@ -792,7 +792,7 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
 const wheelVC=(rim,dark,cap,off,pc)=>cg('wvc'+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+pc.getHexString(),()=>vcMerge([[rim,(off?MAT.rimOff:MAT.rim).color],[dark,(off?MAT.barrelOff:MAT.barrel).color],...(cap?[[cap,pc]]:[])]));
-function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(st==='amg'?.792:st==='classic'?.675:st==='off'?.66:.73);  // road wheels: bigger rims, lower-profile tyres like modern cars
+function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);  // road wheels: bigger rims, lower-profile tyres like modern cars
   // tyre: rounded shoulders, tread band in the middle of the texture
   const prof=[[ri,-h+.01],[r*.86,-h-.005],[r*.95,-h+.015],[r*.995,-h+.06],[r,-h+.09],[r,h-.09],[r*.995,h-.06],[r*.95,h-.015],[r*.86,h+.005],[ri,h-.01]].map(([a,b])=>new THREE.Vector2(a,b));
   const tyre=new THREE.LatheGeometry(prof,30);tyre.rotateZ(Math.PI/2);
@@ -804,6 +804,23 @@ function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(
     if(st==='off'){rimP.push([new THREE.CylinderGeometry(ri-.03,ri-.03,.02,6),M4(X-sd*.02,0,0,0,0,Math.PI/2)]);
       for(let k=0;k<6;k++){const a=k/6*Math.PI*2+Math.PI/6;darkP.push([new THREE.CylinderGeometry(r*.09,r*.09,.03,10),M4(X,Math.sin(a)*r*.42,Math.cos(a)*r*.42,0,0,Math.PI/2)])}
       for(let k=0;k<12;k++){const a=k/12*Math.PI*2;rimP.push([new THREE.BoxGeometry(.02,.03,.03),M4(X+sd*.01,Math.sin(a)*(ri-.05),Math.cos(a)*(ri-.05),a)])}}
+    else if(st==='steel'){
+      rimP.push([new THREE.CylinderGeometry(ri-.009,ri-.009,.024,30),M4(X-sd*.025,0,0,0,0,R)]);
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5;
+        darkP.push([new THREE.CylinderGeometry(ri*.084,ri*.084,.024,10),M4(X-sd*.01,Math.sin(a)*ri*.743,Math.cos(a)*ri*.743,0,0,R)]);
+      }
+      rimP.push([new THREE.SphereGeometry(1,20,10),M4(X,0,0,0,0,0,.044,ri*.564,ri*.564)]);
+    }
+    else if(st==='retro'||st==='mesh'){
+      const n=st==='retro'?5:15;
+      for(let i=0;i<n;i++){
+        const a=i*2*Math.PI/n;
+        const spoke=new THREE.BoxGeometry(.027,ri*(st==='retro'?.31:.093),ri*.772);
+        spoke.translate(0,0,ri*.545);
+        rimP.push([spoke,M4(X-sd*.018,0,0,a)]);
+      }
+    }
     else if(st==='amg'){
       // Deep lip and five tapered, bevelled spokes.
       const profile=new THREE.Shape();
@@ -859,7 +876,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=19`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=20`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
@@ -895,7 +912,7 @@ function buildCar(id,color){
     :new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.21,envMapIntensity:.7}),.095);
   const P=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;body.add(o);return o};
   const wheels=[];
-  const wst=id==='e55'?'amg':id==='w210'?'classic':id==='bug'||id==='monster'||id==='dozer'?'off':id==='bolt'||id==='storm'||id==='spring'||id==='gt'||id==='rod'?'sport':'std';
+  const wst=id==='e55'?'amg':id==='w210'?'classic':['bug','monster','dozer','magnet'].includes(id)?'off':['spring','van','rod'].includes(id)?'steel':['hatch','cube'].includes(id)?'mesh':id==='storm'?'retro':'std';
   const W=(x,z,r,w,front)=>{const G=wheelGeo(r,w,wst);for(const sx of [-1,1]){const p=new THREE.Group();p.position.set(x*sx,r,z);const s=new THREE.Group();p.add(s);
     const t=new THREE.Mesh(G.tyre,MAT.tyreT);t.castShadow=false; // the car's shadow proxy already covers the wheels
     s.add(t);s.add(new THREE.Mesh(wheelVC(G.rim,G.dark,G.cap,wst==='off',paint.color),vcMat('rim',{metalness:.65,roughness:.37,envMapIntensity:1.05})));
@@ -975,7 +992,7 @@ function buildCar(id,color){
   const G=GLB[id];
   if(G){const s=G.spec;for(const w of s.wheels)W(w[0],w[1],w[2],w[3],w[4]);
     for(const p of G.parts){const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Paint')o.userData.shell=1}
-    for(const g of G.glows)glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.34:.5);
+    for(const g of G.glows)glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.236:.31);
     const [dx,dy,dz]=s.driver;driver=makeDriver(color);driver.g.position.set(dx,dy,dz);body.add(driver.g);
     const st=s.steer||[dx,dy+.3,dz+.32,-.5,.1],sw=new THREE.Mesh(new THREE.TorusGeometry(st[4],st[4]*.18,6,16),MAT.black);
     sw.position.set(st[0],st[1],st[2]);sw.rotation.x=st[3];body.add(sw);driver.wheel=sw;hw=s.hw;hl=s.hl;top=s.top}
@@ -6301,7 +6318,7 @@ function applyTune(v,t){if(!t)return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;
           // Follow the wheel openings even on cars with unequal tyre sizes.
           const f=v.wheels.find(w=>w.front),r=v.wheels.find(w=>!w.front);
           const start=r.p.position.z+r.r+.055,end=f.p.position.z-f.r-.065;
-          const sill={bolt:.785,bug:.58,cube:.835,storm:.865,spring:.69,magnet:.85,
+          const sill=GLB[v.id]?.spec.sill||{bolt:.785,bug:.58,cube:.835,storm:.865,spring:.69,magnet:.85,
             dozer:.95,hatch:.81,gt:.84,rod:.55,van:.85,monster:.73}[v.id]||hw;
           add(box(.11,.065,end-start),blk,side*(sill-.025),yb+.03,(start+end)/2);
         }
