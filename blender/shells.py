@@ -167,7 +167,7 @@ def cockpit_cutter(z0, z1, hw, yfloor, ytop=5.0):
     return bm, 'Interior'
 
 
-def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055, bevel=0.035, sink=0.08, roof_mat=None):
+def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055, bevel=0.035, sink=0.08, roof_mat=None, crown=0.025):
     """Greenhouse: windshield base zA -> roof front zB -> roof rear zC -> rear glass base zD.
 
     Windows are inset into the shell so the painted pillars and roof frame them.
@@ -226,6 +226,17 @@ def cabin_shell(zA, zB, zC, zD, belt, roof, hwb, hwr, bpillar=0.5, pillar=0.055,
         for f in bm.faces:
             if f not in win and f.normal.y > 0.55 and f.calc_center_median().y > roof - 0.05:
                 f.material_index = 2
-    ob = obj_from_bm('cabin', bm, mats)
+    # Bend the roof, glazing and trim together. Keep the belt and roof centre fixed.
+    if crown:
+        spans = [e for e in bm.edges if e.calc_length() > 0.26]
+        bmesh.ops.subdivide_edges(bm, edges=spans, cuts=4, use_grid_fill=True)
+        for v in bm.verts:
+            x, y, z = v.co
+            t = max(0, min(1, (y - yb) / (roof - yb)))
+            mid = ((zA + zD) * (1-t) + (zB + zC) * t) / 2
+            half = ((zA - zD) * (1-t) + (zB - zC) * t) / 2
+            v.co.y -= crown * t * (0.65 * ((z-mid)/half)**2 + 0.35 * (x/hwr)**2)
+        bm.normal_update()
+    ob = obj_from_bm('cabin' , bm, mats)
     smooth(ob.data, 50)
     return ob

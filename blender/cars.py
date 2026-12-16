@@ -14,11 +14,11 @@ from carkit import arc_points, bm_box, bm_cyl, bm_sphere, bm_tube, frame, helix_
 
 # ---------------------------------------------------------------- bolt
 def bolt_details(car, s):
-    d.lamp(car, s, 0.46, 0.42, 0.26, 0.045, 'Head', 1)
+    d.lamp(car, s, 0.46, 0.456, 0.29, 0.075, 'Head', 1)
     d.lamp(car, s, 0.5, 0.56, 0.3, 0.05, 'Tail', -1)
-    d.led_line(car, s, 0.38, 0.6, 1)
+    d.lamp(car, s, .57, .365, .12, .028, 'Amber', 1)
     d.led_line(car, s, 0.56, 0.64, -1, 'Tail')
-    d.grille(car, s, 0.33, 0.62, 0.08, 2, 'Trim')
+    d.grille(car, s, 0.385, 0.53, 0.095, 2, 'Trim')
     d.bumper(car, s, 0.28, 1.36, 0.05, 0.16, 1)                       # front splitter
     d.bumper(car, s, 0.32, 1.2, 0.09, 0.14, -1)                       # rear diffuser
     for k in range(-2, 3):                                            # diffuser fins
@@ -26,7 +26,7 @@ def bolt_details(car, s):
     d.plate(car, s, 0.46, -1)
     d.exhausts(car, s, (0.32, -0.32), 0.33)
     d.wing(car, s, -0.98, 1.32, 0.3, 0.16)
-    d.mirrors(car, s, 0.86, 0.33, 'Gloss')
+    d.mirrors(car, s, 0.795, 0.105, 'Gloss')
     d.handles(car, s, 0.6, (-0.3,))
     d.fuel_cap(car, s, 0.62, -0.85)
     d.wipers(car, s, 0.38, (-0.42, 0.02))
@@ -46,7 +46,7 @@ BOLT = dict(
     wells=supercar.wells,
     body=None,
     wheels=[(0.7, 0.8, 0.36, 0.3, 1), (0.72, -0.82, 0.37, 0.34, 0)],
-    cabin=dict(zA=0.42, zB=-0.1, zC=-0.45, zD=-1.1, belt=0.71, roof=1.04, hwb=0.64, hwr=0.48, bpillar=None, roof_mat='Gloss'),
+    cabin=dict(zA=0.46, zB=-0.04, zC=-0.54, zD=-1.14, crown=.062, belt=0.71, roof=1.04, hwb=0.64, hwr=0.48, bpillar=None, roof_mat='Gloss'),
     cockpit=(0.32, -0.8, 0.5, 0.4),
     seams=(0.8, (0.3, -0.4), 0.38, 0.6),
     details=bolt_details,
@@ -107,6 +107,9 @@ def bug_details(car, s):
     ]) + [((-0.4, 1.3, 0.06), (0.4, 1.3, 0.06)), ((-0.42, 1.42, -0.5), (0.42, 1.42, -0.5)),
           ((-0.3, 0.78, -1.12), (0.3, 0.78, -1.12)), ((-0.3, 0.62, -1.12), (0.3, 0.62, -1.12)),
           ((-0.47, 1.0, -0.5), (0.42, 1.42, -0.5)), ((-0.46, 1.05, -0.5), (0.46, 1.05, -0.5))]
+    # Sand rail door diagonals and upper X brace
+    cage += d.mirror_x([((.58,.5,.45),(.48,.91,-.5)),
+                         ((.4,1.3,.06),(-.42,1.42,-.5))])
     d.tube_frame(car, cage, T, 'Black')
     for p in ((0.4, 1.3, 0.06), (-0.4, 1.3, 0.06), (0.42, 1.42, -0.5), (-0.42, 1.42, -0.5)):
         car.add(bm_sphere(T * 1.25, 10, 6), 'Black', trs(p))           # welded joints
@@ -194,11 +197,11 @@ BUG = dict(
 
 # ---------------------------------------------------------------- cube
 def cube_details(car, s):
-    d.lamp(car, s, 0.53, 0.66, 0.32, 0.08, 'Head', 1)
-    d.led_line(car, s, 0.58, 0.64, 1)
-    d.led_line(car, s, 0.7, 0.6, -1, 'Tail')
-    d.lamp(car, s, 0.66, 0.9, 0.13, 0.3, 'Tail', -1)
-    d.grille(car, s, 0.55, 0.52, 0.14, 3)
+    d.lamp(car, s, 0.53, 0.635, 0.19, 0.19, 'Head', 1, 'round')
+    d.lamp(car, s, .32, .635, .135, .135, 'Head', 1, 'round')
+    d.led_line(car, s, .735, .59, 1, 'Red', .015)
+    d.lamp(car, s, 0.54, 0.66, 0.32, 0.13, 'Tail', -1)
+    d.grille(car, s, 0.625, 0.45, 0.16, 3)
     d.bumper(car, s, 0.38, 1.64, 0.2, 0.16, 1)
     d.lamp(car, s, 0.62, 0.38, 0.09, 0.09, 'Head', 1, 'round', 0.05)    # fog lamps in the bumper
     d.vents(car, s, 0.3, 0.95, 0.2, 0.26, 3)
@@ -223,7 +226,7 @@ CUBE = dict(
     wells=supercar.wells,
     body=None,
     wheels=[(0.74, 0.82, 0.38, 0.32, 1), (0.74, -0.82, 0.38, 0.32, 0)],
-    cabin=dict(zA=0.5, zB=0.0, zC=-1.14, zD=-1.3, belt=0.8, roof=1.36, hwb=0.74, hwr=0.64, bpillar=0.5, roof_mat='Gloss'),
+    cabin=dict(zA=0.56, zB=.04, zC=-1.01, zD=-1.31, crown=.044, belt=0.8, roof=1.36, hwb=0.74, hwr=0.64, bpillar=0.5, roof_mat='Gloss'),
     chamfer=0.3,
     cockpit=(0.35, -1.0, 0.55, 0.5),
     seams=(0.84, (0.5, -0.32), 0.36, 0.74),
@@ -234,11 +237,11 @@ CUBE = dict(
 
 # ---------------------------------------------------------------- storm
 def storm_details(car, s):
-    d.lamp(car, s, 0.54, 0.52, 0.3, 0.06, 'Head', 1)
-    d.led_line(car, s, 0.45, 0.68, 1)
-    d.led_line(car, s, 0.62, 0.7, -1, 'Tail')
-    d.lamp(car, s, 0.5, 0.62, 0.4, 0.08, 'Tail', -1)
-    d.grille(car, s, 0.5, 0.56, 0.14, 2, 'Gloss')
+    d.lamp(car, s, 0.55, 0.51, 0.17, 0.17, 'Head', 1, 'round')
+    d.lamp(car, s, .34, .51, .115, .115, 'Head', 1, 'round')
+    for x in (.39, .50, .61):
+        d.lamp(car, s, x, .59, .063, .173, 'Tail', -1)
+    d.grille(car, s, 0.5, 0.49, 0.16, 2, 'Gloss')
     d.bumper(car, s, 0.35, 1.56, 0.09, 0.12, 1)
     d.bumper(car, s, 0.37, 1.56, 0.09, 0.12, -1)
     d.plate(car, s, 0.44, -1)
@@ -246,7 +249,7 @@ def storm_details(car, s):
     for x in (0.18, -0.18):
         d.stripe(car, s, x - 0.07, x + 0.07, 1.52, -1.52)
     d.wing(car, s, -1.22, 1.5, 0.32, 0.17, 'Paint', 'Paint')
-    d.mirrors(car, s, 0.94, 0.1, 'Gloss')
+    d.mirrors(car, s, 0.92, -0.07, 'Gloss')
     d.handles(car, s, 0.64, (-0.2,))
     d.fuel_cap(car, s, 0.66, -0.95, -1)
     d.exhausts(car, s, (0.42, -0.42), 0.32, 0.065)
@@ -259,7 +262,7 @@ STORM = dict(
     wells=supercar.wells,
     body=None,
     wheels=[(0.76, 0.92, 0.38, 0.32, 1), (0.76, -0.92, 0.42, 0.4, 0)],
-    cabin=dict(zA=0.15, zB=-0.32, zC=-0.72, zD=-1.08, belt=0.86, roof=1.2, hwb=0.72, hwr=0.58, bpillar=0.6),
+    cabin=dict(zA=.21, zB=-.26, zC=-.63, zD=-1.29, crown=.05, belt=0.86, roof=1.2, hwb=0.72, hwr=0.58, bpillar=0.6),
     cockpit=(0.05, -0.95, 0.55, 0.42),
     seams=(0.88, (0.12, -0.8), 0.4, 0.72),
     details=storm_details,
@@ -280,7 +283,9 @@ def spring_details(car, s):
     car.add(big, 'Chrome', trs((0, 1.66, -0.2)))
     car.add(bm_sphere(0.2, 20, 12), 'Yellow', trs((0, 1.98, -0.2)))
     car.add(bm_cyl(0.22, 0.24, 0.05, 20, 'y'), 'Steel', trs((0, 1.44, -0.2)))
-    d.lamp(car, s, 0.36, 0.86, 0.16, 0.16, 'Head', 1, 'round')
+    d.lamp(car, s, 0.4, 0.84, 0.19, 0.19, 'Head', 1, 'round')
+    d.grille(car, s, .83, .51, .16, 4, 'Chrome')
+    d.side_strip(car, s, .975, .48, -.68, 'Chrome', .012)
     d.lamp(car, s, 0.42, 0.9, 0.14, 0.1, 'Tail', -1)
     d.bumper(car, s, 0.68, 1.3, 0.12, 0.12, 1, 'Chrome')
     d.bumper(car, s, 0.68, 1.3, 0.12, 0.12, -1, 'Chrome')
@@ -296,7 +301,7 @@ SPRING = dict(
     body=[(1.04, 0.66, 0.86, 0.6), (0.96, 0.62, 0.95, 0.68), (0.5, 0.6, 1.0, 0.72), (-0.3, 0.6, 1.02, 0.72),
           (-0.86, 0.62, 0.98, 0.68), (-1.04, 0.66, 0.9, 0.6)],
     wheels=[(0.74, 0.66, 0.36, 0.3, 1), (0.74, -0.62, 0.36, 0.3, 0)],
-    cabin=dict(zA=0.5, zB=0.15, zC=-0.45, zD=-0.78, belt=1.0, roof=1.42, hwb=0.62, hwr=0.52, bpillar=0.5, roof_mat='White'),
+    cabin=dict(zA=.48, zB=.25, zC=-.57, zD=-.78, crown=.038, belt=1.0, roof=1.42, hwb=0.62, hwr=0.52, bpillar=0.5, roof_mat='White'),
     cockpit=(0.38, -0.65, 0.48, 0.8),
     seams=(0.72, (0.46, -0.48), 0.66, 0.96),
     details=spring_details,
@@ -319,10 +324,13 @@ def _lightning(car, s, side):
 
 
 def magnet_details(car, s):
-    d.lamp(car, s, 0.52, 0.68, 0.34, 0.1, 'Head', 1)
+    d.lamp(car, s, 0.55, 0.65, 0.21, 0.21, 'Head', 1, 'round')
     d.lamp(car, s, 0.69, 0.92, 0.12, 0.3, 'Tail', -1)
-    d.grille(car, s, 0.6, 0.62, 0.18, 4)
-    d.led_line(car, s, 0.75, 0.62, 1)
+    for k in range(-3,4):
+        hit = s.front(k*.108, .645)
+        if hit:
+            car.add(bm_box(.071,.215,.055,.023), 'Black', frame(hit[0], hit[1]))
+    d.lamp(car, s, .69, .65, .065, .065, 'Amber', 1, 'round')
     d.led_line(car, s, 0.72, 0.56, -1, 'Tail')
     d.bumper(car, s, 0.42, 1.72, 0.22, 0.18, 1, 'Steel')
     d.bumper(car, s, 0.4, 1.68, 0.2, 0.16, -1)
@@ -368,7 +376,7 @@ MAGNET = dict(
     body=None,
     chamfer=0.15,
     wheels=[(0.74, 0.82, 0.4, 0.34, 1), (0.74, -0.82, 0.4, 0.34, 0)],
-    cabin=dict(zA=0.55, zB=0.2, zC=-1.2, zD=-1.3, belt=0.84, roof=1.4, hwb=0.76, hwr=0.7, bpillar=0.45),
+    cabin=dict(zA=.53, zB=.33, zC=-1.18, zD=-1.3, crown=.012, belt=0.84, roof=1.4, hwb=0.76, hwr=0.7, bpillar=0.45),
     cockpit=(0.4, -1.05, 0.56, 0.5),
     seams=(0.85, (0.56, -0.25, -0.98), 0.38, 0.78),
     details=magnet_details,
@@ -378,10 +386,13 @@ MAGNET = dict(
 
 # ---------------------------------------------------------------- dozer
 def dozer_details(car, s):
-    d.lamp(car, s, 0.6, 0.88, 0.28, 0.16, 'Head', 1)
+    d.lamp(car, s, 0.61, 0.83, 0.26, 0.225, 'Head', 1)
     d.lamp(car, s, 0.82, 0.92, 0.12, 0.3, 'Tail', -1)
     d.grille(car, s, 0.78, 0.8, 0.26, 4)
-    d.led_line(car, s, 0.95, 0.78, 1)
+    for x in (-.18, 0, .18):
+        hit = s.front(x, .92)
+        if hit:
+            car.add(bm_box(.075,.032,.105,.009), 'Amber', frame(hit[0], hit[1]))
     d.led_line(car, s, 0.98, 0.7, -1, 'Tail')
     d.bumper(car, s, 0.55, 1.78, 0.16, 0.18, 1, 'Steel')
     d.bumper(car, s, 0.52, 1.78, 0.16, 0.16, -1)
@@ -421,7 +432,7 @@ DOZER = dict(
     body=None,
     chamfer=0.15,
     wheels=[(0.86, 1.02, 0.48, 0.4, 1), (0.86, -1.02, 0.48, 0.4, 0)],
-    cabin=dict(zA=0.95, zB=0.62, zC=-0.3, zD=-0.42, belt=1.06, roof=1.62, hwb=0.86, hwr=0.78, bpillar=0.5),
+    cabin=dict(zA=.98, zB=.56, zC=-.33, zD=-.42, crown=.02, belt=1.06, roof=1.62, hwb=0.86, hwr=0.78, bpillar=0.5),
     cockpit=(0.8, -0.3, 0.62, 0.7),
     seams=(0.96, (0.97, 0.12, -0.38), 0.5, 1.0),
     bed=(-0.5, -1.62, 0.8, 0.78),
@@ -478,7 +489,9 @@ def monster_details(car, s):
                 car.add(bm_tube([a, b], 0.05), 'Chrome')
                 car.add(bm_tube([a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2])], 0.07), 'Red')
     d.lamp(car, s, 0.6, 1.32, 0.12, 0.22, 'Tail', -1)
-    d.grille(car, s, 1.2, 0.62, 0.2, 3)
+    d.grille(car, s, 1.2, 0.62, 0.2, 3, 'Chrome')
+    d.tube_frame(car, d.mirror_x([((.46,1.73,-.51),(.46,1.38,-1.24))])
+                 + [((-.46,1.73,-.51),(.46,1.73,-.51))], .034, 'Steel')
     d.tube_frame(car, [((-0.85, 1.02, 1.6), (0.85, 1.02, 1.6)), ((-0.85, 1.02, -1.6), (0.85, 1.02, -1.6))]
                  + d.mirror_x([((0.7, 1.02, 1.6), (0.6, 1.02, 1.4)), ((0.7, 1.02, -1.6), (0.6, 1.02, -1.4))]), 0.06, 'Black')
     d.light_bar(car, 2.06, 0.1, 1.2)
@@ -524,7 +537,7 @@ MONSTER = dict(
     chamfer=0.15,
     wheels=[(1.05, 1.05, 0.72, 0.6, 1), (1.05, -1.05, 0.72, 0.6, 0)],
     body_wheels=False,
-    cabin=dict(zA=0.75, zB=0.38, zC=-0.42, zD=-0.53, belt=1.46, roof=1.98, hwb=0.66, hwr=0.6, bpillar=0.5),
+    cabin=dict(zA=.78, zB=.28, zC=-.45, zD=-.53, crown=.032, belt=1.46, roof=1.98, hwb=0.66, hwr=0.6, bpillar=0.5),
     cockpit=(0.62, -0.42, 0.52, 1.2),
     seams=(0.74, (0.62, -0.32), 1.02, 1.4),
     bed=(-0.6, -1.4, 1.26, 0.6),

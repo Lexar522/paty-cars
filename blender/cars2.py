@@ -28,9 +28,9 @@ def _mudflaps(car, xs, z, y=0.3):
 
 # ---------------------------------------------------------------- hatch: rally hot hatch
 def hatch_details(car, s):
-    d.lamp(car, s, 0.52, 0.6, 0.26, 0.07, 'Head', 1)
+    d.lamp(car, s, 0.49, 0.56, 0.27, 0.105, 'Head', 1)
     d.led_line(car, s, 0.53, 0.62, 1)
-    d.lamp(car, s, 0.66, 0.86, 0.12, 0.26, 'Tail', -1)
+    d.lamp(car, s, 0.59, 0.72, 0.19, 0.145, 'Tail', -1)
     d.led_line(car, s, 0.66, 0.6, -1, 'Tail')
     d.grille(car, s, 0.48, 0.62, 0.12, 2)
     d.bumper(car, s, 0.36, 1.6, 0.16, 0.16, 1)
@@ -65,7 +65,7 @@ HATCH = dict(
           (-0.4, 0.27, 0.78, 0.84), (-1.0, 0.27, 0.8, 0.83), (-1.14, 0.28, 0.79, 0.8), (-1.22, 0.32, 0.74, 0.72)],
     chamfer=0.3,
     wheels=[(0.72, 0.76, 0.36, 0.32, 1), (0.72, -0.74, 0.36, 0.32, 0)],
-    cabin=dict(zA=0.38, zB=-0.02, zC=-0.92, zD=-1.12, belt=0.8, roof=1.32, hwb=0.74, hwr=0.6, bpillar=0.48, roof_mat='Gloss'),
+    cabin=dict(zA=.42, zB=-.03, zC=-.76, zD=-1.13, crown=.055, belt=0.8, roof=1.32, hwb=0.74, hwr=0.6, bpillar=0.48, roof_mat='Gloss'),
     cockpit=(0.25, -0.9, 0.52, 0.5),
     seams=(0.84, (0.36, -0.34), 0.34, 0.72),
     details=hatch_details,
@@ -96,7 +96,8 @@ def gt_details(car, s):
             for k in range(3):
                 car.add(bm_box(0.32, 0.01, 0.034), 'Paint', m @ trs((0, -0.045 + k * 0.045, 0)))
     # bonnet: two NACA ducts; tail: integrated ducktail lip
-    d.vents(car, s, 0, 1.05, 0.3, 0.3, 4)
+    d.vents(car, s, .23, 1.04, .18, .34, 3)
+    d.vents(car, s, .26, -1.32, .23, .28, 5)
     top = s.top(0, -1.42)
     y0 = top[0].y if top else 0.62
     car.add(bm_box(1.5, 0.035, 0.16, 0.012), 'Paint', trs((0, y0 + 0.03, -1.44), (-0.32, 0, 0)))
@@ -112,7 +113,7 @@ GT = dict(
     wells=supercar.wells,
     body=None,
     wheels=[(0.78, 0.92, 0.34, 0.32, 1), (0.8, -0.92, 0.36, 0.36, 0)],
-    cabin=dict(zA=0.64, zB=0.1, zC=-0.26, zD=-1.2, belt=0.57, roof=0.92, hwb=0.58, hwr=0.42, bpillar=None, roof_mat='Gloss'),
+    cabin=dict(zA=.71, zB=.04, zC=-.38, zD=-1.18, crown=.042, belt=0.57, roof=0.92, hwb=0.58, hwr=0.42, bpillar=None, roof_mat='Gloss'),
     cockpit=(0.55, -0.55, 0.5, 0.3),
     seams=(0.86, (0.42, -0.24), 0.33, 0.5),
     details=gt_details,
@@ -137,6 +138,10 @@ def van_details(car, s):
     d.lamp(car, s, 0.6, 0.62, 0.17, 0.17, 'Head', 1, 'round')
     d.lamp(car, s, 0.74, 0.72, 0.1, 0.26, 'Tail', -1)
     d.led_line(car, s, 0.5, 0.7, 1, 'Amber', 0.016)
+    # Split windscreen and side window dividers
+    d.tube_frame(car, [((0,1.12,1.42),(0,1.69,1.305))], .025, 'White')
+    for z in (-.88,-.25,.41):
+        d.tube_frame(car, d.mirror_x([((.858,1.125,z),(.803,1.67,z))]), .022, 'White')
     # V-shaped two-tone front panel and a big badge
     hit = s.front(0, 0.86)
     if hit:
@@ -179,7 +184,7 @@ VAN = dict(
           (-1.3, 0.3, 1.17, 0.88), (-1.44, 0.3, 1.13, 0.86), (-1.5, 0.34, 1.06, 0.8)],
     chamfer=0.25,
     wheels=[(0.76, 0.95, 0.38, 0.32, 1), (0.76, -0.9, 0.38, 0.32, 0)],
-    cabin=dict(zA=1.42, zB=1.24, zC=-1.32, zD=-1.44, belt=1.15, roof=1.74, hwb=0.86, hwr=0.8, bpillar=0.86, roof_mat='White'),
+    cabin=dict(zA=1.42, zB=1.29, zC=-1.32, zD=-1.44, crown=.048, belt=1.15, roof=1.74, hwb=0.86, hwr=0.8, bpillar=0.86, roof_mat='White'),
     cockpit=(1.3, -1.3, 0.62, 0.66),
     seams=(0.88, (0.95, -0.2, -0.9), 0.36, 1.1),
     details=van_details,
@@ -190,10 +195,10 @@ VAN = dict(
 # ---------------------------------------------------------------- rod: highboy hot rod
 def rod_details(car, s):
     # chrome grille shell standing at the nose
-    car.add(bm_box(0.62, 0.62, 0.12, 0.08, 3), 'Chrome', trs((0, 0.78, 1.5)))
-    car.add(bm_box(0.5, 0.5, 0.14, 0.04), 'Black', trs((0, 0.78, 1.51)))
-    for k in range(7):
-        car.add(bm_box(0.014, 0.46, 0.15), 'Chrome', trs((-0.21 + k * 0.07, 0.78, 1.51)))
+    car.add(bm_box(0.55, 0.72, 0.12, 0.08, 3), 'Chrome', trs((0, 0.78, 1.5)))
+    car.add(bm_box(0.45, 0.60, 0.14, 0.04), 'Black', trs((0, 0.78, 1.51)))
+    for k in range(11):
+        car.add(bm_box(0.012, 0.55, 0.15), 'Chrome', trs((-0.20 + k * 0.04, 0.78, 1.51)))
     # exposed V8 with a supercharger poking through the bonnet
     car.add(bm_box(0.42, 0.18, 0.6, 0.03), 'Red', trs((0, 0.92, 0.8)))
     car.add(bm_box(0.3, 0.2, 0.46, 0.04), 'Chrome', trs((0, 1.08, 0.8)))
@@ -240,7 +245,7 @@ ROD = dict(
     chamfer=0.18,
     wheels=[(0.74, 1.05, 0.32, 0.24, 1), (0.8, -0.85, 0.46, 0.46, 0)],
     body_wheels=False,
-    cabin=dict(zA=0.05, zB=-0.18, zC=-0.92, zD=-1.08, belt=0.96, roof=1.32, hwb=0.6, hwr=0.56, bpillar=None, roof_mat='Gloss'),
+    cabin=dict(zA=.04, zB=-.09, zC=-.96, zD=-1.07, crown=.031, belt=0.96, roof=1.32, hwb=0.6, hwr=0.56, bpillar=None, roof_mat='Gloss'),
     cockpit=(0.0, -1.0, 0.5, 0.52),
     seams=None,
     details=rod_details,

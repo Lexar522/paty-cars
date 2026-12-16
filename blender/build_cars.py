@@ -103,7 +103,36 @@ def build(cid, spec):
             meta['roof']['y'] -= drop
         if meta.get('steer'):
             meta['steer'][1] -= drop
+    # Extra half-wheelbase per model. Move each wheel and its arch together,
+    # adding length between the axles, with a gentler transition above the belt.
+    extension = dict(bolt=.36, bug=.18, cube=.21, storm=.39, spring=.15,
+                     magnet=.22, dozer=.33, monster=.19, hatch=.23,
+                     gt=.38, van=.30, rod=.24)[cid]
+    front, rear = meta['wheels']
+    gap = min(abs(w[1])-w[2] for w in meta['wheels']) - .065
+    def station(z, y):
+        t = min(1, max(0, (y - max(front[2], rear[2]) * 2) / .32))
+        span = gap + t * (upper_span - gap)
+        return z + extension * max(-1, min(1, z / span))
+    upper_span = min(front[1], -rear[1])
+    meta['hl'] += extension
+    front[1] += extension
+    rear[1] -= extension
+    for part in ('driver', 'steer'):
+        if meta.get(part):
+            p = meta[part]
+            p[2] = station(p[2], p[1]+drop)
+    if meta.get('roof'):
+        roof = meta['roof']
+        roof['z'] = station(roof['z'], roof['y']+drop)
     root = car.finish(json.dumps(meta))
+    for ch in root.children:
+        if ch.type == 'MESH':
+            for v in ch.data.vertices:
+                v.co.z = station(v.co.z, v.co.y)
+            ch.data.update()
+        else:
+            ch.location.z = station(ch.location.z, ch.location.y)
     if drop:
         from mathutils import Matrix
         for ch in root.children:

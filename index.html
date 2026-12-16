@@ -453,7 +453,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.76',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.77',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -827,7 +827,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=18`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=19`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
@@ -6249,7 +6249,14 @@ function applyTune(v,t){if(!t)return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;
       // The W210 mirrors extend past the doors. Fit skirts to the sill between the arches.
       for(const side of [-1,1]){
         if(isW210(v.id)) add(box(.054,.047,1.68),blk,side*.869,yb+.03,.02);
-        else add(box(.06,.07,hl*1.05),blk,side*(bb.max.x-.01),yb+.03,-.02);
+        else {
+          // Follow the wheel openings even on cars with unequal tyre sizes.
+          const f=v.wheels.find(w=>w.front),r=v.wheels.find(w=>!w.front);
+          const start=r.p.position.z+r.r+.055,end=f.p.position.z-f.r-.065;
+          const sill={bolt:.785,bug:.58,cube:.835,storm:.865,spring:.69,magnet:.85,
+            dozer:.95,hatch:.81,gt:.84,rod:.55,van:.85,monster:.73}[v.id]||hw;
+          add(box(.11,.065,end-start),blk,side*(sill-.025),yb+.03,(start+end)/2);
+        }
       }
     }
     if(t.kit==='kit_race'){add(box(W*.84,.05,.3),blk,0,yb+.04,-hl+.12,.22);for(let k=-2;k<=2;k++)add(box(.02,.12,.3),blk,k*W*.16,yb+.1,-hl+.12,.22);
