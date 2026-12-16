@@ -556,7 +556,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.82',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.83',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1165,9 +1165,26 @@ function coachSplit(geo,plan,painted,glass,id){
   function emit(poly,slot){
     for(let i=2;i<poly.length;i++)bins[slot].push(poly[0],poly[i-1],poly[i]);
   }
+  // A door and its window occupy different parts of the shell. Bound
+  // metal at the beltline. Above it only the side pane may follow the hinge.
+  const cutsByPart=plan.map(d=>{
+    if(!d.side)return d.cut;
+    if(glass)return [[0,0,1,d.lo],[0,0,-1,-d.hi],[d.side,0,0,d.w*.55],[0,1,0,d.h-.055]];
+    const belt=isW210(id)?[0,-1,-.029,-d.h-.019]:[0,-1,0,-d.h-.036];
+    return [belt,...d.cut];
+  });
+  const firstCover=plan.findIndex(d=>!d.side);
+  function sidePane(a,b,c){
+    // Use the geometric normal. Averaged vertex normals on a curved
+    // windscreen are not reliable at the edge next to an A-pillar.
+    const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2];
+    const x=c[0]-a[0],y=c[1]-a[1],z=c[2]-a[2];
+    const nx=v*z-w*y,ny=w*x-u*z,nz=u*y-v*x;
+    return nx*nx>ny*ny+nz*nz;
+  }
   function partition(poly,start){
     next:for(let i=start;i<plan.length;i++){
-      const cuts=plan[i].cut;
+      const cuts=cutsByPart[i];
       for(const f of cuts){
         let outside=true;
         for(const v of poly)if(distance(v,f)>=0){outside=false;break}
@@ -1189,7 +1206,7 @@ function coachSplit(geo,plan,painted,glass,id){
         poly=inside;
       }
       const d=plan[i];
-      if(d.side){
+      if(d.side&&!glass){
         // Interior slopes and the floor belong to neither door. Stop the
         // door skin at the inner panel, tapering the cut under the window.
         const clipped=[],dist=v=>d.side*v[0]-d.inner+Math.max(0,v[1]-d.h+.078)*.49;
@@ -1203,7 +1220,7 @@ function coachSplit(geo,plan,painted,glass,id){
         if(clipped.length<3)return;
         poly=clipped;
       }
-      if(painted||glass)for(let k=0;k<poly.length;k++){
+      if(painted||(glass&&!d.side))for(let k=0;k<poly.length;k++){
         const a=poly[k],b=poly[(k+1)%poly.length];
         if(cuts.some(f=>Math.abs(distance(a,f))<.00001&&Math.abs(distance(b,f))<.00001))lip[i].push([a,b,glass]);
       }
@@ -1216,8 +1233,9 @@ function coachSplit(geo,plan,painted,glass,id){
   const count=idx?idx.count:p.count,slots=mirrorSlots(id,plan,at,count);
   for(let i=0;i<count;i+=3){
     const tri=[at(i),at(i+1),at(i+2)],slot=slots?.get(i);
-    if(slot==null)partition(tri,0);
-    else emit(tri,slot);
+    if(slot!=null)emit(tri,slot);
+    else if(glass&&!sidePane(...tri))partition(tri,firstCover);
+    else partition(tri,0);
   }
   if(!bins.slice(1).some(bin=>bin.length))return null;
   const pieces=bins.map(bin=>{
@@ -1412,7 +1430,7 @@ function coachTrim(v,d,edges,sections,index){
     // Return the clipped rim all the way to the inner face. Separate
     // returns on the body remain when the door is torn from its hinges.
     for(const [a,b,glass] of edges){
-      const high=glass||Math.min(a[1],b[1])>d.h+.025;
+      const high=glass;
       const back=p=>[high?p[0]-s*.023:x,p[1],p[2]];
       const A=back(a),B=back(b);
       skin.quad(high?black:slate,a,b,B,A);
@@ -1526,6 +1544,26 @@ function cutCoach(v){
     if(!res)continue;
     sections.push({i,meshes:res.pieces});
     res.lip.forEach((list,k)=>{for(const edge of list)edges[k].push(edge)});
+  }
+  // Rebuild moving seals from actual window boundaries. Shared triangle
+  // edges cancel, so the frame follows curved glass without taking roof trim.
+  for(const {i,meshes} of sections){
+    if(!v.skin[i].glass)continue;
+    plan.forEach((d,j)=>{
+      const g=meshes[j+1];if(!d.side||!g)return;
+      const rim=new Map(),p=g.attributes.position;
+      const point=k=>[p.getX(k),p.getY(k),p.getZ(k)];
+      const key=a=>a.map(x=>Math.round(x*1e5)).join(',');
+      for(let k=0;k<g.index.count;k+=3){
+        for(let l=0;l<3;l++){
+          const a=point(g.index.getX(k+l)),b=point(g.index.getX(k+(l+1)%3));
+          if(Math.min(a[1],b[1])<d.h-.055||Math.min(Math.abs(a[0]),Math.abs(b[0]))>d.w-.01)continue;
+          const A=key(a),B=key(b),pair=A<B?A+';'+B:B+';'+A;
+          if(!rim.delete(pair)&&A!==B)rim.set(pair,[a,b,true]);
+        }
+      }
+      for(const edge of rim.values())edges[j].push(edge);
+    });
   }
   const trim=plan.map((d,i)=>coachTrim(v,d,edges[i],sections,i));
   return {sections,trim,cell:cabinFrame(v)};
