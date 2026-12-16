@@ -453,7 +453,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.75',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.76',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -958,23 +958,25 @@ function buildCar(id,color){
     W(.746,1.27,.341,tyreWidth,1);
     W(.746,-1.23,.341,tyreWidth,0);
     B('w210',[
-      [2.025,.225,.79,0.867,.68,0.922,0,0],
-      [1.91,.212,.85,0.900,.71,0.950,0,0],
-      [1.50,.225,.865,0.942,.72,0.989,0,0],
-      [ .81,.225,.865,0.957,.73,1.013,0,0],
-      [ .08,.225,.865,0.962,.73,1.011,0,0],
-      [-.85,.225,.865,0.975,.73,1.025,0,0],
-      [-1.51,.225,.858,0.990,.72,1.043,0,0],
-      [-1.94,.212,.84,0.965,.71,1.015,0,0],
-      [-2.04,.225,.79,0.925,.70,0.981,0,0]
+      [2.025,.225,.79,0.844,.68,0.906,0,0],
+      [1.91,.212,.85,0.863,.71,0.926,0,0],
+      [1.50,.225,.865,0.894,.72,0.947,0,0],
+      [ .916,.225,.865,0.911,.73,0.964,0,0],
+      [ .08,.225,.865,0.935,.73,0.967,0,0],
+      [-.85,.225,.865,0.959,.73,0.987,0,0],
+      [-1.415,.225,.858,0.978,.72,1.033,0,0],
+      [-1.73,.225,.855,0.974,.72,1.028,0,0],
+      [-1.92,.22,.844,0.955,.71,1.009,0,0],
+      [-2.04,.225,.79,0.904,.70,0.949,0,0]
     ]);
     D({cabin:[1.32,.36,2.14,.69,-.19],driver:[.27,.714,.055],ex:amg?[[-.59,.26,-2.072],[-.461,.26,-2.072]]:[[-.54,.274,-2.015]]});
 
     // Cross sections follow the window sills, pillars and crown of the roof.
     // Reuse the same corners on adjacent panels so the glass sits flush.
-    const paintedPanels=[];
+    const paintedPanels=[],glassPanels=[];
     const panel=(name,material,points,normal)=>{
       if(material===paint&&GC[id+':shell']) return;
+      if(material===MAT.glass&&GC[id+':windows']) return;
       const geometry=cg(id+':'+name,()=>{
         const vertices=points.filter((p,i)=>points.indexOf(p)===i).map(p=>new THREE.Vector3(...p));
         const face=new THREE.Triangle(...vertices.slice(0,3));
@@ -986,6 +988,7 @@ function buildCar(id,color){
         return geo;
       });
       if(material===paint) paintedPanels.push([geometry]);
+      else if(material===MAT.glass) glassPanels.push([geometry]);
       else P(geometry,material);
     };
     const up=[0,1,0];
@@ -998,27 +1001,48 @@ function buildCar(id,color){
       const bar=P(cyl(radius,radius,start.distanceTo(end),6),MAT.black,center.x,center.y,center.z);
       bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.sub(start).normalize());
     };
-    const windshield=section(.73,1.017,.796);
-    const header=section(.585,1.326,.302);
-    const backGlass=section(.565,1.310,-.791);
-    const parcelShelf=section(.69,1.036,-1.465);
-    span('windscreen',MAT.glass,windshield,header,up);
-    span('rearGlass',MAT.glass,backGlass,parcelShelf,up);
-    for(const rim of [windshield,header,backGlass,parcelShelf]) edging(...rim,.014);
-    const roofBands=[header,section(.609,1.362,.226),section(.615,top,-.24),
-      section(.592,1.380,-.613),section(.577,1.346,-.749),backGlass];
-    // Bow the roof across the car, keeping both glass seams and gutters flush.
-    const crown=roofBands.map(([left,right],i)=>{
-      const height=[0,.022,.032,.029,.015,0][i];
-      return Array.from({length:11},(_,j)=>{
-        const t=j/5-1;
-        return [right[0]*t,left[1]-height*t*t,left[2]];
-      });
-    });
+    // Longitudinal stations: z, centre height, half-width, crown, side-window height.
+    // The windscreen, roof and rear glass share their edges with the pillars.
+    const profile=[
+      [.916,.967,.727,.004,0],
+      [.783,1.055,.695,.009,.955],
+      [.625,1.151,.659,.014,1.057],
+      [.453,1.247,.622,.019,1.157],
+      [.314,1.311,.592,.023,1.228],
+      [.225,1.343,.589,.027,1.267],
+      [.111,1.370,.594,.031,1.292],
+      [-.02,1.387,.602,.034,1.308],
+      [-.13,1.394,.605,.035,1.315],
+      [-.192,top,.605,.035,1.317],
+      [-.34,1.393,.603,.035,1.315],
+      [-.492,1.382,.598,.034,1.306],
+      [-.644,1.361,.589,.031,1.287],
+      [-.766,1.332,.581,.027,1.254],
+      [-.858,1.302,.578,.024,1.211],
+      [-.903,1.285,.584,.022,1.188],
+      [-1.052,1.219,.611,.017,1.104],
+      [-1.219,1.132,.647,.012,1.011],
+      [-1.357,1.060,.681,.006,0],
+      [-1.415,1.035,.702,.002,0]
+    ];
+    const header=4,rearHeader=14;
+    const crown=profile.map(([z,y,width,bow])=>Array.from({length:9},(_,j)=>{
+      const t=j/4-1;
+      return [width*t,y-bow*t*t,z];
+    }));
     for(let i=1;i<crown.length;i++){
       const prev=crown[i-1],row=crown[i];
-      for(let j=0;j<10;j++) panel('roof'+i+':'+j,paint,[prev[j],prev[j+1],row[j+1],row[j]],up);
-      roofBands[i]=[row[0],row[10]];
+      const glass=i<=header||i>rearHeader;
+      for(let j=0;j<8;j++){
+        panel('canopy'+i+':'+j,glass?MAT.glass:paint,[prev[j],prev[j+1],row[j+1],row[j]],up);
+      }
+      if(glass){
+        edging(prev[0],row[0],.009);
+        edging(prev[8],row[8],.009);
+      }
+    }
+    for(const i of [0,header,rearHeader,crown.length-1]){
+      for(let j=0;j<8;j++) edging(crown[i][j],crown[i][j+1],.01);
     }
 
     // Bumpers wrap around both corners. Each row gives height, half-width and depth.
@@ -1053,31 +1077,29 @@ function buildCar(id,color){
       const index=side>0?1:0;
       const out=[side,0,0];
       const sidePanel=(key,mat,points)=>panel(key+side,mat,points,out);
-      const sill=(z)=>[side*.788,.967+.012*(.8-z),z];
-      const rail=(z)=>[side*.64,1.322-.051*(z+.29)**2,z];
-      const a=sill(.662),b=sill(-.13),c=sill(-.193),d=sill(-.923),e=sill(-.955),f=sill(-1.301);
-      const A=rail(.211),B1=rail(-.153),C=rail(-.209),D1=rail(-.758);
-      edging(windshield[index],header[index]);
-      edging(backGlass[index],parcelShelf[index]);
-      edging(A,B1);
-      edging(B1,C);
-      edging(C,D1);
-      edging(a,f);
-      edging(A,a);
-      edging(D1,f);
-      sidePanel('scuttle',paint,[windshield[index],a,[.76*side,.922,.82],[side*.67,.965,.815]]);
-      sidePanel('deck',paint,[parcelShelf[index],f,[side*.76,.945,-1.34],[side*.71,.961,-1.52]]);
-      sidePanel('A',paint,[windshield[index],header[index],A,a]);
-      sidePanel('windowFront',MAT.glass,[a,A,B1,b]);
-      sidePanel('B',MAT.black,[b,B1,C,c]);
-      sidePanel('windowRear',MAT.glass,[c,C,D1,d]);
-      sidePanel('quarterTrim',MAT.black,[d,D1,e]);
-      sidePanel('quarter',MAT.glass,[e,D1,f]);
-      sidePanel('C',paint,[f,D1,backGlass[index],parcelShelf[index]]);
-      sidePanel('sill',MAT.black,[a,f,[side*.81,.965,-1.32],[side*.81,.938,.687]]);
-      const edge=[header[index],A,B1,C,D1,backGlass[index]];
-      for(let i=1;i<edge.length;i++){
-        sidePanel('gutter'+i,paint,[edge[i-1],edge[i],roofBands[i][index],roofBands[i-1][index]]);
+      // Taper both ends of the window opening into the painted pillars.
+      const rail=crown.map(row=>row[index*8]);
+      const sill=profile.map(([z])=>[side*.788,.947-.029*z,z]);
+      const glassTop=profile.map(([z,,,,y],i)=>{
+        if(i===0||i>=18) return rail[i];
+        if(i===1||i===17) return sill[i];
+        return [side*(.788-.392*(y-sill[i][1])),y,z];
+      });
+      for(let i=1;i<profile.length;i++){
+        const a=i-1;
+        if(i<=18) sidePanel('pillar'+i,paint,[rail[a],rail[i],glassTop[i],glassTop[a]]);
+        if(i>=2&&i<=17){
+          const pillar=i===9||i===15;
+          sidePanel('sideGlass'+i,pillar?MAT.black:MAT.glass,[glassTop[a],glassTop[i],sill[i],sill[a]]);
+          edging(glassTop[a],glassTop[i],.01);
+          edging(sill[a],sill[i],.011);
+        }
+        if(i===1||i>=18){
+          const start=i===1||i===19?rail[a]:sill[a];
+          sidePanel('base'+i,paint,[start,i===1?sill[i]:rail[i],sill[i],sill[a]]);
+        }
+        const foot=k=>[side*.816,sill[k][1]-.041,sill[k][2]];
+        sidePanel('shoulder'+i,paint,[sill[a],sill[i],foot(i),foot(a)]);
       }
       P(box(.023,.055,1.694),MAT.dark,side*.865,.502,.02);
       P(box(.027,.012,1.69),paint,side*.866,.53,.02);
@@ -1085,15 +1107,15 @@ function buildCar(id,color){
         P(box(.056,.085,1.68),paint,side*.856,.261,.02);
         P(box(.062,.019,1.69),MAT.black,side*.857,.212,.02);
       }else P(box(.026,.032,1.67),MAT.black,side*.855,.286,.02);
-      for(const z of [.74,-.155,-.81]) P(box(.009,.63,.01),MAT.dark,side*.865,.595,z);
+      for(const z of [.78,-.161,-.86]) P(box(.009,.63,.01),MAT.dark,side*.865,.595,z);
       for(const z of [-.045,-.67]){
-        P(box(.021,.046,.16),MAT.black,side*.869,.8,z);
-        P(box(.028,.018,.128),paint,side*.876,.806,z);
+        P(box(.021,.046,.16),MAT.black,side*.869,.787-.029*z,z);
+        P(box(.028,.018,.128),paint,side*.876,.793-.029*z,z);
       }
       P(box(.022,.035,.063),MAT.white,side*.868,.785,.86);
-      P(box(.144,.043,.09),MAT.black,side*.831,1.007,.592);
-      P(cg('w210Mirror',()=>new THREE.SphereGeometry(1,16,10).scale(.123,.057,.078)),paint,side*.927,1.048,.58);
-      P(box(.146,.057,.012),MAT.glass,side*.931,1.048,.53,0,-side*.12);
+      P(box(.144,.043,.09),MAT.black,side*.831,.964,.674);
+      P(cg('w210Mirror',()=>new THREE.SphereGeometry(1,16,10).scale(.123,.057,.078)),paint,side*.927,1.003,.662);
+      P(box(.146,.057,.012),MAT.glass,side*.931,1.003,.612,0,-side*.12);
       for(const z of [1.27,-1.23]){
         const lip=amg?.918:.898;
         const arc=(step,radius,x)=>{
@@ -1149,27 +1171,27 @@ function buildCar(id,color){
       span('bar'+y,MAT.steel,grille(y,width,.01),grille(y+.011,width+.003,.01),front);
     }
     span('divider',MAT.chrome,grille(.469,.006,.014),grille(.724,.006,.014),front);
-    span('bonnetEdge',paint,grille(.752,.395,0),section(.422,.977,1.87),up);
-    span('bonnet',paint,section(.422,.977,1.87),section(.526,1.013,1.42),up);
-    span('bonnetRear',paint,section(.526,1.013,1.42),section(.625,1.022,.796),up);
+    span('bonnetEdge',paint,grille(.752,.395,0),section(.422,.937,1.87),up);
+    span('bonnet',paint,section(.422,.937,1.87),section(.526,.955,1.42),up);
+    span('bonnetRear',paint,section(.526,.955,1.42),section(.625,.969,.916),up);
     for(const side of [-1,1]){
-      panel('crease'+side,paint,[[side*.395,.917,2.046],[side*.422,.977,1.87],
-        [side*.514,.938,1.91],[side*.46,.912,2.01]],up);
-      panel('ridge'+side,paint,[[side*.422,.977,1.87],[side*.526,1.013,1.42],
-        [side*.591,.985,1.42],[side*.514,.938,1.91]],up);
-      panel('ridgeRear'+side,paint,[[side*.526,1.013,1.42],[side*.625,1.022,.796],
-        [side*.703,.998,.796],[side*.591,.985,1.42]],up);
+      panel('crease'+side,paint,[[side*.395,.917,2.046],[side*.422,.937,1.87],
+        [side*.514,.914,1.91],[side*.46,.912,2.01]],up);
+      panel('ridge'+side,paint,[[side*.422,.937,1.87],[side*.526,.955,1.42],
+        [side*.591,.937,1.42],[side*.514,.914,1.91]],up);
+      panel('ridgeRear'+side,paint,[[side*.526,.955,1.42],[side*.625,.969,.916],
+        [side*.703,.96,.916],[side*.591,.937,1.42]],up);
     }
-    P(cyl(.012,.024,.036,10),MAT.chrome,0,.970,1.94);
-    P(cg('w210Badge',()=>new THREE.TorusGeometry(.045,.005,5,20)),MAT.chrome,0,1.027,1.94);
+    P(cyl(.012,.024,.036,10),MAT.chrome,0,.946,1.94);
+    P(cg('w210Badge',()=>new THREE.TorusGeometry(.045,.005,5,20)),MAT.chrome,0,1.001,1.94);
     for(let i=0;i<3;i++){
       const angle=i*2*Math.PI/3;
-      P(box(.007,.045,.009),MAT.chrome,-.022*Math.sin(angle),1.027+.022*Math.cos(angle),1.94,0,0,angle);
+      P(box(.007,.045,.009),MAT.chrome,-.022*Math.sin(angle),1.001+.022*Math.cos(angle),1.94,0,0,angle);
     }
     if(amg){
       P(box(.842,.133,.035),MAT.black,0,.307,2.147);
       for(const y of [.27,.307,.344]) P(box(.826,.009,.012),MAT.dark,0,y,2.168);
-      P(box(1.32,.046,.103),paint,0,1.013,-1.961,.11);
+      P(box(1.32,.046,.103),paint,0,.997,-1.961,.11);
       P(box(1.31,.05,.029),MAT.black,0,.245,-2.15);
     }else{
       P(box(1.026,.082,.026),MAT.black,0,.303,2.133);
@@ -1180,12 +1202,13 @@ function buildCar(id,color){
     const plate=cg(id+':plate',()=>new THREE.MeshStandardMaterial({map:canvasTexLazy(amg?'E55 AMG':'W210E'),roughness:.4}));
     P(box(.477,.135,.024),plate,0,amg?.46:.42,amg?2.171:2.155);
     P(box(.457,.137,.024),plate,0,.772,-2.055,0,Math.PI);
-    const shell=cg(id+':shell',()=>{
-      const geo=mergeG(paintedPanels);
+    const smoothPanels=(key,parts)=>cg(id+key,()=>{
+      const geo=mergeG(parts);
       geo.setAttribute('normal',new THREE.BufferAttribute(crease(geo.attributes.position.array,Math.cos(.84)),3));
       return geo;
     });
-    P(shell,paint).userData.shell=1;
+    P(smoothPanels(':shell',paintedPanels),paint).userData.shell=1;
+    P(smoothPanels(':windows',glassPanels),MAT.glass);
     break;
   }
   case 'bolt':
