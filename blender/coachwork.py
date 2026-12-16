@@ -38,7 +38,7 @@ class Profile:
 CARS = {
     'bolt': Profile('911 Carrera (993)',2.073,.85,.132,.823,1.249,
         (1.155,-1.039,.306,.23),(-1.676,-.705,.101,.832,.661,.52),
-        (.872,.655,.664),(.895,.474,.497),(-.479,.064,-.551,.686),.081,.255,.073),
+        (.872,.655,.664),(.895,.474,.497),(-.479,.064,-.481,.686),.081,.255,.073),
     'storm': Profile('Mustang Fastback 1967',2.165,.855,.198,.867,1.245,
         (1.275,-1.205,.306,.214),(-1.786,-.795,-.181,.475,.741,.586),
         (.957,.852,.89),(.95,.801,.84),(-.727,.122,-.825,.414),.038,.077,.053),
@@ -503,7 +503,9 @@ class Coach:
             if self.id!='bug':
                 seams=[rear,front]
                 if self.id in ('hatch','dozer','van'):seams.insert(1,post)
-                if self.id=='van':seams.insert(1,-.25)
+                if self.id=='van':
+                    # Split cargo leaves are only on the passenger side.
+                    seams=[-.807,-.259,post,front] if s<0 else [post,front]
                 edges=[]
                 for z in seams:
                     end=min(self.Y-.043,self.shape(z)[2]-.033)
@@ -515,6 +517,8 @@ class Coach:
                         t=z
                         if self.id!='rod' and z<0 and y<self.r+self.well+.046:
                             t=max(z,self.R+sqrt(max(0,(self.well+.05)**2-max(0,y-self.r)**2)))
+                            if self.id in ('hatch','van') and z==seams[0]:
+                                t=max(t,z+(.273 if self.id=='hatch' else .193)*(1-ease((y-self.r)/.445)))
                         t+=(.032 if z==rear else -.032)*(1-ease((y-bottom)/.092))
                         t+=(.016 if z==front else -.009)*ease((y-self.Y+.21)/.15)
                         pts.append((s*rail(t,y,.003),y,t))
@@ -524,16 +528,29 @@ class Coach:
                     y=self.B+.09
                     self.tube('Trim',[(s*rail(t,y,.002),y,t) for t in span(a[2],b[2],16)],.005)
                 for z in seams[:-1]:
-                    z+=.136
+                    # The 1932 three-window coupe hinges from the rear.
+                    if self.id=='rod':z=front-.146
+                    elif self.id=='van' and z<-.6:z=-.357
+                    else:z+=.136
                     y=self.Y-(.163 if self.id=='spring' else .104)
+                    if self.id=='van':y=self.Y-.166
+                    if self.id=='gt':y=self.Y-.071
                     if self.opening(z)+.04>y:continue
                     x=rail(z,y)
+                    if self.id=='gt':
+                        self.box('Trim',(s*x,y,z),(.014,.042,.098),.006)
+                        self.box('Dark',(s*(x+.007),y+.009,z),(.008,.01,.084),.003)
+                        continue
                     self.car.add(bm_sphere(1,14,7,(.017,.032,.091)),'Dark',trs((s*(x-.006),y,z)))
                     metal='Chrome' if self.id in ('spring','van','storm','rod') else 'Paint'
                     self.tube(metal,[(s*(x+off),y+.008,z+t) for off,t in
                                     ((.001,-.078),(.025,-.054),(.028,.052),(.001,.079))],.012)
                     self.car.add(bm_cyl(.011,.011,.014,10,'x'),'Steel',trs((s*(x+.009),y-.016,z-.074)))
-                if self.id=='rod':continue
+                if self.id=='rod':
+                    for h in (.512,.864):
+                        self.car.add(bm_cyl(.014,.014,.078,12,'y'),'Chrome',
+                                     trs((s*(rail(rear,h)+.009),h,rear)))
+                    continue
                 # Rocker panel between the wheel arches.
                 z0,z1=self.R+self.well+.044,self.F-self.well-.044
                 pts=span(z0,z1,13)
