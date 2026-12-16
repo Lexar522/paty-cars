@@ -10,7 +10,7 @@ import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from carkit import Car, bm_box, bm_cyl, bm_tube, bm_sphere, trs, obj_from_bm, smooth
-import details as d
+
 
 
 @dataclass
@@ -36,9 +36,9 @@ class Profile:
 
 
 CARS = {
-    'bolt': Profile('911 Carrera (993)',2.07,.835,.154,.875,1.235,
-        (1.135,-1.035,.304,.222),(-1.661,-.866,.035,.83,.681,.549),
-        (.88,.718,.746),(.78,.515,.568),(-.49,.056,-.59,.66),.072,.22,.052),
+    'bolt': Profile('911 Carrera (993)',2.073,.85,.132,.823,1.249,
+        (1.155,-1.039,.306,.23),(-1.676,-.705,.101,.832,.661,.52),
+        (.872,.655,.664),(.895,.474,.497),(-.479,.064,-.551,.686),.081,.255,.073),
     'storm': Profile('Mustang Fastback 1967',2.165,.855,.198,.867,1.245,
         (1.275,-1.205,.306,.214),(-1.786,-.795,-.181,.475,.741,.586),
         (.957,.852,.89),(.95,.801,.84),(-.727,.122,-.825,.414),.038,.077,.053),
@@ -48,9 +48,9 @@ CARS = {
     'cube': Profile('Golf II GTI',1.913,.809,.173,.914,1.347,
         (1.17,-1.16,.283,.194),(-1.831,-1.355,.23,.836,.728,.625),
         (.946,.932,.918),(.951,.785,.809),(-.397,.084,-.456,.742),.021,.067,.033),
-    'spring': Profile('Mini Cooper Mk I',1.637,.753,.178,.962,1.353,
-        (1.134,-1.032,.259,.185),(-1.281,-.955,.419,.736,.685,.615),
-        (.894,.825,.858),(.874,.79,.856),(-.347,.063,-.404,.705),.023,.133,.05),
+    'spring': Profile('Mini Cooper Mk I',1.571,.74,.148,.891,1.345,
+        (1.087,-.999,.254,.185),(-1.389,-1.057,.466,.791,.686,.599),
+        (.91,.814,.82),(.91,.753,.822),(-.302,.069,-.332,.712),.019,.138,.042),
     'hatch': Profile('Delta HF Integrale',1.97,.856,.172,.927,1.334,
         (1.162,-1.181,.302,.211),(-1.845,-1.332,.184,.855,.724,.615),
         (.921,.889,.904),(.919,.762,.794),(-.147,.078,-1.082,.785),.069,.073,.035),
@@ -66,9 +66,9 @@ CARS = {
     'van': Profile('T1 Samba',2.064,.83,.234,1.075,1.864,
         (1.32,-.991,.298,.205),(-1.984,-1.803,1.704,1.993,.778,.693),
         (.919,1.072,1.081),(.902,1.074,1.079),(.832,.082,-.952,1.862),.014,.143,.083),
-    'rod': Profile('1932 Ford Coupe',1.942,.782,.269,1.005,1.456,
-        (1.391,-1.075,.318,.206),(-1.23,-.993,.116,.293,.654,.593),
-        (.755,.723,.772),(.456,.888,.909),(-.731,.097,-.806,.211),.038,.088,.034,.113),
+    'rod': Profile('1932 Ford Coupe',2.033,.699,.262,1.008,1.538,
+        (1.348,-1.237,.349,.195),(-1.125,-.966,.112,.341,.647,.565),
+        (.728,.721,.759),(.515,.946,.975),(-.731,.097,-.851,.233),.021,.096,.058,.176),
     'bug': Profile('Meyers Manx',1.61,.812,.334,.836,1.406,
         (.994,-.961,.342,.26),(-1.27,-.621,.157,.504,.683,.617),
         (.814,.779,.835),(.796,.599,.673),(-.83,.08,-.864,.392),.092,.165,.044,.052),
@@ -105,10 +105,13 @@ class Coach:
         self.truck=cid in ('dozer','monster')
         self.boxy=cid in ('cube','hatch','magnet','monster','van','dozer')
         self.well=self.r+(.053 if self.boxy else .039)
-        self.end_radius=1.65*p.bend
+        self.end_radius=(2.18 if cid=='bolt' else 1.65)*p.bend
         self.recess=None
         if self.truck:self.recess=(-self.L+.098,self.D-.065,self.Y-.238)
         if cid=='bug':self.recess=(-.693,.363,.586)
+        # Keep the cockpit rim inside the glazing. The centre of the shell
+        # drops to a footwell instead of continuing through the seats.
+        self.tub=(self.D+.10,self.S-.071) if cid!='bug' else None
         self.sides=(-1,1)
 
     def box(self,m,pos,size,b=.0,rot=(0,0,0)):
@@ -193,8 +196,11 @@ class Coach:
         y=lin(self.Y,end[1],t)
         crest=lin(self.Y-.016,end[2],t)+arch*(.017 if self.boxy else .049)
         if self.id=='rod':
-            w=lin(w,.365,ease((z-.12)/.77))
-            if z<-.68:w=min(w,.616)
+            w=lin(.679,.357,ease((z-.147)/1.663)**.63) if z>=0 else lin(.679,.496,ease((-z-.831)/1.202))
+            crest=y-.024
+            if z<-.842:
+                y+=.043*sin(pi*t)
+                crest=y-.034
         if self.id=='magnet' and z>.72:
             w-=.083*sin(pi*clamp((z-.72)/(self.L-.72)))
         if self.id in ('bolt','gt','bug'):
@@ -204,10 +210,19 @@ class Coach:
             y=self.Y
             crest=self.Y-.006
         if self.id=='bolt':
-            if z>1.1:
-                crest+=.103*exp(-((z-1.773)/.255)**2)
-            elif z<-.64:
-                w+=.018*exp(-((z+1.23)/.33)**2)
+            # 993: wide rear quarters, pinched flanks and two lamp humps.
+            w=.738+.113*exp(-((z+1.151)/.609)**2)+.074*exp(-((z-1.177)/.531)**2)
+            w=lin(w,p.width*end[0],ease((abs(z)-1.593)/.48))
+            if front:
+                t=clamp((z-.635)/1.438)
+                y=self.Y-.349*t**1.41
+                crest=.809+.058*exp(-((z-1.06)/.41)**2)-.312*ease((z-1.435)/.638)
+            else:
+                y=self.Y-.168*clamp((-z-1.616)/.457)**1.11
+                crest=y-.009+.059*exp(-((z+1.232)/.467)**2)
+        if self.id=='spring':
+            crest=lin(.872,end[2],t)+.017*arch
+            if z>.76:y=.891-.138*((z-.76)/.811)**1.56
         return w,y,crest
 
     def opening(self,z):
@@ -224,6 +239,10 @@ class Coach:
                 points=[z for z in points if abs(z-a)>rr+.046]
                 points.extend(a+rr*cos(pi*i/20) for i in range(21))
                 points.extend([a-rr-.032,a+rr+.032])
+        if self.tub:
+            a,b=self.tub
+            points=[z for z in points if min(abs(z-a),abs(z-b))>.006]
+            points.extend([a,a+.034,b-.034,b])
         if self.recess:
             a,b,_=self.recess
             points=[z for z in points if abs(z-a)>.037 and abs(z-b)>.037]
@@ -238,7 +257,11 @@ class Coach:
         # Work down from the hood centre, past the fender ridge to the sill.
         bow=self.p.bend*clamp((abs(z)-self.L+self.end_radius)/self.end_radius)**1.35
         def pt(x,h):
-            return (x,h,z-(1 if z>0 else -1)*bow*(x/w)**4)
+            inset=0
+            if self.id=='bolt':
+                # Roll the lower corners in toward the underbody.
+                inset=clamp((abs(z)-1.51)/.563)*.112*clamp((.346-h)/.19)**2
+            return (x,h,z-(1 if z>0 else -1)*(bow*(x/w)**4+inset))
         l=clamp((low-self.B)/.14)
         a=lin(.924,.974,l)
         y=max(y,low+.049)
@@ -246,10 +269,20 @@ class Coach:
         if self.recess:
             rear,front,bed=self.recess
             if rear+.009<z<front-.009:floor=max(bed,low+.037)
-        return [pt(0,floor),pt(.43*w,floor-.001),pt(.69*w,floor if floor<y else lin(y,c,.26)),
-                pt(.82*w,lin(y,c,.80)),pt(.899*w,c),pt(.962*w,c-.019),
-                pt(.994*w,c-.037),pt(w,lin(low,c-.037,.84)),
-                pt(.996*w,lin(low,c-.037,.63)),pt(.987*w,lin(low,c-.037,.29)),
+        inside=self.tub and self.tub[0]+.012<z<self.tub[1]-.012
+        if inside:
+            floor=max(self.B+.096,low+.049)
+        # Keep a continuous shoulder above the hollow interior.
+        crown=lin(y,c,.26) if inside or floor>=y else floor
+        if self.id in ('bolt','spring') and not inside:
+            crown=lin(y,c,.655)
+        body=clamp((c-.037-low)/.377)
+        contour=body*ease(min(z-self.R,self.F-z)/.51)
+        belt=.025*contour
+        return [pt(0,floor),pt((.621 if inside else .43)*w,floor-.001),pt(.69*w,crown),
+                pt(.82*w,lin(y,c,.96 if self.id=='bolt' else .80)),pt(.899*w,c),pt(.962*w,c-.019),
+                pt(.994*w,c-.037),pt(w+belt*.36,lin(low,c-.037,.84)),
+                pt(.996*w-belt*.65,lin(low,c-.037,.66)),pt(.987*w-belt*.37,lin(low,c-.037,.31)),
                 pt(w*a,low+.008),pt(w*(a-.047),low),pt(.72*w,low),pt(.43*w,low),pt(0,low)]
 
     def shell(self):
@@ -260,6 +293,8 @@ class Coach:
             rows.append(half+[(-x,y,t) for x,y,t in half[-2:0:-1]])
         def material(i,j):
             if 11<=j<17:return 'Dark'
+            if self.tub and min(j,27-j)<=1:
+                if self.tub[0]<(zz[i]+zz[i+1])/2<self.tub[1]:return 'Interior'
             if self.recess and min(j,27-j)<=2:
                 a,b,_=self.recess
                 if a<.5*(zz[i]+zz[i+1])<b:return 'Dark'
@@ -350,7 +385,9 @@ class Coach:
         front=S-min(.122,(S-A)*.15+.032)
         if self.id=='gt': back=-.748
         if self.id=='storm':back=-1.047
-        if self.id=='bolt':back=-1.138
+        if self.id=='bolt':back=-1.212
+        if self.id=='rod':back=-.799
+        if self.id=='spring':back=-1.128
         if self.id=='monster':back=-.34
         if self.id=='magnet':back=-1.493
         r0=D+min(.026,(C-D)*.105)
@@ -372,6 +409,13 @@ class Coach:
             if self.id=='bolt':
                 t+=.26*t**3*(1-t)
             height=lin(Y-.014,H-q*r,t)+(H-Y)*bend*t*(1-t)
+            if self.id=='bolt':
+                # Tangent-continuous roof peak and long rear screen.
+                peak=-.316
+                u=(z-peak)/((peak-D) if z<peak else (S-peak))
+                height=H-(H-Y+.014)*abs(u)**1.51
+            if self.id=='spring':
+                height=lin(Y-.014,H-q*r,t)+.051*t*(1-t)
             xb=self.xb-.028*(1-t)
             xt=lin(xb-.024,self.xt,t)
             return height,xb,xt
@@ -381,6 +425,8 @@ class Coach:
             rise=h-(Y-.055)
             lip=min(.036,rise*.14)
             bottom=min(.079,rise*.34)
+            if self.id=='bolt':
+                bottom+=.051*ease((-z-.37)/.98)*ease((rise-.202)/.12)
             top=h-min(.058,rise*.33)
             def flank(y):
                 u=(y-(Y-.055))/rise
@@ -454,14 +500,11 @@ class Coach:
                     return lin(a[0],b[0],(a[1]-y)/max(.0001,a[1]-b[1]))+extra
             return sec[6][0]+extra
         for s in self.sides:
-            if self.id=='rod':
-                self.box('Chrome',(s*.732,.881,-.638),(.075,.028,.162),.009)
-                for z in (-.727,.192):
-                    self.tube('Trim',[(s*rail(z,y,.004),y,z) for y in span(.406,.952,12)],.006)
-            if self.id not in ('bug','rod'):
+            if self.id!='bug':
                 seams=[rear,front]
                 if self.id in ('hatch','dozer','van'):seams.insert(1,post)
                 if self.id=='van':seams.insert(1,-.25)
+                edges=[]
                 for z in seams:
                     end=min(self.Y-.043,self.shape(z)[2]-.033)
                     bottom=self.B+.09
@@ -470,18 +513,27 @@ class Coach:
                     for y in span(bottom,end,15):
                         # Wrap rear door cut lines around the wheel instead of slicing through it.
                         t=z
-                        if z<0 and y<self.r+self.well+.046:
+                        if self.id!='rod' and z<0 and y<self.r+self.well+.046:
                             t=max(z,self.R+sqrt(max(0,(self.well+.05)**2-max(0,y-self.r)**2)))
+                        t+=(.032 if z==rear else -.032)*(1-ease((y-bottom)/.092))
+                        t+=(.016 if z==front else -.009)*ease((y-self.Y+.21)/.15)
                         pts.append((s*rail(t,y,.003),y,t))
-                    self.tube('Trim',pts,.0056)
+                    self.tube('Trim',pts,.006)
+                    edges.append(pts[0])
+                for a,b in zip(edges,edges[1:]):
+                    y=self.B+.09
+                    self.tube('Trim',[(s*rail(t,y,.002),y,t) for t in span(a[2],b[2],16)],.005)
                 for z in seams[:-1]:
                     z+=.136
-                    y=self.Y-.104
+                    y=self.Y-(.163 if self.id=='spring' else .104)
                     if self.opening(z)+.04>y:continue
                     x=rail(z,y)
-                    self.box('Trim',(s*x,y,z),(.028,.044,.155),.011)
-                    self.box('Chrome' if self.id in ('spring','van','storm') else 'Dark',
-                             (s*(x+.021),y+.008,z),(.026,.021,.132),.009)
+                    self.car.add(bm_sphere(1,14,7,(.017,.032,.091)),'Dark',trs((s*(x-.006),y,z)))
+                    metal='Chrome' if self.id in ('spring','van','storm','rod') else 'Paint'
+                    self.tube(metal,[(s*(x+off),y+.008,z+t) for off,t in
+                                    ((.001,-.078),(.025,-.054),(.028,.052),(.001,.079))],.012)
+                    self.car.add(bm_cyl(.011,.011,.014,10,'x'),'Steel',trs((s*(x+.009),y-.016,z-.074)))
+                if self.id=='rod':continue
                 # Rocker panel between the wheel arches.
                 z0,z1=self.R+self.well+.044,self.F-self.well-.044
                 pts=span(z0,z1,13)
@@ -546,7 +598,7 @@ class Coach:
                 points=[]
                 for ring in rings:
                     a,b=ring[1:3]
-                    t=.55 if self.id in ('gt','bolt') else .98
+                    t=.255 if self.id=='bolt' else .55 if self.id=='gt' else .98
                     points.append((side*lin(a[0],b[0],t),lin(a[1],b[1],t)+.001,lin(a[2],b[2],t)))
                 self.tube('Trim',points,.004)
         if self.id=='magnet':
@@ -558,24 +610,40 @@ class Coach:
                                    for y in (self.Y-.19,self.Y-.021)],.006)
 
     def bolt(self):
-        # Sloped headlight pods above a low boot lid.
+        # Rounded headlamp nacelles with a recessed inner optic.
         for s in self.sides:
-            rot=(-.78,0,0)
-            for mat,r,a in [('Paint',.152,-.065),('Trim',.143,.0),('Chrome',.132,.009),('Head',.116,.016)]:
-                self.disc(mat,(s*.609,.658+a*.70,1.878+a*.71),r,.148 if mat=='Paint' else .023,rot)
-            self.car.glow('head',(s*.599,.736,2.0))
-        self.grille(.309,.648,.091,1)
-        self.lamp(1,.513,.398,.222,.063)
-        self.lamp(1,.649,.398,.046,.063,mat='Amber')
-        self.panel(-1,0,.582,1.355,.129,'Tail',.026)
-        self.panel(-1,0,.61,.858,.068,'Red',.033)
-        self.lamp(-1,.612,.628,.134,.046,mat='Amber')
-        self.plate(.421)
-        self.pipes(.525,.173)
-        self.band(-1,.299,1.441,.104,'Paint',.06)
-        self.band(1,.217,1.34,.068,'Paint',.052)
-        for z in span(-1.933,-1.709,6):
-            self.box('Trim',(0,self.shape(z)[1]+.008,z),(.841,.016,.018),.005,(-.31,0,0))
+            rot=(-.79,s*.139,0)
+            for m,r,a in [('Paint',.158,-.071),('Gloss',.144,-.005),('Chrome',.135,.002),('Head',.124,.011)]:
+                self.disc(m,(s*(.589+a*.096),.642+a*.709,1.823+a*.696),r,.157 if m=='Paint' else .018,rot,n=36)
+            self.car.add(bm_sphere(1,24,10,(.109,.112,.029)),'White',trs((s*.591,.659,1.84),rot))
+            self.car.glow('head',(s*.592,.694,1.904))
+        # One continuous bumper skin curls under the lights and into the wings.
+        for end in (-1,1):
+            rows=[]
+            for x in span(-.765,.765,42):
+                v=abs(x/.765)
+                z=self.L-.283*v**4-.119*v**14
+                rows.append([(x*scale,y,end*(z+depth)) for y,depth,scale in
+                             ((.463,-.057,.94),(.447,.004,.979),(.406,.033,.993),
+                              (.287,.033,.991),(.211,.012,.97),(.178,-.059,.929))])
+            self.grid('Apron',rows,'Paint',(53,(0,0,end)))
+        self.panel(1,0,.264,.626,.111,'Gloss',.055)
+        self.panel(1,0,.265,.598,.013,'Dark',.057)
+        for side in self.sides:
+            self.panel(1,side*.488,.368,.245,.067,'Trim',.043)
+            self.panel(1,side*.473,.37,.183,.053,'Head',.049)
+            self.panel(1,side*.59,.37,.052,.054,'Amber',.05)
+            self.panel(1,side*.538,.265,.161,.072,'Gloss',.044)
+        self.panel(-1,0,.552,1.425,.136,'Gloss',.019)
+        self.panel(-1,0,.552,1.41,.112,'Tail',.027)
+        self.panel(-1,0,.55,.845,.083,'Red',.034)
+        self.lamp(-1,.577,.568,.105,.041,mat='White')
+        self.plate(.355)
+        for s in self.sides:
+            self.disc('Steel',(s*.522,.177,-self.L+.047),.048,.153)
+            self.disc('Black',(s*.522,.177,-self.L-.032),.038,.009)
+        for z in span(-1.968,-1.712,9):
+            self.box('Trim',(0,self.shape(z)[1]+.007,z),(.804,.014,.017),.004,(-.36,0,0))
 
     def storm(self):
         self.panel(1,0,.61,1.447,.269,'Gloss')
@@ -641,19 +709,48 @@ class Coach:
         self.box('Trim',(0,self.H-.053,self.C-.027),(1.267,.046,.16),.015)
 
     def spring(self):
-        self.lamp(1,.486,.713,.183,.183,True)
-        self.lamp(1,.492,.53,.071,.071,True,'Amber')
-        self.grille(.566,.701,.323,8,True)
-        self.bumper_pair(.367,1.339,.068,'Chrome')
-        self.lamp(-1,.514,.56,.091,.178)
-        self.lamp(-1,.514,.682,.089,.056,mat='Amber')
-        self.plate(.573)
-        self.stripe(.807,'Chrome',.009)
-        self.box('Chrome',(0,.72,-self.L-.032),(.121,.026,.057),.011)
+        # Rolled gutters and a slim white overhanging roof.
+        rows=[]
+        for z in span(self.C-.048,self.A+.048,25):
+            t=abs((2*z-self.A-self.C)/(self.A-self.C+.096))
+            w=.633-.056*t**10
+            h=self.H+.017-.043*t*t
+            rows.append([(u*w,h-.045*u**6,z) for u in span(-1,1,16)])
+        self.grid('Roof cap',rows,'White',(47,(0,1,0)))
+        for row in rows:
+            x,y,z=row[0]
+            row.insert(0,(x+.01,y-.027,z))
+            row.append((-x-.01,y-.027,z))
+        self.grid('Roof edge',[[r[0],r[1]] for r in rows],'White',(50,(-1,0,0)))
+        self.grid('Roof edge',[[r[-1],r[-2]] for r in rows],'White',(50,(1,0,0)))
+        self.tube('Chrome',[r[0] for r in rows]+[r[-1] for r in reversed(rows)],.009,True)
+        # The front grille has a tapered surround and curved chrome slats.
+        def edge(v):return .389+.028*v-.026*v**8
+        self.grid('Radiator', [[(edge(v)*u,.566+.148*v,self.L+.029-.017*u**4)
+                                for u in span(-1,1,12)] for v in span(-1,1,12)],'Gloss',(47,(0,0,1)))
+        for v in span(-1,1,10):
+            self.tube('Chrome',[(u*edge(v),.566+.148*v,self.L+.037-.017*u**4) for u in span(-1,1,10)],.008)
         for s in self.sides:
-            for y in (.402,.786):
-                self.box('Chrome',(s*.744,y,.694),(.04,.055,.064),.008)
-            self.tube('Chrome',[(s*.609,1.297,self.A),(s*.614,1.328,-.28),(s*.609,1.295,self.C)],.011)
+            self.tube('Chrome',[(s*edge(v),.566+.148*v,self.L+.025) for v in span(-1,1,14)],.015)
+            for y in (.369,.731):
+                self.box('Chrome',(s*.716,y,.711),(.059,.046,.069),.008)
+            self.tube('Chrome',[(s*.616,1.32,-1.064),(s*.672,.91,-1.286),(s*.688,.381,-1.366)],.009)
+            self.tube('Chrome',[(s*.58,1.283,.487),(s*.663,.914,.768)],.012)
+            self.box('Chrome',(s*.509,.347,self.L+.075),(.061,.164,.062),.022)
+            self.box('Chrome',(s*.49,.347,-self.L-.075),(.061,.164,.062),.022)
+        for s in self.sides:
+            turn=(0,s*.381,0)
+            self.disc('Paint',(s*.524,.687,self.L-.074),.136,.122,turn)
+            self.car.add(bm_sphere(1,16,8,(.09,.09,.028)),'White',trs((s*.546,.687,self.L+.006),turn))
+        self.lamp(1,.523,.687,.211,.211,True)
+        self.lamp(1,.528,.49,.068,.068,True,'Amber')
+        self.bumper_pair(.337,1.377,.068,'Chrome')
+        self.lamp(-1,.52,.546,.098,.178)
+        self.lamp(-1,.52,.668,.098,.051,mat='Amber')
+        self.plate(.545)
+        self.stripe(.824,'Chrome',.008)
+        self.box('Chrome',(0,.703,-self.L-.032),(.121,.026,.057),.011)
+        self.box('Chrome',(0,.764,self.L+.004),(.112,.028,.029),.008)
 
     def hatch(self):
         self.panel(1,0,.605,1.477,.25,'Trim')
@@ -761,20 +858,50 @@ class Coach:
                 self.box('Trim',(s*.818,y,-1.621),(.015,.012,.345),.005)
 
     def rod(self):
-        self.grille(.626,.559,.544,18,True,True)
+        # Full-fender three-window coupe. Separate running boards between the
+        # sweeping front wings and rear mudguards, rolled outer beads.
+        self.grille(.653,.499,.589,20,True,True)
+        self.tube('Chrome',[(0,self.shape(z)[1]+.009,z) for z in span(.351,2.,18)],.009)
+        self.bumper_pair(.288,1.62,.061,'Chrome')
         for s in self.sides:
-            self.tube('Chrome',[(s*.31,.535,1.822),(s*.576,.562,1.814),(s*.583,.721,1.825)],.022)
-            self.disc('Chrome',(s*.583,.739,1.811),.116,.165)
-            self.disc('Head',(s*.583,.739,1.897),.091,.028)
-            self.car.glow('head',(s*.583,.739,1.934))
-            self.tube('Steel',[(s*.272,.354,1.427),(s*.801,.321,1.391)],.042)
-            self.tube('Steel',[(s*.487,.356,-1.075),(s*.797,.318,-1.075)],.056)
-            for z in span(.937,1.517,14):
-                self.box('Trim',(s*.368,.696,z),(.025,.219,.015),.005,(-.119,0,0))
-            self.tube('Chrome',[(s*.526,.451,.695),(s*.615,.288,.427),(s*.73,.286,-.585)],.044)
-        self.lamp(-1,.435,.512,.104,.104,True)
-        self.plate(.473)
-        self.pipes(.326,.293)
+            for a in self.axles:
+                rows=[]
+                front=a>0
+                pts=[]
+                if front:pts.extend([(.318,.363),(.46,.382),(.558,.417),(.643,.468),(.755,.545),(.849,.608)])
+                else:pts.extend([(-1.886,.348),(-1.811,.394),(-1.748,.459)])
+                start=-.31 if front else -.45
+                stop=.366 if front else .406
+                for d0 in span(start,stop,27):
+                    t=d0/.48
+                    pts.append((a+d0,.366+.438*sqrt(1-t*t)))
+                if front:pts+= [(1.776,.579),(1.84,.522),(1.903,.448),(1.971,.34)]
+                else:pts+= [(-.799,.55),(-.75,.478),(-.715,.423),(-.66,.368),(-.606,.351),(-.546,.348)]
+                for z,h in pts:
+                    w=.917-.051*clamp((abs(z)-1.578)/.42)
+                    rows.append([(s*x,h+dy,z) for x,dy in
+                                ((.526,-.056),(.601,-.005),(.713,.016),(w-.074,.009),
+                                 (w-.012,-.018),(w,-.055),(w-.019,-.094),(w-.056,-.089))])
+                self.grid('Swept fender',rows,'Paint',(54,(0,1,0)))
+                self.tube('Chrome',[r[5] for r in rows],.009)
+            self.box('Trim',(s*.741,.281,-.126),(.292,.055,1.229),.022)
+            self.box('Chrome',(s*.889,.283,-.126),(.014,.028,1.227),.006)
+            self.tube('Steel',[(s*.348,.504,1.684),(s*.688,.564,1.676)],.026)
+            self.tube('Chrome',[(s*.344,.644,1.737),(s*.56,.75,1.778),(s*.586,.912,1.786)],.024)
+            self.car.add(bm_sphere(1,20,12,(.116,.116,.147)),'Chrome',trs((s*.576,.938,1.767)))
+            self.disc('Trim',(s*.576,.938,1.84),.115,.033)
+            self.disc('Head',(s*.576,.938,1.866),.093,.022)
+            self.car.glow('head',(s*.576,.938,1.919))
+            self.tube('Steel',[(s*.264,.354,1.427),(s*.792,.349,1.348)],.042)
+            self.tube('Steel',[(s*.464,.356,-1.237),(s*.79,.35,-1.237)],.056)
+            for z in span(.654,1.396,18):
+                w=self.shape(z)[0]
+                self.tube('Trim',[(s*(w-.016),.563,z-.028),(s*(w+.006),.816,z)],.009)
+            self.tube('Chrome',[(s*self.shape(z)[0],.868,z) for z in span(.348,1.943,24)],.011)
+            self.tube('Steel',[(s*.363,.319,1.935),(s*.75,.304,1.899)],.037)
+        self.lamp(-1,.39,.514,.114,.114,True)
+        self.plate(.484)
+        self.pipes(.314,.258)
 
     def bug(self):
         # Low fibreglass tub, raked screen and a single polished hoop.
@@ -810,10 +937,14 @@ class Coach:
         if self.id=='bolt':z=-.274
         if self.id=='storm':z=-.45
         if self.id in ('hatch','cube','magnet','dozer'):z=self.A-.201
-        d.interior(self.car,(self.S,self.D,.54,y-.035),(dx,y,z),self.Y)
+        if self.id=='rod':z=-.345
+        if self.id=='spring':z=.047
+        if self.id=='bug':y=.61
+        # The game attaches the same moving wheel and seating system as the sedans.
         spec=dict(wheels=self.wheels,hw=max(self.W,self.track+self.tw*.5),
                   hl=self.L+.048,top=self.H,driver=[dx,y,z],
                   sill=self.section(0)[9][0],prototype=self.p.name,
+                  cabin=[self.xb,self.Y,self.D,self.S],
                   roof=dict(y=self.H,z=(self.A+self.C)*.5) if self.id!='bug' else None)
         root=self.car.finish(json.dumps(spec))
         return root
