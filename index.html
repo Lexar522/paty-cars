@@ -453,7 +453,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.73',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.74',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -953,7 +953,7 @@ function buildCar(id,color){
     const amg=id==='e55';
     hw=.89;
     hl=2.14;
-    top=1.468;
+    top=1.396;
     const tyreWidth=amg?.245:.213;
     W(.746,1.27,.341,tyreWidth,1);
     W(.746,-1.23,.341,tyreWidth,0);
@@ -968,7 +968,7 @@ function buildCar(id,color){
       [-1.94,.212,.84,0.965,.71,1.015,0,0],
       [-2.04,.225,.79,0.925,.70,0.981,0,0]
     ]);
-    D({cabin:[1.32,.36,2.14,.69,-.19],driver:[.27,.75,.055],ex:amg?[[-.59,.226,-2.072],[-.461,.226,-2.072]]:[[-.54,.242,-2.015]]});
+    D({cabin:[1.32,.36,2.14,.69,-.19],driver:[.27,.714,.055],ex:amg?[[-.59,.226,-2.072],[-.461,.226,-2.072]]:[[-.54,.242,-2.015]]});
 
     // Cross sections follow the window sills, pillars and crown of the roof.
     // Reuse the same corners on adjacent panels so the glass sits flush.
@@ -999,14 +999,14 @@ function buildCar(id,color){
       bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.sub(start).normalize());
     };
     const windshield=section(.73,1.017,.796);
-    const header=section(.585,1.398,.302);
-    const backGlass=section(.565,1.382,-.791);
+    const header=section(.585,1.326,.302);
+    const backGlass=section(.565,1.310,-.791);
     const parcelShelf=section(.69,1.036,-1.465);
     span('windscreen',MAT.glass,windshield,header,up);
     span('rearGlass',MAT.glass,backGlass,parcelShelf,up);
     for(const rim of [windshield,header,backGlass,parcelShelf]) edging(...rim,.014);
-    const roofBands=[header,section(.609,1.434,.226),section(.615,1.468,-.24),
-      section(.592,1.452,-.613),section(.577,1.418,-.749),backGlass];
+    const roofBands=[header,section(.609,1.362,.226),section(.615,top,-.24),
+      section(.592,1.380,-.613),section(.577,1.346,-.749),backGlass];
     // Bow the roof across the car, keeping both glass seams and gutters flush.
     const crown=roofBands.map(([left,right],i)=>{
       const height=[0,.022,.032,.029,.015,0][i];
@@ -1054,7 +1054,7 @@ function buildCar(id,color){
       const out=[side,0,0];
       const sidePanel=(key,mat,points)=>panel(key+side,mat,points,out);
       const sill=(z)=>[side*.788,.967+.012*(.8-z),z];
-      const rail=(z)=>[side*.64,1.394-.051*(z+.29)**2,z];
+      const rail=(z)=>[side*.64,1.322-.051*(z+.29)**2,z];
       const a=sill(.662),b=sill(-.13),c=sill(-.193),d=sill(-.923),e=sill(-.955),f=sill(-1.301);
       const A=rail(.211),B1=rail(-.153),C=rail(-.209),D1=rail(-.758);
       edging(windshield[index],header[index]);
