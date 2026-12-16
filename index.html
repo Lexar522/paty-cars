@@ -453,7 +453,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.71',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.72',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -934,21 +934,21 @@ function buildCar(id,color){
   case 'w210': {
     hw=.89;
     hl=2.14;
-    top=1.314;
-    W(.746,1.27,.329,.213,1);
-    W(.746,-1.23,.329,.213,0);
+    top=1.468;
+    W(.746,1.27,.341,.213,1);
+    W(.746,-1.23,.341,.213,0);
     B('w210',[
-      [2.025,.17,.79,.702,.68,.757,0,0],
-      [1.91,.16,.85,.735,.71,.785,0,0],
-      [1.50,.16,.865,.777,.72,.824,0,0],
-      [ .81,.16,.865,.792,.73,.848,0,0],
-      [ .08,.16,.865,.797,.73,.846,0,0],
-      [-.85,.16,.865,.81,.73,.86,0,0],
-      [-1.51,.16,.858,.825,.72,.878,0,0],
-      [-1.94,.17,.84,.80,.71,.85,0,0],
-      [-2.04,.18,.79,.76,.70,.816,0,0]
+      [2.025,.225,.79,0.867,.68,0.922,0,0],
+      [1.91,.212,.85,0.900,.71,0.950,0,0],
+      [1.50,.16,.865,0.942,.72,0.989,0,0],
+      [ .81,.16,.865,0.957,.73,1.013,0,0],
+      [ .08,.16,.865,0.962,.73,1.011,0,0],
+      [-.85,.16,.865,0.975,.73,1.025,0,0],
+      [-1.51,.16,.858,0.990,.72,1.043,0,0],
+      [-1.94,.212,.84,0.965,.71,1.015,0,0],
+      [-2.04,.225,.79,0.925,.70,0.981,0,0]
     ]);
-    D({cabin:[1.32,.36,2.14,.525,-.19],driver:[.27,.585,.055],ex:[[-.54,.195,-2.015]]});
+    D({cabin:[1.32,.36,2.14,.69,-.19],driver:[.27,.75,.055],ex:[[-.54,.242,-2.015]]});
 
     // Cross sections follow the window sills, pillars and crown of the roof.
     // Reuse the same corners on adjacent panels so the glass sits flush.
@@ -976,15 +976,15 @@ function buildCar(id,color){
       const bar=P(cyl(radius,radius,start.distanceTo(end),6),MAT.black,center.x,center.y,center.z);
       bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),end.sub(start).normalize());
     };
-    const windshield=section(.719,.846,.872);
-    const header=section(.601,1.248,.242);
-    const backGlass=section(.566,1.228,-.838);
-    const parcelShelf=section(.69,.871,-1.494);
+    const windshield=section(.73,1.017,.796);
+    const header=section(.585,1.398,.302);
+    const backGlass=section(.565,1.382,-.791);
+    const parcelShelf=section(.69,1.036,-1.465);
     span('windscreen',MAT.glass,windshield,header,up);
     span('rearGlass',MAT.glass,backGlass,parcelShelf,up);
     for(const rim of [windshield,header,backGlass,parcelShelf]) edging(...rim,.014);
-    const roofBands=[header,section(.622,1.285,.176),section(.626,1.314,-.24),
-      section(.603,1.29,-.68),section(.594,1.264,-.802),backGlass];
+    const roofBands=[header,section(.609,1.434,.226),section(.615,1.468,-.24),
+      section(.592,1.452,-.613),section(.577,1.418,-.749),backGlass];
     for(let i=1;i<roofBands.length;i++) span('roof'+i,paint,roofBands[i-1],roofBands[i],up);
 
     // Bumpers wrap around both corners. Each row gives height, half-width and depth.
@@ -1001,18 +1001,18 @@ function buildCar(id,color){
       }
     }
     for(const end of [-1,1]){
-      bumper(end,[[.13,.804,2.082],[.166,.835,2.115,MAT.black],[.299,.856,2.135,paint],
-        [.337,.871,2.146,MAT.black],[.384,.87,2.143,paint],[.399,.865,2.14,MAT.steel],
-        [.42,.858,2.129,paint],[.443,.82,2.015,paint]]);
+      bumper(end,[[.224,.804,2.082],[.253,.835,2.115,MAT.black],[.432,.856,2.135,paint],
+        [.487,.871,2.146,MAT.black],[.536,.87,2.143,paint],[.551,.865,2.14,MAT.dark],
+        [.578,.858,2.129,paint],[.612,.82,2.015,paint]]);
     }
     for(const side of [-1,1]){
       const index=side>0?1:0;
       const out=[side,0,0];
       const sidePanel=(key,mat,points)=>panel(key+side,mat,points,out);
-      const sill=(z)=>[side*.788,.802+.012*(.8-z),z];
-      const rail=(z)=>[side*.648,1.244-.043*(z+.29)**2,z];
-      const a=sill(.701),b=sill(-.13),c=sill(-.193),d=sill(-.923),e=sill(-.955),f=sill(-1.301);
-      const A=rail(.149),B1=rail(-.153),C=rail(-.209),D1=rail(-.812);
+      const sill=(z)=>[side*.788,.967+.012*(.8-z),z];
+      const rail=(z)=>[side*.64,1.394-.051*(z+.29)**2,z];
+      const a=sill(.662),b=sill(-.13),c=sill(-.193),d=sill(-.923),e=sill(-.955),f=sill(-1.301);
+      const A=rail(.211),B1=rail(-.153),C=rail(-.209),D1=rail(-.758);
       edging(windshield[index],header[index]);
       edging(backGlass[index],parcelShelf[index]);
       edging(A,B1);
@@ -1021,8 +1021,8 @@ function buildCar(id,color){
       edging(a,f);
       edging(A,a);
       edging(D1,f);
-      sidePanel('scuttle',paint,[windshield[index],a,[.76*side,.757,.87],[side*.67,.796,.86]]);
-      sidePanel('deck',paint,[parcelShelf[index],f,[side*.76,.78,-1.34],[side*.71,.796,-1.52]]);
+      sidePanel('scuttle',paint,[windshield[index],a,[.76*side,.922,.82],[side*.67,.965,.815]]);
+      sidePanel('deck',paint,[parcelShelf[index],f,[side*.76,.945,-1.34],[side*.71,.961,-1.52]]);
       sidePanel('A',paint,[windshield[index],header[index],A,a]);
       sidePanel('windowFront',MAT.glass,[a,A,B1,b]);
       sidePanel('B',MAT.black,[b,B1,C,c]);
@@ -1030,35 +1030,35 @@ function buildCar(id,color){
       sidePanel('quarterTrim',MAT.black,[d,D1,e]);
       sidePanel('quarter',MAT.glass,[e,D1,f]);
       sidePanel('C',paint,[f,D1,backGlass[index],parcelShelf[index]]);
-      sidePanel('sill',MAT.black,[a,f,[side*.81,.80,-1.32],[side*.81,.773,.737]]);
+      sidePanel('sill',MAT.black,[a,f,[side*.81,.965,-1.32],[side*.81,.938,.687]]);
       const edge=[header[index],A,B1,C,D1,backGlass[index]];
       for(let i=1;i<edge.length;i++){
         sidePanel('gutter'+i,paint,[edge[i-1],edge[i],roofBands[i][index],roofBands[i-1][index]]);
       }
-      P(box(.023,.055,1.694),MAT.dark,side*.865,.373,.02);
-      P(box(.027,.012,1.69),paint,side*.866,.401,.02);
-      P(box(.018,.035,1.683),MAT.black,side*.857,.205,.02);
-      for(const z of [.74,-.155,-.81]) P(box(.009,.469,.01),MAT.dark,side*.865,.511,z);
+      P(box(.023,.055,1.694),MAT.dark,side*.865,.502,.02);
+      P(box(.027,.012,1.69),paint,side*.866,.53,.02);
+      P(box(.018,.035,1.683),MAT.black,side*.857,.23,.02);
+      for(const z of [.74,-.155,-.81]) P(box(.009,.63,.01),MAT.dark,side*.865,.595,z);
       for(const z of [-.045,-.67]){
-        P(box(.021,.046,.16),MAT.black,side*.869,.635,z);
-        P(box(.028,.018,.128),paint,side*.876,.641,z);
+        P(box(.021,.046,.16),MAT.black,side*.869,.8,z);
+        P(box(.028,.018,.128),paint,side*.876,.806,z);
       }
-      P(box(.022,.035,.063),MAT.white,side*.868,.62,.86);
-      P(box(.144,.043,.09),MAT.black,side*.831,.842,.592);
-      P(cg('w210Mirror',()=>new THREE.CylinderGeometry(.9,1,1,8).scale(.132,.093,.079)),paint,side*.927,.883,.58);
-      P(box(.148,.065,.012),MAT.glass,side*.931,.883,.53,0,-side*.12);
+      P(box(.022,.035,.063),MAT.white,side*.868,.785,.86);
+      P(box(.144,.043,.09),MAT.black,side*.831,1.007,.592);
+      P(cg('w210Mirror',()=>new THREE.CylinderGeometry(.9,1,1,8).scale(.118,.079,.078)),paint,side*.927,1.048,.58);
+      P(box(.146,.057,.012),MAT.glass,side*.931,1.048,.53,0,-side*.12);
       for(const z of [1.27,-1.23]){
         // Flared metal lip around the cut-out made by loft().
-        const point=(k,r,x)=>[side*x,.329+r*Math.sin(k*Math.PI/7),z+r*Math.cos(k*Math.PI/7)];
+        const point=(k,r,x)=>[side*x,.341+r*Math.sin(k*Math.PI/7),z+r*Math.cos(k*Math.PI/7)];
         for(let j=0;j<7;j++){
-          sidePanel('arch'+z+':'+j,paint,[point(j,.382,.898),point(j+1,.382,.898),
-            point(j+1,.439,.861),point(j,.439,.861)]);
-          sidePanel('liner'+z+':'+j,MAT.black,[point(j,.382,.898),point(j+1,.382,.898),
-            point(j+1,.355,.863),point(j,.355,.863)]);
+          sidePanel('arch'+z+':'+j,paint,[point(j,.398,.899),point(j+1,.398,.899),
+            point(j+1,.468,.86),point(j,.468,.86)]);
+          sidePanel('liner'+z+':'+j,MAT.black,[point(j,.398,.899),point(j+1,.398,.899),
+            point(j+1,.368,.863),point(j,.368,.863)]);
         }
       }
       // The larger outer lens follows the sweep of the wing.
-      for(const [x,y,z,r] of [[.487,.578,2.043,.073],[.713,.615,2.011,.111]]){
+      for(const [x,y,z,r] of [[.492,.749,2.043,.070],[.724,.788,2.011,.104]]){
         const yaw=side*.208;
         const socket=cg('w210Socket'+r,()=>new THREE.CylinderGeometry(r+.01,r+.019,.066,10)
           .rotateX(Math.PI/2).scale(1,1.165,1));
@@ -1068,16 +1068,16 @@ function buildCar(id,color){
         const lens=cg('w210Lens'+r,()=>new THREE.SphereGeometry(r,8,4).scale(1,1.16,.41));
         P(lens,MAT.w210Head||(MAT.w210Head=std(0xdde1e7,{roughness:.28,metalness:.29})),side*x,y,z+.017,-.15,yaw);
       }
-      glow(GLOW.head,side*.713,.615,2.099,.28);
-      P(box(.19,.061,.034),MAT.black,side*.653,.238,2.118,0,side*.13);
-      P(box(.139,.041,.018),MAT.steel,side*.653,.238,2.133,0,side*.13);
-      P(box(.358,.176,.045),MAT.tail,side*.592,.631,-2.036,0,-side*.106);
-      for(const y of [.584,.657]) P(box(.357,.012,.014),MAT.dark,side*.592,y,-2.061,0,-side*.106);
-      P(box(.202,.035,.014),MAT.white,side*.522,.63,-2.073,0,-side*.106);
-      glow(GLOW.tail,side*.587,.642,-2.116,.31);
+      glow(GLOW.head,side*.724,.788,2.099,.28);
+      P(box(.175,.056,.034),MAT.black,side*.653,.321,2.118,0,side*.13);
+      P(box(.139,.041,.018),MAT.steel,side*.653,.321,2.133,0,side*.13);
+      P(box(.358,.176,.045),MAT.tail,side*.592,.796,-2.036,0,-side*.106);
+      for(const y of [.749,.822]) P(box(.357,.012,.014),MAT.dark,side*.592,y,-2.061,0,-side*.106);
+      P(box(.202,.035,.014),MAT.white,side*.522,.795,-2.073,0,-side*.106);
+      glow(GLOW.tail,side*.587,.807,-2.116,.31);
     }
     // Slightly raked chrome grille, narrower along its bottom edge.
-    const grille=(y,w,offset)=>section(w,y,2.091-(y-.457)*.181+offset);
+    const grille=(y,w,offset)=>section(w,y+.165,2.091-(y-.457)*.181+offset);
     // Clipped corners and a broad top rail under the bonnet.
     const grilleFace=(name,mat,rows,offset)=>{
       const sections=rows.map(([y,w])=>grille(y,w,offset));
@@ -1091,30 +1091,30 @@ function buildCar(id,color){
       span('bar'+y,MAT.steel,grille(y,width,.01),grille(y+.011,width+.003,.01),front);
     }
     span('divider',MAT.chrome,grille(.469,.006,.014),grille(.724,.006,.014),front);
-    span('bonnetEdge',paint,grille(.752,.395,0),section(.422,.794,1.87),up);
-    span('bonnet',paint,section(.422,.794,1.87),section(.526,.842,1.42),up);
-    span('bonnetRear',paint,section(.526,.842,1.42),section(.625,.857,.87),up);
+    span('bonnetEdge',paint,grille(.752,.395,0),section(.422,.977,1.87),up);
+    span('bonnet',paint,section(.422,.977,1.87),section(.526,1.013,1.42),up);
+    span('bonnetRear',paint,section(.526,1.013,1.42),section(.625,1.022,.796),up);
     for(const side of [-1,1]){
-      panel('crease'+side,paint,[[side*.395,.752,2.046],[side*.422,.794,1.87],
-        [side*.514,.749,1.91],[side*.46,.727,2.01]],up);
-      panel('ridge'+side,paint,[[side*.422,.794,1.87],[side*.526,.842,1.42],
-        [side*.591,.799,1.42],[side*.514,.749,1.91]],up);
-      panel('ridgeRear'+side,paint,[[side*.526,.842,1.42],[side*.625,.857,.87],
-        [side*.703,.833,.87],[side*.591,.799,1.42]],up);
+      panel('crease'+side,paint,[[side*.395,.917,2.046],[side*.422,.977,1.87],
+        [side*.514,.938,1.91],[side*.46,.912,2.01]],up);
+      panel('ridge'+side,paint,[[side*.422,.977,1.87],[side*.526,1.013,1.42],
+        [side*.591,.985,1.42],[side*.514,.938,1.91]],up);
+      panel('ridgeRear'+side,paint,[[side*.526,1.013,1.42],[side*.625,1.022,.796],
+        [side*.703,.998,.796],[side*.591,.985,1.42]],up);
     }
-    P(cyl(.012,.024,.036,10),MAT.chrome,0,.807,1.89);
-    P(cg('w210Badge',()=>new THREE.TorusGeometry(.045,.005,5,20)),MAT.chrome,0,.862,1.89);
+    P(cyl(.012,.024,.036,10),MAT.chrome,0,.970,1.94);
+    P(cg('w210Badge',()=>new THREE.TorusGeometry(.045,.005,5,20)),MAT.chrome,0,1.027,1.94);
     for(let i=0;i<3;i++){
       const angle=i*2*Math.PI/3;
-      P(box(.007,.045,.009),MAT.chrome,-.022*Math.sin(angle),.862+.022*Math.cos(angle),1.89,0,0,angle);
+      P(box(.007,.045,.009),MAT.chrome,-.022*Math.sin(angle),1.027+.022*Math.cos(angle),1.94,0,0,angle);
     }
-    P(box(1.026,.082,.026),MAT.black,0,.211,2.133);
-    P(box(.991,.009,.014),MAT.dark,0,.207,2.149);
-    P(box(.516,.152,.025),MAT.black,0,.299,2.147);
-    P(box(.762,.021,.028),MAT.chrome,0,.724,-2.054);
+    P(box(1.026,.082,.026),MAT.black,0,.303,2.133);
+    P(box(.991,.009,.014),MAT.dark,0,.3,2.149);
+    P(box(.516,.152,.025),MAT.black,0,.42,2.147);
+    P(box(.762,.021,.028),MAT.chrome,0,.889,-2.054);
     const plate=MAT.w210Plate||(MAT.w210Plate=new THREE.MeshStandardMaterial({map:canvasTexLazy('W210E'),roughness:.4}));
-    P(box(.477,.135,.024),plate,0,.299,2.155);
-    P(box(.457,.137,.024),plate,0,.607,-2.055,0,Math.PI);
+    P(box(.477,.135,.024),plate,0,.42,2.155);
+    P(box(.457,.137,.024),plate,0,.772,-2.055,0,Math.PI);
     break;
   }
   case 'bolt':
@@ -1454,6 +1454,11 @@ let showCar=null,showId=null,showCol=null;
 let showCos=null,tunePrev={};
 let cosPrev={};const showCosOf=()=>Object.assign({},save.cos,cosPrev);
 function setShowCar(id,col){ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,sc.head,tn]);if(showId===id&&showCol===col&&showCos===ck)return;if(showCar)showSpin.remove(showCar.root);
+  if(id==='w210'&&showId!==id){
+    showSpin.rotation.y=.565;
+    spinV=0;
+    spinT=performance.now();
+  }
   showCar=applyTune(buildCar(id,col),tn);dressCar(showCar,sc);showSpin.add(showCar.root);showId=id;showCol=col;showCos=ck}
 
 const FOG={derby:0xe9707a,soccer:0x8cc4f0,bomb:0x5a2430};
@@ -6501,7 +6506,7 @@ function camera(dt,now){
     cam.setViewOffset(w,h,w/2-(fr.x+fr.w/2),h/2-(fr.y+fr.h/2),w,h);
     const need=(showCar?showCar.hl*2+2:6);
     const d=Math.max(need*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w))*1.05;
-    const el=window.__el||.36;const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1):12;cam.position.set(0,Math.sin(el)*dz+.6,Math.cos(el)*dz);cam.lookAt(0,.6,0);
+    const el=window.__el||(showId==='w210'?.285:.36);const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1):12;cam.position.set(0,Math.sin(el)*dz+.6,Math.cos(el)*dz);cam.lookAt(0,.6,0);
     if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=(performance.now()-spinT)>2500;spinV+=((idle?.5:0)-spinV)*Math.min(1,dt*(idle?.8:2.2))}}
     {const tr=showCosOf().trail;if(tr&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}
     sun.position.set(-8,20,10);sun.target.position.set(0,0,0);return}
