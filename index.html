@@ -453,7 +453,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.74',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.75',VER_D='16.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -960,15 +960,15 @@ function buildCar(id,color){
     B('w210',[
       [2.025,.225,.79,0.867,.68,0.922,0,0],
       [1.91,.212,.85,0.900,.71,0.950,0,0],
-      [1.50,.16,.865,0.942,.72,0.989,0,0],
-      [ .81,.16,.865,0.957,.73,1.013,0,0],
-      [ .08,.16,.865,0.962,.73,1.011,0,0],
-      [-.85,.16,.865,0.975,.73,1.025,0,0],
-      [-1.51,.16,.858,0.990,.72,1.043,0,0],
+      [1.50,.225,.865,0.942,.72,0.989,0,0],
+      [ .81,.225,.865,0.957,.73,1.013,0,0],
+      [ .08,.225,.865,0.962,.73,1.011,0,0],
+      [-.85,.225,.865,0.975,.73,1.025,0,0],
+      [-1.51,.225,.858,0.990,.72,1.043,0,0],
       [-1.94,.212,.84,0.965,.71,1.015,0,0],
       [-2.04,.225,.79,0.925,.70,0.981,0,0]
     ]);
-    D({cabin:[1.32,.36,2.14,.69,-.19],driver:[.27,.714,.055],ex:amg?[[-.59,.226,-2.072],[-.461,.226,-2.072]]:[[-.54,.242,-2.015]]});
+    D({cabin:[1.32,.36,2.14,.69,-.19],driver:[.27,.714,.055],ex:amg?[[-.59,.26,-2.072],[-.461,.26,-2.072]]:[[-.54,.274,-2.015]]});
 
     // Cross sections follow the window sills, pillars and crown of the roof.
     // Reuse the same corners on adjacent panels so the glass sits flush.
@@ -1042,10 +1042,10 @@ function buildCar(id,color){
     }
     for(const end of [-1,1]){
       if(amg){
-        bumper(end,[[.146,.865,2.139],[.179,.882,2.165,MAT.black],[.206,.878,2.159,paint],
-          [.252,.858,2.13,paint],[.398,.868,2.143,paint],[.471,.879,2.156,paint],
+        bumper(end,[[.203,.865,2.139],[.225,.882,2.165,MAT.black],[.242,.878,2.159,paint],
+          [.267,.858,2.13,paint],[.398,.868,2.143,paint],[.471,.879,2.156,paint],
           [.509,.88,2.155,MAT.dark],[.565,.864,2.133,paint],[.612,.82,2.015,paint]]);
-      }else bumper(end,[[.224,.804,2.082],[.253,.835,2.115,MAT.black],[.432,.856,2.135,paint],
+      }else bumper(end,[[.24,.804,2.082],[.266,.835,2.115,MAT.black],[.432,.856,2.135,paint],
         [.487,.871,2.146,MAT.black],[.536,.87,2.143,paint],[.551,.865,2.14,MAT.dark],
         [.578,.858,2.129,paint],[.612,.82,2.015,paint]]);
     }
@@ -1082,9 +1082,9 @@ function buildCar(id,color){
       P(box(.023,.055,1.694),MAT.dark,side*.865,.502,.02);
       P(box(.027,.012,1.69),paint,side*.866,.53,.02);
       if(amg){
-        P(box(.066,.118,1.73),paint,side*.859,.205,.02);
-        P(box(.077,.023,1.75),MAT.black,side*.862,.148,.02);
-      }else P(box(.018,.035,1.683),MAT.black,side*.857,.23,.02);
+        P(box(.056,.085,1.68),paint,side*.856,.261,.02);
+        P(box(.062,.019,1.69),MAT.black,side*.857,.212,.02);
+      }else P(box(.026,.032,1.67),MAT.black,side*.855,.286,.02);
       for(const z of [.74,-.155,-.81]) P(box(.009,.63,.01),MAT.dark,side*.865,.595,z);
       for(const z of [-.045,-.67]){
         P(box(.021,.046,.16),MAT.black,side*.869,.8,z);
@@ -1170,7 +1170,7 @@ function buildCar(id,color){
       P(box(.842,.133,.035),MAT.black,0,.307,2.147);
       for(const y of [.27,.307,.344]) P(box(.826,.009,.012),MAT.dark,0,y,2.168);
       P(box(1.32,.046,.103),paint,0,1.013,-1.961,.11);
-      P(box(1.31,.064,.029),MAT.black,0,.219,-2.15);
+      P(box(1.31,.05,.029),MAT.black,0,.245,-2.15);
     }else{
       P(box(1.026,.082,.026),MAT.black,0,.303,2.133);
       P(box(.991,.009,.014),MAT.dark,0,.3,2.149);
@@ -1311,7 +1311,7 @@ function buildCar(id,color){
      if(HI()&&window.__outline){const pp=[];const hasShell=body.children.some(o=>o.userData.shell);for(const o of body.children)if(o.isMesh&&o.material===paint&&(!hasShell||o.userData.shell))pp.push([o.geometry,o.matrix]);if(pp.length){const og=mergeG(pp);{const P=og.attributes.position,N=og.attributes.normal,acc=new Map();for(let i=0;i<P.count;i++){const k=P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3);const v=acc.get(k)||[0,0,0];v[0]+=N.getX(i);v[1]+=N.getY(i);v[2]+=N.getZ(i);acc.set(k,v)}
        for(let i=0;i<P.count;i++){const v=acc.get(P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3)),l=Math.hypot(v[0],v[1],v[2])||1;N.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}}const ol=new THREE.Mesh(og,OUTLINEM);ol.renderOrder=-.5;body.add(ol)}}}}
   let roof=isW210(id)?{y:top,z:-.24}:G&&G.spec.roof?{y:G.spec.roof.y,z:G.spec.roof.z}:null;if(!roof&&!G&&LST){let best=-1;for(let j=0;j<LST.length-1;j++){if(LST[j][7])continue;const m=Math.min(LST[j][5],LST[j+1][5]);if(m>best+.005){best=m;roof={y:m,z:(LST[j][0]+LST[j+1][0])/2}}}}
-  return {root,body,wheels,hw,hl,top,paint,driver,roof};
+  return {id,root,body,wheels,hw,hl,top,paint,driver,roof};
 }
 
 // ================= ARENAS =================
@@ -6221,7 +6221,14 @@ function applyTune(v,t){if(!t)return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;
       wing(yb+H,.34,-.12);if(t.sp==='sp_twin')wing(yb+H+.13,.2,-.3);
       add(box(W*.98,.012,.02),P,0,yb+H+.02,zw-.21,-.12)}}
   if(t.kit){const blk=TCARB(),yb=y0+.03,front=hl-.02;
-    if(t.kit==='kit_street'||t.kit==='kit_race'){add(box(W*.94,.035,.22),blk,0,yb,front-.03);for(const sx of [-1,1])add(box(.06,.07,hl*1.05),blk,sx*(bb.max.x-.01),yb+.03,-.02)}
+    if(t.kit==='kit_street'||t.kit==='kit_race'){
+      add(box(W*.94,.035,.22),blk,0,yb,front-.03);
+      // The W210 mirrors extend past the doors. Fit skirts to the sill between the arches.
+      for(const side of [-1,1]){
+        if(isW210(v.id)) add(box(.054,.047,1.68),blk,side*.869,yb+.03,.02);
+        else add(box(.06,.07,hl*1.05),blk,side*(bb.max.x-.01),yb+.03,-.02);
+      }
+    }
     if(t.kit==='kit_race'){add(box(W*.84,.05,.3),blk,0,yb+.04,-hl+.12,.22);for(let k=-2;k<=2;k++)add(box(.02,.12,.3),blk,k*W*.16,yb+.1,-hl+.12,.22);
       for(const sx of [-1,1])add(box(.18,.02,.12),blk,sx*W*.42,yb+.17,front-.02,0,sx*.4,sx*.15)}
     if(t.kit==='kit_wide')for(const w of v.wheels){const x=w.p.position.x,r=w.r,a=add(new THREE.TorusGeometry(r+.1,.09,6,14,Math.PI),blk,x+Math.sign(x)*w.w*.5,r,w.p.position.z,0,Math.PI/2);a.scale.set(1,1,1.6)}
