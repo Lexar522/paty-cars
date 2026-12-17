@@ -556,7 +556,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.93',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.94',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2929,8 +2929,9 @@ const ZD=(()=>{const T=[],rot=(p,k)=>{let [x,z]=p;for(let i=0;i<k;i++)[x,z]=[z,-
    zyard:{rects:Y,walls:[[-6,-14,6,-14],[-30,14,-20,14],[20,-12,30,-12]],ramps:[[0,3.2,0,4.2,3,1.2],[0,-3.2,Math.PI,4.2,3,1.2],[-10,-10.6,Math.PI,4.2,3,1.2],[10,10.6,0,4.2,3,1.2]],
      tele:[[-ZR,-ZR],[ZR,ZR],[ZR,-ZR],[-ZR,ZR],[-ZR,0],[ZR,0]],fire:[[-20,0,1.3,1],[20,0,1.3,1],[0,-20,1.2,0],[0,20,1.2,0]],obst:[[-4,-1,.7],[4,-1,.7],[-4,1,.7],[4,1,.7]]}}})();
 // The crypts and raised burial plots share their footprints with collision and spawn checks.
-ZD.grave={rects:[],walls:[],obst:[],tele:[[-38,-38],[38,38],[-38,38],[38,-38]],
-  fire:[[21,0,1.3,1],[-21,0,1.3,1]],ramps:[[0,16,Math.PI,4,3,1.1],[0,-16,0,4,3,1.1]]};
+ZD.grave={rects:[],walls:[],obst:[],tele:[[-38,-38],[38,38],[-38,38],[38,-38],
+    [-21,-21],[21,21],[-21,21],[21,-21]],
+  fire:[[21,0,1.3,0],[-21,0,1.3,0],[-30,-21,1.15,0],[-30,21,1.15,0],[30,-21,1.15,0],[30,21,1.15,0]],ramps:[[0,16,Math.PI,4,3,1.1],[0,-16,0,4,3,1.1]]};
 for(const x of [-30,-12,12,30])for(const z of [-30,-12,12,30]){
   const crypt=Math.abs(x*z)===900,wide=Math.abs(x)>Math.abs(z);
   ZD.grave.rects.push([x,z,crypt?4:wide?3.2:4.7,crypt?4:wide?5:3.2,0,crypt?'crypt':'plot'])
@@ -3594,6 +3595,17 @@ const fireTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64
   gr.addColorStop(0,'rgba(255,215,120,.9)');gr.addColorStop(.3,'rgba(255,150,40,.75)');gr.addColorStop(.65,'rgba(230,60,10,.45)');gr.addColorStop(1,'rgba(255,40,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const fireM=new THREE.SpriteMaterial({map:fireTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6});
 const scorchM=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,color:0x000000});
+// The two rings frame a five-pointed portal. Only the cemetery uses this texture.
+const sealTex=canvasTex(256,256,c=>{
+ c.translate(128,128);c.lineJoin='round';c.shadowColor='#ff0018';c.shadowBlur=12;
+ c.strokeStyle='#ff2539';c.lineWidth=7;
+ for(const radius of [119,94]){c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.stroke()}
+ for(let i=0;i<30;i++){
+   c.rotate(Math.PI/15);c.fillStyle=i%3?'#ff263f':'#ffb39c';c.fillRect(-2,101,4,i%3?7:13)
+ }
+ c.beginPath();for(let i=0;i<5;i++){const a=i*4*Math.PI/5;c.lineTo(92*Math.sin(a),92*Math.cos(a))}
+ c.closePath();c.lineWidth=11;c.stroke();c.strokeStyle='#ffaf92';c.lineWidth=3;c.stroke()
+});
 const swirlTex=canvasTex(128,128,(x)=>{x.translate(64,64);for(let i=0;i<5;i++){x.rotate(Math.PI*2/5);x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=6;x.beginPath();
   for(let t=0;t<1;t+=.05){const r=t*58,a=t*4;x.lineTo(Math.cos(a)*r,Math.sin(a)*r)}x.stroke()}});
 const iconTex=kind=>cg('icon'+kind,()=>canvasTex(64,64,(x)=>{if(kind==='hp'){x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='#e8283c';x.fillRect(24,10,16,44);x.fillRect(10,24,44,16)}
@@ -5656,11 +5668,15 @@ function mapStart(map,mode){
   const root=new THREE.Group();scene.add(root);
   const f=mode==='derby'?FEAT[map]:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[]};
   const S={map,mode,root,f,tele:[],fires:[],ramps:[],obst:[],pend:[],walls:[],spin:null,ball:null,palms:[],picks:[],pickT:3,k:1};
+  if(map==='grave')S.walkers=Array.from({length:GRAVE_COUNT},(_,i)=>gravePath(i,0,{until:0}));
   if(circuits[map])for(const w of circuits[map].walls)S.walls.push({...w,g:new THREE.Group()});
-  for(const [i,p] of f.tele.entries()){const col=f.tele.length>2?[0x3ee0e0,0xc07bff,0xffa040][i>>1]:i?0xc07bff:0x3ee0e0,g=new THREE.Group();root.add(g);
-    const disc=new THREE.Mesh(new THREE.CircleGeometry(1.35,32),new THREE.MeshBasicMaterial({map:swirlTex,color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));disc.rotation.x=-Math.PI/2;disc.position.y=.04;g.add(disc);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.4,.12,8,32),new THREE.MeshBasicMaterial({color:col}));ring.rotation.x=Math.PI/2;ring.position.y=.1;g.add(ring);
+  for(const [i,p] of f.tele.entries()){const seal=map==='grave',col=seal?0xff061d:f.tele.length>2?[0x3ee0e0,0xc07bff,0xffa040][i>>1]:i?0xc07bff:0x3ee0e0,g=new THREE.Group();root.add(g);
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(seal?1.98:1.35,40),new THREE.MeshBasicMaterial({map:seal?sealTex:swirlTex,color:seal?0xffffff:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));disc.rotation.x=-Math.PI/2;disc.position.y=.04;g.add(disc);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(seal?1.96:1.4,seal?.045:.12,8,40),new THREE.MeshBasicMaterial({color:col}));ring.rotation.x=Math.PI/2;ring.position.y=.1;g.add(ring);
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,3.5,24,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=1.75;g.add(beam);
+    if(seal){beam.scale.set(1.5,.23,1.5);beam.position.y=.4;beam.material.opacity=.13;
+      const base=new THREE.Mesh(cyl(1.96,1.96,.025,40),cg('sealBase',()=>std(0x25030c)));
+      base.position.y=.014;g.add(base)}
     const gl=new THREE.Sprite(glowMat(col));gl.scale.setScalar(4);gl.position.y=.5;g.add(gl);
     S.tele.push({bx:p[0],bz:p[1],x:p[0],z:p[1],g,disc,col,on:true})}
   for(const p of f.fire){const g=new THREE.Group();root.add(g);const sc=new THREE.Mesh(cg('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),scorchM);sc.scale.set(p[2]*3,1,p[2]*3);sc.position.y=.03;g.add(sc);
@@ -5999,7 +6015,7 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
     for(const m of o.g.userData.lm){m.opacity+=((near?.3:1)-m.opacity)*Math.min(1,dt*8);m.depthWrite=m.opacity>.95}}
   if(S.map==='toys')playroomStep(S,k);
   else{
-  for(const tp of S.tele){[tp.x,tp.z]=mpos(tp,k);tp.on=mapEdge(S.map,k,tp.x,tp.z)>1.4;tp.g.visible=tp.on;tp.g.position.set(tp.x,0,tp.z)}
+  for(const tp of S.tele){[tp.x,tp.z]=mpos(tp,k);tp.on=mapEdge(S.map,k,tp.x,tp.z)>(S.map==='grave'?2.2:1.4);tp.g.visible=tp.on;tp.g.position.set(tp.x,0,tp.z)}
   for(const fz of S.fires){[fz.x,fz.z]=mpos(fz,k);const ok=mapEdge(S.map,k,fz.x,fz.z)>.5;const cyc=(t+fz.ph)%6;fz.on=ok&&(!fz.pulse||cyc<3.5);fz.warn=ok&&fz.pulse&&cyc>5.2;fz.g.visible=ok;fz.g.position.set(fz.x,0,fz.z)}
   for(const r of S.ramps){[r.x,r.z]=mpos(r,k);r.g.position.set(r.x,0,r.z);r.g.visible=mapEdge(S.map,k,r.x,r.z,1)>0;
     if(r.lead)r.lead.visible=mapEdge(S.map,k,r.x-2.8*Math.sin(r.a),r.z-2.8*Math.cos(r.a))>.25}
@@ -6574,14 +6590,53 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
     else if(p.tip){const e=p.tip*Math.PI/2;p.b.rotation.set(0,0,e);p.b.position.y=p.hc+(p.lr-p.hc)*p.tip;if(p.kind!=='cone'){p.b.quaternion.premultiply(p.roll)}}
     else if(!ground){p.b.rotation.x+=dt*p.spin*.6;p.b.rotation.z+=dt*sp*.4}else{p.b.rotation.x*=Math.exp(-dt*12);p.b.rotation.z*=Math.exp(-dt*12)}}}
 
+// Match time keeps the visible patrol and its hit box together, including after a pause.
+const GRAVE_COUNT=28;
+function gravePath(i,t,q){
+  const a=t*(.24+.022*(i%4))+i*2.39,s=Math.sin(a),c=Math.cos(a);
+  if(i>=24){
+    const u=t*.37+(i-24)*Math.PI/2,r=4.4+.68*Math.sin(a*2);
+    q.x=r*Math.sin(u);q.z=r*Math.cos(u);q.a=u+Math.PI/2
+  }else{
+    // Twelve pairs patrol the inner and outer lanes, away from graves and bonfires.
+    const lane=i<8?21:i<16?38:0,offset=(i%4<2?1:-1)*(i<16?11:i<20?10:29);
+    const u=offset+s*(i<16?5.3:4),v=(i%8<4?1:-1)*(lane+(i>=16?3.9:0))+c*1.35;
+    q.x=i%2?u:v;q.z=i%2?v:u;q.a=Math.atan2(i%2?5*c:-1.35*s,i%2?-1.35*s:5*c)
+  }
+  return q
+}
+function graveHits(S){
+  const t=G.T;
+  for(let i=0;i<S.walkers.length;i++){
+    const q=gravePath(i,t,S.walkers[i]);
+    if(G.state!=='play'||(q.until&&t<q.until+.6)||mapEdge('grave',S.k,q.x,q.z)<.35)continue;
+    for(const c of G.cars){
+      if(!c.alive||c.falling||c.y>1.45||c.vx*c.vx+c.vz*c.vz<2.25)continue;
+      const x=q.x-c.x,z=q.z-c.z;
+      if(x*x+z*z>25)continue;
+      const sn=Math.sin(c.a),cs=Math.cos(c.a);
+      if(Math.abs(x*cs-z*sn)>c.hw+.28||Math.abs(x*sn+z*cs)>c.hl+.28)continue;
+      q.until=t+5;
+      const bone=cg('graveBone',()=>new THREE.MeshBasicMaterial({color:0xe4ddbb}));
+      for(let j=0;j<10;j++){
+        const geo=j===0?cg('graveSkull',()=>new THREE.DodecahedronGeometry(.31,0)):box(.12,j%2?.54:.38,.13);
+        spawn(geo,bone,q.x,j?rnd(.45,1.7):2,q.z,c.vx*.34+rnd(-3,3),rnd(3,7),c.vz*.34+rnd(-3,3),rnd(1.05,1.8))
+      }
+      if(c.player){SFX.hit(7);buzz(12)}
+      break
+    }
+  }
+}
+
 function mapStep(dt){ // after cars moved, before/after collisions
   const S=MP,k=S.k;
+  if(S.walkers)graveHits(S);
   for(const c of G.cars){if(!c.alive||c.falling)continue;
     if(c.air||c.onRamp||S.ramps.length)rampStep(c,dt);
     // in the air: low barriers are jumped over, but tall solid walls (buildings, map boundary) still stop the car
     if(c.y>.6&&!c.leaf){for(const w of S.walls)if(w.on&&w.solid){const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((c.x-w.x1)*ux+(c.z-w.z1)*uz)/L2,0,1);WP.x=w.x1+ux*q;WP.z=w.z1+uz*q;WP.r=w.r;circleHit(c,WP,0,0,.35)}continue}
     // teleports
-    if(c.tpCd<=0)for(let i=0;i<S.tele.length;i++){const a=S.tele[i];if(!a.on)continue;if(Math.hypot(c.x-a.x,c.z-a.z)<1.2){const b=S.tele[i^1];if(!b||!b.on)break;
+    if(c.tpCd<=0)for(let i=0;i<S.tele.length;i++){const a=S.tele[i];if(!a.on)continue;if(Math.hypot(c.x-a.x,c.z-a.z)<(S.map==='grave'?1.85:1.2)){const b=S.tele[i^1];if(!b||!b.on)break;
       const sp=Math.hypot(c.vx,c.vz)||1;for(let n=0;n<12;n++){spawn(pGeo.cube,pMat.spark,c.x,.8,c.z,rnd(-5,5),rnd(2,6),rnd(-5,5),.5)}
       {// safe exit: keep the travel direction if there is room ahead, otherwise turn toward the open side (never straight off an edge)
         const d0=Math.atan2(c.vx,c.vz);let best=null,bs=-1e9;for(const o of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){const d=d0+o,ex=Math.sin(d),ez=Math.cos(d);
@@ -6717,7 +6772,7 @@ function edgeGrad(x,z,noGap){const e=.25,m=MP.map,k=MP.k;let gx=mapEdge(m,k,x+e,
   if(l<1e-4){const r=Math.hypot(x,z)||1;return [-x/r,-z/r]}return [gx/l,gz/l]}
 
 function mapVisual(t,dt){if(!MP)return;
-  for(const tp of MP.tele){tp.disc.rotation.z=-t*2.5}
+  for(const tp of MP.tele){tp.disc.rotation.z=MP.map==='grave'?-t*.33:-t*2.5}
   for(const f of MP.fires){const on=f.on;for(const p of f.fl){p.s.visible=on||f.warn;const h=on?(1.3+Math.sin(t*9+p.ph)*.35)*f.r:.4;p.s.scale.set(h*.9,h*1.3,1);p.s.position.set(p.ox,h*.55+Math.sin(t*13+p.ph)*.08,p.oz)}
     if(MP.map==='toys')continue;
     if(on&&Math.random()<dt*12)spawn(pGeo.cube,pMat.fire,f.x+rnd(-f.r,f.r)*.6,.5,f.z+rnd(-f.r,f.r)*.6,rnd(-1,1),rnd(4,7),rnd(-1,1),rnd(.3,.6),{g:-2});
@@ -6866,7 +6921,7 @@ function startMatch(mode,auto,forceMap){
       if(G.race)L.push('🏁 3 кола · їдь крізь золоті ворота');
       if(G.map==='grave'&&!G.resp)L.push('☠ Фіолетова межа звужується');
       if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='farm')L.push('🐔 заганяй курей у свій курник через ворота','🦆 ставок посередині = виліт','🟫 у грязюці машинку заносить','🌾 скирти й трактор — укриття');if(G.map==='vine')L.push('🐔 заганяй курей у свій курник через ворота','🍇 ряди лози — довгі коридори, проходи лише в кількох місцях','🛣️ центральна алея веде просто до воріт');if(G.map==='mill')L.push('🐔 заганяй курей у свій курник через ворота','🌉 річку переїжджай мостами, вода = виліт','🐔 курку теж женуть через міст','🟫 мокрий берег слизький');if(G.map==='moon')L.push('🌙 низька гравітація: трампліни кидають далеко','🚀 катапульти підкидають у небо','🕳️ провали й край плато = виліт');if(G.map==='build')L.push('🕳️ шахта ліфта й сходовий проріз = виліт','🏗️ кран розгойдує бадью з бетоном','🧱 краї без огорожі = обрив');if(G.map==='market')L.push('🛗 ескалатори біля перил = виліт','🚚 ворота складу відчиняються, за ними обрив','🛒 візки легко розлітаються');if(G.map==='garage')L.push('🕳️ оглядові ями = виліт','⬆️ підйомник кидає вгору, коли блимає','🚪 ворота відчиняються, за ними обрив');if(G.map==='pinball')L.push('🎯 Збивай бічні мішені','⚡ Запали три верхні лампи для турборежиму');if(G.map==='office')L.push('🪟 скло б\'ється від удару','🌃 розбиті вікна = вихід у прірву','💧 кулери розливають воду');if(G.map==='kitchen')L.push('🚰 мийка з водою = провалля','🔥 газова плита по черзі палає','🥖 дошки-трампліни: перестрибуй між стільницею й островом, підлога = виліт');if(G.map==='lab')L.push('☣ не падай у резервуари з кислотою','🧪 колби розбиваються й розливають отруту','💨 жовте кільце = зараз вирветься газ');if(G.map==='parking')L.push('🧱 зони обвалюються по черзі','🛗 ліфт опускається','🚧 шлагбаум закривається','🛢️ на оливі слизько');
-      if(f.tele&&f.tele.length)L.push('🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');
+      if(f.tele&&f.tele.length)L.push(G.map==='grave'?'🔴 Пентаграми телепортують':'🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');
       if(f.ramps&&f.ramps.length&&G.map!=='bridge')L.push('🛹 трампліни');if(f.train)L.push('🚂 поїзд збиває');if(f.spin)L.push('🔄 вертушка, що блимає, розганяється');if(f.pend&&f.pend.length)L.push('⛓️ маятники');
       if(MP&&MP.props&&MP.props.length)L.push('📦 предмети штовхаються','💥 червоні бочки вибухають');
       const nm=(MAPS[G.map]||ZMAPS[G.map]||{}).n||'';el.innerHTML=`<b>${nm}</b><br>`+L.slice(0,6).map(t=>`<i>${t}</i>`).join('');el.classList.add('on');el._t=setTimeout(()=>el.classList.remove('on'),5200)}}}
@@ -9441,11 +9496,19 @@ buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],[32,16],[22,29],
   gem=new THREE.DodecahedronGeometry(1,0),
   oval=(p,m,x,y,z,w,h,d)=>{const a=mesh(p,gem,m,x,y,z);a.scale.set(w,h,d);return a},
   cross=(p,x,y,z,m)=>{brick(p,m,x,y+1.35,z,.37,2.7,.37);brick(p,m,x,y+1.83,z,1.76,.36,.38)};
- const lamps=[],halo=glowMat(0xffad48);
+ const lamps=[],torches=[],halo=glowMat(0xff6922);
  function lantern(x,z,h){
    brick(g,iron,x,h/2,z,.17,h,.17);brick(g,brass,x,h,z,.64,.14,.64);
-   brick(g,amber,x,h+.41,z,.48,.75,.48);mesh(g,cyl(.03,.6,.54,4),iron,x,h+1,z).rotation.y=Math.PI/4;
+   mesh(g,cyl(.46,.22,.46,7),iron,x,h+.26,z);
+   mesh(g,cyl(.47,.47,.085,7),brass,x,h+.48,z);
+   torches.push([x,h+.5,z]);
    put(g,new THREE.Sprite(halo),x,h+.42,z).scale.setScalar(2.9);lamps.push([x,z])
+ }
+ // Fire pits share the collision centres of the damaging flames.
+ for(const [x,z,r] of ZD.grave.fire){
+   for(let j=0;j<10;j++){const a=j*Math.PI/5;oval(g,j%2?stone:slate,x+Math.sin(a)*r,.14,z+Math.cos(a)*r,.39,.25,.37)}
+   for(let j=0;j<3;j++){const log=mesh(g,cyl(.19,.21,r*1.7,7),bark,x,.21+j*.14,z);log.rotation.set(0,j*1.08,1.57,'YXZ')}
+   torches.push([x,.45,z]);put(g,new THREE.Sprite(halo),x,.78,z).scale.setScalar(5)
  }
  const limb=cyl(.52,1,1,6),up=new THREE.Vector3(0,1,0);
  function tree(x,z,size,angle){
@@ -9473,8 +9536,8 @@ buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],[32,16],[22,29],
  }
  const shape=new THREE.Shape();[[-.46,-1.34],[.46,-1.34],[.84,.64],[.55,1.34],[-.55,1.34],[-.84,.64]].forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
  const coffin=new THREE.ExtrudeGeometry(shape,{depth:.53,bevelThickness:.05,bevelSize:.055,bevelSegments:1}).rotateX(-Math.PI/2);
- function burial(p,x,z){
-   const a=group(p,x,.46,z);a.rotation.y=.18;
+ function burial(p,x,z,turn,scale){
+   const a=group(p,x,.46,z);a.rotation.y=turn;a.scale.setScalar(scale);
    mesh(a,coffin,oak,0,0,0);mesh(a,coffin,brass,0,.5,0).scale.set(1.05,.17,1.05);
    mesh(a,coffin,oak,0,.6,0).scale.set(.98,.15,.98);
    brick(a,brass,0,.72,-.18,.13,.07,1.62);brick(a,brass,0,.72,-.52,.88,.07,.14);
@@ -9501,10 +9564,12 @@ buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],[32,16],[22,29],
    }else{
      if(d>w)p.rotation.y=Math.PI/2;
      tree(x,z,.85+(index%4)*.085,index*2.4);
-     cross(p,-2.85,.44,-.65,cap);raven(p,-2.85,3.14,-.65);
-     burial(p,2.68,.22);
-     for(const j of [-3,-1.48,1.52,3]){
-       const a=group(p,j,.43,j<0?1.56:-1.88);a.rotation.z=.13*Math.sin(index+j);
+     cross(p,-2.85,.44,-2.06,cap);raven(p,-2.85,3.14,-2.06);
+     burial(p,-2.85,.28,-.09,1.04);
+     burial(p,2.85,.19,.12,1.04);
+     burial(p,0,2.09,1.57+.07*Math.sin(index),.91);
+     for(const j of [-1.4,1.4,2.9]){
+       const a=group(p,j,.43,-2.06);a.rotation.z=.13*Math.sin(index+j);
        brick(a,stone,0,.65,0,1.07,1.3,.43);mesh(a,cyl(.535,.535,.43,10),stone,0,1.3,0).rotation.x=Math.PI/2;
        brick(a,slate,0,1,.23,.09,.75,.05);brick(a,slate,0,1.14,.23,.51,.09,.05)
      }
@@ -9524,10 +9589,33 @@ buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],[32,16],[22,29],
    for(let i=-40;i<=40;i+=8)tree(i*Math.cos(a)+47*Math.sin(a),47*Math.cos(a)-i*Math.sin(a),1.2+.22*Math.sin(i),i+a)
  }
  const surface=canvasTex(1024,1024,(c,w,h)=>{
-   c.fillStyle='#414f45';c.fillRect(0,0,w,h);blotch(c,w,h,330,['#343b39','#4e6148','#364c4b'],9,48);
+   c.fillStyle='#373e3b';c.fillRect(0,0,w,h);blotch(c,w,h,330,['#343b39','#4e6148','#364c4b'],9,48);
    c.save();c.translate(w/2,h/2);c.scale(w/(2*GH),h/(2*GH));
-   for(const [width,col] of [[8.9,'#30353f'],[8.3,'#929394'],[7.9,'#606471']]){
+   for(const [width,col] of [[8.9,'#30353f'],[8.3,'#929394'],[7.9,'#555260']]){
      c.fillStyle=col;for(const i of [-38,-21,0,21,38]){c.fillRect(i-width/2,-44,width,88);c.fillRect(-44,i-width/2,88,width)}
+   }
+   // Offset stone courses, cracked joints and fallen leaves, baked into the road texture.
+   c.save();c.beginPath();
+   for(const a of [-38,-21,0,21,38]){c.rect(a-3.95,-44,7.9,88);c.rect(-44,a-3.95,88,7.9)}
+   c.clip();c.lineWidth=.072;c.strokeStyle='#28253588';c.beginPath();
+   for(let j=-44;j<44;j++){
+     c.moveTo(-44,j);c.lineTo(44,j);
+     for(let i=-45+(j&1);i<44;i+=2){
+       c.moveTo(i,j);c.lineTo(i,j+1);
+       c.fillStyle=['#a198ad1a','#20152822','#c2b5b010','#231b2d16'][(i*13+j*7+i*j)&3];
+       c.fillRect(i,j,2,1)
+     }
+   }
+   c.stroke();c.lineWidth=.1;c.strokeStyle='#272237b0';
+   for(let i=0;i<96;i++){
+     let x=rnd(-43,43),z=rnd(-43,43);c.beginPath();c.moveTo(x,z);
+     for(let j=0;j<6;j++){x+=rnd(-.61,.71);z+=rnd(.14,.55);c.lineTo(x,z)}c.stroke()
+   }
+   c.restore();
+   for(let i=0;i<580;i++){
+     const x=rnd(-44,44),z=rnd(-44,44);
+     c.fillStyle=['#88421bbf','#bf673ca8','#522a27cf'][i%3];
+     c.beginPath();c.ellipse(x,z,.19,.09,i*2.39,0,7);c.fill()
    }
    for(const [x,z,w,d] of ZD.grave.rects){c.fillStyle='#222b31';c.fillRect(x-w-.34,z-d-.34,w*2+.68,d*2+.68)}
    c.fillStyle='#424355';c.beginPath();c.arc(0,0,8,0,7);c.fill();
@@ -9537,9 +9625,9 @@ buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],[32,16],[22,29],
  });
  const pools=canvasTex(512,512,(c,w,h)=>{
    c.fillStyle='#000';c.fillRect(0,0,w,h);c.globalCompositeOperation='lighter';
-   for(const [x,z] of [...lamps,[0,0],[-30,0],[30,0],[0,30],[0,-30]]){
+   for(const [x,z,tint] of [...lamps,...ZD.grave.fire.map(([x,z])=>[x,z,'#ff6320']),[0,0,'#614079']]){
      const u=(x+GH)*w/(GH*2),v=(z+GH)*h/(GH*2),q=c.createRadialGradient(u,v,0,u,v,46);
-     q.addColorStop(0,x*z?'#db863e':'#299385');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(u-46,v-46,92,92)
+     q.addColorStop(0,tint||'#f26a28');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(u-46,v-46,92,92)
    }
  });
  const mat=g.userData.street=new THREE.MeshStandardMaterial({map:surface,emissive:0xffffff,emissiveMap:pools,roughness:.89});mat.userData.base=1;
@@ -9547,13 +9635,20 @@ buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],[32,16],[22,29],
  brick(g,earth,0,-.7,0,148,1,148);
  // Animate one rig per walker but batch bones, sockets and eyes across the whole cemetery.
  const walkers=[],bats=[],rig=new THREE.Group(),bone=lit(0xe4ddbb),hole=lit(0x191727);
- for(let i=0;i<8;i++){
+ const flames=[],tip=cyl(.025,.35,1,6).translate(0,.5,0),orange=lit(0xff491a),gold=lit(0xffe684);
+ for(const [x,y,z] of torches){
+   const flame=group(rig,x,y,z);flames.push(flame);
+   for(const s of [-1,1])mesh(flame,tip,orange,s*.15,0,0).rotation.z=s*.24;
+   mesh(flame,tip,gold,0,0,0).scale.set(.8,1.24,.8);
+   for(let j=0;j<2;j++)brick(flame,gold,0,1,0,.065,.09,.065)
+ }
+ for(let i=0;i<GRAVE_COUNT;i++){
    const b=group(rig,0,0,0),legs=[],arms=[];
    brick(b,bone,0,1.22,0,.12,.76,.14);brick(b,bone,0,.93,0,.48,.19,.27);
    for(let j=0;j<4;j++)brick(b,bone,0,1.24+j*.13,0,.5+j*.066,.078,.32);
    oval(b,bone,0,2,0,.35,.36,.33);brick(b,bone,0,1.8,.12,.41,.29,.41);
    for(const s of [-1,1]){
-     oval(b,hole,s*.136,2,.259,.095,.105,.086);oval(b,ice,s*.136,2,.337,.043,.045,.04);
+     oval(b,hole,s*.136,2,.259,.095,.105,.086);oval(b,red,s*.136,2,.337,.056,.06,.05);
      const l=group(b,s*.16,.92,0),a=group(b,s*.39,1.63,0);legs.push(l);arms.push(a);
      brick(l,bone,0,-.22,.04,.13,.48,.14);brick(l,bone,0,-.62,0,.1,.42,.13).rotation.x=.22;
      brick(l,bone,0,-.82,.066,.16,.13,.31);
@@ -9592,13 +9687,23 @@ buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],[32,16],[22,29],
  }
  mapAnim.push(t=>{
    if(!g.visible)return;
-   const k=MP?.map==='grave'?MP.k:1;boundary.visible=k<.999;
+   const active=MP?.map==='grave',k=active?MP.k:1;boundary.visible=k<.999;
+   const clock=active?G.T:t;
+   flames.forEach((f,i)=>{
+     const phase=t*7+i*2.77;
+     f.scale.y=1.14+.24*Math.sin(phase)+.12*Math.cos(phase*2.3);
+     f.rotation.z=.14*Math.sin(phase*.8);f.rotation.y=t*1.4+i;
+     for(let j=0;j<2;j++){const u=(t*1.3+i*.37+j*.5)%1;
+       f.children[3+j].position.set(.25*Math.sin(phase+j),.8+1.6*u,.24*Math.cos(phase));f.children[3+j].scale.setScalar(1-u)}
+   });
    for(const e of edges){e.position.z=GH*k;e.scale.x=GH*k}
    walkers.forEach(({b,legs,arms},i)=>{
-     const p=t*.22+i*1.72,s=Math.sin(t*5+i),u=Math.sin(p)*6,v=Math.cos(p)*1.5;
-     const x=i%2?0:21*(i<4?1:-1),z=i%2?21*(i<4?1:-1):0,offset=i%4<2?11:-11;
-     b.position.set(i%2?u+offset:x+v,.07+.065*Math.abs(s),i%2?z+v:u+offset);
-     b.rotation.y=Math.atan2(i%2?6*Math.cos(p):-1.5*Math.sin(p),i%2?-1.5*Math.sin(p):6*Math.cos(p));
+     const q=active?MP.walkers[i]:null,s=Math.sin(clock*5+i);
+     const h=q||gravePath(i,clock,{});
+     const left=(q?.until||0)-clock,rise=q?.until?clamp(-left/.6,0,1):1;
+     b.scale.setScalar(left>0||mapEdge('grave',k,h.x,h.z)<.35?0:1);
+     b.position.set(h.x,.07+.065*Math.abs(s)-2.5*(1-rise),h.z);
+     b.rotation.y=h.a;
      legs[0].rotation.x=.57*s;legs[1].rotation.x=-.57*s;arms[0].rotation.x=.46*s-.28;arms[1].rotation.x=-.46*s-.28
    });
    bats.forEach(({b,w},i)=>{const p=t*(.48+i%3*.08)+i*2.39,r=6+i%4*2;
