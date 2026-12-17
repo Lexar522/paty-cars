@@ -556,7 +556,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.91',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.92',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2902,7 +2902,7 @@ const zRoofM=()=>cg('zRoofM',()=>new THREE.MeshStandardMaterial({roughness:.95,m
 const zCorrM=(hw,hd)=>cg('zCorr'+Math.round(hw)+'_'+Math.round(hd),()=>{const t=cg('zCorrT',()=>canvasTex(64,64,(x,w,h)=>{for(let i=0;i<w;i+=8){const g=x.createLinearGradient(i,0,i+8,0);g.addColorStop(0,'#5a5e66');g.addColorStop(.5,'#8a8e96');g.addColorStop(1,'#5a5e66');x.fillStyle=g;x.fillRect(i,0,8,h)}texNoise(x,w,h,400,.1)})).clone();
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(hw*2,1);t.needsUpdate=true;return new THREE.MeshStandardMaterial({map:t,metalness:.5,roughness:.5})});
 // ================= ZOMBIE MAPS: big closed arenas with cover, alleys, jumps over barricades and teleports =================
-const ZH=34;
+const ZH=38,ZR=ZH-6;
 const ZMAPS={ztown:{n:'Мертве місто',em:'🏚️'},zyard:{n:'Промзона',em:'🏗️'}},ZKEYS=Object.keys(ZMAPS);
 const isZ=m=>!!ZMAPS[m];
 // rect: [x,z,halfW,halfD,height,style]
@@ -2915,9 +2915,9 @@ const ZD=(()=>{const T=[],rot=(p,k)=>{let [x,z]=p;for(let i=0;i<k;i++)[x,z]=[z,-
   for(const x of [-10,0,10])Y.push([x,7,3,1.2,x?2.6:5.2,'c']);for(const x of [-15,-5,5,15])Y.push([x,-7,3,1.2,(x>0)?2.6:5.2,'c']);
   Y.push([-25,6,1.2,3,2.6,'c'],[25,-6,1.2,3,5.2,'c'],[-26,-26,3,1.2,2.6,'c'],[26,26,3,1.2,2.6,'c'],[22,-24,1.2,3,5.2,'c'],[-22,24,1.2,3,5.2,'c'],[2,-25,3,1.2,2.6,'c'],[-2,25,3,1.2,2.6,'c']);
   return {
-   ztown:{rects:T,walls:tw,ramps:tr,tele:[[-29,-29],[29,29],[29,-29],[-29,29],[0,-9.5],[0,29.5]],fire:[[9.5,0,1.2,1],[-9.5,0,1.2,1],[0,-29,1.3,0]],obst:[[0,0,2.2]]},
+   ztown:{rects:T,walls:tw,ramps:tr,tele:[[-ZR,-ZR],[ZR,ZR],[ZR,-ZR],[-ZR,ZR],[0,-9.5],[0,ZR]],fire:[[9.5,0,1.2,1],[-9.5,0,1.2,1],[0,-ZR,1.3,0]],obst:[[0,0,2.2]]},
    zyard:{rects:Y,walls:[[-6,-14,6,-14],[-30,14,-20,14],[20,-12,30,-12]],ramps:[[0,3.2,0,4.2,3,1.2],[0,-3.2,Math.PI,4.2,3,1.2],[-10,-10.6,Math.PI,4.2,3,1.2],[10,10.6,0,4.2,3,1.2]],
-     tele:[[-29,-29],[29,29],[29,-29],[-29,29],[-30,0],[30,0]],fire:[[-20,0,1.3,1],[20,0,1.3,1],[0,-20,1.2,0],[0,20,1.2,0]],obst:[[-4,-1,.7],[4,-1,.7],[-4,1,.7],[4,1,.7]]}}})();
+     tele:[[-ZR,-ZR],[ZR,ZR],[ZR,-ZR],[-ZR,ZR],[-ZR,0],[ZR,0]],fire:[[-20,0,1.3,1],[20,0,1.3,1],[0,-20,1.2,0],[0,20,1.2,0]],obst:[[-4,-1,.7],[4,-1,.7],[-4,1,.7],[4,1,.7]]}}})();
 for(const k of ZKEYS){const d=ZD[k];FEAT[k]={sc:0,z:1,tele:d.tele,fire:d.fire,ramps:d.ramps,obst:d.obst,pend:[],walls:d.walls,rects:d.rects}}
 LIGHTS.ztown=[0x7a88c0,0x1c2418,.5,0xb8c8ff,.68];LIGHTS.zyard=[0xd8c8a8,0x3a3020,.55,0xffd8a8,1.0];
 FOGS.ztown=0x1e2a22;FOGS.zyard=0x6a5a48;GRADE.ztown=[[-.01,.02,.03],[.01,.03,-.01]];GRADE.zyard=[[.02,0,-.01],[.04,.015,-.03]];
@@ -6358,6 +6358,7 @@ const throughRoutes={
   bridge:[[0,6,0,17],[0,-6,0,-17]]
 };
 function blockedLane(S,cars,x,z,r){
+  if(isZ(S.map)&&Math.abs(Math.max(Math.abs(x),Math.abs(z))-ZR)<1.65+r)return true;
   for(const [a,b,c,d] of throughRoutes[S.map]||[])if(laneDistance(x,z,a,b,c,d)<1.55+r)return true;
   for(const a of S.ramps)if(rampLane(a,x,z,r))return true;
   for(const c of cars)if(laneDistance(x,z,c.x,c.z,c.x+Math.sin(c.a)*4.5,c.z+Math.cos(c.a)*4.5)<1.25+r)return true;
@@ -8726,7 +8727,7 @@ function updateCarVisual(c,dt){
 function camera(dt,now){
   const w=innerWidth,h=innerHeight,t25=Math.tan(25*Math.PI/180);
   // Keep the 16-bit mobile depth buffer precise during the high pinball overview.
-  if(!G||!MP?.pin)cam.near=.8;
+  if(!G||!(MP?.pin||isZ(G.map)))cam.near=.8;
   if(!G){ // showroom
     if(!layoutDirty&&(now-(camera.lt||0)>500||camera.lw!==w||camera.lh!==h)){layoutDirty=true}
     if(layoutDirty){layoutDirty=false;camera.lt=now;camera.lw=w;camera.lh=h;const p=document.querySelector(`#${screen} .panel`),bar=document.querySelector(`#${screen} .bar`);
@@ -8763,7 +8764,10 @@ function camera(dt,now){
   if(slowMo>0&&slowC){const q=pAlive?p:slowC;tx=(slowC.x*2+q.x)/3;tz=(slowC.z*2+q.z)/3;span*=.78}
   camT.x+=(tx-camT.x)*Math.min(1,dt*(slowMo>0?5:3));camT.z+=(tz-camT.z)*Math.min(1,dt*(slowMo>0?5:3));
   const dist=portrait?span/(t25*cam.aspect):span/t25,hgt=dist*(portrait?.84:.9),back=dist*(portrait?.54:.44);
-  if(MP?.pin){
+  if(isZ(G.map)&&scene.fog&&G.wx==='night'){
+    scene.fog.near=dist+5;scene.fog.far=dist+58
+  }
+  if(MP?.pin||isZ(G.map)){
     const near=Math.max(.8,dist*.42);
     if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   }
@@ -8857,7 +8861,7 @@ if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();ret
 const WXM={farm:['rain'],mill:['rain'],vine:['rain'],city:['rain','night'],parking:['rain','night'],bridge:['rain','night'],crater:['night'],ztown:['rain','night','fog'],zyard:['rain','fog','night']};
 const WXT={rain:'🌧 Дощ: дорога слизька',fog:'🌫 Туман: суперників видно пізно',night:'🌙 Ніч: світять лише фари'};
 let WXS=null;
-function weatherEnd(){if(!WXS)return;if(WXS.env!==undefined)scene.environment=WXS.env;if(WXS.rain)scene.remove(WXS.rain);for(const {b,v} of WXS.beams){b.parent?.remove(b);liftLights(v,0)}WXS=null}
+function weatherEnd(){if(!WXS)return;if(WXS.street)WXS.street.emissiveIntensity=.08;if(WXS.env!==undefined)scene.environment=WXS.env;if(WXS.rain)scene.remove(WXS.rain);for(const {b,v} of WXS.beams){b.parent?.remove(b);liftLights(v,0)}WXS=null}
 function weatherStart(){weatherEnd();if(!G||G.mode!=='derby'||G.tut||(typeof NET!=='undefined'&&NET&&NET.role))return;const opts=WXM[G.map];if(!opts)return;
   const kind=window.__wx!==undefined?window.__wx:(Math.random()<.35?pick(opts):null);if(!kind)return;G.wx=kind;WXS={kind,beams:[]};
   if(kind==='rain'){hemi.intensity*=.7;sun.intensity*=.5;sunS.intensity*=.5;scene.fog=new THREE.Fog(0x5a6470,22,90);if(window.FX)FX.comp.uniforms.ex.value*=.85;
@@ -8865,13 +8869,21 @@ function weatherStart(){weatherEnd();if(!G||G.mode!=='derby'||G.tut||(typeof NET
     for(let i=0;i<N;i++)WXS.drops.push([rnd(-22,22),rnd(0,16),rnd(-22,22),rnd(22,30)]);
     WXS.rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb8d0ff,transparent:true,opacity:.42,depthWrite:false}));WXS.rain.frustumCulled=false;scene.add(WXS.rain)}
   else if(kind==='fog'){hemi.intensity*=.9;sun.intensity*=.7;sunS.intensity*=.7;scene.fog=new THREE.Fog(0xc4c8d0,12,52);if(window.FX)FX.comp.uniforms.ex.value*=.95}
-  else if(kind==='night'){hemi.intensity*=.32;sun.intensity*=.22;sunS.intensity*=.22;scene.fog=new THREE.Fog(0x0c1024,30,120);WXS.env=scene.environment;scene.environment=null;if(window.FX){FX.comp.uniforms.ex.value*=.6;FX.comp.uniforms.bloom.value=Math.max(FX.comp.uniforms.bloom.value,.8)}
+  else if(kind==='night'){
+    if(isZ(G.map)){
+      hemi.color.setHex(0xb5cdff);hemi.groundColor.setHex(0x596687);hemi.intensity=.85;
+      sun.color.setHex(0x9ebaff);sunS.color.copy(sun.color);sun.intensity=.65*(1-SUNK);sunS.intensity=.65*SUNK;
+      scene.fog=new THREE.Fog(0x152642,75,135);
+      WXS.street=mapGroups[G.map].userData.street;WXS.street.emissiveIntensity=1;
+      if(window.FX)FX.comp.uniforms.ex.value=1.02
+    }else{hemi.intensity*=.32;sun.intensity*=.22;sunS.intensity*=.22;scene.fog=new THREE.Fog(0x0c1024,30,120);if(window.FX)FX.comp.uniforms.ex.value*=.6}
+    WXS.env=scene.environment;scene.environment=null;if(window.FX){FX.comp.uniforms.bloom.value=Math.max(FX.comp.uniforms.bloom.value,.8)}
     WXS.time=0;
     for(const c of G.cars){
       const v=c.v,b=roadLight(v);b.visible=!v.popup;
       WXS.beams.push({b,v,c});
     }}
-  setTimeout(()=>{if(G&&G.wx===kind)feed(WXT[kind])},300)}
+  setTimeout(()=>{if(G&&G.wx===kind)feed(kind==='night'&&isZ(G.map)?'🌙 Ніч · тримайся освітлених вулиць':WXT[kind])},300)}
 function weatherStep(dt){
   if(!WXS||!G)return;
   if(WXS.kind==='night'){
@@ -9336,7 +9348,7 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
     if(!town){x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=2;for(let i=1;i<16;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,h);x.stroke();x.beginPath();x.moveTo(0,i*64);x.lineTo(w,i*64);x.stroke()}}
     for(const r of f.rects){const pad=town?1.3:.6;x.fillStyle=town?'#8a8780':'#4d4a44';x.fillRect(P(r[0]-r[2]-pad),P(r[1]-r[3]-pad),(r[2]+pad)*2/(ZH*2)*w,(r[3]+pad)*2/(ZH*2)*h);
       if(town){x.strokeStyle='#5c5a55';x.lineWidth=3;x.strokeRect(P(r[0]-r[2]-pad),P(r[1]-r[3]-pad),(r[2]+pad)*2/(ZH*2)*w,(r[3]+pad)*2/(ZH*2)*h)}}
-    if(town){x.strokeStyle='rgba(240,230,200,.55)';x.lineWidth=3;x.setLineDash([18,16]);for(const c of [-9.5,9.5,-29,29]){x.beginPath();x.moveTo(P(c),0);x.lineTo(P(c),h);x.stroke();x.beginPath();x.moveTo(0,P(c));x.lineTo(w,P(c));x.stroke()}x.setLineDash([]);
+    if(town){x.strokeStyle='rgba(240,230,200,.55)';x.lineWidth=3;x.setLineDash([18,16]);for(const c of [-9.5,9.5,-ZR,ZR]){x.beginPath();x.moveTo(P(c),0);x.lineTo(P(c),h);x.stroke();x.beginPath();x.moveTo(0,P(c));x.lineTo(w,P(c));x.stroke()}x.setLineDash([]);
       x.fillStyle='rgba(240,240,235,.6)';for(const c of [-9.5,9.5])for(const d of [-13.5,13.5,-5.5,5.5])for(let i=-3;i<=3;i++){x.fillRect(P(c+i*1.1)-4,P(d)-12,8,24);x.fillRect(P(d)-12,P(c+i*1.1)-4,24,8)}
       x.fillStyle='rgba(120,20,20,.35)';for(let i=0;i<12;i++){const px=Math.random()*w,py=Math.random()*h;x.beginPath();x.ellipse(px,py,8+Math.random()*20,5+Math.random()*10,Math.random()*3,0,7);x.fill()}}
     else{x.fillStyle='rgba(255,200,40,.75)';for(const r of f.rects)if(r[5]==='c'){x.fillRect(P(r[0]-r[2]-.6),P(r[1]-r[3]-.6),(r[2]+.6)*2/(ZH*2)*w,4);x.fillRect(P(r[0]-r[2]-.6),P(r[1]+r[3]+.6)-4,(r[2]+.6)*2/(ZH*2)*w,4)}
@@ -9351,6 +9363,14 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
       for(let i=0;i<10;i++){const px=Math.random()*w,py=Math.random()*h;x.fillStyle='rgba(70,90,110,.28)';x.beginPath();x.ellipse(px,py,10+Math.random()*20,8+Math.random()*14,Math.random()*3,0,7);x.fill();
         x.strokeStyle='rgba(200,220,240,.25)';x.lineWidth=2;x.stroke()}
       x.strokeStyle='rgba(30,25,20,.5)';x.lineWidth=2;for(let i=0;i<30;i++){let px=Math.random()*w,py=Math.random()*h;x.beginPath();x.moveTo(px,py);for(let k=0;k<5;k++){px+=rnd(-14,14);py+=rnd(-14,14);x.lineTo(px,py)}x.stroke()}}
+    // Continuous edge lines and chevrons around the new bypass.
+    x.save();x.strokeStyle=town?'#c4d2e6':'#ffb838';x.globalAlpha=.72;x.lineWidth=3;
+    const edge=ZR+3.1;x.strokeRect(P(-edge),P(-edge),P(edge)-P(-edge),P(edge)-P(-edge));
+    x.translate(w/2,h/2);x.scale(w/(2*ZH),h/(2*ZH));x.lineWidth=.21;
+    for(let k=0;k<4;k++){x.rotate(Math.PI/2);
+      for(const d of [-24,-14,14,24])for(const i of [-.5,.5]){
+        x.beginPath();x.moveTo(d+i-.45,ZR+2.25);x.lineTo(d+i,ZR+1.55);x.lineTo(d+i-.45,ZR+.85);x.stroke()}}
+    x.restore();
     // zombie hand-prints / tyre scuffs
     x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=5;for(let i=0;i<25;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,30+Math.random()*60,a,a+1.2);x.stroke()}});
   const top=new THREE.Mesh(new THREE.PlaneGeometry(ZH*2,ZH*2),new THREE.MeshStandardMaterial({map:tex,roughness:.92}));top.rotation.x=-Math.PI/2;top.receiveShadow=true;top.userData.keep=true;g.add(top);
@@ -9415,10 +9435,11 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
       while(x.measureText(s).width>440&&fs>30){fs-=4;x.font=`900 ${fs}px Arial Black,Arial,sans-serif`}
       x.lineJoin='round';x.shadowColor=col;x.shadowBlur=26;x.strokeStyle=col;x.lineWidth=12;x.strokeText(s,cx,cy);x.shadowBlur=10;x.lineWidth=6;x.strokeText(s,cx,cy);
       x.shadowBlur=0;x.fillStyle='#fff';x.fillText(s,cx,cy);x.strokeStyle=col;x.lineWidth=3;x.strokeRect(cx-250+6,cy-64+8,488,112)})});
-  const neonM=new THREE.MeshBasicMaterial({map:atlas,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),
+  const neonM=new THREE.MeshBasicMaterial({map:atlas,fog:false,toneMapped:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),
     flk=[neonM.clone(),neonM.clone()],backM=std(0x15151a,{roughness:.6}),
-    spillM=NC.map(c=>new THREE.MeshBasicMaterial({map:blobTex,color:c,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending})),
-    tubeM=NC.map(c=>new THREE.MeshBasicMaterial({color:c})),spillG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+    tubeM=NC.map(c=>new THREE.MeshBasicMaterial({color:c,fog:false})),pools=[];
+  // World X/Z matches the painted road UVs. Bake all soft pools into one map per arena.
+  const pool=(x,z,yaw,offset,rx,rz,color,power)=>pools.push([x+Math.sin(yaw)*offset,z+Math.cos(yaw)*offset,yaw,rx,rz,color,power]);
   let si=Math.floor(Math.random()*NW.length),fi=0;
   // sign: parent-local position, facing direction (yaw), word index, width; spill drops light on the ground in front of it
   const sign=(par,x,y,z,yaw,w,opt={})=>{const i=opt.i!=null?opt.i:si++%NW.length,c=i%NC.length,h=w/4,s=new THREE.Group();s.position.set(x,y,z);s.rotation.order='YXZ';s.rotation.y=yaw;if(opt.roll)s.rotation.z=opt.roll;if(opt.tilt)s.rotation.x=-opt.tilt;par.add(s);
@@ -9426,21 +9447,29 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
     const ge=new THREE.PlaneGeometry(w,h),uv=ge.attributes.uv,u0=(i%2)*.5,v1=1-Math.floor(i/2)/8,v0=v1-1/8;
     for(let k=0;k<uv.count;k++)uv.setXY(k,u0+uv.getX(k)*.5,v0+uv.getY(k)/8);
     const fl=opt.flick||(Math.random()<.12&&fi<6);if(fl)fi++;const f=new THREE.Mesh(ge,fl?flk[fi%2]:neonM);f.position.z=.06;f.renderOrder=2;s.add(f);
-    if(!opt.noSpill){const sp=new THREE.Mesh(spillG,spillM[c]);s.updateMatrixWorld(true);const fwd=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
-      sp.position.set(x+fwd.x*(opt.sd||1.3),.03-y+y,z+fwd.z*(opt.sd||1.3));sp.position.y=.035;sp.rotation.y=yaw;sp.scale.set(w*1.5,1,opt.sl||2.6);sp.renderOrder=-1;par.add(sp)}
+    if(!opt.noSpill)pool(x,z,yaw,opt.sd||1.4,w*1.25,opt.sl||3.8,NC[c],.49);
     return s};
   const lamp=(par,x,y,z,yaw,col)=>{const l=new THREE.Group();l.position.set(x,y,z);l.rotation.y=yaw;par.add(l);
     const arm=new THREE.Mesh(box(.12,.12,.7),dk);arm.position.z=.35;l.add(arm);const hd=new THREE.Mesh(box(.5,.16,.34),dk);hd.position.set(0,-.05,.72);l.add(hd);
-    const gl=new THREE.Sprite(glowMat(col||(town?0xffc070:0xfff0d0)));gl.position.set(0,-.25,.72);gl.scale.setScalar(town?2.6:3.4);l.add(gl);
-    const sp=new THREE.Mesh(spillG,cg('lampSpill'+key,()=>new THREE.MeshBasicMaterial({map:blobTex,color:town?0xffb060:0xfff0c0,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending})));
-    sp.position.set(0,.04-y,2);sp.scale.set(4.5,1,4);sp.renderOrder=-1;l.add(sp)};
+    const tint=col||(town?0xffbe72:0xd5f2ff);
+    const lens=new THREE.Mesh(box(.51,.095,.35),cg('streetLens'+tint,()=>new THREE.MeshBasicMaterial({color:tint,fog:false})));
+    lens.position.set(0,-.14,.72);l.add(lens);
+    const gl=new THREE.Sprite(cg('streetGlow'+tint,()=>Object.assign(glowMat(tint),{fog:false,opacity:.8})));
+    gl.position.set(0,-.19,.88);gl.scale.setScalar(town?2.45:3);l.add(gl);
+    pool(x,z,yaw,2.9,5.6,6.6,tint,.59)};
+  // Posts stay inside the perimeter barrier, with their heads facing the road.
+  for(let k=0;k<4;k++)for(const d of [-28,-14,0,14,28]){
+    const a=k*Math.PI/2,x=Math.sin(a)*(ZH-.32)+Math.cos(a)*d,z=Math.cos(a)*(ZH-.32)-Math.sin(a)*d;
+    const post=new THREE.Mesh(cyl(.085,.14,4.6,6),dk);post.position.set(x,2.3,z);g.add(post);
+    lamp(g,x,4.6,z,a+Math.PI)
+  }
   // faces of a rect that look onto a street: [outward yaw, local offset to the face, face half length]
   const faces=r=>{const [x,z,hw,hd]=r,o=[];
     for(const [yaw,ox,oz,len] of [[0,0,hd,hw],[Math.PI,0,-hd,hw],[Math.PI/2,hw,0,hd],[-Math.PI/2,-hw,0,hd]]){
       const px=x+Math.sin(yaw)*(Math.abs(ox||oz)+1),pz=z+Math.cos(yaw)*(Math.abs(ox||oz)+1);
       if(f.rects.some(q=>q!==r&&Math.abs(px-q[0])<q[2]+.5&&Math.abs(pz-q[1])<q[3]+.5))continue;o.push([yaw,ox,oz,len])}return o};
   if(town){let bi=0;for(const r of f.rects){const [x,z,hw,hd,h]=r,fs=faces(r);bi++;
-      for(const [yaw,ox,oz,len] of fs){if(Math.random()<.2)continue;const along=rnd(-len+2.4,len-2.4),w=rnd(2.6,3.6),
+      for(const [yaw,ox,oz,len] of fs){if(len<2)continue;const along=rnd(-len+2.4,len-2.4),w=rnd(2.6,3.6),
           lx=Math.cos(yaw)*along,lz=-Math.sin(yaw)*along;
         sign(g,x+ox*1+Math.sin(yaw)*.08+lx,rnd(2.3,2.9),z+oz+Math.cos(yaw)*.08+lz,yaw,w)}
       // rooftop sign leaning back so the camera above reads it, neon trim along the parapet
@@ -9454,7 +9483,7 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
       // wall lamps on the corners that face crossroads
       if(fs.length>1){const [yaw,ox,oz,len]=fs[1];lamp(g,x+ox+Math.cos(yaw)*(len-.8),3.6,z+oz-Math.sin(yaw)*(len-.8),yaw)}}
     // tall rooftop billboards on the outer ring of buildings, facing the arena
-    for(let k=0;k<4;k++)for(let i=-ZH+7;i<ZH-3;i+=14){const a=k*Math.PI/2,lx=i+3.5,lz=ZH-.05,px=lx*Math.cos(a)+lz*Math.sin(a),pz=-lx*Math.sin(a)+lz*Math.cos(a);
+    for(let k=0;k<4;k++)for(let i=-ZH+7;i<ZH-3;i+=14){const a=k*Math.PI/2,lx=i+3,lz=ZH-.14,px=lx*Math.cos(a)+lz*Math.sin(a),pz=-lx*Math.sin(a)+lz*Math.cos(a);
       sign(g,px,rnd(4.2,5.6),pz,a+Math.PI,rnd(4.2,5.4),{sd:2.2,sl:3.5})}}
   else{// warehouses: big name over the doors, floodlights on the roof edge
     for(const r of f.rects.filter(q=>q[5]==='w')){const [x,z,hw,hd,h]=r,s=z>0?-1:1;
@@ -9462,15 +9491,26 @@ for(const key of ZKEYS){const g=new THREE.Group();scene.add(g);mapGroups[key]=g;
       for(const dx of [-hw+1.2,hw-1.2])lamp(g,x+dx,h-.4,z+s*hd,s>0?0:Math.PI,0xfff4dc);
       sign(g,x+s*(hw+.08),2.8,z,s>0?Math.PI/2:-Math.PI/2,3.2,{})}
     // container stacks get dock numbers and warning signs
-    let ci2=0;for(const r of f.rects.filter(q=>q[5]==='c')){if(ci2++%2)continue;const [x,z,hw,hd,h]=r,fs=faces(r);if(!fs.length)continue;const [yaw,ox,oz]=fs[0];
+    let ci2=0;for(const r of f.rects.filter(q=>q[5]==='c')){if(ci2++%2){const [x,z,hw,hd,h]=r,yaw=hw>hd?(z<0?Math.PI:0):(x<0?-Math.PI/2:Math.PI/2);lamp(g,x+Math.sin(yaw)*hw,h-.25,z+Math.cos(yaw)*hd,yaw,0xffd798);continue}const [x,z,hw,hd,h]=r,fs=faces(r);if(!fs.length)continue;const [yaw,ox,oz]=fs[0];
       sign(g,x+ox+Math.sin(yaw)*.06,Math.min(h,2.6)-.7,z+oz+Math.cos(yaw)*.06,yaw,2.4,{})}
     // fence floodlights at the corners (outside the play area) and gate signs
-    for(const [x,z] of [[-30,-30],[30,30],[-30,30],[30,-30]]){const p=new THREE.Mesh(cyl(.09,.12,8,6),dk);p.position.set(x*1.15,4,z*1.15);p.castShadow=true;g.add(p);
-      const gl=new THREE.Sprite(GLOW.lamp);gl.position.set(x*1.13,7.8,z*1.13);gl.scale.setScalar(4.5);g.add(gl)}
+    for(const side of [-1,1])for(const dz of [-1,1])lamp(g,side*4,7,dz, dz>0?0:Math.PI,0xffde96);
     for(let k=0;k<4;k++){const a=k*Math.PI/2,lz=ZH-.1;sign(g,lz*Math.sin(a)+(k%2?0:8)*Math.cos(a),2.4,lz*Math.cos(a)-(k%2?0:8)*Math.sin(a),a+Math.PI,3.4,{sd:1.6})}}
+  if(town)pool(0,0,0,0,7,7,0x55ffdb,.54);
+  top.material.emissiveMap=canvasTex(512,512,(ctx,w,h)=>{
+    ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='lighter';
+    ctx.translate(w/2,h/2);ctx.scale(w/(2*ZH),h/(2*ZH));
+    for(const [x,z,a,rx,rz,col,power] of pools){
+      ctx.save();ctx.translate(x,z);ctx.rotate(-a);ctx.scale(rx,rz);
+      const grad=ctx.createRadialGradient(0,0,0,0,0,1),rgb=[col>>16,(col>>8)&255,col&255].join(',');
+      for(const [r,m] of [[0,1],[.28,.82],[.72,.24],[1,0]])grad.addColorStop(r,'rgba('+rgb+','+power*m+')');
+      ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
+    }
+  });
+  top.material.emissive.setHex(0xffffff);top.material.emissiveIntensity=.08;g.userData.street=top.material;
   mapAnim.push(t=>{if(!g.visible)return;const a=Math.sin(t*23)>.2||Math.sin(t*1.7)>-.6,b=(t*1.3%4)>.25||(t*9%1)<.5;flk[0].opacity=a?1:.12;flk[1].opacity=b?1:.15});
   // landmarks that match the solid obstacles: fountain in the town square, crane legs in the yard
-  if(town){const st=std(0x9a968c,{roughness:.9}),wt=new THREE.MeshStandardMaterial({color:0x3a6a5a,roughness:.15,metalness:.2});
+  if(town){const st=std(0x9a968c,{roughness:.9}),wt=new THREE.MeshStandardMaterial({color:0x3a6a5a,emissive:0x148b83,roughness:.15,metalness:.2});
     const bs=new THREE.Mesh(cyl(2.2,2.35,.7,24),st);bs.position.y=.35;bs.castShadow=bs.receiveShadow=true;g.add(bs);
     const w=new THREE.Mesh(cyl(1.9,1.9,.1,24),wt);w.position.y=.66;g.add(w);
     const c=new THREE.Mesh(cyl(.35,.5,1.6,12),st);c.position.y=1.3;c.castShadow=true;g.add(c);
