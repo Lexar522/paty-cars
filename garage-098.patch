@@ -1,0 +1,366 @@
+--- a/index.html
++++ b/index.html
+@@ -431,1 +431,53 @@
+-</style>
++#padBounds{position:fixed;inset:calc(var(--sa-top) + 108px) max(16px,var(--sa-right)) max(20px,var(--sa-bottom)) max(16px,var(--sa-left));pointer-events:none;visibility:hidden}
++#padEdit{position:fixed;inset:0;background:linear-gradient(#071427ed,#14263adc),repeating-linear-gradient(90deg,transparent 0 39px,#fff6 40px);z-index:9999;touch-action:none}
++#padTools{margin:calc(var(--sa-top) + 5px) auto;width:min(94%,450px);display:grid;grid-template-columns:repeat(4,1fr);gap:5px;text-align:center;align-items:center}
++#padTools button,#shopNav button{background:#1b3249;border:1px solid #46637b;border-radius:10px;font:700 12px Rubik,sans-serif;min-height:36px;padding:2px;white-space:nowrap}
++#padTools #padSave,#shopNav button.on{background:#ffc344;color:#101c29}
++#padScale{grid-column:span 3;width:100%;accent-color:#ffc344;height:24px}
++#padMsg{grid-column:span 4;color:#adefff;font-size:12px}
++#padEdit>button{position:fixed;border-radius:50%;border:2px solid #ffffff73;background:#415675;font:700 13px Rubik,sans-serif;touch-action:none;cursor:grab}
++#padEdit #paddash{background:#dc3051;font-size:17px}
++#padEdit #padabil{background:#017a86}
++#padEdit #pademoBtn{font-size:21px}
++#padEdit>button.sel{outline:3px solid #ffca49;outline-offset:3px}
++#hud #emoBar{max-width:calc(100vw - 12px);width:max-content}
++#shopNav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:sticky;top:-1px;z-index:5;padding:9px 0;background:#112033;border-bottom:1px solid #ffffff20;margin-bottom:10px}
++#garage .panel{padding-top:0;overscroll-behavior:contain}
++#garage .ck>small{font:700 14px Rubik,sans-serif;color:#c2d7e9}
++#garage .ck{margin:16px 0 0}
++#garage .citems{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,30%),1fr));gap:7px;overflow:visible;padding:7px 0}
++#garage .panel .ci{position:relative;padding:7px 2px;background:linear-gradient(155deg,#263a52,#142338);border:1px solid #3b5068;border-radius:12px;box-shadow:none;opacity:1;gap:4px}
++#garage .panel .ci.on{background:#393431;border:1px solid #ffc44b;box-shadow:inset 0 0 0 1px #ffc44b;color:#ffdb91}
++#garage .panel .ci.prev{background:#103748;outline:2px solid #67e4ff;outline-offset:-2px}
++#garage .ci small{font-size:11px;line-height:1.26;overflow-wrap:anywhere}
++#garage .ci[data-k=rim] svg{width:100%;height:62px}
++#garage .gsn{font-size:12px;opacity:.85;color:#9be5ff;margin:0}
++#garage h3{margin:6px 0;text-align:left}
++#garage .ci .tlk{font-size:9px}
++#pcKeys{display:none}
++@media(min-width:960px) and (orientation:landscape){
++ #home,#garage{--dock:clamp(398px,35vw,550px)}
++ #home .panel,#garage .panel{width:var(--dock);padding-inline:22px;scrollbar-color:#506985 #0b1828;scrollbar-width:thin}
++ #home .bar,#garage .bar{width:calc(100% - var(--dock) - 16px);max-width:860px;margin-inline:auto calc(var(--dock) + 16px);padding-left:12px}
++ #garage .panel{padding-top:var(--sa-top)}
++ #home .modes,#home .maps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;grid-template-rows:auto;scrollbar-width:thin;overflow:auto;scroll-snap-type:none;scrollbar-color:#546e85 transparent}
++ #home .modes::-webkit-scrollbar,#home .maps::-webkit-scrollbar{display:block;width:6px}
++ #home .modes::-webkit-scrollbar-thumb,#home .maps::-webkit-scrollbar-thumb{background:#546e85;border-radius:8px}
++ #home .modes{max-height:42vh}
++ #home .mode{padding:9px;min-height:91px}
++ #home .maps{max-height:22vh}
++ #home .maps .mapc{padding:0 3px;font-size:12px;white-space:normal}
++ #garage #gCars{grid-template-columns:repeat(auto-fit,minmax(144px,1fr))}
++ #garage .citems{grid-template-columns:repeat(4,minmax(0,1fr))}
++ #shopNav button{font-size:14px;min-height:42px}
++}
++@media(pointer:fine) and (hover:hover){
++ button:focus-visible{outline:3px solid #7eedff;outline-offset:-3px}
++ #garage button:hover:not(:disabled),#home button:hover:not(:disabled),#mSettings button:hover{filter:brightness(1.22);border-color:#95dfff}
++ #pcKeys{display:block;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#091729de;padding:7px 14px;font-size:12px;color:#c9deed;border-radius:10px;white-space:nowrap;pointer-events:none}
++ #pcKeys b{color:#ffd178}
++ body:not(.joyFix) #hud #joyG{opacity:0}
++ #hud #hint{display:none}
++}
++@media(max-width:850px){#hud #pcKeys{display:none}}
++</style>
+@@ -477,1 +529,2 @@
+-    <div class="tabs" id="gTabs"></div>
++<nav id="shopNav"><button data-page="fleet">Авто</button><button data-page="gTune">Тюнінг</button><button data-page="gStyle">Стиль</button><button data-page="gUp">Прокачка</button></nav><div id="fleet">
++    <div class="tabs" id="gTabs"></div>
+@@ -483,1 +536,1 @@
+-    <button class="btn" id="gAct">Обрати</button>
++    <button class="btn" id="gAct">Обрати</button></div>
+@@ -495,1 +548,1 @@
+-  <div id="joyG"><i></i></div>
++<div id="pcKeys"><b>WASD / ↑↓←→</b> рух　 <b>Пробіл</b> дія　 <b>E</b> здібність　 <b>Esc</b> пауза</div>  <div id="joyG"><i></i></div>
+@@ -509,1 +562,10 @@
+-<div class="modal hide" id="mSettings"><div class="card">
++<div id="padBounds"></div>
++<div id="padEdit" class="hide" role="dialog" aria-label="Розкладка керування">
++ <div id="padTools">
++  <button id="padCancel">Назад</button><button id="padSwap">⇄ Сторони</button><button id="padReset">Скинути</button><button id="padSave">Зберегти</button>
++  <input id="padScale" type="range" min="80" max="135" step="5" aria-label="Розмір"><b id="padPct"></b>
++  <small id="padMsg" aria-live="polite"></small>
++ </div>
++ <button id="padjoyG">Джойстик</button><button id="paddash">ТАРАН</button><button id="padabil">Навичка</button><button id="pademoBtn">😀</button>
++</div>
++<div class="modal hide" id="mSettings"><div class="card">
+@@ -515,1 +577,3 @@
+-  <div class="set"><small>Розмір джойстика й кнопок</small><div class="seg" data-k="ctl"><button data-v="0">Малий</button><button data-v="1">Середній</button><button data-v="2">Великий</button></div></div>
++  <div class="set"><small>Розмір джойстика й кнопок</small><div class="seg" data-k="ctl"><button data-v="0">Малий</button><button data-v="1">Середній</button><button data-v="2">Великий</button></div></div>
++<div class="set"><small>Сторона джойстика</small><div class="seg" data-k="joyRight"><button data-v="0">Зліва</button><button data-v="1">Справа</button></div></div>
++<button id="editControls" class="btn">Налаштувати кнопки</button>
+@@ -607,1 +671,1 @@
+-const VER='0.9.97',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
++const VER='0.9.98',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+@@ -978,1 +1042,8 @@
+-const wheelVC=(rim,dark,cap,off,pc)=>cg('wvc'+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+pc.getHexString(),()=>vcMerge([[rim,(off?MAT.rimOff:MAT.rim).color],[dark,(off?MAT.barrelOff:MAT.barrel).color],...(cap?[[cap,pc]]:[])]));
++const wheelVC=(rim,dark,cap,off,pc)=>cg('wvc'+rim.uuid+dark.uuid+(cap?cap.uuid+pc.getHexString():'')+(off?1:0),()=>{
++ const g=vcMerge([[rim,(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x10141c)],...(cap?[[cap,pc]]:[])]);
++ for(const [start,n,hex] of dark.userData.tints){
++   const c=new THREE.Color(hex),base=rim.attributes.position.count+start;
++   for(let i=base;i<base+n;i++)g.attributes.color.setXYZ(i,c.r,c.g,c.b)
++ }
++ return g
++});
+@@ -991,1 +1062,1 @@
+-  const rimP=[],darkP=[],capP=[];const face=h+.005;
++  const rimP=[],darkP=brakes(ri,h),capP=[];const face=h+.005;
+@@ -994,2 +1065,1 @@
+-    darkP.push([new THREE.CylinderGeometry(ri-.02,ri-.02,.01,28),M4(X-sd*.06,0,0,0,0,Math.PI/2)]);    // dark dish behind spokes
+-    darkP.push([new THREE.CylinderGeometry(r*.46,r*.46,.02,24),M4(X-sd*.1,0,0,0,0,Math.PI/2)]);        // brake disc
++
+@@ -1037,1 +1107,1 @@
+-      darkP.push([new THREE.CylinderGeometry(ri-.023,ri-.023,.012,28),M4(X-sd*.051,0,0,0,0,R)]);
++
+@@ -1057,1 +1127,1 @@
+-      darkP.push([new THREE.CylinderGeometry(ri-.018,ri-.018,.008,24),M4(X-sd*.046,0,0,0,0,R)]);
++
+@@ -1064,1 +1134,1 @@
+-  const cal=new THREE.BoxGeometry(.06,r*.16,r*.28);cal.translate(0,r*.38,0);
++  const cal=new THREE.BoxGeometry(h*.2,ri*.235,ri*.52);cal.translate(0,ri*.61,0);
+@@ -1065,1 +1135,1 @@
+-  return {tyre,rim:mergeG(rimP),dark:mergeG(darkP),cap:mergeG(capP),cal:mergeG([[cal,M4(-h+.09)],[cal,M4(h-.09)]])}})}
++  return {tyre,ri,rim:mergeG(rimP),dark:wheelBack(darkP),cap:mergeG(capP),cal:mergeG([[cal,M4(-h*.55)],[cal,M4(h*.55)]])}})}
+@@ -1787,1 +1857,1 @@
+-    root.add(p);wheels.push({p,s,r,front,w,rimCount:G.rim.index?.count||G.rim.attributes.position.count})}};
++    root.add(p);wheels.push({p,s,r,front,w,ri:G.ri,rimCount:G.rim.index?.count||G.rim.attributes.position.count})}};
+@@ -2739,1 +2809,1 @@
+-  document.body.className=m==='derby'?'map-'+map:(m||'');bakeShadows();scene.fog=m?new THREE.Fog(m==='derby'?FOGS[map]:FOG[m],85,190):null;clearSkids()}
++  document.body.className=m==='derby'?'map-'+map:(m||'');document.body.classList.toggle('joyFix',!!save.joyFix);bakeShadows();scene.fog=m?new THREE.Fog(m==='derby'?FOGS[map]:FOG[m],85,190):null;clearSkids()}
+@@ -7025,1 +7095,76 @@
+-const CTLS=[.82,1,1.2];function applyCtl(){const k=CTLS[save.ctl]||1;JR=60*k;document.body.style.setProperty('--cs',k);document.body.classList.toggle('joyFix',!!save.joyFix)}
++const CTLS=[.82,1,1.2],pads={joyG:116,dash:104,abil:78,emoBtn:46};
++let draft=null,dragPad=null,selectedPad='joyG';
++const orientationKey=()=>innerWidth>innerHeight?'wide':'tall';
++function padLayout(cfg,defaults=false){
++ const b=$('padBounds').getBoundingClientRect();
++ const [l,t,w,h]=Number.isFinite(b.width)&&b.width>0?[b.left,b.top,b.width,b.height]:[14,108,innerWidth-28,innerHeight-126];
++ const data=defaults?{}:cfg.pads?.[orientationKey()]||{};
++ const k=Math.min(CTLS[cfg.ctl]||1,w/310,h/186),items=[],wide=w>410*k;
++ for(const [id,size] of Object.entries(pads)){
++   const p=data[id]||{},scale=clamp(p.scale||1,.8,1.35);
++   const r=Math.min(size*k*scale/2,w*.24,h*.47);
++   let x,y;
++   if(id==='joyG'){x=r+14;y=h-r-34}
++   if(id==='dash'){x=w-r-7;y=h-r-8}
++   if(id==='abil'){x=w-(wide?166:59)*k;y=h-(wide?51:164)*k}
++   if(id==='emoBtn'){x=w-(wide?59:134)*k;y=h-(wide?158:129)*k}
++   x=clamp((p.x??x/w)*w,r,id==='joyG'?w/2:w-r);y=clamp((p.y??y/h)*h,r,h-r);
++   items.push({id,size,r,scale,x:l+(cfg.joyRight?w-x:x),y:t+y})
++ }
++ const bad=items.some((a,i)=>items.slice(i+1).some(b=>Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r+8*k));
++ if(bad&&!defaults&&!draft)return padLayout(cfg,true);
++ return {items,bad,l,t,w,h}
++}
++function applyCtl(){
++ const cfg=draft||save,{items,bad}=padLayout(cfg);
++ if(!draft){
++   document.body.style.setProperty('--cs',CTLS[cfg.ctl]||1);document.body.classList.toggle('joyFix',!!cfg.joyFix);
++   $('hint').textContent=cfg.joyRight?'Тягни пальцем справа, щоб їхати. Таран зліва.':'Тягни пальцем зліва, щоб їхати. Таран справа.'
++ }
++ for(const {id,x,y,r,size,scale} of items){
++   const el=$(draft?'pad'+id:id),s=r*2/size;
++   Object.assign(el.style,{left:x-size/2+'px',top:y-size/2+'px',width:size+'px',height:size+'px',bottom:'auto',right:'auto',transformOrigin:'center',scale:String(s)});
++   if(draft){
++     el.classList.toggle('sel',id===selectedPad);
++     if(id===selectedPad){$('padScale').value=Math.round(scale*100);$('padPct').textContent=Math.round(scale*100)+'%'}
++   }else if(id==='joyG'){JR=60*s;$('joy').style.scale=String(s)}
++   else if(id==='emoBtn')Object.assign($('emoBar').style,{left:clamp(x-108,6,innerWidth-222)+'px',top:(y-r>85?y-r-62:y+r+8)+'px',right:'auto',bottom:'auto'})
++ }
++ if(draft){
++   $('padSave').disabled=bad;
++   $('padMsg').textContent=bad?'Розсунь кнопки або зменш розмір':'Перетягуй кнопки · повзунок змінює розмір'
++ }
++}
++function editPad(){
++ const data=draft.pads[orientationKey()]??={};
++ return data[selectedPad]??={}
++}
++$('editControls').onclick=()=>{
++ draft={ctl:save.ctl,joyRight:save.joyRight,pads:JSON.parse(JSON.stringify(save.pads||{}))};
++ $('mSettings').classList.add('hide');$('padEdit').classList.remove('hide');applyCtl()
++};
++function closePad(commit){
++ if(commit){Object.assign(save,draft);persist();renderSettings()}
++ draft=dragPad=null;$('padEdit').classList.add('hide');$('mSettings').classList.remove('hide');applyCtl()
++}
++$('padCancel').onclick=()=>closePad(false);
++$('padSave').onclick=()=>{if(!$('padSave').disabled)closePad(true)};
++$('padSwap').onclick=()=>{draft.joyRight=+!draft.joyRight;applyCtl()};
++$('padReset').onclick=()=>{delete draft.pads[orientationKey()];draft.joyRight=0;applyCtl()};
++$('padScale').oninput=e=>{editPad().scale=+e.target.value/100;applyCtl()};
++$('padEdit').onpointerdown=e=>e.stopPropagation();
++for(const id in pads){
++ const el=$('pad'+id);
++ el.onpointerdown=e=>{
++   if(dragPad)return;
++   const a=padLayout(draft).items.find(p=>p.id===id);
++   selectedPad=id;dragPad={pid:e.pointerId,x:e.clientX-a.x,y:e.clientY-a.y};
++   el.setPointerCapture(e.pointerId);applyCtl()
++ };
++ el.onpointermove=e=>{
++   if(e.pointerId!==dragPad?.pid)return;
++   const {l,t,w,h}=padLayout(draft),x=(e.clientX-dragPad.x-l)/w;
++   Object.assign(editPad(),{x:clamp(draft.joyRight?1-x:x,0,id==='joyG'?.5:1),y:clamp((e.clientY-dragPad.y-t)/h,0,1)});applyCtl()
++ };
++ el.onlostpointercapture=el.onpointerup=el.onpointercancel=e=>{if(e.pointerId===dragPad?.pid)dragPad=null}
++}
+@@ -7041,1 +7186,1 @@
+-addEventListener('keydown',e=>{
++addEventListener('keydown',e=>{if(draft){if(e.code==='Escape')closePad(false);return}
+@@ -7054,1 +7199,1 @@
+-  if(e.clientX>innerWidth*.62)return;
++  if((save.joyRight?innerWidth-e.clientX:e.clientX)>innerWidth*.62)return;
+@@ -8237,1 +8382,1 @@
+-function ui(s){if(s!=='garage')resetInspection();screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
++function ui(s){if(s==='garage')shopPage='fleet';if(s!=='garage')resetInspection();screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
+@@ -8241,1 +8386,1 @@
+-function closeAll(){for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
++function closeAll(){if(draft)closePad(false);for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
+@@ -8345,1 +8490,1 @@
+-const COSK={trail:'Слід',top:'Прикраса',glow:'Підсвітка',wheel:'Диски',boom:'Ефект скидання',exh:'Вихлоп при ривку',head:'Водій',frame:'Рамка профілю'};
++const COSK={trail:'Слід',top:'Прикраса',glow:'Підсвітка',wheel:'Колір дисків',boom:'Ефект скидання',exh:'Вихлоп при ривку',head:'Водій',frame:'Рамка профілю'};
+@@ -8426,1 +8571,1 @@
+-const TUNEK={sp:'Спойлер',rim:'Диски',kit:'Обвіс',fin:'Фарба',liv:'Наклейки',tint:'Скло',led:'Фари'};
++const TUNEK={rim:'Диски',sp:'Спойлер',kit:'Обвіс',fin:'Фарба',liv:'Наклейки',tint:'Скло',led:'Фари'};
+@@ -8434,12 +8579,58 @@
+-function rimGeo(r,w,st){return cg(`rimT${r},${w},${st}`,()=>{if(st==='rim_off'){const g=wheelGeo(r,w,'off');return {rim:g.rim,dark:g.dark}}
+-  const h=w/2,ri=r*.66,rimP=[],darkP=[];
+-  for(const sd of [-1,1]){const X=sd*(h+.005);rimP.push([new THREE.TorusGeometry(ri-.012,st==='rim_deep'?.04:.022,6,28),M4(X,0,0,0,Math.PI/2)]);
+-    darkP.push([new THREE.CylinderGeometry(ri-.02,ri-.02,.01,28),M4(X-sd*(st==='rim_deep'?.1:.06),0,0,0,0,Math.PI/2)]);darkP.push([new THREE.CylinderGeometry(r*.46,r*.46,.02,24),M4(X-sd*.12,0,0,0,0,Math.PI/2)]);
+-    const spoke=(a,wd,th,off,tw,ln)=>{const len=ln||ri-r*.14,g=new THREE.BoxGeometry(th,wd,len);g.translate(0,0,r*.14+len/2-.01);rimP.push([g,M4(X-sd*(off||.02),0,0,a,tw||0)])};
+-    if(st==='rim_mesh'){for(let k=0;k<12;k++){const a=k/12*Math.PI*2;spoke(a+.18,r*.035,.02);spoke(a-.18,r*.035,.02)}}
+-    else if(st==='rim_turbo'){for(let k=0;k<14;k++)spoke(k/14*Math.PI*2,r*.1,.012,.03,.55*sd)}
+-    else if(st==='rim_aero'){rimP.push([new THREE.CylinderGeometry(ri-.03,ri-.03,.02,28),M4(X-sd*.015,0,0,0,0,Math.PI/2)]);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;darkP.push([new THREE.CylinderGeometry(r*.09,r*.09,.03,12),M4(X,Math.sin(a)*r*.4,Math.cos(a)*r*.4,0,0,Math.PI/2)])}}
+-    else if(st==='rim_star'){for(let k=0;k<5;k++){const a=k/5*Math.PI*2;spoke(a+.09,r*.06,.03);spoke(a-.09,r*.06,.03)}}
+-    else if(st==='rim_deep'){for(let k=0;k<6;k++)spoke(k/6*Math.PI*2,r*.08,.03,.09,0,ri*.75)}
+-    rimP.push([new THREE.CylinderGeometry(r*.17,r*.2,.05,14),M4(X,0,0,0,0,Math.PI/2*sd)])}
+-  return {rim:mergeG(rimP),dark:mergeG(darkP)}})}
++function brakes(ri,h){
++ const p=[];
++ for(const sd of [-1,1]){
++  const at=(d,y=0,z=0)=>M4(sd*h*d,y,z,0,sd*Math.PI/2);
++  p.push([new THREE.CircleGeometry(ri,32),at(.08)]);
++  p.push([new THREE.LatheGeometry([new THREE.Vector2(ri,.96*h),new THREE.Vector2(ri,.06*h)],32),M4(0,0,0,0,0,-sd*Math.PI/2)]);
++  p.push([new THREE.RingGeometry(ri*.32,ri*.73,32),at(.39),0x424957]);
++  for(let i=0;i<16;i++){
++   const a=i*Math.PI/8;
++   p.push([new THREE.CircleGeometry(ri*.033,6),at(.405,ri*.63*Math.sin(a),ri*.63*Math.cos(a))])
++  }
++ }
++ return p
++}
++function wheelBack(parts){
++ const g=mergeG(parts);let i=0;g.userData.tints=[];
++ for(const [p,,color] of parts){
++  const n=p.index?.count||p.attributes.position.count;
++  if(color)g.userData.tints.push([i,n,color]);
++  i+=n
++ }
++ return g
++}
++function spokePaths(id){
++ const paths=[],repeat=(n,points)=>{for(let i=0;i<n;i++)paths.push(points.map(([a,t])=>{a+=2*Math.PI*i/n;return [Math.sin(a)*t,Math.cos(a)*t]}))};
++ const blade=(n,u,v,twist=0,end=.96)=>repeat(n,[[-u,.19],[-v+twist,end],[v+twist,end],[u,.19]]);
++ switch(id){
++ case 'rim_mesh':for(const d of [-1,1])blade(10,.093,.037,d*.225);break;
++ case 'rim_star':for(const d of [-1,1])repeat(5,[[-.17*d,.2],[.02*d,.55],[.13*d,.96],[.226*d,.96],[.19*d,.48],[.18*d,.2]]);break;
++ case 'rim_turbo':repeat(10,[[-.24,.2],[-.065,.61],[.255,.965],[.455,.965],[.215,.59],[.19,.2]]);break;
++ case 'rim_aero':repeat(7,[[-.44,.19],[-.418,.52],[-.19,.95],[.34,.95],[.418,.52],[.44,.19]]);break;
++ case 'rim_deep':blade(6,.27,.078,0,.85);break;
++ case 'rim_off':blade(8,.265,.133,0,.88);break;
++ default:blade(5,.34,.14)
++ }
++ return paths
++}
++function rimGeo(r,w,st,ri=r*.7){return cg('rimT'+[ri,w,st],()=>{
++ const h=w/2,rimP=[],darkP=brakes(ri,h),deep=st==='rim_deep',off=st==='rim_off';
++ const blades=spokePaths(st).map(path=>{
++  const shape=new THREE.Shape(path.map(([x,y])=>new THREE.Vector2(x*ri,y*ri)));
++  return new THREE.ExtrudeGeometry(shape,{depth:.115*h,bevelSegments:1,bevelSize:ri*.009,bevelThickness:.018*h})
++ });
++ for(const sd of [-1,1]){
++  const face=deep?.76:.91,at=(d,y=0,z=0)=>M4(sd*d*h,y,z,0,0,-sd*Math.PI/2);
++  const lip=deep?.11:off?.095:.055;
++  rimP.push([new THREE.TorusGeometry(ri*(1-lip*.66),ri*lip,8,36),M4(sd*h,0,0,0,Math.PI/2)]);
++  if(deep||off)rimP.push([new THREE.LatheGeometry([new THREE.Vector2(ri*.876,h*1.03),new THREE.Vector2(ri*.81,h*(face+.04))],36),at(0)]);
++  for(const blade of blades)rimP.push([blade,M4(sd*face*h,0,0,0,sd*Math.PI/2)]);
++  rimP.push([new THREE.CylinderGeometry(ri*.263,ri*.30,h*.23,24),at(face+.04)]);
++  darkP.push([new THREE.CylinderGeometry(ri*.109,ri*.11,h*.07,16),at(face+.16)]);
++  for(let i=0;i<(off?16:5);i++){
++   const a=i*2*Math.PI/(off?16:5),d=ri*(off?.912:.185);
++   darkP.push([new THREE.CylinderGeometry(.036*ri,.04*ri,h*.09,6),at(off?1.12:face+.176,d*Math.sin(a),d*Math.cos(a)),0xb4bdc9])
++  }
++ }
++ return {rim:mergeG(rimP),dark:wheelBack(darkP)}
++})}
+@@ -8569,1 +8760,1 @@
+-  if(t.rim)for(const w of v.wheels){const s=w.s,g=rimGeo(w.r,w.w,t.rim);w.rimCount=g.rim.index?.count||g.rim.attributes.position.count;if(s.children[1])s.children[1].geometry=wheelVC(g.rim,g.dark,null,false,v.paint?v.paint.color:new THREE.Color(0xffffff))}
++  if(t.rim)for(const w of v.wheels){const s=w.s,g=rimGeo(w.r,w.w,t.rim,w.ri);w.rimCount=g.rim.index?.count||g.rim.attributes.position.count;if(s.children[1])s.children[1].geometry=wheelVC(g.rim,g.dark,null,false,v.paint?v.paint.color:new THREE.Color(0xffffff))}
+@@ -8643,1 +8834,1 @@
+-  $('gStyle').innerHTML='<h3>Стиль</h3><small class="gsn">Діє на будь-якій машинці</small>'+Object.entries(COSK).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
++  $('gStyle').innerHTML='<h3>Стиль</h3><small class="gsn">Діє на будь-якій машинці</small>'+Object.entries(COSK).sort(([a],[b])=>Number(b==='wheel')-Number(a==='wheel')).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
+@@ -8683,1 +8874,6 @@
+-      case 'std_rim':return rim(ring(5,a=>spk(a,3)));
++      case 'std_rim':{
++ if(['rod','spring','van'].includes(cid))return rim(ring(10,a=>spk(a,2.2))+'<circle cx="20" cy="20" r="7" fill="url(#tRim)"/>');
++ if(cid==='w210')return rim('<circle cx="20" cy="20" r="11" fill="url(#tRim)"/>'+ring(8,a=>{const [x,y]=P(a,8);return `<circle cx="${x}" cy="${y}" r="1.6" fill="#121c28" stroke="none"/>`}));
++ if(cid==='bolt')return rim(ring(5,a=>spk(a+.15,1)+spk(a-.15,1)));
++ const n=['hatch','cube'].includes(cid)?15:['bug','monster','dozer','magnet'].includes(cid)?6:5;
++ return rim(ring(n,a=>spk(a,n===15?1:n===6?4:3)))}
+@@ -8690,6 +8886,6 @@
+-      case 'rim_mesh':return rim(ring(12,a=>spk(a+.22,.9)+spk(a-.22,.9)));
+-      case 'rim_turbo':return rim(ring(12,a=>{const [x1,y1]=P(a,3.6),[x2,y2]=P(a+.55,8),[x3,y3]=P(a+.35,11.2);const d=`M${x1} ${y1} Q${x2} ${y2} ${x3} ${y3}`;return `<path d="${d}" fill="none" stroke="${O}" stroke-width="3.2"/><path d="${d}" fill="none" stroke="#dfe6f2" stroke-width="1.6"/>`}));
+-      case 'rim_aero':return rim(`<circle cx="20" cy="20" r="10.8" fill="url(#tRim)"/>`+ring(6,a=>{const [x,y]=P(a,7);return `<circle cx="${x}" cy="${y}" r="2.3" fill="#2b303c"/>`}));
+-      case 'rim_star':return rim(ring(5,a=>spk(a+.15,2)+spk(a-.15,2)));
+-      case 'rim_deep':return rim(`<circle cx="20" cy="20" r="10.2" fill="none" stroke="#dfe6f2" stroke-width="2.6"/><circle cx="20" cy="20" r="8.4" fill="#454c5a"/>`+ring(6,a=>spk(a,2.4,3.5,8)));
+-      case 'rim_off':return rim(ring(5,a=>spk(a,3.4))+ring(10,a=>{const [x,y]=P(a,11.6);return `<circle cx="${x}" cy="${y}" r=".9" fill="url(#tAcc)" stroke-width=".5"/>`}),{tread:ring(14,a=>`<rect x="17.5" y="0.3" width="5" height="4" rx="1" fill="#3a3646" transform="rotate(${(a*180/Math.PI).toFixed(1)} 20 20)"/>`)});
++      case 'rim_mesh':case 'rim_turbo':case 'rim_aero':case 'rim_star':case 'rim_deep':case 'rim_off':{
++        const ink=cosPrev.wheel||save.cos?.wheel,metal=ink?'#'+whMat(ink).color.getHexString():'url(#tRim)';
++        const lip=id==='rim_deep'?2.4:id==='rim_off'?2:1.3;
++        return rim(`<g stroke="none"><circle cx="20" cy="20" r="8" fill="#495364"/><path d="M25 15 L28 16 V21 H25Z" fill="#e03946"/>
++          <g fill="${metal}">${spokePaths(id).map(path=>`<polygon points="${path.map(([x,y])=>[20+x*11.8,20-y*11.8].map(v=>v.toFixed(2)).join(',')).join(' ')}"/>`).join('')}
++          <circle cx="20" cy="20" r="${12.2-lip/2}" stroke="${metal}" stroke-width="${lip}" fill="none"/></g></g>`)}
+@@ -8718,1 +8914,1 @@
+-  $('gTune').innerHTML='<h3>Тюнінг</h3><small class="gsn">Для цієї машинки · куплене діє на всіх</small>'+Object.entries(TUNEK).filter(([k])=>k!=='liv'||!plainBody(gSel)).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
++  $('gTune').innerHTML='<h3>Тюнінг</h3><small class="gsn">Приміряй деталь. Натисни ще раз для купівлі.</small>'+Object.entries(TUNEK).filter(([k])=>k!=='liv'||!plainBody(gSel)).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
+@@ -8721,1 +8917,1 @@
+-$('gTune').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureTune();const k=b.dataset.k,id=b.dataset.id,t=tuneFor(gSel);SFX.click();
++$('gTune').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureTune();const k=b.dataset.k,id=b.dataset.id,t=tuneFor(gSel);SFX.click();if(k==='rim')wheelView();
+@@ -8726,1 +8922,1 @@
+-$('gStyle').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureCos();const k=b.dataset.k,id=b.dataset.id;SFX.click();
++$('gStyle').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureCos();const k=b.dataset.k,id=b.dataset.id;SFX.click();if(k==='wheel')wheelView();
+@@ -8736,1 +8932,1 @@
+-function tutShow(){const t=G&&G.tut;$('tut').classList.toggle('hide',!t||t.step>2||t.hide);if(t)$('tutTxt').textContent=TUT[Math.min(2,t.step)]}
++function tutShow(){const t=G&&G.tut;$('tut').classList.toggle('hide',!t||t.step>2||t.hide);if(t)$('tutTxt').textContent=matchMedia('(pointer:fine)').matches&&t.step<2?['Їдь клавішами WASD або стрілками','Натисни пробіл для тарану'][t.step]:t.step===0&&save.joyRight?'👉 Тягни пальцем справа, щоб їхати':TUT[Math.min(2,t.step)]}
+@@ -8852,1 +9048,18 @@
+-function renderGarage(){showCoins();
++let shopPage='fleet';
++function showShop(page){
++ const owned=save.owned.includes(gSel);
++ shopPage=owned?page:'fleet';
++ $('shopNav').classList.toggle('hide',!owned);
++ for(const id of ['fleet','gTune','gStyle','gUp'])$(id).classList.toggle('hide',id!==shopPage);
++ document.querySelectorAll('#shopNav button').forEach(b=>{
++   b.classList.toggle('on',b.dataset.page===shopPage);
++   b.setAttribute('aria-pressed',String(b.dataset.page===shopPage))
++ });
++ layoutDirty=true
++}
++$('shopNav').onclick=e=>{
++ const page=e.target.dataset.page;if(!page)return;
++ showShop(page);$('shopNav').parentNode.scrollTop=0;SFX.click()
++};
++function wheelView(){showSpin.rotation.y=Math.PI/2;spinT=performance.now();spinV=0}
++function renderGarage(){showCoins();
+@@ -8866,1 +9079,1 @@
+-  setShowCar(gSel,cur);renderUp();
++  setShowCar(gSel,cur);renderUp();showShop(shopPage);
+@@ -8881,1 +9094,1 @@
+-$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
++$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix'||k==='joyRight')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
+@@ -8883,1 +9096,1 @@
+-if(save.ctl==null)save.ctl=1;if(save.vib==null)save.vib=1;if(save.joyFix==null)save.joyFix=0;if(save.eng==null)save.eng=0;applyCtl();
++if(save.joyRight==null)save.joyRight=0;if(save.ctl==null)save.ctl=1;if(save.vib==null)save.vib=1;if(save.joyFix==null)save.joyFix=0;if(save.eng==null)save.eng=0;applyCtl();
+@@ -8892,1 +9105,1 @@
+-$('sReset').onclick=()=>confirmBox('Скинути прогрес?','Машинки, режими і монети повернуться до початкових.','Скинути',()=>{const snd=save.sound;save=Object.assign({},DEF,{paint:{},owned:['bolt'],modes:['derby'],sound:snd});persist();close('mSettings');renderHome()});
++$('sReset').onclick=()=>confirmBox('Скинути прогрес?','Машинки, режими і монети повернуться до початкових.','Скинути',()=>{const snd=save.sound;save=Object.assign({},DEF,{paint:{},owned:['bolt'],modes:['derby'],sound:snd,joyRight:0,ctl:1,joyFix:0});applyCtl();persist();close('mSettings');renderHome()});
+@@ -8920,1 +9133,1 @@
+-function resize(){const [w,h]=vpSize();lastW=w;lastH=h;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();layoutDirty=true}
++function resize(){const [w,h]=vpSize();lastW=w;lastH=h;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();layoutDirty=true;dragPad=null;applyCtl()}
+@@ -9263,1 +9476,1 @@
+-const LOCAL_ONLY=['gfx','fps','sound','cts','sh','fx','res','cap','det'];
++const LOCAL_ONLY=['pads','joyRight','ctl','joyFix','gfx','fps','sound','cts','sh','fx','res','cap','det'];
