@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from carkit import Car, bm_box, bm_cyl, bm_tube, bm_sphere, trs, obj_from_bm, smooth
+from carkit import Surface, MATERIALS, Car, bm_box, bm_cyl, bm_tube, bm_sphere, trs, obj_from_bm, smooth
 
 
 
@@ -603,21 +603,31 @@ class Coach:
             if len(pts)>1:self.tube(mat,pts,size)
 
     def shut_lines(self):
-        # Trace the seams on the actual sampled hood rather than a flat decal.
-        if self.id in ('van','bug','rod'):return
-        for sign in self.sides:
-            anchor=self.S if sign>0 else self.D
-            if sign<0 and (self.truck or self.id in ('gt','magnet','cube','hatch')):continue
-            rings=[self.section(z) for z in self.stations() if
-                   sign*z>abs(anchor)+.016 and sign*z<self.L-.058]
-            if len(rings)<3:continue
+        # The runtime cuts at the same four coordinates as the stamped lines.
+        # Keep the seal entirely on the fixed wing rather than slicing the tube.
+        self.lids={
+            'bolt':[(.876,2.041,.442,.375),(-1.623,-1.996,.468,.451)],
+            'storm':[(.516,2.118,.592,.51)],
+            'gt':[(1.13,2.02,.413,.335)],
+            'cube':[(.858,1.883,.591,.514)],
+            'spring':[(.821,1.542,.505,.415)],
+            'hatch':[(.874,1.943,.551,.527)],
+            'magnet':[(.728,1.827,.56,.47)],
+            'dozer':[(1.15,2.29,.669,.573)],
+            'monster':[(.916,2.145,.642,.528)]
+        }.get(self.id,[])
+        if not self.lids:return
+        surface=Surface(self.car.shells[:1])
+        for z0,z1,w0,w1 in self.lids:
             for side in self.sides:
-                points=[]
-                for ring in rings:
-                    a,b=ring[1:3]
-                    t=.255 if self.id=='bolt' else .55 if self.id=='gt' else .98
-                    points.append((side*lin(a[0],b[0],t),lin(a[1],b[1],t)+.001,lin(a[2],b[2],t)))
-                self.tube('Trim',points,.004)
+                line=[]
+                for t in span(0,1,32):
+                    x=side*(lin(w0,w1,t)+.005)
+                    z=lin(z0,z1,t)
+                    hit=surface.top(x,z)
+                    if hit:line.append((x,hit[0].y+.001,z))
+                assert len(line)==33,(self.id,len(line))
+                self.tube('Trim',line,.004)
         if self.id=='magnet':
             for side in self.sides:
                 self.box('Trim',(side*.764,.913,1.56),(.048,.107,.041),.008)
@@ -688,6 +698,14 @@ class Coach:
         self.stripe(.36,'Chrome',.009)
 
     def gt(self):
+        # Keep the two pods in one hinged assembly, independent of the luggage lid.
+        for name in ('Paint','Trim','Chrome','Head'):
+            MATERIALS['Popup'+name]=MATERIALS[name]
+        # Stow parts designed in the raised position about the rear cover edge.
+        def stow(x,y,z):
+            c,b=cos(.66),sin(.66)
+            return (x,.635+c*(y-.635)-b*(z-1.5975),1.5975+b*(y-.635)+c*(z-1.5975))
+
         for s in self.sides:
             # Pop-up lamp covers and inset front air ducts.
             for x,z,w,h,m in ((.537,1.708,.271,.245,'Trim'),(.537,1.708,.252,.221,'Paint'),
@@ -700,7 +718,18 @@ class Coach:
                             if a[0]<=u<=b[0]:return lin(a[1],b[1],(u-a[0])/(b[0]-a[0]))
                     rows.append([(s*u,surface(u)+(.012 if m=='Paint' else .008),t)
                                  for u in span(x-w/2,x+w/2,6)])
-                self.grid('Cover',rows,m,(45,(0,1,0)))
+                self.grid('Cover',rows,'PopupPaint' if m=='Paint' else m,(45,(0,1,0)))
+                if m=='Paint':
+                    # Close the sides, front and underside along the actual curved lid.
+                    low=[[(x,y-.005-(i/6)*.127,z-(i/6)*.094) for x,y,z in row]
+                         for i,row in enumerate(rows)]
+                    self.grid('Base',low,'PopupTrim',(45,(0,-1,0)))
+                    for j,n in [(0,-s),(-1,s)]:
+                        self.grid('Cheek',[[a[j],b[j]] for a,b in zip(rows,low)],'PopupTrim',(45,(n,0,0)))
+                    self.grid('Face',[rows[-1],low[-1]],'PopupTrim',(45,(0,0,1)))
+            for x in (.479,.595):
+                for mat,r,z in [('Trim',.055,1.836),('Chrome',.049,1.842),('Head',.041,1.849)]:
+                    self.disc('Popup'+mat,stow(s*x,.627,z),r,.015,(.66,0,0),20)
             self.box('Paint',(s*.78,.936,-1.893),(.071,.353,.296),.021)
             self.grid('Intake', [[(s*(self.shape(z)[0]+.004),.463,z),
                                   (s*(self.shape(z)[0]+.002),.463+.204*t,z)]
@@ -736,7 +765,7 @@ class Coach:
         self.box('Trim',(0,self.H-.053,self.C-.027),(1.267,.046,.16),.015)
 
     def spring(self):
-        # Rolled gutters and a slim white overhanging roof.
+        # Rolled gutters and a slim overhanging roof.
         rows=[]
         for z in span(self.C-.048,self.A+.048,25):
             t=abs((2*z-self.A-self.C)/(self.A-self.C+.096))
@@ -761,8 +790,6 @@ class Coach:
             self.tube('Chrome',[(s*edge(v),.566+.148*v,self.L+.025) for v in span(-1,1,14)],.015)
             for y in (.369,.731):
                 self.box('Chrome',(s*.716,y,.711),(.059,.046,.069),.008)
-            self.tube('Chrome',[(s*.616,1.32,-1.064),(s*.672,.91,-1.286),(s*.688,.381,-1.366)],.009)
-            self.tube('Chrome',[(s*.58,1.283,.487),(s*.663,.914,.768)],.012)
             self.box('Chrome',(s*.509,.347,self.L+.075),(.061,.164,.062),.022)
             self.box('Chrome',(s*.49,.347,-self.L-.075),(.061,.164,.062),.022)
         for s in self.sides:
@@ -994,7 +1021,7 @@ class Coach:
         if self.id=='spring':z=.047
         if self.id=='bug':y=.61
         # The game attaches the same moving wheel and seating system as the sedans.
-        spec=dict(wheels=self.wheels,hw=max(self.W,self.track+self.tw*.5),
+        spec=dict(lids=self.lids,wheels=self.wheels,hw=max(self.W,self.track+self.tw*.5),
                   hl=self.L+.048,top=self.H,driver=[dx,y,z],
                   sill=self.section(0)[9][0],prototype=self.p.name,
                   cabin=[self.xb,self.Y,self.D,self.S],
