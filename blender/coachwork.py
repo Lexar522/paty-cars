@@ -36,9 +36,9 @@ class Profile:
 
 
 CARS = {
-    'bolt': Profile('911 Carrera (993)',2.073,.85,.132,.823,1.249,
-        (1.155,-1.039,.306,.23),(-1.676,-.705,.101,.832,.661,.52),
-        (.872,.655,.664),(.895,.474,.497),(-.479,.064,-.481,.686),.081,.255,.073),
+    'bolt': Profile('911 Carrera (992)',2.102,.875,.126,.803,1.224,
+        (1.165,-1.108,.322,.241),(-1.613,-.72,.123,.862,.709,.543),
+        (.93,.724,.709),(.894,.483,.485),(-.516,.062,-.523,.684),.068,.183,.043),
     'storm': Profile('Mustang Fastback 1967',2.165,.855,.198,.867,1.245,
         (1.275,-1.205,.306,.214),(-1.786,-.795,-.181,.475,.741,.586),
         (.957,.852,.89),(.95,.801,.84),(-.727,.122,-.825,.414),.038,.077,.053),
@@ -51,9 +51,9 @@ CARS = {
     'spring': Profile('Mini Cooper Mk I',1.571,.74,.148,.891,1.345,
         (1.087,-.999,.254,.185),(-1.389,-1.057,.466,.791,.686,.599),
         (.91,.814,.82),(.91,.753,.822),(-.302,.069,-.332,.712),.019,.138,.042),
-    'hatch': Profile('Delta HF Integrale',1.97,.856,.172,.927,1.334,
-        (1.162,-1.181,.302,.211),(-1.845,-1.332,.184,.855,.724,.615),
-        (.921,.889,.904),(.919,.762,.794),(-.147,.078,-1.082,.785),.069,.073,.035),
+    'hatch': Profile('Delta HF Integrale',1.97,.866,.167,.927,1.363,
+        (1.162,-1.181,.311,.235),(-1.855,-1.491,.197,.855,.73,.626),
+        (.921,.889,.904),(.919,.762,.794),(-.147,.078,-1.082,.785),.078,.067,.028,.022),
     'magnet': Profile('Wrangler TJ',1.858,.856,.302,1.031,1.688,
         (1.105,-1.174,.374,.268),(-1.72,-1.644,.38,.691,.744,.712),
         (.917,1.016,1.033),(.916,.967,.988),(-.632,.089,-.72,.623),.091,.055,.018,.058),
@@ -210,16 +210,16 @@ class Coach:
             y=self.Y
             crest=self.Y-.006
         if self.id=='bolt':
-            # 993: wide rear quarters, pinched flanks and two lamp humps.
-            w=.738+.113*exp(-((z+1.151)/.609)**2)+.074*exp(-((z-1.177)/.531)**2)
-            w=lin(w,p.width*end[0],ease((abs(z)-1.593)/.48))
+            # The 992 has full rear haunches and a low valley between the lamps.
+            w=.771+.105*exp(-((z+1.178)/.685)**2)+.066*exp(-((z-1.19)/.638)**2)
+            w=lin(w,p.width*end[0],ease((abs(z)-1.684)/.418))
             if front:
-                t=clamp((z-.635)/1.438)
-                y=self.Y-.349*t**1.41
-                crest=.809+.058*exp(-((z-1.06)/.41)**2)-.312*ease((z-1.435)/.638)
+                t=clamp((z-.573)/1.529)
+                y=self.Y-.32*t**1.41
+                crest=.789+.084*exp(-((z-1.178)/.498)**2)-.299*ease((z-1.403)/.699)
             else:
-                y=self.Y-.168*clamp((-z-1.616)/.457)**1.11
-                crest=y-.009+.059*exp(-((z+1.232)/.467)**2)
+                y=self.Y-.079*ease((-z-1.63)/.472)
+                crest=y-.018+.098*exp(-((z+1.141)/.53)**2)
         if self.id=='spring':
             crest=lin(.872,end[2],t)+.017*arch
             if z>.76:y=.891-.138*((z-.76)/.811)**1.56
@@ -275,7 +275,7 @@ class Coach:
         # Keep a continuous shoulder above the hollow interior.
         crown=lin(y,c,.26) if inside or floor>=y else floor
         if self.id in ('bolt','spring') and not inside:
-            crown=lin(y,c,.655)
+            crown=lin(y,c,.336 if self.id=='bolt' else .655)
         body=clamp((c-.037-low)/.377)
         contour=body*ease(min(z-self.R,self.F-z)/.51)
         belt=.025*contour
@@ -385,7 +385,7 @@ class Coach:
         front=S-min(.122,(S-A)*.15+.032)
         if self.id=='gt': back=-.748
         if self.id=='storm':back=-1.047
-        if self.id=='bolt':back=-1.212
+        if self.id=='bolt':back=-1.169
         if self.id=='rod':back=-.799
         if self.id=='spring':back=-1.128
         if self.id=='monster':back=-.34
@@ -411,9 +411,9 @@ class Coach:
             height=lin(Y-.014,H-q*r,t)+(H-Y)*bend*t*(1-t)
             if self.id=='bolt':
                 # Tangent-continuous roof peak and long rear screen.
-                peak=-.316
+                peak=-.275
                 u=(z-peak)/((peak-D) if z<peak else (S-peak))
-                height=H-(H-Y+.014)*abs(u)**1.51
+                height=H-(H-Y+.014)*abs(u)**(1.92 if z>peak else 1.77)
             if self.id=='spring':
                 height=lin(Y-.014,H-q*r,t)+.051*t*(1-t)
             xb=self.xb-.028*(1-t)
@@ -426,7 +426,7 @@ class Coach:
             lip=min(.036,rise*.14)
             bottom=min(.079,rise*.34)
             if self.id=='bolt':
-                bottom+=.051*ease((-z-.37)/.98)*ease((rise-.202)/.12)
+                bottom=min(rise*.49,bottom+.079*ease((-z-.388)/.786)*ease((rise-.179)/.121))
             top=h-min(.058,rise*.33)
             def flank(y):
                 u=(y-(Y-.055))/rise
@@ -441,7 +441,7 @@ class Coach:
         def finish(i,j):
             z=(zz[i]+zz[i+1])/2
             j=min(j,21-j)
-            roof='White' if self.id in ('spring','van') else 'Trim' if self.id=='magnet' else 'Paint'
+            roof='White' if self.id=='van' else 'Trim' if self.id=='magnet' else 'Paint'
             if j<5:
                 if back<z<front:
                     if 1<=j<=3 and any(abs(z-m)<w/2 for m,w in posts):
@@ -537,7 +537,7 @@ class Coach:
                     if self.id=='gt':y=self.Y-.071
                     if self.opening(z)+.04>y:continue
                     x=rail(z,y)
-                    if self.id=='gt':
+                    if self.id in ('gt','bolt'):
                         self.box('Trim',(s*x,y,z),(.014,.042,.098),.006)
                         self.box('Dark',(s*(x+.007),y+.009,z),(.008,.01,.084),.003)
                         continue
@@ -560,7 +560,7 @@ class Coach:
                     lines.append([(s*(x+dx),self.B+dy,z) for dx,dy in
                                   ((-.047,.089),(.012,.065),(.027,.018),(-.016,.005))])
                 self.grid('Rocker',lines,'Trim' if self.id in ('cube','magnet','dozer','monster') else 'Paint',(44,(s,0,0)))
-            z=self.S-({'bolt':.382,'gt':.42,'storm':.246}.get(self.id,.146))
+            z=self.S-({'bolt':.412,'gt':.42,'storm':.246}.get(self.id,.146))
             y=self.Y+.082
             x=self.shape(z)[0]+.051
             self.tube('Trim',[(s*(self.xb-.076),self.Y-.046,z),(s*(x-.025),y,z)],.021)
@@ -627,40 +627,50 @@ class Coach:
                                    for y in (self.Y-.19,self.Y-.021)],.006)
 
     def bolt(self):
-        # Rounded headlamp nacelles with a recessed inner optic.
+        # Elliptical recessed optics with four daylight elements per lens.
         for s in self.sides:
-            rot=(-.79,s*.139,0)
-            for m,r,a in [('Paint',.158,-.071),('Gloss',.144,-.005),('Chrome',.135,.002),('Head',.124,.011)]:
-                self.disc(m,(s*(.589+a*.096),.642+a*.709,1.823+a*.696),r,.157 if m=='Paint' else .018,rot,n=36)
-            self.car.add(bm_sphere(1,24,10,(.109,.112,.029)),'White',trs((s*.591,.659,1.84),rot))
-            self.car.glow('head',(s*.592,.694,1.904))
-        # One continuous bumper skin curls under the lights and into the wings.
-        for end in (-1,1):
-            rows=[]
-            for x in span(-.765,.765,42):
-                v=abs(x/.765)
-                z=self.L-.283*v**4-.119*v**14
-                rows.append([(x*scale,y,end*(z+depth)) for y,depth,scale in
-                             ((.463,-.057,.94),(.447,.004,.979),(.406,.033,.993),
-                              (.287,.033,.991),(.211,.012,.97),(.178,-.059,.929))])
-            self.grid('Apron',rows,'Paint',(53,(0,0,end)))
-        self.panel(1,0,.264,.626,.111,'Gloss',.055)
-        self.panel(1,0,.265,.598,.013,'Dark',.057)
-        for side in self.sides:
-            self.panel(1,side*.488,.368,.245,.067,'Trim',.043)
-            self.panel(1,side*.473,.37,.183,.053,'Head',.049)
-            self.panel(1,side*.59,.37,.052,.054,'Amber',.05)
-            self.panel(1,side*.538,.265,.161,.072,'Gloss',.044)
-        self.panel(-1,0,.552,1.425,.136,'Gloss',.019)
-        self.panel(-1,0,.552,1.41,.112,'Tail',.027)
-        self.panel(-1,0,.55,.845,.083,'Red',.034)
-        self.lamp(-1,.577,.568,.105,.041,mat='White')
-        self.plate(.355)
+            rot=(-.777,s*.174,0)
+            for m,r,b,depth in [('Paint',.158,-.049,.135),('Gloss',.141,.016,.018),
+                                ('Chrome',.128,.024,.012),('Dark',.118,.032,.011)]:
+                self.disc(m,(s*(.613+b*.124),.65+b*.702,1.805+b*.7),r,depth,rot,n=36)
+            self.disc('Steel',(s*.618,.679,1.835),.057,.022,rot)
+            self.disc('Head',(s*.619,.685,1.841),.042,.016,rot)
+            for i in (-1,1):
+                for j in (-1,1):
+                    self.box('Head',(s*(.62+i*.064),.686+j*.044,1.842-j*.044-i*.01),(.046,.021,.017),.006,rot)
+            self.car.glow('head',(s*.625,.719,1.88))
+        # Layered nose and intake blades.
+        self.band(1,.32,1.537,.309,'Paint',.066)
+        self.band(1,.172,1.477,.044,'Gloss',.065)
+        self.panel(1,0,.29,1.389,.196,'Gloss',.063)
+        for h in (.245,.29,.335):
+            self.panel(1,0,h,.786,.012,'Steel',.069)
         for s in self.sides:
-            self.disc('Steel',(s*.522,.177,-self.L+.047),.048,.153)
-            self.disc('Black',(s*.522,.177,-self.L-.032),.038,.009)
-        for z in span(-1.968,-1.712,9):
-            self.box('Trim',(0,self.shape(z)[1]+.007,z),(.804,.014,.017),.004,(-.36,0,0))
+            self.panel(1,s*.424,.294,.062,.21,'Paint',.074,s*.027)
+            self.panel(1,s*.563,.407,.249,.032,'Head',.068)
+            self.panel(1,s*.566,.29,.221,.012,'Steel',.072)
+            self.panel(1,s*.718,.295,.052,.203,'Paint',.072,s*.019)
+        # A continuous lens wraps into each quarter below the rear deck.
+        self.panel(-1,0,.624,1.544,.073,'Gloss',.024,steps=44)
+        self.panel(-1,0,.634,1.537,.023,'Tail',.034,steps=44)
+        for s in self.sides:
+            self.panel(-1,s*.608,.605,.298,.032,'Red',.038,steps=14)
+            self.panel(-1,s*.661,.609,.117,.012,'White',.043)
+            self.car.glow('tail',(s*.655,.625,-2.083))
+        self.band(-1,.296,1.568,.252,'Trim',.073)
+        self.panel(-1,0,.309,.683,.195,'Dark',.062)
+        self.plate(.333)
+        for s in self.sides:
+            self.panel(-1,s*.584,.436,.247,.023,'Tail',.048)
+            for m,r,off in [('Steel',.078,.025),('Gloss',.063,.039)]:
+                self.disc(m,(s*.562,.272,-self.L-off),r,.061)
+        # Vertical slats on the engine lid, split by the third brake light.
+        for k in range(-10,11):
+            x=k*.041
+            self.tube('Red' if k==0 else 'Trim',[(x,self.shape(z)[1]+.009,z)
+                        for z in span(-1.931,-1.658,9)],.012)
+        for s in self.sides:
+            self.box('Trim',(s*.746,.157,.021),(.068,.041,1.412),.015)
 
     def storm(self):
         self.panel(1,0,.61,1.447,.269,'Gloss')
@@ -707,7 +717,7 @@ class Coach:
         for x in (-.11,0,.11):
             self.disc('Chrome',(x,.251,-self.L),.049,.196)
             self.disc('Dark',(x,.251,-self.L-.102),.039,.014)
-        self.stripe(.461,size=.009)
+
 
     def cube(self):
         self.panel(1,0,.628,1.39,.233,'Gloss')
@@ -733,13 +743,13 @@ class Coach:
             w=.633-.056*t**10
             h=self.H+.017-.043*t*t
             rows.append([(u*w,h-.045*u**6,z) for u in span(-1,1,16)])
-        self.grid('Roof cap',rows,'White',(47,(0,1,0)))
+        self.grid('Roof cap',rows,'Paint',(47,(0,1,0)))
         for row in rows:
             x,y,z=row[0]
             row.insert(0,(x+.01,y-.027,z))
             row.append((-x-.01,y-.027,z))
-        self.grid('Roof edge',[[r[0],r[1]] for r in rows],'White',(50,(-1,0,0)))
-        self.grid('Roof edge',[[r[-1],r[-2]] for r in rows],'White',(50,(1,0,0)))
+        self.grid('Roof edge',[[r[0],r[1]] for r in rows],'Paint',(50,(-1,0,0)))
+        self.grid('Roof edge',[[r[-1],r[-2]] for r in rows],'Paint',(50,(1,0,0)))
         self.tube('Chrome',[r[0] for r in rows]+[r[-1] for r in reversed(rows)],.009,True)
         # The front grille has a tapered surround and curved chrome slats.
         def edge(v):return .389+.028*v-.026*v**8
@@ -765,27 +775,53 @@ class Coach:
         self.lamp(-1,.52,.546,.098,.178)
         self.lamp(-1,.52,.668,.098,.051,mat='Amber')
         self.plate(.545)
-        self.stripe(.824,'Chrome',.008)
+
         self.box('Chrome',(0,.703,-self.L-.032),(.121,.026,.057),.011)
         self.box('Chrome',(0,.764,self.L+.004),(.112,.028,.029),.008)
 
     def hatch(self):
-        self.panel(1,0,.605,1.477,.25,'Trim')
-        for x,r in ((.564,.184),(.338,.157)):
-            self.lamp(1,x,.601,r,r,True)
-        self.grille(.61,.395,.215,6,True,True)
-        self.bumper_pair(.395,1.617,.142,'Paint')
-        self.panel(1,0,.352,.674,.157,'Gloss',.079)
-        self.lamp(1,.534,.263,.197,.077)
+        # Integrale Evo: squared wheel shoulders and a folded lower sill.
         for s in self.sides:
-            self.panel(1,s*.566,.387,.199,.051,'Amber',.079)
-            for z in span(1.014,1.339,7):
-                self.box('Trim',(s*.31,self.shape(z)[1]+.008,z),(.218,.014,.025),.004, (.094,0,0))
-        self.lamp(-1,.557,.696,.292,.172)
-        self.lamp(-1,.559,.805,.292,.043,mat='Amber')
-        self.plate(.661)
-        self.box('Paint',(0,self.H-.029,self.C-.084),(1.337,.052,.203),.013,(-.159,0,0))
-        self.stripe(.532,'Trim',.013)
+            for axle in self.axles:
+                rows=[]
+                for dz in span(-.512,.512,33):
+                    z=axle+dz
+                    x=self.shape(z)[0]
+                    t=ease((.512-abs(dz))/.206)
+                    low=max(self.opening(z)+.057,.267)
+                    top=.796-.118*(abs(dz)/.512)**5
+                    rows.append([(s*(x+dx),h,z) for dx,h in [
+                        (-.066,low-.027),(.035*t-.012,low),(.036*t-.011,top-.045),
+                        (.022*t-.01,top),(-.055,top+.033)]])
+                self.grid('Pressed extension',rows,'Paint',(36,(s,0,0)))
+            self.box('Paint',(s*.791,.228,0),(.103,.111,1.574),.022)
+            self.box('Trim',(s*.802,.184,0),(.096,.028,1.599),.008)
+        self.panel(1,0,.638,1.543,.268,'Gloss',.016)
+        for x,r in ((.583,.209),(.343,.167)):
+            self.lamp(1,x,.641,r,r,True)
+        self.grille(.644,.402,.228,9,True,True)
+        self.panel(1,0,.656,.049,.059,'Dark',.047)
+        self.band(1,.365,1.626,.271,'Paint',.116)
+        self.band(1,.218,1.638,.044,'Trim',.138)
+        self.panel(1,0,.359,.716,.178,'Gloss',.095)
+        for h in (.312,.358,.404):
+            self.panel(1,0,h,.694,.009,'Steel',.099)
+        for s in self.sides:
+            self.panel(1,s*.579,.359,.323,.179,'Trim',.096)
+            self.panel(1,s*.579,.398,.258,.047,'Amber',.1)
+            self.panel(1,s*.579,.324,.218,.066,'Head',.103)
+            for z in span(1.055,1.324,6):
+                self.box('Trim',(s*.348,self.shape(z)[1]+.01,z),(.181,.014,.025),.004,(.094,0,0))
+            self.box('Paint',(s*.553,self.H-.038,self.C-.028),(.055,.108,.151),.013)
+        self.panel(-1,0,.677,1.51,.255,'Trim')
+        self.lamp(-1,.567,.644,.311,.114)
+        self.lamp(-1,.567,.745,.311,.064,mat='Amber')
+        self.band(-1,.337,1.632,.234,'Paint')
+        self.band(-1,.222,1.634,.054,'Trim')
+        self.plate(.669)
+        self.box('Paint',(0,self.H+.019,self.C-.089),(1.344,.047,.21),.014,(.174,0,0))
+        self.disc('Steel',(-.526,.189,-self.L-.032),.057,.144)
+        self.disc('Gloss',(-.526,.189,-self.L-.108),.043,.009)
 
     def magnet(self):
         for x in span(-.35,.35,7):
