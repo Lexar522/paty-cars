@@ -556,7 +556,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.87',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.88',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2827,7 +2827,7 @@ function stepParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=
 // ================= DERBY MAPS & ARENA ELEMENTS =================
 const MAPS={crater:{n:'Кратер',em:'🌋',shrink:'Арена звужується!'},beach:{n:'Пляж',em:'🏝️',shrink:'Приплив! Острів меншає'},
   city:{n:'Дах міста',em:'🏙️',shrink:'Дах обвалюється!'},bridge:{n:'Зламаний міст',em:'🌉',shrink:'Міст руйнується!'},
-  pinball:{n:'Пінбол',em:'🎯',shrink:'Діра розширюється!'},toys:{n:'Дитяча кімната',em:'🧸',shrink:'Мама прибирає! Килимок згортається'},
+  pinball:{n:'Пінбол',em:'🎯',shrink:'Діра розширюється!'},toys:{n:'Дитяча кімната',em:'🧸',shrink:'Стіл звужується! Стережись краю'},
   parking:{n:'Паркінг',em:'🅿️',shrink:''},office:{n:'Офіс',em:'🏢',shrink:''},lab:{n:'Лабораторія',em:'🧪',shrink:''},kitchen:{n:'Кухня',em:'🍳',shrink:''},garage:{n:'Автосервіс',em:'🔧',shrink:''},market:{n:'Супермаркет',em:'🛒',shrink:''},build:{n:'Будмайданчик',em:'🏗️',shrink:''},moon:{n:'Місяць',em:'🌙',shrink:'Метеорити кришать краї плато!'},
   farm:{n:'Ферма',em:'🐔',shrink:'',hens:1},mill:{n:'Млин біля річки',em:'🌾',shrink:'',hens:1},vine:{n:'Виноградник',em:'🍇',shrink:'',hens:1}};
 const MAPKEYS=Object.keys(MAPS).filter(k=>!MAPS[k].hens);   // hens-only farms are not derby arenas
@@ -5728,20 +5728,81 @@ function mapStart(map,mode){
 function mapClear(){if(!MP)return;scene.remove(MP.root);for(const p of MP.picks)scene.remove(p.g);MP=null}
 
 const mpos=(o,k)=>MP.f.sc?[o.bx*k,o.bz*k]:[o.bx,o.bz];
+// Use the replicated table radius as the clock. Pausing, spectating or
+// joining late then gives the same poses without extra network messages.
+const TOY_RATE=.21,TOY_MIN=.4;
+function toyDrop(o,k,release,kind){
+  const age=(release-k)*R0/TOY_RATE,g=o.g;
+  const inner=kind==='rings'||kind==='rocket',rocket=kind==='rocket';
+  const base=inner?Math.max(k,release):1;
+  o.x=o.bx*base;o.z=o.bz*base;
+  const wide=Math.abs(o.bx)/PLAY_X>Math.abs(o.bz)/PLAY_Z;
+  const dx=wide?Math.sign(o.bx):0,dz=wide?0:Math.sign(o.bz);
+  const duration=rocket?1.12:inner?2:1.55;
+  o.on=age<0;g.visible=age<duration;
+  if(!g.visible)return;
+  const t=Math.max(0,age),warn=clamp(1+age/1.1,0,1);
+  const wobble=age<0?.075*warn*Math.sin(age*22):0;
+  let drift=0,lift=0,tilt=wobble;
+  if(rocket){
+    lift=17*t*t;drift=3*t*t;tilt+=.22*t;
+    if(t>0&&t<.58&&Math.floor(t*20)!==o.smoke){
+      o.smoke=Math.floor(t*20);puff(o.x+dx*drift,lift+.1,o.z+dz*drift,.78,false);
+    }
+  }else if(inner){
+    // Spring the stacking toy clear of the track before it tumbles down.
+    drift=8*t;lift=10*t-9*t*t;tilt+=5*t;
+  }else{
+    // Move the base beyond the wooden lip before gravity takes over.
+    drift=3.8*t;lift=-13*Math.max(0,t-.27)**2;tilt+=Math.min(4.7,3.8*t*t);
+  }
+  g.position.set(o.x+dx*drift,lift,o.z+dz*drift);
+  g.rotation.set(dz*tilt,o.homeYaw,-dx*tilt,'ZXY');
+}
+function playroomStep(S,k){
+  for(const o of S.obst){
+    const inner=o.design==='rocket'||o.design==='rings';
+    // Keep the village in place while the edge approaches it.
+    const edge=Math.max(Math.abs(o.bx)/PLAY_X,Math.abs(o.bz)/PLAY_Z);
+    const release=inner?(o.design==='rocket' ? .695 : .63):edge+.012;
+    o.homeYaw??=o.g.rotation.y;
+    toyDrop(o,k,release,o.design);
+  }
+  for(const f of S.fires){
+    f.homeYaw=0;toyDrop(f,k,Math.abs(f.bx)/PLAY_X+.012,'bricks');
+    f.warn=false;
+  }
+  for(const p of S.tele){
+    const size=clamp((k-.89)/.045,0,1);
+    p.on=size>.66;p.g.visible=size>0;p.g.scale.setScalar(size);
+  }
+  for(const r of S.ramps){
+    const release=r.bx ? .595 : .55,t=(release-k)*R0/TOY_RATE;
+    const slide=clamp(t/1.05,0,1);
+    const fold=clamp(-t/.95,0,1);
+    r.baseHeight??=r.h;r.h=r.baseHeight*fold;
+    r.on=t<0;r.g.visible=t<2.2;
+    const d=r.len*(1-Math.max(k,release))+slide*slide*13;
+    r.x=r.bx*Math.max(k,release)-Math.sin(r.a)*d;
+    r.z=r.bz*Math.max(k,release)-Math.cos(r.a)*d;
+    r.g.scale.y=Math.max(.035,fold);
+    const fall=Math.max(0,t-1);
+    r.g.position.set(r.x,-14*fall*fall,r.z);
+    r.g.rotation.x=-fall*3;
+  }
+}
 function mapUpdate(dt,k){ // move features with the shrinking arena; timers
   const S=MP;S.k=k;const t=G.T;
   for(const o of S.obst)if(o.palm&&o.g.userData.lm){const gp=o.g.position;let near=false;for(const c of G.cars)if(c.alive&&Math.hypot(c.x-gp.x,c.z-gp.z)<3.4){near=true;break}
     for(const m of o.g.userData.lm){m.opacity+=((near?.3:1)-m.opacity)*Math.min(1,dt*8);m.depthWrite=m.opacity>.95}}
+  if(S.map==='toys')playroomStep(S,k);
+  else{
   for(const tp of S.tele){[tp.x,tp.z]=mpos(tp,k);tp.on=mapEdge(S.map,k,tp.x,tp.z)>1.4;tp.g.visible=tp.on;tp.g.position.set(tp.x,0,tp.z)}
   for(const fz of S.fires){[fz.x,fz.z]=mpos(fz,k);const ok=mapEdge(S.map,k,fz.x,fz.z)>.5;const cyc=(t+fz.ph)%6;fz.on=ok&&(!fz.pulse||cyc<3.5);fz.warn=ok&&fz.pulse&&cyc>5.2;fz.g.visible=ok;fz.g.position.set(fz.x,0,fz.z)}
-  for(const r of S.ramps){[r.x,r.z]=mpos(r,k);r.g.position.set(r.x,0,r.z);r.g.visible=mapEdge(S.map,k,r.x,r.z,1)>0&&(S.map!=='toys'||k>.56)}
+  for(const r of S.ramps){[r.x,r.z]=mpos(r,k);r.g.position.set(r.x,0,r.z);r.g.visible=mapEdge(S.map,k,r.x,r.z,1)>0}
   for(const o of S.obst){
-    if(o.toy){
-      o.x=o.bx*k;o.z=o.bz*k;o.g.position.set(o.x,0,o.z);
-      const size=o.design==='rocket'||o.design==='rings'?clamp((k-.47)*4,0,1):clamp((k-.58)*3.2,0,1);o.g.scale.setScalar(size);o.r=o.br*size;
-      o.on=o.g.visible=size>0;continue;
-    }
     o.on=mapEdge(S.map,k,o.x,o.z)>-.3;if(!o.on&&o.g.visible&&!o.sinking){o.sinking=1}if(o.sinking){o.g.position.y-=dt*4;if(o.g.position.y<-6)o.g.visible=false}}
+  }
   if(S.train){const R=S.train;R.u+=R.sp*dt;const kk=S.f.sc?k:1;R.g.scale.set(kk,1,kk);
     for(const w of R.wag){const a=R.u+w.ph,x=Math.sin(a)*R.T.a*kk,z=Math.cos(a)*R.T.b*kk;w.vx=w.ready&&dt>0?(x-w.x)/dt:0;w.vz=w.ready&&dt>0?(z-w.z)/dt:0;w.ready=true;w.r=.95*kk;w.x=x;w.z=z;
       w.g.position.set(Math.sin(a)*R.T.a,0,Math.cos(a)*R.T.b);w.g.rotation.y=Math.atan2(Math.cos(a)*R.T.a,-Math.sin(a)*R.T.b);
@@ -5842,7 +5903,7 @@ function rampSample(c,r){
 }
 function rampAt(c){
   for(const r of MP.ramps){
-    if(!r.g.visible||Math.abs(c.x-r.x)>r.len+r.w||Math.abs(c.z-r.z)>r.len+r.w)continue;
+    if(r.on===false||!r.g.visible||Math.abs(c.x-r.x)>r.len+r.w||Math.abs(c.z-r.z)>r.len+r.w)continue;
     const q=rampSample(c,r);
     if(Math.abs(q.v)<r.w/2&&q.u>=-q.span&&q.u<=r.len)return q;
   }
@@ -5900,7 +5961,7 @@ function rampStep(c,dt){
   if(c.onRamp&&(!q||q.r!==c.onRamp)){
     const end=rampSample(c,c.onRamp),r=end.r;
     c.onRamp=null;
-    if(r.g.visible&&end.u>=r.len&&end.along>0&&Math.abs(end.v)<=r.w/2){
+    if(r.on!==false&&r.g.visible&&end.u>=r.len&&end.along>0&&Math.abs(end.v)<=r.w/2){
       c.y=r.h;
       leaveRamp(c,r.h/r.len,end.along);
       // Account for the fraction of this time step beyond the lip.
@@ -6178,7 +6239,7 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
   for(const p of P){if(p.dead)continue;
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.vy-=25*(G&&G.grav?G.grav/30:1)*dt;p.y+=p.vy*dt;
     if(!p.fall&&p.y<=0){if(edgeOk(p.x,p.z)){p.y=0;p.vy=p.vy<-2.5?-p.vy*p.K.bo:0}else{p.fall=true}}
-    if(p.fall&&p.y<-10){propKill(S,p,10);continue}
+    if(p.fall&&p.y<(S.map==='toys'?-17:-10)){propKill(S,p,S.map==='toys'&&S.k<1?Infinity:10);continue}
     const ground=p.y<=.02&&!p.fall,fr=ground?(p.tip&&p.kind!=='cone'?p.K.fr*.45:p.K.fr):.15,k=Math.exp(-fr*dt);p.vx*=k;p.vz*=k;p.spin*=Math.exp(-(ground?3:.5)*dt);
     // fire: explosive barrels go off, crates burn away
     if(S.fires)for(const f of S.fires)if(f.on&&Math.hypot(p.x-f.x,p.z-f.z)<f.r+.3){if(p.kind==='xbarrel'&&!p.fuse)p.fuse=.6;else if(p.kind==='crate'){propBreak(S,p);break}}
@@ -6880,7 +6941,7 @@ let emoOfferT=0;function emoOffer(){const b=$('emoBar');b.classList.remove('hide
 // ghost: in a last-man-standing derby the knocked-out player floats on as a see-through car and can give the living a small shove
 function ghostOk(){return G&&G.mode==='derby'&&!G.resp&&!G.tut&&!G.auto&&!(typeof NET!=='undefined'&&NET.role)}
 const ghostM=new THREE.MeshBasicMaterial({color:0x9fd4ff,transparent:true,opacity:.3,depthWrite:false});
-function ghostStart(){const p=G.player;const g=p.g.clone(true);g.traverse(o=>{if(o.isMesh||o.isSprite){if(o.isSprite){o.visible=false;return}o.material=ghostM;o.castShadow=false;o.receiveShadow=false}});g.visible=true;g.scale.setScalar(1);
+function ghostStart(){const p=G.player;const g=p.g.clone(true);g.traverse(o=>{if(o.isMesh||o.isSprite){if(o.isSprite||o.parent===g||o.material===SHADOWM||o.material===OUTLINEM){o.visible=false;return}o.material=ghostM;o.castShadow=false;o.receiveShadow=false}});g.visible=true;g.scale.setScalar(1);
   const gl=new THREE.Sprite(glowMat(0x5a9ad8));gl.material.opacity=.35;gl.scale.setScalar(3.4);gl.position.y=.6;g.add(gl);scene.add(g);
   const x=clamp(p.x,-14,14),z=clamp(p.z,-14,14);G.ghost={g,x,z,vx:0,vz:0,a:p.a,cd:0,t:0};g.position.set(x,1.4,z);
   $('dashTxt').textContent='👻 ДУХ';$('hpWrap').classList.add('hide');$('ghostBtn').classList.remove('hide');flash('👻 Ти привид! Штовхай живих',1.8,true);tone(500,.5,'sine',.05,900)}
@@ -7479,7 +7540,7 @@ function step(dt){
   if(live)G.T+=dt;if(G.tut&&G.tut.step<2)G.T=0;
   if(G.state==='count'){G.cd-=dt;if(G.cd<1.6&&!G.taunt){G.taunt=1;const bots=G.cars.filter(c=>!c.player);if(bots.length&&Math.random()<.5){G.sayG=-9;say(pick(bots),pick(SAY.start))}}if(G.cd<=0){G.state='play';flash('Вперед!',.7);const g=G;setTimeout(()=>{if(G===g&&G.mode==='derby')comm(pick(COMM.start),false,true)},1100)}}
   if(G.hill&&live)hillStep(dt);if(G.stars)starsStep(dt,live);if(G.xstep)G.xstep(dt,live);
-  if(m==='derby'&&live&&!G.resp){const rmin=G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-.3*dt);if(!G.shrinkMsg){G.shrinkMsg=true;if(MAPS[G.map].shrink)flash(MAPS[G.map].shrink,1.6,true)}}}
+  if(m==='derby'&&live&&!G.resp){const toys=G.map==='toys',rmin=toys?R0*TOY_MIN:G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-(toys?TOY_RATE:.3)*dt);if(!G.shrinkMsg){G.shrinkMsg=true;if(MAPS[G.map].shrink)flash(MAPS[G.map].shrink,1.6,true)}}}
   if(MP)mapUpdate(dt,G.R/R0);
   if(m==='bomb'){const alive=G.cars.filter(c=>c.alive&&!c.falling).length,tgt=clamp(6+1.7*alive,9,RB);if(G.Rw>tgt)G.Rw=Math.max(tgt,G.Rw-.8*dt);
     if(live){if(!G.holder){G.nextBomb-=dt;if(G.nextBomb<=0)giveBomb()}
