@@ -679,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.19',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.20',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1208,36 +1208,40 @@ function stormLamps(G){
     const p=(i,j,k)=>{const x=su/2*i,y=sv/2*j;return [u+x*c-y*s,v+x*s+y*c,base+sw/2*k]};
     for(const [f,g,h] of [[[1,-1,-1],[1,1,-1],[1,1,1]],[[-1,1,-1],[-1,-1,-1],[-1,-1,1]],[[1,1,-1],[-1,1,-1],[-1,1,1]],[[-1,-1,-1],[1,-1,-1],[1,-1,1]],[[-1,-1,1],[1,-1,1],[1,1,1]]]){
       const d=[h[0]-g[0]+f[0],h[1]-g[1]+f[1],h[2]-g[2]+f[2]];quad(m,p(...f),p(...g),p(...h),p(...d))}};
-  // Large Bi-LED projector in a deep chrome bowl, just outboard of the light bars.
-  const pu=-1.112,pv=.699;
-  lathe('LampChrome',pu,pv,[[.054,.007],[.051,.019],[.044,.033],[.033,.044],[.026,D-.002]],32);
-  lathe('LampTrim',pu,pv,[[.038,D-.004],[.039,.03],[.04,.02],[.04,.0165]],32);
-  lathe('LampChrome',pu,pv,[[.04,.0165],[.0435,.0145],[.0435,.0122],[.0395,.0112],[.037,.013]],36);
-  lathe('LampProj',pu,pv,[[.0372,.0125],[.034,.0082],[.025,.0052],[.012,.004],[0,.0037]],36);
-  lathe('Head',pu,pv,[[.015,.027],[0,.026]],16);
-  // Three stacked LED light bars at the inner end, stepped along the slanted inner edge.
-  const across=v=>{let lo=1e9,hi=-1e9;ring.forEach((a,i)=>{const b=ring[(i+1)%ring.length];if((a[1]-v)*(b[1]-v)<=0&&a[1]!==b[1]){const u=a[0]+(b[0]-a[0])*(v-a[1])/(b[1]-a[1]);lo=Math.min(lo,u);hi=Math.max(hi,u)}});return [lo,hi]};
-  const barEnd=pu-.062;
-  for(let k=0;k<3;k++){const [,top0]=span(barEnd),v=top0-.017-k*.0195,[ulo]=across(v),u0=ulo+.014+k*.004,len=barEnd-u0,uc=(u0+barEnd)/2,rot=Math.atan2(span(barEnd)[1]-span(u0+.01)[1],len)*.6;
-    blk('LampTrim',uc,v,.021,len+.012,.0145,.026,rot);blk('DRL',uc,v,.0075,len,.0068,.007,rot);blk('LampChrome',uc,v-.0062,.014,len+.006,.0018,.008,rot)}
+  // Large Bi-LED projector at the outboard end, next to the fender corner.
+  const pu=-1.022,pv=.704;
+  lathe('LampChrome',pu,pv,[[.056,.007],[.053,.019],[.046,.033],[.035,.044],[.027,D-.002]],32);
+  lathe('LampTrim',pu,pv,[[.039,D-.004],[.04,.03],[.041,.02],[.041,.0165]],32);
+  lathe('LampChrome',pu,pv,[[.041,.0165],[.0445,.0145],[.0445,.0122],[.0405,.0112],[.038,.013]],36);
+  lathe('LampProj',pu,pv,[[.0382,.0125],[.035,.0082],[.026,.0052],[.012,.004],[0,.0037]],36);
+  lathe('Head',pu,pv,[[.016,.027],[0,.026]],16);
+  // Three diagonal LED light bars toward the grille, raked parallel to the slanted inner edge.
+  for(const u of [-1.236,-1.193,-1.15]){const [lo,hi]=span(u),len=(hi-lo)*.86/Math.cos(.62),v=(lo+hi)/2;
+    blk('LampTrim',u,v,.022,.026,len+.01,.026,.62);blk('DRL',u,v,.0075,.0105,len,.007,.62);blk('LampChrome',u+.008,v,.014,.0018,len,.008,.62)}
   // A chrome light guide along the bottom edge.
   for(let i=0;i<14;i++){const u=-1.075+i*.022,[lo]=span(u);blk('LampChrome',u,lo+.011,.012,.023,.0055,.01)}
   // Amber side marker on the fender wrap, faceted like a reflector.
   {const [lo,hi]=span(-.75),h=(hi-lo)*.42,v=lo+(hi-lo)*.47;blk('LampChrome',-.75,v,.03,.114,h+.012,.012);blk('LampAmber',-.75,v,.022,.104,h,.01);
     for(let i=1;i<8;i++)blk('LampTrim',-.802+i*.013,v,.0165,.0016,h,.002)}
-  // Lower LED modules in the bumper intakes: chrome frames and lit faces in place of the flat squares.
-  {const low=G.parts.find(p=>p.mat==='DRL'),g=low.geo.index?low.geo.toNonIndexed():low.geo,pp=g.attributes.position,groups=new Map(),keep=[];
+  // Amber turn lamps in the bumper intakes: one faceted lens in a black housing in place of the flat squares.
+  {const low=G.parts.find(p=>p.mat==='DRL'),g=low.geo.index?low.geo.toNonIndexed():low.geo,pp=g.attributes.position,keep=[],min=new V3(9,9,9),max=new V3(-9,-9,-9),n=new V3();let first=null,last=null;
     for(let t=0;t<pp.count;t+=3){const a=new V3().fromBufferAttribute(pp,t),b=new V3().fromBufferAttribute(pp,t+1),c=new V3().fromBufferAttribute(pp,t+2),m=a.clone().add(b).add(c).divideScalar(3);
       if(m.y>.55){keep.push(a,b,c);continue}
-      if(m.x<0)continue;const k=Math.round(m.x/.045);if(k>=18)continue;const q=groups.get(k)||{n:new V3(),min:new V3(9,9,9),max:new V3(-9,-9,-9)};
-      q.n.add(b.clone().sub(a).cross(c.clone().sub(a)));for(const v of [a,b,c]){q.min.min(v);q.max.max(v)}groups.set(k,q)}
+      if(m.x<0)continue;n.add(b.clone().sub(a).cross(c.clone().sub(a)));for(const v of [a,b,c]){min.min(v);max.max(v);if(!first||v.x<first.x)first=v.clone();if(!last||v.x>last.x)last=v.clone()}}
     low.geo=new THREE.BufferGeometry().setFromPoints(keep);low.geo.computeVertexNormals();
     const put=(m,w,h,d,c,X,Y,Z,off)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed();
       g.applyMatrix4(new THREE.Matrix4().makeBasis(X,Y,Z).setPosition(c.clone().addScaledVector(Z,off)));(out[m]||(out[m]=[])).push(...g.attributes.position.array)};
-    for(const q of groups.values()){const c=q.min.clone().add(q.max).multiplyScalar(.5),Z=q.n.normalize();if(Z.z<0)Z.negate();
-      const X=new V3(1,0,0).addScaledVector(Z,-Z.x).normalize(),Y=Z.clone().cross(X),w=Math.max(.028,Math.hypot(q.max.x-q.min.x,q.max.z-q.min.z)*.86),h=(q.max.y-q.min.y)*.86;
-      for(const s of [-1,1]){put('LampChrome',w+.008,.0045,.012,c.clone().addScaledVector(Y,s*(h/2+.002)),X,Y,Z,.004);put('LampChrome',.0045,h+.008,.012,c.clone().addScaledVector(X,s*(w/2+.002)),X,Y,Z,.004)}
-      put('LampTrim',w,h,.008,c,X,Y,Z,.002);put('DRL',w*.84,h*.5,.006,c,X,Y,Z,.005);put('LampCover',w*.94,h*.88,.002,c,X,Y,Z,.0095)}}
+    const Z=n.normalize();if(Z.z<0)Z.negate();const X=last.clone().sub(first);X.addScaledVector(Z,-X.dot(Z)).normalize();const Y=Z.clone().cross(X);
+    const c=min.clone().add(max).multiplyScalar(.5),w=last.clone().sub(first).length()*.94,h=(max.y-min.y)*.78;
+    {const hp=G.parts.find(p=>p.mat==='Housing'),hg=hp.geo.index?hp.geo.toNonIndexed():hp.geo,q=hg.attributes.position,kept=[];
+      for(let t=0;t<q.count;t+=3){const v=[0,1,2].map(k=>new V3().fromBufferAttribute(q,t+k)),m=v[0].clone().add(v[1]).add(v[2]).divideScalar(3);
+        if(!(Math.abs(m.x)>min.x-.012&&Math.abs(m.x)<max.x+.012&&m.y>min.y-.012&&m.y<max.y+.012&&m.z>min.z-.04))kept.push(...v)}
+      hp.geo=new THREE.BufferGeometry().setFromPoints(kept);hp.geo.computeVertexNormals()}
+    put('LampTrim',w+.016,h+.014,.012,c,X,Y,Z,.002);put('LampTrim',w+.03,.011,.03,c.clone().addScaledVector(Y,h/2+.012),X,Y,Z,.012);
+    put('LampAmber',w,h,.008,c,X,Y,Z,.006);
+    for(let i=1;i<26;i++)put('LampTrim',.0012,h,.002,c.clone().addScaledVector(X,-w/2+i*w/26),X,Y,Z,.0105);
+    for(let j=1;j<3;j++)put('LampTrim',w,.0012,.002,c.clone().addScaledVector(Y,-h/2+j*h/3),X,Y,Z,.0105);
+    put('LampCover',w,h,.002,c,X,Y,Z,.0125)}
   // Trim the shell: paint keeps only what lies outside the opening, the old flat lamp parts go.
   const wMin=Math.min(...dense.map(p=>S(...p)))-.065;
   const box=[Math.min(...ring.map(p=>p[0]))-.006,Math.max(...ring.map(p=>p[0]))+.006,Math.min(...ring.map(p=>p[1]))-.006,Math.max(...ring.map(p=>p[1]))+.006];
