@@ -101,9 +101,20 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stats div{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:8px;font-size:13px;color:#cfc2ee;margin:3px 0}
 .stats i{display:block;height:8px;border-radius:9px;background:#2e2150;overflow:hidden}
 .stats i::after{content:"";display:block;height:100%;width:var(--v);background:linear-gradient(90deg,var(--y),#ff9f1c);border-radius:9px;transition:width .3s}
-.paints{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.paints button{width:38px;height:38px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 2px var(--line) inset}
-.paints button.on{border-color:#fff}
+#gPaints{margin:14px 0 8px;padding:12px;background:#132337;border:1px solid #405672;border-radius:16px}
+.paintLine{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;margin-bottom:12px}
+.paintLine b{margin-right:auto}
+#paintChip{width:26px;height:26px;border:1px solid #ffffff80;border-radius:8px}
+#paintHex,#paintStock{background:#0b192a;border:1px solid #455e78;border-radius:9px;color:#ebf6ff;padding:6px;min-height:36px}
+#paintHex{width:88px;font:16px monospace;text-align:center;user-select:text;-webkit-user-select:text}
+#paintHex[aria-invalid=true]{border-color:#ff706c}
+#paintStock{color:#ffcb61;font-size:12px}
+#paintSV{position:relative;cursor:crosshair;height:clamp(100px,16vh,165px);border-radius:10px;touch-action:none;background-image:linear-gradient(transparent,#000),linear-gradient(to right,#fff,transparent)}
+#paintDot{position:absolute;pointer-events:none;width:18px;height:18px;border:3px solid white;box-shadow:0 0 0 1px #0009,0 1px 5px #0008;transform:translate(-50%,-50%);border-radius:50%}
+#paintHue{display:block;width:100%;margin:7px 0 0;appearance:none;-webkit-appearance:none;touch-action:none;height:36px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red) center/100% 14px no-repeat}
+#paintHue::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;border:3px solid white;border-radius:6px;background:transparent;box-shadow:0 1px 4px #000b}
+#paintHue::-moz-range-thumb{width:14px;height:20px;border:3px solid white;border-radius:6px;background:transparent}
+
 /* HUD */
 #hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,var(--sa-top)) max(10px,var(--sa-right)) max(10px,var(--sa-bottom)) max(10px,var(--sa-left))}
 #htop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -469,6 +480,9 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 #kitPanel #kitBuy{color:#13202d;background:#ffc14e;min-height:44px}
 #kitBuy:disabled{opacity:.42}
 #garage.kitOpen #gInspect{visibility:hidden}
+#gOrbit{position:absolute;touch-action:none;cursor:grab;-webkit-touch-callout:none}
+#gOrbit:active{cursor:grabbing}
+#gCenter{position:absolute;top:8px;right:12px;min-width:68px;height:36px;border-radius:20px;border:1px solid #8cd6ff70;background:#0d2136e6;color:#bef1ff;font:600 14px system-ui;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -507,6 +521,8 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 
 <!-- GARAGE -->
 <div id="garage" class="screen hide">
+  <div id="gOrbit" aria-label="Обертайте авто одним пальцем, змінюйте масштаб і положення двома"></div>
+  <button id="gCenter" class="hide" aria-label="Скинути ракурс і масштаб" title="Скинути ракурс і масштаб">↺ 1×</button>
   <header class="bar">
     <button class="ico" id="gBack" aria-label="Назад">←</button>
     <h2>Гараж</h2>
@@ -534,7 +550,11 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
     <div class="gname"><b id="gName"></b><span class="tag" id="gCls"></span><button id="kitOpen" class="kitBtn hide">Обвіси</button><button id="rideOpen">Підвіска</button></div>
     <p id="gDesc"></p>
     <div class="stats" id="gStats"></div>
-    <div class="paints" id="gPaints"></div>
+    <div id="gPaints">
+      <div class="paintLine"><b>Колір кузова</b><span id="paintChip"></span><input id="paintHex" aria-label="Колір HEX" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="7" enterkeyhint="done"><button id="paintStock" title="Повернути заводський колір">↺ Заводський</button></div>
+      <div id="paintSV" tabindex="0"><i id="paintDot"></i></div>
+      <input type="range" id="paintHue" min="0" max="360" step="any" aria-label="Відтінок">
+    </div>
     <button class="btn" id="gAct">Обрати</button>
     <div id="gUp"></div><div id="gTune"></div><div id="gStyle"></div>
   </div>
@@ -659,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.8',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.9',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1030,7 +1050,7 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     const m=new THREE.Mesh(mergeG(parts),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;if(list[0].userData.shell)m.userData.shell=1;
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
-const wheelVC=(rim,dark,cap,off,pc,rotor)=>cg('wvc'+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+pc.getHexString(),()=>vcMerge([[rim,(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(0x555962)],...(cap?[[cap,pc]]:[])]));
+const wheelVC=(rim,dark,cap,off,pc,rotor)=>cg('wvc'+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():''),()=>vcMerge([[rim,(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(0x555962)],...(cap?[[cap,pc]]:[])]));
 const rimRadius=(r,st)=>r*(st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
 // All axial dimensions are fractions of the tyre half-width. Only the
 // outward face needs detailed spokes. The opposite wheel mirrors this mesh.
@@ -1775,7 +1795,7 @@ $('gInspect').onclick=()=>{
   $('gInspect').setAttribute('aria-pressed',String(inspectCar));
   $('gInspect').textContent=inspectCar?'Закрити':'Огляд';
   const rear=showCar.plan.some(p=>p.engine&&p.dir<0);
-  if(inspectCar){showSpin.rotation.y=rear?2.49:.65;spinV=0;spinT=performance.now()}
+  resetOrbit();if(inspectCar){showSpin.rotation.y=rear?2.49:.65;spinV=0;spinT=performance.now()}
   SFX.click();
 };
 function inspectionExtras(v,visible){
@@ -2793,6 +2813,7 @@ let showCos=null,tunePrev={};
 let cosPrev={};const showCosOf=()=>Object.assign({},save.cos,cosPrev);
 function setShowCar(id,col){ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev,kitDraft&&id===kitDraft.id?kitConfig(kitDraft.compare?['','','']:kitDraft.parts):{}),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,sc.head,tn]);if(showId===id&&showCol===col&&showCos===ck)return;resetInspection();if(showCar)showSpin.remove(showCar.root);
   if(showId!==id){
+    if(screen==='garage')resetOrbit();
     showSpin.rotation.y=.927;
     spinV=0;
     spinT=performance.now();
@@ -8338,7 +8359,7 @@ function finish(won){
 function showCoins(){document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2}
 let screen='home';
-function ui(s){if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
+function ui(s){if(s!==screen&&(screen==='garage'||s==='garage'))resetOrbit();if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
   if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic('menu');layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
@@ -9388,8 +9409,7 @@ function renderGarage(){showCoins();
   $('gName').textContent=c.n;$('gCls').textContent=CLASSES[c.cls].n;$('gDesc').textContent=c.d;
   $('gStats').innerHTML=stats(gSel).map(([n,v])=>`<div><span>${n}</span><i style="--v:${Math.round(clamp(v,.05,1)*100)}%"></i></div>`).join('');
   const cur=gPaint!=null&&gPaintFor===gSel?gPaint:paintOf(gSel);
-  const palette=PAINTS.includes(c.col)?PAINTS:[c.col,...PAINTS];
-  $('gPaints').innerHTML=palette.map(p=>`<button class="${p===cur?'on':''}" data-p="${p}" style="background:#${p.toString(16).padStart(6,'0')}" aria-label="Колір"></button>`).join('');
+  readPaint(cur);
   const a=$('gAct');
   if(!own){a.innerHTML=`Купити за ${c.price} ${coinHTML}`;a.disabled=save.coins<c.price}
   else if(save.sel===gSel&&cur===paintOf(gSel)){a.textContent='Обрано ✓';a.disabled=true}
@@ -9399,8 +9419,71 @@ function renderGarage(){showCoins();
 let gPaint=null,gPaintFor=null;
 $('gTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();gTab=b.dataset.t;gSel=CARS.find(c=>c.cls===gTab).id;gPaint=null;tunePrev={};cosPrev={};renderGarage()};
 $('gCars').onclick=e=>{const b=e.target.closest('.carc');if(!b)return;SFX.click();gSel=b.dataset.c;gPaint=null;tunePrev={};cosPrev={};renderGarage()};
-$('gPaints').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();gPaint=+b.dataset.p;gPaintFor=gSel;
-  if(save.owned.includes(gSel)){save.paint[gSel]=gPaint;persist()}renderGarage()};
+const sv=$('paintSV'),hue=$('paintHue'),hexBox=$('paintHex');
+let paintH=0,paintS=0,paintV=1,paintPointer=null;
+function rgbValue(h,s,v){
+  const byte=n=>{
+    const k=(n+h/60)%6;
+    return Math.round(255*v*(1-s*Math.max(0,Math.min(k,4-k,1))));
+  };
+  return (byte(5)<<16)|(byte(3)<<8)|byte(1);
+}
+function displayPaint(c){
+  const hex='#'+c.toString(16).padStart(6,'0').toUpperCase();
+  hexBox.value=hex;hexBox.removeAttribute('aria-invalid');
+  $('paintChip').style.background=hex;
+  hue.value=paintH;
+  sv.style.backgroundColor='hsl('+paintH+',100%,50%)';
+  $('paintDot').style.left=paintS*100+'%';
+  $('paintDot').style.top=(1-paintV)*100+'%';
+  sv.setAttribute('aria-label','Насиченість '+Math.round(paintS*100)+'%, яскравість '+Math.round(paintV*100)+'%');
+}
+function readPaint(c){
+  const r=c>>16,g=c>>8&255,b=c&255,hi=Math.max(r,g,b),d=hi-Math.min(r,g,b);
+  if(d)paintH=60*((hi===r?(g-b)/d+6:hi===g?(b-r)/d+2:(r-g)/d+4)%6);
+  paintS=hi?d/hi:0;paintV=hi/255;
+  displayPaint(c);
+}
+function applyPaint(commit){
+  const c=rgbValue(paintH,paintS,paintV);
+  displayPaint(c);gPaint=c;gPaintFor=gSel;
+  if(showCar&&showId===gSel){
+    showCol=c;showCar.paint.color.setHex(c);
+    if(showCar.chromeBase)showCar.paint.color.lerp(new THREE.Color(0xe8eef4),.6);
+  }
+  if(commit&&save.owned.includes(gSel)){save.paint[gSel]=c;persist()}
+}
+function pickSV(e,commit){
+  const r=sv.getBoundingClientRect();
+  paintS=clamp((e.clientX-r.left)/r.width,0,1);
+  paintV=clamp(1-(e.clientY-r.top)/r.height,0,1);
+  applyPaint(commit);
+}
+sv.onpointerdown=e=>{
+  if(paintPointer!==null||e.button!==0)return;
+  paintPointer=e.pointerId;sv.setPointerCapture(e.pointerId);pickSV(e,false);
+};
+sv.onpointermove=e=>{if(e.pointerId===paintPointer)pickSV(e,false)};
+sv.onpointerup=e=>{if(e.pointerId===paintPointer){paintPointer=null;pickSV(e,true)}};
+sv.onpointercancel=sv.onlostpointercapture=e=>{if(e.pointerId===paintPointer){paintPointer=null;applyPaint(true)}};
+sv.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  paintS=clamp(paintS+((e.key==='ArrowRight')-(e.key==='ArrowLeft'))*.01,0,1);
+  paintV=clamp(paintV+((e.key==='ArrowUp')-(e.key==='ArrowDown'))*.01,0,1);
+  applyPaint(true);
+};
+hue.oninput=()=>{paintH=Number(hue.value);applyPaint(false)};
+hue.onchange=()=>{paintH=Number(hue.value);applyPaint(true)};
+hexBox.oninput=()=>{
+  const val=hexBox.value.trim().replace(/^#/,'');
+  if(!/^[a-f0-9]{6}$/i.test(val)){hexBox.setAttribute('aria-invalid','true');return}
+  readPaint(parseInt(val,16));applyPaint(true);
+};
+hexBox.onfocus=()=>hexBox.select();
+hexBox.onblur=()=>displayPaint(rgbValue(paintH,paintS,paintV));
+hexBox.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape')hexBox.blur()};
+$('paintStock').onclick=()=>{readPaint(CAR[gSel].col);applyPaint(true)};
 $('gAct').onclick=()=>{const c=CAR[gSel];
   if(!save.owned.includes(gSel)){if(save.coins<c.price){toast('Недостатньо монет');return}
     confirmBox(c.n,`Купити ${CLASSES[c.cls].n.toLowerCase()} автомобіль за ${c.price} монет?`,'Купити',()=>{save.coins-=c.price;save.owned.push(gSel);save.sel=gSel;
@@ -9440,11 +9523,95 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&['play'
 // ================= RENDER =================
 let hurtT=0,shake=0,layoutDirty=true,freeRect=null,freezeSpin=false;
 // swipe to turn the car in the menu and garage, with inertia; slow auto-spin comes back after a pause
+// Home keeps its turntable. The garage captures only touches in the 3D viewport.
 let spinDrag=null,spinV=.5,spinT=0;
-addEventListener('pointerdown',e=>{if(G||!(screen==='home'||screen==='garage'))return;if(e.target.closest('button,.panel,.card,.modal,input,.rail,.bar,a,.ci'))return;spinDrag={id:e.pointerId,x:e.clientX,t:performance.now()};spinV=0;spinT=performance.now()});
-addEventListener('pointermove',e=>{if(!spinDrag||e.pointerId!==spinDrag.id)return;const now=performance.now(),dx=e.clientX-spinDrag.x,d=dx*.011;showSpin.rotation.y+=d;
+const orbit=$('gOrbit'),recenter=$('gCenter'),contacts=new Map();
+const view3={zoom:1,x:0,y:0,pitch:0,manual:false};
+let lastTap=null;
+function stopOrbit(){
+  contacts.clear();spinDrag=null;lastTap=null;spinV=0;spinT=performance.now();
+}
+function resetOrbit(){
+  stopOrbit();
+  Object.assign(view3,{zoom:1,x:0,y:0,pitch:0,manual:false});
+  recenter.classList.add('hide');
+}
+function centerCar(){
+  resetOrbit();
+  const rear=inspectCar&&showCar?.plan?.some(p=>p.engine&&p.dir<0);
+  showSpin.rotation.y=kitDraft?[.78,.41,Math.PI/2,2.7][kitDraft.zone+1]:
+    ridePage!==null?(ridePage==='f'?.22:ridePage==='r'?Math.PI-.22:1.28):
+    inspectCar?(rear?2.49:.65):.927;
+}
+recenter.onclick=centerCar;
+function manualView(){
+  view3.manual=true;
+  recenter.classList.remove('hide');
+  const label='↺  '+Number(view3.zoom.toFixed(1))+'×';
+  if(recenter.textContent!==label)recenter.textContent=label;
+}
+function scaleCar(factor,x,y,dx=0,dy=0){
+  const fr=freeRect;if(!fr)return;
+  const z=clamp(view3.zoom*factor,1,3),k=z/view3.zoom;
+  const limit=(v,size)=>clamp(v,-size*(z-1)*.47,size*(z-1)*.47);
+  view3.x=limit(view3.x*k+(x-fr.x-fr.w/2)*(1-k)+dx,fr.w);
+  view3.y=limit(view3.y*k+(y-fr.y-fr.h/2)*(1-k)+dy,fr.h);
+  view3.zoom=z;spinV=0;manualView();
+}
+function pinch(){
+  const [a,b]=contacts.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y))};
+}
+orbit.onpointerdown=e=>{
+  if(G||screen!=='garage'||e.button!==0||contacts.size>=2)return;
+  e.preventDefault();orbit.setPointerCapture(e.pointerId);
+  const x=e.clientX,y=e.clientY,t=performance.now();
+  const p={id:e.pointerId,x,y,t,x0:x,y0:y,t0:t,tap:!contacts.size};
+  contacts.set(p.id,p);spinDrag=p;spinV=0;spinT=t;
+  if(contacts.size===2){lastTap=null;for(const q of contacts.values())q.tap=false}
+};
+orbit.onpointermove=e=>{
+  const p=contacts.get(e.pointerId);if(!p)return;
+  const old=contacts.size===2?pinch():null,now=performance.now();
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(p.tap&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<4)return;
+  p.tap=false;p.x=e.clientX;p.y=e.clientY;
+  if(old){
+    const cur=pinch();
+    scaleCar(cur.d/old.d,old.x,old.y,cur.x-old.x,cur.y-old.y);
+  }else{
+    const d=dx*.011/Math.sqrt(view3.zoom);
+    showSpin.rotation.y+=d;
+    view3.pitch=clamp(view3.pitch+dy*.006/Math.sqrt(view3.zoom),.065-orbitBase(),1.42-orbitBase());
+    spinV=spinV*.35+.65*d/Math.max(.01,(now-p.t)/1000);
+    manualView();
+  }
+  spinT=p.t=now;
+};
+function orbitBase(){return (ridePage===null?.286:.147)+opening*.213}
+function endOrbit(e){
+  const p=contacts.get(e.pointerId);if(!p)return;
+  const now=performance.now();contacts.delete(p.id);spinT=now;
+  spinDrag=contacts.values().next().value||null;
+  if(spinDrag){spinDrag.t=now;spinV=0;return}
+  spinV=e.type==='pointerup'&&now-p.t<85?clamp(spinV,-3,3):0;
+  if(e.type==='pointerup'&&p.tap&&now-p.t0<280){
+    if(lastTap&&now-lastTap.t<330&&Math.hypot(lastTap.x-p.x,lastTap.y-p.y)<30)centerCar();
+    else lastTap={x:p.x,y:p.y,t:now};
+  }else lastTap=null;
+}
+orbit.onpointerup=orbit.onpointercancel=orbit.onlostpointercapture=endOrbit;
+orbit.addEventListener('wheel',e=>{
+  e.preventDefault();scaleCar(Math.exp(-clamp(e.deltaY*(e.deltaMode?18:1),-240,240)*.00165),e.clientX,e.clientY);
+},{passive:false});
+for(const event of ['gesturestart','gesturechange'])orbit.addEventListener(event,e=>e.preventDefault(),{passive:false});
+addEventListener('blur',stopOrbit);
+addEventListener('orientationchange',resetOrbit);
+
+addEventListener('pointerdown',e=>{if(G||screen!=='home')return;if(e.target.closest('button,.panel,.card,.modal,input,.rail,.bar,a,.ci'))return;spinDrag={id:e.pointerId,x:e.clientX,t:performance.now()};spinV=0;spinT=performance.now()});
+addEventListener('pointermove',e=>{if(screen!=='home'||!spinDrag||e.pointerId!==spinDrag.id)return;const now=performance.now(),dx=e.clientX-spinDrag.x,d=dx*.011;showSpin.rotation.y+=d;
   const dt=Math.max(.008,(now-spinDrag.t)/1000);spinV=spinV*.4+(d/dt)*.6;spinDrag.x=e.clientX;spinDrag.t=now;spinT=now});
-const spinEnd=e=>{if(!spinDrag||e.pointerId!==spinDrag.id)return;if(performance.now()-spinDrag.t>120)spinV=0;spinV=clamp(spinV,-12,12);spinDrag=null;spinT=performance.now()};
+const spinEnd=e=>{if(screen!=='home'||!spinDrag||e.pointerId!==spinDrag.id)return;if(performance.now()-spinDrag.t>120)spinV=0;spinV=clamp(spinV,-12,12);spinDrag=null;spinT=performance.now()};
 addEventListener('pointerup',spinEnd);addEventListener('pointercancel',spinEnd);
 const camT=new THREE.Vector3(),v3=new THREE.Vector3();
 let lastW=0,lastH=0;function vpSize(){const el=document.documentElement;return [el.clientWidth||innerWidth,el.clientHeight||innerHeight]}
@@ -9567,19 +9734,26 @@ function camera(dt,now){
       if(p){const r=p.getBoundingClientRect(),br=bar.getBoundingClientRect(),land=r.left>10;
         freeRect=land?{x:0,y:br.bottom,w:r.left,h:h-br.bottom}:{x:0,y:br.bottom,w:w,h:Math.max(120,r.top-br.bottom)}}}
     let fr=freeRect&&freeRect.w>=80&&freeRect.h>=80?freeRect:{x:0,y:0,w,h};if(!(w>0&&h>0))return;
-    cam.setViewOffset(w,h,w/2-(fr.x+fr.w/2),h/2-(fr.y+fr.h/2),w,h);
+    const garageView=screen==='garage';
+    if(garageView&&orbit.rect!==fr){
+      orbit.rect=fr;
+      Object.assign(orbit.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
+      recenter.style.top=fr.y+6+'px';recenter.style.right=w-fr.x-fr.w+12+'px';
+    }
+    const scale=garageView?view3.zoom:1;
+    cam.setViewOffset(w,h,w/2-(fr.x+fr.w/2+(garageView?view3.x:0))/scale,h/2-(fr.y+fr.h/2+(garageView?view3.y:0))/scale,w/scale,h/scale);
     stepInspection(dt);ridePreview(dt);
     const width=showCar?Math.hypot(showCar.hl*2,showCar.hw*2):5;
     const need=(width+.42+opening*.75);
     const vertical=showCar?showCar.top+1.68+opening*1.12+Math.max(0,showCar.top-1.6)*.73:3.3;
-    const el=window.__el||((ridePage===null?.286:.147)+opening*.213),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
+    const el=window.__el||clamp(orbitBase()+(garageView?view3.pitch:0),.065,1.42),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
     // Keep the near wheels within the free area even in landscape.
     const r=width*.5+.1,sin=Math.sin(el),cos=Math.cos(el);
     const ground=(focus*cos+r*sin)*h/(t25*fr.h)*1.055+r*cos-focus*sin;
     const d=Math.max(ground,vertical*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w),5.65+opening*.8);
     const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1):12;
     cam.position.set(0,Math.sin(el)*dz+focus,Math.cos(el)*dz);cam.lookAt(0,focus,0);
-    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:2.2))}}
+    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!(garageView&&view3.manual)&&!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:garageView?8:2.2))}}
     {const tr=showCosOf().trail;if(tr&&!inspectCar&&!opening&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}
     sun.position.set(-10,16,12);sun.target.position.set(0,0,0);return}
   cam.clearViewOffset();
