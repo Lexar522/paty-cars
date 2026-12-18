@@ -679,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.14',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.15',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1051,7 +1051,7 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
 const wheelVC=(rim,dark,cap,off,pc,rotor,shelby=false)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():''),()=>vcMerge([[rim,shelby?new THREE.Color(0xb2b8c2):(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(0x555962)],...(cap?[[cap,pc]]:[])]));
-const rimRadius=(r,st)=>r*(st==='shelby'?.693:st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
+const rimRadius=(r,st)=>r*(st==='shelby'?.733:st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
 // All axial dimensions are fractions of the tyre half-width. Only the
 // outward face needs detailed spokes. The opposite wheel mirrors this mesh.
 function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=>{
@@ -1099,7 +1099,10 @@ function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=
   const n=({shelby:5,carrera:5,amg:5,classic:8,mesh:15,steel:10,retro:5,off:6,rim_off:8,rim_mesh:10,rim_turbo:12,rim_star:5,rim_deep:6,rim_aero:7})[style]||5;
   for(let i=0;i<n;i++){
     const a=TAU*i/n;
-    if(style==='shelby'||style==='carrera'||style==='rim_star'){
+    if(style==='shelby'){
+      blade(a,[[.202,0,.135,.65],[.38,0,.159,.71],[.526,0,.135,.75]]);
+      for(const sign of [-1,1])blade(a,[[.39,sign*.15,.073,.73],[.654,sign*.106,.061,.799],[.94,sign*.09,.079,.883]]);
+    }else if(style==='carrera'||style==='rim_star'){
       const y=style==='carrera'||style==='shelby';
       blade(a,[[.215,0,.104,.65],[.365,0,.081,.692],[.46,0,.067,.75]]);
       for(const s of [-1,1])blade(a,[[.374,s*.075,.051,.69],[.54,s*(y?.143:.101),.046,.793],[.798,s*(y?.211:.114),.037,.853],[.949,s*(y?.245:.123),.052,.88]]);
@@ -1137,7 +1140,7 @@ function wheelGeo(r,w,st,fit=st){return cg(`whl${r},${w},${st},${fit}`,()=>{cons
 })}
 // ---------- car bodies modelled in Blender (blender/build_cars.py -> models/*.glb); the code-built bodies below stay as the fallback ----------
 const GLB={},GLBM={Glass:MAT.glass,Head:MAT.head,Tail:MAT.tail,Amber:MAT.amber,Plate:MAT.plate};
-const GLBC={Swing:[0x171820,.47,.29],Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Gloss:[0x060608,.4,.12],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
+const GLBC={Garnet:[0x630e20,.26,.24],Swing:[0x171820,.47,.29],Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Gloss:[0x060608,.4,.12],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
   Seat:[0x1f1d24,0,.75],White:[0xf4f4f4,0,.35],Yellow:[0xffd23f,0,.3],Red:[0xff2a3a,.1,.35],Copper:[0xc87a30,.7,.3]};
 GLBM.PanelGap=new THREE.MeshBasicMaterial({color:0x100e0b,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
 const glbMat=(n,paint)=>{if(n==='Paint')return paint;if(GLBM[n])return GLBM[n];const [c,mt,r]=GLBC[n]||[0x808080,0,.6];
@@ -1150,7 +1153,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='storm'?28:c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='storm'?29:c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
@@ -1183,7 +1186,7 @@ function loadMapModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoad
 // Doors: sill, belt, width to skin, window top, upper front/rear corners, shut lines.
 const doorPlans={
   bolt:[.216,.803,.79,1.16,.124,-.509,[-.523,.684]],
-  storm:[.263,.858,.846,1.29,-.118,-.765,[-.765,.49]],
+  storm:[.263,.907,.846,1.386,-.118,-.765,[-.765,.49]],
   gt:[.207,.764,.862,1.004,.17,-.529,[-.635,.707]],
   cube:[.263,.914,.791,1.281,.256,-.42,[-.456,.742]],
   spring:[.238,.891,.725,1.278,.459,-.31,[-.332,.712]],
@@ -1199,7 +1202,7 @@ const doorPlans={
 // Covers: hinge and latch z, start & end widths, hinge and cut heights, powertrain, bay lip.
 const lidPlans={
   bolt:[[.876,2.041,.442,.375,.792,.474,'',.535],[-1.623,-1.996,.468,.451,.803,.68,'flat6',.652]],
-  storm:[[.61,2.135,.65,.59,.88,.779,'V8',.756]],
+  storm:[[.61,2.135,.65,.59,.942,.807,'V8',.783]],
   gt:[[1.13,2.02,.413,.335,.79,.379,'',.478],[-.704,-1.744,.536,.616,1.04,.662,'V8',.714]],
   cube:[[.858,1.883,.591,.514,.911,.731,'I4',.778]],
   spring:[[.821,1.542,.505,.415,.891,.706,'I4',.748]],
@@ -8724,7 +8727,7 @@ function mustangKit(zone,wide,race,sweep,block){
     for(const s of [-1,1]){
       const rocker=[],rim=[];
       for(let i=0;i<=24;i++){
-        const t=i/24,k=(2*t-1)**4,z=-.813+1.733*t;
+        const t=i/24,k=(2*t-1)**4,z=-.845+1.832*t;
         const x=(wide?.931:race?.907:.882)+k*(wide?.047:.031);
         const y=(wide?.111:race?.101:.117)+.02*k;
         const cross=a=>a.map(([w,h])=>[s*w,h,z]);
@@ -8740,17 +8743,17 @@ function mustangKit(zone,wide,race,sweep,block){
         }
         sweep(1,end);continue;
       }
-      for(const [zc,outer] of [[1.32,.985],[-1.21,1.023]]){
+      for(const [zc,outer] of [[1.405,.985],[-1.255,1.023]]){
         const arch=[],seal=[];
         for(let j=-1;j<=37;j++){
           const a=Math.PI*Math.max(0,Math.min(36,j))/36,c=Math.cos(a),u=Math.sin(a);
           const base=j<0||j>36,tip=Math.sign(zc)*c;
           const x=outer-.027*c*c-.032*Math.max(0,tip)**3-(base?.006:0);
           const r=.495-(zc>0?.054:.024)*u**2-(zc<0&&c>0?.055*c**4:0);
-          const row=arr=>arr.map(([v,w])=>[s*(x+v),base?.142:.336+u*w,zc+c*w]);
+          const row=arr=>arr.map(([v,w])=>[s*(x+v),base?.142:.358+u*(w+.016),zc+c*(w+.016)]);
           arch.push(row([[-.177,.389],[-.016,.388],[0,.403],[-.006,.422],[-.05,r-.007],[-.156,r+.012]]));
           seal.push(row([[-.143,r-.001],[-.079,r-.001],[-.081,r+.004],[-.143,r+.011]]));
-          if(j%5===3)block(2,.012,.014,.014,s*(x-.013),.336+.422*u,zc+.422*c);
+          if(j%5===3)block(2,.012,.014,.014,s*(x-.013),.358+.438*u,zc+.438*c);
         }
         sweep(0,arch);sweep(1,seal);
       }
@@ -8802,7 +8805,7 @@ function mustangKit(zone,wide,race,sweep,block){
   if(street){
     const lip=[];
     for(let i=-16;i<=16;i++){
-      const t=i/16,z=-2.226+.069*t*t,y=1.024-.024*t**4;
+      const t=i/16,z=-2.226+.069*t*t,y=1.074-.024*t**4;
       lip.push([[-.036,0],[.061,-.028],[.062,-.01],[-.027,.023]].map(([h,d])=>[t*.701,y+h,z+d]));
     }
     sweep(1,lip);return;
@@ -8814,7 +8817,7 @@ function mustangKit(zone,wide,race,sweep,block){
   }
   sweep(1,blade);
   for(const s of [-1,1]){
-    block(1,.125,.043,.178,s*.427,.954,-2.063);
+    block(1,.125,.043,.178,s*.427,1.003,-2.063);
     block(1,.049,wide?.265:.226,.098,s*.427,wide?1.075:1.055,-2.082,-.212);
     block(1,.023,wide?.156:.126,.284,s*(wide?.872:.803),wide?1.228:1.188,-2.094,.12);
   }
