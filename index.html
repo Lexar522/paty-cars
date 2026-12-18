@@ -679,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.13',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.14',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -700,7 +700,7 @@ const CARS=[
   {id:'bolt',   n:'911 Carrera',cls:'light', price:0,   col:0xdd9817,d:'Porsche 911 Carrera серії 992. Легке купе із заднім двигуном. Швидке й вертке.'},
   {id:'bug',    n:'Manx',      cls:'light', price:400, col:0xcf6113,d:'Meyers Manx. Легкий відкритий багі з найкращим прискоренням у грі.',t:{acc:39,turn:8}},
   {id:'cube',   n:'Golf II GTI',    cls:'medium',price:700, col:0x821111,d:'Volkswagen Golf II GTI. Тридверний хетчбек зі збалансованими швидкістю й масою.'},
-  {id:'storm',  n:'Mustang GT500',  cls:'medium',price:1000, col:0x253f61,d:'Ford Mustang Shelby GT500 2020 року з компресорним V8 об’ємом 5,2 л. Найсильніший таран серед машин середнього класу.',t:{dash:20.5,m:1.62}},
+  {id:'storm',  n:'Mustang GT500',  cls:'medium',price:1000, col:0x253f61,d:'Ford Mustang Shelby GT500 2007 року (S197) з компресорним V8 об’ємом 5,4 л. Найсильніший таран серед машин середнього класу.',t:{dash:20.5,m:1.62}},
   {id:'spring', n:'Mini Cooper', cls:'light', price:1300,col:0x123e29,d:'Класичний Mini Cooper. Високо стрибає й розкидає суперників під час приземлення.',t:{ab:'spring',abCd:4.5}},
   {id:'magnet', n:'Wrangler TJ',   cls:'medium',price:1600,col:0x465137,d:'Jeep Wrangler TJ. Магнітне поле притягує суперників до машини.',t:{ab:'magnet',abCd:6,m:1.62}},
   {id:'dozer',  n:'F-150 Raptor',cls:'heavy', price:1500,col:0x9c3d12,d:'Ford F-150 Raptor. Важкий пікап, який складно зрушити з місця.'},
@@ -1050,8 +1050,8 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     const m=new THREE.Mesh(mergeG(parts),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;if(list[0].userData.shell)m.userData.shell=1;
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
-const wheelVC=(rim,dark,cap,off,pc,rotor,shelby=false)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():''),()=>vcMerge([[rim,shelby?new THREE.Color(0x3c4049):(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(0x555962)],...(cap?[[cap,pc]]:[])]));
-const rimRadius=(r,st)=>r*(st==='shelby'?.77:st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
+const wheelVC=(rim,dark,cap,off,pc,rotor,shelby=false)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():''),()=>vcMerge([[rim,shelby?new THREE.Color(0xb2b8c2):(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(0x555962)],...(cap?[[cap,pc]]:[])]));
+const rimRadius=(r,st)=>r*(st==='shelby'?.693:st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
 // All axial dimensions are fractions of the tyre half-width. Only the
 // outward face needs detailed spokes. The opposite wheel mirrors this mesh.
 function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=>{
@@ -1096,11 +1096,11 @@ function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setIndex(idx);g.computeVertexNormals();paint.push([g,null]);
   }
-  const n=({shelby:7,carrera:5,amg:5,classic:8,mesh:15,steel:10,retro:5,off:6,rim_off:8,rim_mesh:10,rim_turbo:12,rim_star:5,rim_deep:6,rim_aero:7})[style]||5;
+  const n=({shelby:5,carrera:5,amg:5,classic:8,mesh:15,steel:10,retro:5,off:6,rim_off:8,rim_mesh:10,rim_turbo:12,rim_star:5,rim_deep:6,rim_aero:7})[style]||5;
   for(let i=0;i<n;i++){
     const a=TAU*i/n;
     if(style==='shelby'||style==='carrera'||style==='rim_star'){
-      const y=style==='carrera';
+      const y=style==='carrera'||style==='shelby';
       blade(a,[[.215,0,.104,.65],[.365,0,.081,.692],[.46,0,.067,.75]]);
       for(const s of [-1,1])blade(a,[[.374,s*.075,.051,.69],[.54,s*(y?.143:.101),.046,.793],[.798,s*(y?.211:.114),.037,.853],[.949,s*(y?.245:.123),.052,.88]]);
     }else if(style==='rim_mesh'){
@@ -1150,7 +1150,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='storm'?27:c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='storm'?28:c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
@@ -1199,7 +1199,7 @@ const doorPlans={
 // Covers: hinge and latch z, start & end widths, hinge and cut heights, powertrain, bay lip.
 const lidPlans={
   bolt:[[.876,2.041,.442,.375,.792,.474,'',.535],[-1.623,-1.996,.468,.451,.803,.68,'flat6',.652]],
-  storm:[[.61,2.104,.597,.522,.88,.696,'V8',.733]],
+  storm:[[.61,2.135,.65,.59,.88,.779,'V8',.756]],
   gt:[[1.13,2.02,.413,.335,.79,.379,'',.478],[-.704,-1.744,.536,.616,1.04,.662,'V8',.714]],
   cube:[[.858,1.883,.591,.514,.911,.731,'I4',.778]],
   spring:[[.821,1.542,.505,.415,.891,.706,'I4',.748]],
@@ -2035,7 +2035,7 @@ function buildCar(id,color){
   };
   const G=GLB[id];
   if(G){const s=G.spec;for(const w of s.wheels)W(w[0],w[1],w[2],w[3],w[4]);
-    for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
+    for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,p.mat==='Swing'?paint:glbMat(p.mat,paint));if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
     for(const g of G.glows)glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.236:.31);
     const [dx,dy,dz]=s.driver;driver=makeDriver(color);driver.g.position.set(dx,dy,dz);body.add(driver.g);
     const st=s.steer||[dx,dy+.3,dz+.32,-.5,.1],sw=new THREE.Mesh(new THREE.TorusGeometry(st[4],st[4]*.18,6,16),MAT.black);
@@ -8710,14 +8710,14 @@ function aeroParts(t){
   return aeroZones.map(()=>Object.hasOwn(aeroNames,t.kit)?t.kit:'');
 }
 const carreraNames={kit_street:'TECHART I',kit_race:'DarwinPRO GT3',kit_wide:'Stinger GTR',kit_rally:'Ралі'};
-const mustangNames={kit_street:'Handling',kit_race:'Track Pack',kit_wide:'GT500SE',kit_rally:'Ралі'};
+const mustangNames={kit_street:'GT500KR',kit_race:'Track',kit_wide:'APR GT-R',kit_rally:'Ралі'};
 const mustangDetails={
-  kit_street:'Handling Package · передні дефлектори, пороги й піднята кромка спойлера',
-  kit_race:'Carbon Fiber Track Package · сплітери, дифузор та антикрило GT4',
-  kit_wide:'Shelby GT500SE Wide Body · розширені арки, ширша колія й велике антикрило',
+  kit_street:'У стилі GT500KR · передня губа, пороги та кромка спойлера',
+  kit_race:'Track · трекова версія S197 зі сплітером і високим антикрилом',
+  kit_wide:'У стилі APR GT-R · розширені арки, ширша колія й антикрило',
   kit_rally:'Ралі · додаткові фари та бризковики'
 };
-// S550 body coordinates, including the roll under the two bumper valances.
+// S197 body coordinates, including the roll under the two bumper valances.
 function mustangKit(zone,wide,race,sweep,block){
   const street=!wide&&!race;
   if(zone==='sides'){
@@ -8758,8 +8758,8 @@ function mustangKit(zone,wide,race,sweep,block){
     return;
   }
   const front=zone==='front',dir=front?1:-1;
-  const half=front?[[0,2.21],[.29,2.198],[.5,2.142],[.616,2.073],[.69,1.992],[.764,1.896],[.807,1.809],[.825,1.73]]:
-    [[0,2.203],[.32,2.171],[.473,2.118],[.662,2.034],[.762,1.954],[.815,1.828],[.847,1.679],[.858,1.624]];
+  const half=front?[[0,2.24],[.34,2.236],[.535,2.225],[.683,2.202],[.771,2.171],[.809,2.091],[.834,1.94],[.842,1.738]]:
+    [[0,2.21],[.32,2.208],[.473,2.201],[.662,2.176],[.762,2.142],[.812,2.055],[.844,1.828],[.847,1.624]];
   const base=[],extension=[];
   for(const [x,z] of half.slice(1).reverse().map(([x,z])=>[-x,z]).concat(half)){
     const k=Math.abs(x)/half[half.length-1][0],h=(front?.105:.121)+k*k*.018;
@@ -8775,14 +8775,14 @@ function mustangKit(zone,wide,race,sweep,block){
       if(race||street){
         const wick=[];
         for(let j=0;j<=9;j++){
-          const t=j/9,x=.746-.21*t,z=1.975+.224*t,y=.142+.019*t;
+          const t=j/9,x=.811-.21*t,z=2.105+.163*t,y=.142+.019*t;
           wick.push([[0,0],[.019,.008],[.024,.021+(.096-.075*t)*(race?1:.64)],[.004,.015+(.096-.075*t)*(race?1:.64)]].map(([a,b])=>[s*(x+a),y+b,z]));
         }
         sweep(1,wick);
       }
       const wing=[];
       for(let i=0;i<=10;i++){
-        const t=i/10,x=(wide?.938:race?.895:.872)-.112*t*t,z=1.744+.247*t;
+        const t=i/10,x=(wide?.938:race?.895:.872)-.061*t*t,z=1.744+.396*t;
         const h=.155+(street?.18:wide?.205:.12)*(1-t)**1.5;
         wing.push([[x-.076,.129],[x,.13],[x,h],[x-.092,h+.011]].map(([w,y])=>[s*w,y,z]));
       }
@@ -8794,7 +8794,7 @@ function mustangKit(zone,wide,race,sweep,block){
     for(const x of (street?[.322]:race?[.106,.227,.348]:[.16,.326]))block(1,.018,.116,.255,s*x,.174,-2.14,.22);
     const fin=[];
     for(let i=0;i<=12;i++){
-      const t=i/12,z=-1.636-.385*t,x=(wide?.945:race?.91:.893)-.143*t*t,y=.163+.033*t;
+      const t=i/12,z=-1.636-.472*t,x=(wide?.945:race?.91:.893)-.089*t*t,y=.163+.033*t;
       fin.push([[x-.121,y],[x,y-.012],[x+.014,y+.025],[x-.04,y+.05+(street?.078:.018)*t],[x-.14,y+.055]].map(([w,h])=>[s*w,h,z]));
     }
     sweep(1,fin);
@@ -8802,7 +8802,7 @@ function mustangKit(zone,wide,race,sweep,block){
   if(street){
     const lip=[];
     for(let i=-16;i<=16;i++){
-      const t=i/16,z=-2.232+.135*t*t,y=1.0-.024*t**4;
+      const t=i/16,z=-2.226+.069*t*t,y=1.024-.024*t**4;
       lip.push([[-.036,0],[.061,-.028],[.062,-.01],[-.027,.023]].map(([h,d])=>[t*.701,y+h,z+d]));
     }
     sweep(1,lip);return;
@@ -8814,8 +8814,8 @@ function mustangKit(zone,wide,race,sweep,block){
   }
   sweep(1,blade);
   for(const s of [-1,1]){
-    block(1,.125,.043,.178,s*.427,.913,-2.063);
-    block(1,.049,wide?.304:.265,.098,s*.427,wide?1.054:1.035,-2.082,-.212);
+    block(1,.125,.043,.178,s*.427,.954,-2.063);
+    block(1,.049,wide?.265:.226,.098,s*.427,wide?1.075:1.055,-2.082,-.212);
     block(1,.023,wide?.156:.126,.284,s*(wide?.872:.803),wide?1.228:1.188,-2.094,.12);
   }
 }
