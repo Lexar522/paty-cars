@@ -428,6 +428,31 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
  #feed div:nth-child(n+2){display:none}
  #comm{bottom:12%;font-size:13px}
 }
+#ridePanel{display:none;text-align:left}
+#garage.rideOpen .panel>:not(#ridePanel){display:none}
+#garage.rideOpen #ridePanel{display:block}
+#rideOpen,#ridePanel button{border:1px solid #405872;border-radius:10px;font:600 13px Rubik,system-ui;color:#e3efff;background:#1a3047;padding:6px;min-height:36px}
+#garage #rideOpen,#ridePanel #rideTest{margin-left:auto;color:#95e7ff;border-color:#41758c;padding:6px 11px;background:#13354a}
+.rideHeading,.rideFoot{display:flex;align-items:center;gap:9px}
+.rideHeading strong{font:19px "Russo One",sans-serif}
+#rideName{color:#a7bdd3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ridePanel #rideDone{margin-left:auto;background:#ffbf48;color:#101926;padding:7px 14px;border:0}
+#ridePresets,#rideAxles{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0}
+#ridePresets button{font-size:12px;padding:4px 1px}
+#ridePresets button[aria-pressed=true]{border-color:#5cd9fc;background:#154458;color:#9bebff}
+#rideAxles{grid-template-columns:1fr 1fr .73fr}
+#rideAxles button{padding:5px 1px}
+#rideAxles button[aria-pressed=true]{color:#ffcb5c;background:#363337;border-color:#ffbf48}
+.rideRow{display:grid;grid-template-columns:1fr auto;font-size:14px;font-weight:600;align-items:center}
+.rideRow output{color:#ffd070;font-variant-numeric:tabular-nums}
+.rideRow input{grid-column:1/-1;appearance:none;-webkit-appearance:none;touch-action:none;width:100%;margin:0;height:34px;background:linear-gradient(to right,#ffc151 var(--pct),#39536b var(--pct)) center/100% 5px no-repeat;cursor:pointer}
+.rideRow input::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;border-radius:50%;border:3px solid #ffbd3e;background:#fff;box-shadow:0 2px 6px #050e22}
+.rideRow input::-moz-range-thumb{width:16px;height:16px;border:3px solid #ffbd3e;border-radius:50%;background:white}
+.rideFoot{border-top:1px solid #344d64;padding-top:8px}
+#rideHint,.rideNote{font-size:12px;color:#b1c7d9}
+#rideTest{flex-shrink:0}
+.rideNote{display:block;margin-top:7px;font-size:11px}
+@media(max-height:760px){#ridePresets,#rideAxles{margin:6px 0}.rideRow input{height:30px}}
 </style>
 </head>
 <body>
@@ -474,9 +499,17 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
   </header>
   <div class="spacer"></div>
   <div class="panel">
+    <div id="ridePanel">
+      <div class="rideHeading"><strong>Підвіска</strong><small id="rideName"></small><button id="rideDone">Готово</button></div>
+      <div id="ridePresets" aria-label="Готові налаштування"></div>
+      <div id="rideAxles"><button data-axle="f">Передня вісь</button><button data-axle="r">Задня вісь</button><button data-axle="">Кузов</button></div>
+      <div id="rideRows"></div>
+      <div class="rideFoot"><small id="rideHint"></small><button id="rideTest">Тест пружин</button></div>
+      <small class="rideNote">Зміни зберігаються автоматично для цієї машини</small>
+    </div>
     <div class="tabs" id="gTabs"></div>
     <div class="cars" id="gCars"></div>
-    <div class="gname"><b id="gName"></b><span class="tag" id="gCls"></span></div>
+    <div class="gname"><b id="gName"></b><span class="tag" id="gCls"></span><button id="rideOpen">Підвіска</button></div>
     <p id="gDesc"></p>
     <div class="stats" id="gStats"></div>
     <div class="paints" id="gPaints"></div>
@@ -604,7 +637,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.5',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.6',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -8283,7 +8316,7 @@ function finish(won){
 function showCoins(){document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2}
 let screen='home';
-function ui(s){if(s!=='garage')resetInspection();screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
+function ui(s){if(s!=='garage'){leaveRide();resetInspection()}screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
   if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic('menu');layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
@@ -8487,7 +8520,143 @@ function bodyProbe(v){const ms=[];v.body.traverse(o=>{if(o.isMesh&&o.material===
   for(const m of ms){m.geometry.computeBoundingBox();tb.copy(m.geometry.boundingBox).applyMatrix4(m.matrix);bb.union(tb)}
   const top=(x,z)=>{o.set(x,6,z);v.body.localToWorld(o);rc.set(o,d);const h=rc.intersectObjects(ms,false)[0];if(!h)return null;return v.body.worldToLocal(h.point.clone()).y};
   return {ms,bb,top}}
-function applyTune(v,t){if(!t||!Object.values(t).some(Boolean))return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;if(!pr.ms.length)return v;
+// Garage units: track is the total axle change in cm; width is relative to stock.
+const rideFields={
+  camber:['Розвал',-10,3,.5,0,'°'],width:['Ширина колеса',85,125,1,100,'%'],
+  track:['Колія',-4,12,1,0,' см'],height:['Кліренс',-3,8,1,0,' см'],
+  spring:['Жорсткість пружин',70,145,5,100,'%'],damper:['Демпфування',60,140,5,100,'%']
+};
+function readRide(raw){
+  const out={};
+  for(const [field,[,min,max,step,base]] of Object.entries(rideFields)){
+    for(const axle of ['height','spring','damper'].includes(field)?['']:['f','r']){
+      const k=axle+field,val=raw?.[k];
+      out[k]=Number.isFinite(val)?clamp(Math.round(val/step)*step,min,max):base;
+    }
+  }
+  return out;
+}
+function fitRide(v,raw){
+  const cfg=v.setup=readRide(raw);
+  v.rideHeight=cfg.height/100;
+  v.body.position.y=v.rideHeight;
+  for(const w of v.wheels){
+    const p=w.p,a=w.front?'f':'r',width=cfg[a+'width']/100;
+    if(w.stockX==null)w.stockX=p.position.x;
+    const sign=Math.sign(w.stockX),angle=-sign*cfg[a+'camber']*Math.PI/180;
+    p.rotation.order='YXZ';p.rotation.z=angle;
+    p.position.x=w.stockX+sign*cfg[a+'track']/200;
+    p.scale.x=width;
+    // Find the contact point on the curved shoulder, including the tread.
+    const tyre=w.s.children[0].geometry.attributes.position;
+    const sin=Math.abs(Math.sin(angle)),cos=Math.cos(angle);
+    let extent=0;
+    for(let i=0;i<tyre.count;i++){
+      const radius=Math.hypot(tyre.getY(i),tyre.getZ(i));
+      extent=Math.max(extent,radius*cos+Math.abs(tyre.getX(i))*width*sin);
+    }
+    w.contact=angle?extent:w.r;
+    p.position.y=w.contact;
+  }
+  return v;
+}
+const ridePresets={
+  'Стандарт':{},
+  'Спорт':{height:-2,spring:125,damper:115,fcamber:-2,rcamber:-1.5,fwidth:106,rwidth:110,ftrack:2,rtrack:3},
+  'Стенс':{height:-3,spring:140,damper:120,fcamber:-6,rcamber:-8,fwidth:109,rwidth:114,ftrack:5,rtrack:7},
+  'Ралі':{height:6,spring:85,damper:90,fcamber:-1,rcamber:-1,fwidth:105,rwidth:105,ftrack:4,rtrack:4}
+};
+let ridePage=null,rideScroll=0,rideBounce=null;
+function rideText(key,val){
+  return (['track','height'].includes(key)&&val>0?'+':'')+String(val).replace('.',',')+rideFields[key][5];
+}
+function markRidePreset(cfg){
+  for(const b of $('ridePresets').children){
+    const same=JSON.stringify(readRide(ridePresets[b.textContent]))===JSON.stringify(cfg);
+    b.setAttribute('aria-pressed',String(same));
+  }
+}
+function drawRide(){
+  const cfg=readRide(tuneFor(gSel).ride);
+  const fields=ridePage?['camber','width','track']:['height','spring','damper'];
+  $('rideName').textContent=CAR[gSel].n;
+  for(const b of $('rideAxles').children)b.setAttribute('aria-pressed',String(b.dataset.axle===ridePage));
+  $('rideRows').innerHTML=fields.map(key=>{
+    const [label,min,max,step]=rideFields[key],val=cfg[ridePage+key];
+    return `<label class="rideRow"><span>${label}</span><output>${rideText(key,val)}</output><input type="range" aria-label="${label}" aria-valuetext="${rideText(key,val)}" data-field="${key}" min="${min}" max="${max}" step="${step}" value="${val}" style="--pct:${100*(val-min)/(max-min)}%"></label>`;
+  }).join('');
+  $('rideHint').textContent=ridePage?'Колія змінює відстань між центрами коліс.':'Кліренс вказано відносно стандартного.';
+  markRidePreset(cfg);
+}
+function rideView(axle){
+  ridePage=axle;drawRide();spinV=0;spinT=performance.now();
+  showSpin.rotation.y=axle==='f'?.22:axle==='r'?Math.PI-.22:1.28;
+}
+function saveRide(next){
+  const t=tuneFor(gSel),cfg=readRide(next);
+  if(JSON.stringify(cfg)===JSON.stringify(readRide()))delete t.ride;
+  else t.ride=cfg;
+  rideBounce=null;
+  if(showCar?.id===gSel)fitRide(showCar,cfg);
+  showCos=null;markRidePreset(cfg);
+}
+function leaveRide(){
+  if(ridePage===null)return;
+  persist();ridePage=null;rideBounce=null;
+  if(showCar)showCar.body.position.y=showCar.rideHeight||0;
+  $('garage').classList.remove('rideOpen');
+  $('rideOpen').closest('.panel').scrollTop=rideScroll;
+  spinV=0;spinT=performance.now();layoutDirty=true;
+}
+$('rideOpen').onclick=()=>{
+  if(!save.owned.includes(gSel))return;
+  resetInspection();SFX.click();
+  const panel=$('rideOpen').closest('.panel');rideScroll=panel.scrollTop;
+  $('garage').classList.add('rideOpen');panel.scrollTop=0;layoutDirty=true;
+  rideView('f');
+};
+$('rideDone').onclick=()=>{SFX.click();leaveRide()};
+$('rideAxles').onclick=e=>{const b=e.target.closest('button');if(b)rideView(b.dataset.axle)};
+$('ridePresets').innerHTML=Object.keys(ridePresets).map(n=>`<button>${n}</button>`).join('');
+$('ridePresets').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  saveRide(ridePresets[b.textContent]);persist();drawRide();SFX.click();
+};
+$('rideRows').oninput=e=>{
+  const el=e.target,key=el.dataset.field;if(!key)return;
+  const val=Number(el.value),text=rideText(key,val);
+  el.previousElementSibling.textContent=text;el.setAttribute('aria-valuetext',text);
+  el.style.setProperty('--pct',100*(val-el.min)/(el.max-el.min)+'%');
+  saveRide({...readRide(tuneFor(gSel).ride),[ridePage+key]:val});
+};
+$('rideRows').onchange=()=>persist();
+$('rideTest').onclick=()=>{
+  if(!showCar)return;
+  rideView('');
+  rideBounce={y:-.025,speed:-.83,time:0};
+};
+function rideParams(id,cfg){
+  const sport=['gt','bolt','e55'].includes(id),dirt=['dozer','magnet','monster','bug'].includes(id);
+  const stiffness=(cfg?.spring??100)/100;
+  return {rate:(sport?15.7:dirt?10.3:12.4)*Math.sqrt(stiffness),
+    damping:(sport?.8:dirt?.66:.74)*(cfg?.damper??100)/100/Math.sqrt(stiffness),
+    travel:(id==='e55'?.017:sport?.026:dirt?.047:.033)/stiffness};
+}
+function ridePreview(dt){
+  if(!rideBounce||ridePage===null||!showCar)return;
+  const b=rideBounce,{rate,damping,travel}=rideParams(showCar.id,showCar.setup);
+  b.time+=dt;
+  for(let t=Math.min(dt,.1);t>0;t-=1/120){
+    const h=Math.min(t,1/120);
+    b.speed-=h*(rate*rate*b.y+2*damping*rate*b.speed);
+    b.y=clamp(b.y+h*b.speed,-travel,travel);
+  }
+  if(b.time>2)rideBounce=null;
+  showCar.body.position.y=(showCar.rideHeight||0)+(rideBounce?b.y:0);
+}
+function applyTune(v,t){
+  if(t?.ride&&!Object.keys(t).some(k=>k!=='ride'&&t[k]))return fitRide(v,t.ride);
+  if(!t||!Object.values(t).some(Boolean))return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;if(!pr.ms.length)return t.ride?fitRide(v,t.ride):v;
   const y0=bb.min.y,y1=bb.max.y,hl=v.hl,hw=v.hw,grp=new THREE.Group();v.body.add(grp);v.tuneG=grp;
   const add=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;grp.add(o);return o};
   // Mounts are in body space. Wheel centres never follow suspension travel here.
@@ -8614,7 +8783,7 @@ function applyTune(v,t){if(!t||!Object.values(t).some(Boolean))return v;const P=
       :new THREE.MeshStandardMaterial({color:0x7a8ea8,roughness:.02,metalness:1,envMapIntensity:1.8}));v.body.traverse(o=>{if(o.isMesh&&o.material===MAT.glass)o.material=tm})}
   if(t.led){v.beamColor=LEDC[t.led];const col=LEDC[t.led],hm=cg('tLed'+t.led,()=>new THREE.MeshBasicMaterial({color:col})),gm=cg('tLedG'+t.led,()=>glowMat(col));
     v.root.traverse(o=>{if(o.isMesh&&(o.material===MAT.head||o.material===MAT.w210Head))o.material=hm;if(o.isSprite&&o.material===GLOW.head)o.material=gm})}
-  return v}
+  return t.ride?fitRide(v,t.ride):v}
 function randomTune(){const t={};for(const k of Object.keys(TUNEK))if(Math.random()<.35){const L=TUNE.filter(x=>x.k===k);t[k]=pick(L).id}return t}
 const trailM={};
 function trailFx(c,dt){const t=c.cos&&c.cos.trail;if(!t||c.falling||c.y>0.5)return;const sp=Math.hypot(c.vx,c.vz);if(sp<5||Math.random()>dt*(t==='tr_fire'?45:28))return;
@@ -8891,6 +9060,8 @@ function renderGarage(){showCoins();
   $('gCars').innerHTML=CARS.filter(c=>c.cls===gTab).map(c=>{const own=save.owned.includes(c.id);
     return `<button class="carc ${gSel===c.id?'on':''}" data-c="${c.id}"><b>${c.n}</b><small>${save.sel===c.id?'<span class="ok">✓ Обрано</span>':own?'Є в гаражі':`${coinHTML}${c.price}`}</small></button>`}).join('');
   const c=CAR[gSel],own=save.owned.includes(gSel);
+  $('rideOpen').classList.toggle('hide',!own);
+  if(ridePage!==null){if(own)drawRide();else leaveRide()}
   $('gName').textContent=c.n;$('gCls').textContent=CLASSES[c.cls].n;$('gDesc').textContent=c.d;
   $('gStats').innerHTML=stats(gSel).map(([n,v])=>`<div><span>${n}</span><i style="--v:${Math.round(clamp(v,.05,1)*100)}%"></i></div>`).join('');
   const cur=gPaint!=null&&gPaintFor===gSel?gPaint:paintOf(gSel);
@@ -8912,7 +9083,7 @@ $('gAct').onclick=()=>{const c=CAR[gSel];
     confirmBox(c.n,`Купити ${CLASSES[c.cls].n.toLowerCase()} автомобіль за ${c.price} монет?`,'Купити',()=>{save.coins-=c.price;save.owned.push(gSel);save.sel=gSel;
       if(gPaint!=null&&gPaintFor===gSel)save.paint[gSel]=gPaint;persist();SFX.coin();toast(`${c.n} тепер твій!`);renderGarage()});return}
   save.sel=gSel;persist();SFX.click();renderGarage()};
-$('gBack').onclick=()=>{SFX.click();ui('home')};
+$('gBack').onclick=()=>{SFX.click();if(ridePage!==null)leaveRide();else ui('home')};
 
 function renderSettings(){$('sNick').value=save.nick||'Гравець';document.querySelectorAll('#mSettings .seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+save[k]))})}
 $('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
@@ -8965,15 +9136,13 @@ function suspension(c,dt){
   if(!(dt>0)||!c.v||!c.v.wheels.length)return;
   const wheels=c.v.wheels;
   if(!c.ride||c.ride.wheels!==wheels){
-    const sport=['gt','bolt','e55'].includes(c.id);
-    const dirt=['dozer','magnet','monster','bug'].includes(c.id);
+
     const front=wheels.find(w=>w.front),rear=wheels.find(w=>!w.front);
     if(!front||!rear)return;
     const zf=front.p.position.z,zr=rear.p.position.z;
     c.ride={wheels,vx:c.vx,vz:c.vz,vy:0,air:false,grip:1,droop:0,
       base:zf-zr,mid:(zf+zr)*.5,track:Math.abs(front.p.position.x)+Math.abs(rear.p.position.x),
-      rate:sport?15.7:dirt?10.3:12.4,damping:sport?.8:dirt?.66:.74,
-      travel:c.id==='e55'?.017:sport?.026:dirt?.047:.033,
+      ...rideParams(c.id,c.v.setup),
       corners:wheels.map(()=>({height:0,speed:0,spin:0,steer:0,load:1}))};
   }
   const r=c.ride,fx=Math.sin(c.a),fz=Math.cos(c.a);
@@ -9002,7 +9171,7 @@ function suspension(c,dt){
     q.load=c.air?0:clamp(1-.46*q.height/r.travel-.013*q.speed/r.travel,.28,1.8);
     const flex=wh.r*.019*q.load;
     wh.s.children[0].scale.set(1+.008*q.load,1-flex/wh.r,1-flex/wh.r);
-    p.y=wh.r-flex-1.26*r.travel*r.droop;
+    p.y=(wh.contact||wh.r)-flex-1.26*r.travel*r.droop;
     const lift=q.height-flex;
     heave+=lift;pitch+=end*lift;roll+=side*lift;
     // Load sensitivity reduces total lateral grip during weight transfer.
@@ -9017,7 +9186,7 @@ function suspension(c,dt){
   c.pitch=Math.atan2(pitch,2*r.base);
   c.roll=Math.atan2(roll,2*r.track);
   c.v.body.rotation.set(-c.pitch,0,c.roll);
-  c.v.body.position.y=heave*.25-r.mid*Math.tan(c.pitch);
+  c.v.body.position.y=(c.v.rideHeight||0)+heave*.25-r.mid*Math.tan(c.pitch);
   r.grip=c.air?1:clamp(grip*.25,.87,1.04);
   r.vx=c.vx;r.vz=c.vz;r.vy=c.vy;r.air=c.air;c.sq=0;
 }
@@ -9076,18 +9245,18 @@ function camera(dt,now){
         freeRect=land?{x:0,y:br.bottom,w:r.left,h:h-br.bottom}:{x:0,y:br.bottom,w:w,h:Math.max(120,r.top-br.bottom)}}}
     let fr=freeRect&&freeRect.w>=80&&freeRect.h>=80?freeRect:{x:0,y:0,w,h};if(!(w>0&&h>0))return;
     cam.setViewOffset(w,h,w/2-(fr.x+fr.w/2),h/2-(fr.y+fr.h/2),w,h);
-    stepInspection(dt);
+    stepInspection(dt);ridePreview(dt);
     const width=showCar?Math.hypot(showCar.hl*2,showCar.hw*2):5;
     const need=(width+.42+opening*.75);
     const vertical=showCar?showCar.top+1.68+opening*1.12+Math.max(0,showCar.top-1.6)*.73:3.3;
-    const el=window.__el||(.286+opening*.213),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
+    const el=window.__el||((ridePage===null?.286:.147)+opening*.213),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
     // Keep the near wheels within the free area even in landscape.
     const r=width*.5+.1,sin=Math.sin(el),cos=Math.cos(el);
     const ground=(focus*cos+r*sin)*h/(t25*fr.h)*1.055+r*cos-focus*sin;
     const d=Math.max(ground,vertical*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w),5.65+opening*.8);
     const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1):12;
     cam.position.set(0,Math.sin(el)*dz+focus,Math.cos(el)*dz);cam.lookAt(0,focus,0);
-    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:2.2))}}
+    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:2.2))}}
     {const tr=showCosOf().trail;if(tr&&!inspectCar&&!opening&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}
     sun.position.set(-10,16,12);sun.target.position.set(0,0,0);return}
   cam.clearViewOffset();
