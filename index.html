@@ -679,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.20',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.21',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1154,7 +1154,14 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
   Object.assign(GLBM,{LampTrim:lamp(0x101217,{metalness:.45,roughness:.3,envMapIntensity:.9}),LampBack:lamp(0x272b33,{metalness:.85,roughness:.24,envMapIntensity:1.1}),
     LampChrome:lamp(0xe8edf4,{metalness:1,roughness:.07,envMapIntensity:1.25}),LampAmber:lamp(0xff9b2f,{metalness:.25,roughness:.22,emissive:0x4a1d00}),
     LampProj:lamp(0x1d2c40,{metalness:.35,roughness:.04,envMapIntensity:1.6,transparent:true,opacity:.72}),
-    LampCover:lamp(0xf4f9ff,{metalness:.15,roughness:.03,envMapIntensity:1.7,transparent:true,opacity:.14,depthWrite:false})})}
+    LampCover:lamp(0xf4f9ff,{metalness:.15,roughness:.03,envMapIntensity:1.7,transparent:true,opacity:.14,depthWrite:false})});
+  // Hex mesh: dark cells with satin webs, two rows per tile so it repeats seamlessly.
+  const c=document.createElement('canvas');c.width=128;c.height=148;const x=c.getContext('2d');x.fillStyle='#2a2e35';x.fillRect(0,0,128,148);
+  const w=128/6,rh=148/8,r=w/Math.sqrt(3)*.84;
+  for(let j=-1;j<=8;j++)for(let i=-1;i<=6;i++){const cx=i*w+(j&1?w/2:0),cy=j*rh;x.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.closePath();
+    const g=x.createRadialGradient(cx,cy-3,1,cx,cy,r);g.addColorStop(0,'#181b21');g.addColorStop(1,'#040506');x.fillStyle=g;x.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;
+  GLBM.Honey=std(0xffffff,{map:t,metalness:.45,roughness:.42,flatShading:false,envMapIntensity:.8,side:THREE.DoubleSide})}
 // ---------- S550 headlamps: a recessed unit (bezel, deep housing, projector, DRL light pipes, amber cells, clear cover) cut into the GLB shell ----------
 // Outline from the four-view blueprint, right side, body space. One axis covers the face and the fender wrap.
 const S550_LAMP={axis:[.7657,-.03,.6425],pts:[[.538,.672,2.191],[.556,.651,2.18],[.602,.597,2.128],[.626,.585,2.112],[.926,.597,1.752],[.942,.71,1.628],[.939,.71,1.737],
@@ -1221,8 +1228,8 @@ function stormLamps(G){
   // A chrome light guide along the bottom edge.
   for(let i=0;i<14;i++){const u=-1.075+i*.022,[lo]=span(u);blk('LampChrome',u,lo+.011,.012,.023,.0055,.01)}
   // Amber side marker on the fender wrap, faceted like a reflector.
-  {const [lo,hi]=span(-.75),h=(hi-lo)*.42,v=lo+(hi-lo)*.47;blk('LampChrome',-.75,v,.03,.114,h+.012,.012);blk('LampAmber',-.75,v,.022,.104,h,.01);
-    for(let i=1;i<8;i++)blk('LampTrim',-.802+i*.013,v,.0165,.0016,h,.002)}
+  // Smoked dark-chrome wrap on the fender end with a thin chrome line.
+  {const [lo,hi]=span(-.75),h=(hi-lo)*.42,v=lo+(hi-lo)*.47;blk('LampBack',-.75,v,.02,.11,h,.01);blk('LampChrome',-.75,v-h/2-.004,.012,.11,.004,.008)}
   // Amber turn lamps in the bumper intakes: one faceted lens in a black housing in place of the flat squares.
   {const low=G.parts.find(p=>p.mat==='DRL'),g=low.geo.index?low.geo.toNonIndexed():low.geo,pp=g.attributes.position,keep=[],min=new V3(9,9,9),max=new V3(-9,-9,-9),n=new V3();let first=null,last=null;
     for(let t=0;t<pp.count;t+=3){const a=new V3().fromBufferAttribute(pp,t),b=new V3().fromBufferAttribute(pp,t+1),c=new V3().fromBufferAttribute(pp,t+2),m=a.clone().add(b).add(c).divideScalar(3);
@@ -1237,11 +1244,35 @@ function stormLamps(G){
       for(let t=0;t<q.count;t+=3){const v=[0,1,2].map(k=>new V3().fromBufferAttribute(q,t+k)),m=v[0].clone().add(v[1]).add(v[2]).divideScalar(3);
         if(!(Math.abs(m.x)>min.x-.012&&Math.abs(m.x)<max.x+.012&&m.y>min.y-.012&&m.y<max.y+.012&&m.z>min.z-.04))kept.push(...v)}
       hp.geo=new THREE.BufferGeometry().setFromPoints(kept);hp.geo.computeVertexNormals()}
-    put('LampTrim',w+.016,h+.014,.012,c,X,Y,Z,.002);put('LampTrim',w+.03,.011,.03,c.clone().addScaledVector(Y,h/2+.012),X,Y,Z,.012);
+    put('LampTrim',w+.014,h+.012,.01,c,X,Y,Z,.001);put('LampTrim',w+.02,.009,.014,c.clone().addScaledVector(Y,h/2+.009),X,Y,Z,.007);
     put('LampAmber',w,h,.008,c,X,Y,Z,.006);
     for(let i=1;i<26;i++)put('LampTrim',.0012,h,.002,c.clone().addScaledVector(X,-w/2+i*w/26),X,Y,Z,.0105);
     for(let j=1;j<3;j++)put('LampTrim',w,.0012,.002,c.clone().addScaledVector(Y,-h/2+j*h/3),X,Y,Z,.0105);
     put('LampCover',w,h,.002,c,X,Y,Z,.0125)}
+  // Sink the bonnet louvers to a low profile over their base and drop the hood pins.
+  for(const part of G.parts){if(!['Carbon','Gloss','Steel','Trim'].includes(part.mat))continue;
+    const g=part.geo.index?part.geo.toNonIndexed():part.geo,p=g.attributes.position,nr=g.attributes.normal,pos=[],nor=[];let ch=false;
+    for(let t=0;t<p.count;t+=3){let mx=0,my=0,mz=0;for(let k=0;k<3;k++){mx+=Math.abs(p.getX(t+k))/3;my+=p.getY(t+k)/3;mz+=p.getZ(t+k)/3}
+      if(part.mat!=='Carbon'&&Math.hypot(mx-.443,my-.8,mz-1.961)<.045){ch=true;continue}
+      const vent=part.mat==='Carbon'&&mx<.3&&my>.84&&mz>1.2&&mz<1.9;if(vent)ch=true;
+      for(let k=0;k<3;k++){const x=p.getX(t+k),z=p.getZ(t+k);let y=p.getY(t+k);
+        if(vent){const base=.921-.0763*(z-1.25)-.14*x*x;if(y>base)y=base+(y-base)*.4}
+        pos.push(x,y,z);nor.push(nr.getX(t+k),nr.getY(t+k),nr.getZ(t+k))}}
+    if(!ch)continue;const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ng.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));part.geo=ng}
+  // One open honeycomb grille: the flat centre plate, the grille backs and the intake floors share a hex mesh; the diamond wires go.
+  {const honey=[],un=[],uvs=[];
+    for(const part of G.parts){if(!['MetalBlack','Gloss','Black','MeshWeave'].includes(part.mat))continue;
+      const g=part.geo.index?part.geo.toNonIndexed():part.geo,p=g.attributes.position,nr=g.attributes.normal,pos=[],nor=[];let ch=false;
+      for(let t=0;t<p.count;t+=3){let mx=0,my=0,mz=0,nz=0;for(let k=0;k<3;k++){mx+=Math.abs(p.getX(t+k))/3;my+=p.getY(t+k)/3;mz+=p.getZ(t+k)/3;nz+=nr.getZ(t+k)/3}
+        const grille=mx<.61&&my>.2&&my<.69&&mz>2.1&&!(mx>.5&&my>.55)&&(part.mat!=='MetalBlack'||my>.3||mx<.45),intake=mx>.55&&mx<.95&&my>.16&&my<.4&&mz>1.85&&nz>.3;
+        if(part.mat==='MeshWeave'&&grille){ch=true;continue}
+        const to=(part.mat==='MetalBlack'&&grille)||(part.mat==='Gloss'&&grille)||(part.mat==='Black'&&(intake||(grille&&my>.5&&nz>.3)));
+        for(let k=0;k<3;k++){const v=[p.getX(t+k),p.getY(t+k),p.getZ(t+k)],n=[nr.getX(t+k),nr.getY(t+k),nr.getZ(t+k)];
+          if(to){honey.push(...v);un.push(...n);uvs.push(v[0]/.075,v[1]/.075)}else{pos.push(...v);nor.push(...n)}}
+        if(to)ch=true}
+      if(!ch)continue;const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ng.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));part.geo=ng}
+    const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(honey,3));hg.setAttribute('normal',new THREE.Float32BufferAttribute(un,3));hg.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    G.parts.push({geo:hg,mat:'Honey'})}
   // Trim the shell: paint keeps only what lies outside the opening, the old flat lamp parts go.
   const wMin=Math.min(...dense.map(p=>S(...p)))-.065;
   const box=[Math.min(...ring.map(p=>p[0]))-.006,Math.max(...ring.map(p=>p[0]))+.006,Math.min(...ring.map(p=>p[1]))-.006,Math.max(...ring.map(p=>p[1]))+.006];
