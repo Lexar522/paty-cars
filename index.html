@@ -679,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.10',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.11',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -700,7 +700,7 @@ const CARS=[
   {id:'bolt',   n:'911 Carrera',cls:'light', price:0,   col:0xdd9817,d:'Porsche 911 Carrera серії 992. Легке купе із заднім двигуном. Швидке й вертке.'},
   {id:'bug',    n:'Manx',      cls:'light', price:400, col:0xcf6113,d:'Meyers Manx. Легкий відкритий багі з найкращим прискоренням у грі.',t:{acc:39,turn:8}},
   {id:'cube',   n:'Golf II GTI',    cls:'medium',price:700, col:0x821111,d:'Volkswagen Golf II GTI. Тридверний хетчбек зі збалансованими швидкістю й масою.'},
-  {id:'storm',  n:'Mustang GT',  cls:'medium',price:1000, col:0x253f61,d:'Ford Mustang Fastback 1967 року. Найсильніший таран серед машин середнього класу.',t:{dash:20.5,m:1.62}},
+  {id:'storm',  n:'Mustang GT',  cls:'medium',price:1000, col:0x253f61,d:'Ford Mustang GT Fastback S650 з 5-літровим V8. Найсильніший таран серед машин середнього класу.',t:{dash:20.5,m:1.62}},
   {id:'spring', n:'Mini Cooper', cls:'light', price:1300,col:0x123e29,d:'Класичний Mini Cooper. Високо стрибає й розкидає суперників під час приземлення.',t:{ab:'spring',abCd:4.5}},
   {id:'magnet', n:'Wrangler TJ',   cls:'medium',price:1600,col:0x465137,d:'Jeep Wrangler TJ. Магнітне поле притягує суперників до машини.',t:{ab:'magnet',abCd:6,m:1.62}},
   {id:'dozer',  n:'F-150 Raptor',cls:'heavy', price:1500,col:0x9c3d12,d:'Ford F-150 Raptor. Важкий пікап, який складно зрушити з місця.'},
@@ -1150,7 +1150,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='storm'?25:c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
@@ -1183,7 +1183,7 @@ function loadMapModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoad
 // Doors: sill, belt, width to skin, window top, upper front/rear corners, shut lines.
 const doorPlans={
   bolt:[.216,.803,.79,1.16,.124,-.509,[-.523,.684]],
-  storm:[.288,.867,.817,1.163,-.17,-.794,[-.825,.414]],
+  storm:[.263,.858,.846,1.29,-.118,-.765,[-.765,.49]],
   gt:[.207,.764,.862,1.004,.17,-.529,[-.635,.707]],
   cube:[.263,.914,.791,1.281,.256,-.42,[-.456,.742]],
   spring:[.238,.891,.725,1.278,.459,-.31,[-.332,.712]],
@@ -1199,7 +1199,7 @@ const doorPlans={
 // Covers: hinge and latch z, start & end widths, hinge and cut heights, powertrain, bay lip.
 const lidPlans={
   bolt:[[.876,2.041,.442,.375,.792,.474,'',.535],[-1.623,-1.996,.468,.451,.803,.68,'flat6',.652]],
-  storm:[[.516,2.118,.592,.51,.884,.71,'V8',.784]],
+  storm:[[.61,2.104,.597,.522,.882,.751,'V8',.765]],
   gt:[[1.13,2.02,.413,.335,.79,.379,'',.478],[-.704,-1.744,.536,.616,1.04,.662,'V8',.714]],
   cube:[[.858,1.883,.591,.514,.911,.731,'I4',.778]],
   spring:[[.821,1.542,.505,.415,.891,.706,'I4',.748]],
@@ -1261,7 +1261,7 @@ function panelPlan(id){
 function mirrorSlots(id,plan,at,count){
   const front=plan.find(d=>d.front);
   if(!front)return null;
-  const z=({w210:.662,e55:.662,bolt:.45,gt:.685,storm:.229}[id]??GLB[id].spec.cabin[3]-.146);
+  const z=({w210:.662,e55:.662,bolt:.45,gt:.685,storm:.29}[id]??GLB[id].spec.cabin[3]-.146);
 
   const north=front.h,inner=front.w-.291;
   const joints=new Map(),groups=[],link=new Map();
@@ -1443,7 +1443,7 @@ function powerUnit(id,d){
       D(iron,.283,.091,0,.002,0);D(steel,.236,.025,0,.051,0);
       for(let j=0;j<10;j++){const a=j*Math.PI/5;B(black,.067,.022,.15,.13*Math.sin(a),.068,.13*Math.cos(a),0,a)}
       D(0xc59655,.073,.04,0,.071,0);
-    }else if(id==='rod'||id==='storm'){
+    }else if(id==='rod'){
       D(steel,.385,.121,0,.027,-.035);D(black,.344,.025,0,.094,-.035);
       D(steel,.272,.024,0,.109,-.035);D(0xc59655,.041,.018,0,.132,-.035);
     }else{
@@ -1594,7 +1594,7 @@ function coachTrim(v,d,edges,sections,index){
       if(d.front&&!isW210(id)){
         // The narrow end of the stalk sits in a small triangular sail.
         const cabin=GLB[id].spec.cabin;
-        const mz=({bolt:.45,gt:.685,storm:.229}[id]??cabin[3]-.146);
+        const mz=({bolt:.45,gt:.685,storm:.29}[id]??cabin[3]-.146);
         const anchor=Math.min(d.hi-.039,mz);
         H(black,.024,[[s*(cabin[0]-.076),d.h-.046,mz],[s*(d.inner+.052),d.h-.036,anchor]]);
         B(black,.055,.052,.088,s*(d.inner+.046),d.h-.033,anchor);
@@ -1856,7 +1856,7 @@ function buildCar(id,color){
     :new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.21,envMapIntensity:.7}),.095);
   const P=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;body.add(o);return o};
   const wheels=[];
-  const wst=id==='e55'?'amg':id==='w210'?'classic':id==='bolt'?'carrera':['bug','monster','dozer','magnet'].includes(id)?'off':['spring','van','rod'].includes(id)?'steel':['hatch','cube'].includes(id)?'mesh':id==='storm'?'retro':'std';
+  const wst=id==='e55'?'amg':id==='w210'?'classic':id==='bolt'?'carrera':['bug','monster','dozer','magnet'].includes(id)?'off':['spring','van','rod'].includes(id)?'steel':['hatch','cube'].includes(id)?'mesh':id==='storm'?'rim_star':'std';
   const W=(x,z,r,w,front)=>{const G=wheelGeo(r,w,wst);for(const sx of [-1,1]){const p=new THREE.Group();p.position.set(x*sx,r,z);const s=new THREE.Group();s.scale.x=sx;p.add(s);
     const t=new THREE.Mesh(G.tyre,wst==='off'?MAT.tyreAT:MAT.tyreT);t.castShadow=false; // the car's shadow proxy already covers the wheels
     s.add(t);s.add(new THREE.Mesh(wheelVC(G.rim,G.dark,G.cap,wst==='off',paint.color,G.rotor),vcMat('rim',{metalness:.65,roughness:.37,envMapIntensity:1.05})));
@@ -1937,7 +1937,7 @@ function buildCar(id,color){
   // cards in a single vertex-coloured mesh. The wheel still turns with the driver.
   const cockpit=(xb,belt,back,front,x,y,z)=>{
     const cabin=cg('cockpit:'+id,()=>{
-      const parts=[],merc=isW210(id),classic=id==='rod'||id==='spring',sport=['bolt','gt','e55'].includes(id);
+      const parts=[],merc=isW210(id),classic=id==='rod'||id==='spring',sport=['bolt','gt','e55','storm'].includes(id);
       const hides={bolt:0x793329,rod:0x8c5133,spring:0x984327,w210:0x9b754e,e55:0x444651,gt:0x9a2021,storm:0x47312b,van:0xb29674};
       const hide=hides[id]||0x494850,trim=merc||classic?0x653519:0x444a56,coal=0x14141b,metal=0xa7aeb6;
       const add=(g,c,...a)=>parts.push([g,new THREE.Color(c),M4(...a)]);
@@ -8990,7 +8990,7 @@ function applyTune(v,t){
   // Mounts are in body space. Wheel centres never follow suspension travel here.
   const rear=v.wheels.find(w=>!w.front),front=v.wheels.find(w=>w.front);
   const nose=bb.max.z,tail=bb.min.z;
-  const sill=(GLB[v.id]||isW210(v.id))?({bolt:.796,bug:.717,cube:.738,storm:.799,spring:.698,magnet:.733,
+  const sill=(GLB[v.id]||isW210(v.id))?({bolt:.796,bug:.717,cube:.738,storm:.847,spring:.698,magnet:.733,
     dozer:.842,hatch:.824,gt:.851,rod:.66,van:.796,w210:.854,e55:.87,monster:.81}[v.id]||hw):hw*.93;
   const buggy=v.id==='bug'&&GLB.bug,roofY=buggy?1.435:v.roof?.y||v.top;
   const roofZ=buggy?-.65:v.roof?.z||0;
