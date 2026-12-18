@@ -679,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.9',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.10',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -8538,8 +8538,6 @@ function dressCar(v,cos){if(!cos)return;
 
 // ================= TUNING: per-car spoilers, rims, body kits, paint finish, liveries, window tint, headlight colour =================
 const TUNE=[
-  {id:'sp_lip',k:'sp',n:'Губа',em:'〰️',price:250},{id:'sp_duck',k:'sp',n:'Качиний хвіст',em:'🦆',price:350},{id:'sp_roof',k:'sp',n:'Дахове',em:'🧢',price:400},
-  {id:'sp_gt',k:'sp',n:'GT-крило',em:'✈️',price:600},{id:'sp_twin',k:'sp',n:'Подвійне крило',em:'🛩️',price:900},
   {id:'rim_mesh',k:'rim',n:'Сітка',em:'🕸️',price:300},{id:'rim_turbo',k:'rim',n:'Турбіна',em:'🌀',price:400},{id:'rim_aero',k:'rim',n:'Аеро',em:'💿',price:350},
   {id:'rim_star',k:'rim',n:'Зірка',em:'⭐',price:450},{id:'rim_deep',k:'rim',n:'Глибокі',em:'🔘',price:600},{id:'rim_off',k:'rim',n:'Позашляхові',em:'⚙️',price:400},
   {id:'kit_street',k:'kit',n:'Стріт',em:'🛹',price:500},{id:'kit_race',k:'kit',n:'Гоночний',em:'🏁',price:800},{id:'kit_wide',k:'kit',n:'Широкі арки',em:'🦾',price:900},{id:'kit_rally',k:'kit',n:'Ралі',em:'🏔️',price:650},
@@ -8548,7 +8546,7 @@ const TUNE=[
   {id:'liv_check',k:'liv',n:'Шахівниця',em:'🏁',price:450},{id:'liv_round',k:'liv',n:'Номер',em:'⚪',price:400},
   {id:'tint_dark',k:'tint',n:'Темне',em:'🕶️',price:200},{id:'tint_mirror',k:'tint',n:'Дзеркальне',em:'🔷',price:450},
   {id:'led_ice',k:'led',n:'Крижані',em:'🧊',price:250},{id:'led_blue',k:'led',n:'Сині',em:'🔵',price:250},{id:'led_yel',k:'led',n:'Жовті',em:'🟡',price:250},{id:'led_pink',k:'led',n:'Рожеві',em:'🌸',price:300}];
-const TUNEK={sp:'Спойлер',rim:'Диски',kit:'Обвіс',fin:'Фарба',liv:'Наклейки',tint:'Скло',led:'Фари'};
+const TUNEK={rim:'Диски',kit:'Обвіс',fin:'Фарба',liv:'Наклейки',tint:'Скло',led:'Фари'};
 const tuneOf=id=>TUNE.find(t=>t.id===id);
 const plainBody=id=>id==='bolt'||id==='gt'||id==='spring';
 const LIVN={liv_stripe:1,liv_two:2,liv_flame:3,liv_check:4,liv_round:5};
@@ -8710,7 +8708,7 @@ const hasKitEditor=id=>id==='bolt'||id==='e55';
 const kitCarName=id=>id==='bolt'?'911 Carrera':'E55 AMG';
 const carreraDetails={
   kit_street:'За мотивами TECHART Aerokit I · передня губа, пороги й накладки навколо вихлопу',
-  kit_race:'За мотивами DarwinPRO GT3 · сплітер, пороги, дифузор і крило, якщо власного немає',
+  kit_race:'За мотивами DarwinPRO GT3 · сплітер, пороги, дифузор і крило на підвісних опорах',
   kit_wide:'TopCar Stinger GTR · адаптація з 992 Turbo S. Ширші крила, колія й карбонові вставки',
   kit_rally:'Ралі · додаткові фари та бризковики'
 };
@@ -8983,6 +8981,8 @@ $('kitBuy').onclick=()=>{
   else install();
 };
 function applyTune(v,t){
+  // Ignore retired standalone wings without deleting purchase records.
+  if(t?.sp){t={...t};delete t.sp}
   if(t?.ride&&!Object.keys(t).some(k=>k!=='ride'&&t[k]))return fitRide(v,t.ride);
   if(!t||!Object.values(t).some(Boolean))return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;if(!pr.ms.length)return t.ride?fitRide(v,t.ride):v;
   const y0=bb.min.y,y1=bb.max.y,hl=v.hl,hw=v.hw,grp=new THREE.Group();v.body.add(grp);v.tuneG=grp;
@@ -8995,20 +8995,7 @@ function applyTune(v,t){
   const buggy=v.id==='bug'&&GLB.bug,roofY=buggy?1.435:v.roof?.y||v.top;
   const roofZ=buggy?-.65:v.roof?.z||0;
   const W=Math.min(hw*1.9,(bb.max.x-bb.min.x)*.92);
-  // Fit upgrades to the existing F40 uprights. Keep the deck clear
-  // through its complete hinge travel, including with the twin aero kit.
-  if(t.sp&&v.id==='gt'&&GLB.gt&&t.sp!=='sp_roof'){
-    const carbon=TCARB();
-    if(t.sp==='sp_lip'||t.sp==='sp_duck'){
-      const tall=t.sp==='sp_duck';
-      add(box(1.528,tall?.067:.036,tall?.132:.071),carbon,0,1.144,-2.011,tall?-.35:-.13);
-    }else{
-      const twin=t.sp==='sp_twin';
-      add(box(1.634,.028,.259),carbon,0,1.143,-1.899,-.037);
-      for(const s of [-1,1])add(box(.031,twin?.218:.126,.324),carbon,.805*s,twin?1.198:1.142,-1.899);
-      if(twin)add(box(1.602,.032,.144),carbon,0,1.257,-1.957,-.134);
-    }
-  }else if(!t.sp&&v.id==='bolt'&&GLB.bolt&&aeroParts(t)[2]==='kit_race'){
+  if(v.id==='bolt'&&GLB.bolt&&aeroParts(t)[2]==='kit_race'){
     const wing=v.deckWing=new THREE.Group();grp.add(wing);
     const panel=(w,h,d,x,y,z,a=0)=>wing.add(add(box(w,h,d),TCARB(),x,y,z,a));
     const z=-1.945,y=(pr.top(.306,z)??.708)+.267;
@@ -9021,36 +9008,6 @@ function applyTune(v,t){
       panel(.034,.04,.177,x,y+.066,z+.021,.06);
       panel(.034,.064,.043,x,y+.03,z-.042);
       panel(.021,.116,.269,s*.744,y+.016,z-.074,.1);
-    }
-  }else if(t.sp){
-    const type=t.sp,highTail=['cube','spring','van','magnet','hatch'].includes(v.id);
-    const roof=type==='sp_roof'||highTail,lip=type==='sp_lip',duck=type==='sp_duck';
-    const moving=!roof&&['bolt','bug'].includes(v.id)&&v.plan?.find(p=>p.key==='deck');
-    const aero=new THREE.Group();aero.name='spoiler';grp.add(aero);
-    if(moving)v.deckWing=aero;
-    // Keep uprights on the tailgate on pickups, clear the spare tyre on the Jeep.
-    const inset=isW210(v.id)?.235:v.id==='rod'?.31:({dozer:.088,monster:.088,van:.08,cube:.095,magnet:.10,spring:.10,hatch:.12}[v.id]||.175);
-    const z=highTail&&GLB[v.id]?({cube:-1.22,spring:-1.01,van:-1.63,magnet:-1.51,hatch:-1.54}[v.id])
-      :roof?(buggy?roofZ:roofZ-({bolt:.19,gt:.25,rod:.23,monster:.25,dozer:.42}[v.id]||.31)):tail+inset;
-    const half=roof?Math.min(.6,W*.36):W*(lip||duck?.43:.485);
-    const foot=moving?moving.right*.72:Math.min(half*.62,sill*.65);
-    const y=roof?(buggy||v.id==='van'?roofY:pr.top(foot,z)??roofY):pr.top(foot,z)??pr.top(0,z)??y1;
-    const mount=(...args)=>{const o=add(...args);aero.add(o);return o};
-    if(lip||duck){
-      const h=duck?.115:.045,d=duck?.185:.118;
-      mount(box(half*2,h,d),P,0,y+h*.32,z-.023,duck?.39:.18);
-    }else{
-      const H=type==='sp_roof'?.065:roof?.153:type==='sp_twin'?.375:.29;
-      for(const s of [-1,1]){
-        const base=roof?(buggy||v.id==='van'?roofY-.018:pr.top(foot*s,z)??roofY-.03):pr.top(foot*s,z)??y;
-        const h=Math.max(.04,y+H-base+.024);
-        mount(box(.046,h,.096),TCARB(),s*foot,y+H-h*.5,z);
-      }
-      const wing=(h,d,tilt)=>mount(box(half*2,.036,d),roof?P:TCARB(),0,h,z-.04,tilt);
-      wing(y+H,roof?.206:.26,.09);
-      const twin=type==='sp_twin';
-      if(twin)wing(y+H+.12,.16,.22);
-      for(const s of [-1,1])mount(box(.025,twin?.244:roof?.069:.149,roof?.22:.295),TCARB(),s*half,y+H+(twin?.052:0),z-.04);
     }
   }
   if((v.id==='e55'||(v.id==='bolt'&&GLB.bolt))&&t.kit&&t.kit!=='kit_rally')fitAero(v,t,add);
@@ -9231,11 +9188,6 @@ const TIC=(()=>{const O='#120c22',A1='#6ff8ff',A2='#0b9fd6',W='#ffffff';
       case 'std':return svg(car(c,sh));
       case 'std_rim':return rim(ring(5,a=>spk(a,3)));
       case 'std_fin':return sphere('s'+hx(c),[[0,mix(c,'#fff',.6)],[.5,c],[1,mix(c,'#000',.55)]]);
-      case 'sp_lip':return svg(car(c,sh,`<path d="M4.5 ${bx?15.5:21} L1 ${bx?12.5:17.5} L9 ${bx?14.5:19.5} Z" ${acc}/>`));
-      case 'sp_duck':return svg(car(c,sh,`<path d="M4.5 ${bx?16:21.5} Q2 ${bx?11:15} 0.8 ${bx?9.5:13.5} Q8 ${bx?11:15} 14 ${bx?14.8:19} Z" ${acc}/>`));
-      case 'sp_roof':return svg(car(c,sh,bx?`<path d="M13 4.5 L23.5 4 L22.5 6.4 L13.5 7.8 Z" ${acc}/>`:`<path d="M20.5 11 L31 8.2 L30 10.6 L22.5 13.4 Z" ${acc}/>`));
-      case 'sp_gt':{const y=bx?7:11.5;return svg(car(c,sh,`<path d="M1 ${y} L14.5 ${y-1} L14 ${y+2.6} L1.5 ${y+2.6} Z" ${acc}/><rect x="0.2" y="${y-2.5}" width="2" height="7" rx=".6" ${acc}/>`,{under:`<rect x="6.5" y="${y+2}" width="2.2" height="${(bx?15:19)-y}" fill="#2a2734"/><rect x="10.5" y="${y+2}" width="2.2" height="${(bx?15:19)-y}" fill="#2a2734"/>`}))}
-      case 'sp_twin':{const y=bx?4:8.5;return svg(car(c,sh,`<path d="M1 ${y} L14.5 ${y-1} L14 ${y+2.2} L1.5 ${y+2.2} Z" ${acc}/><path d="M1 ${y+4.5} L14.5 ${y+3.5} L14 ${y+6.7} L1.5 ${y+6.7} Z" ${acc}/><rect x="0.2" y="${y-2}" width="2" height="10.5" rx=".6" ${acc}/>`,{under:`<rect x="7.5" y="${y+2}" width="2.4" height="${(bx?15:19)-y}" fill="#2a2734"/>`}))}
       case 'rim_mesh':return rim(ring(12,a=>spk(a+.22,.9)+spk(a-.22,.9)));
       case 'rim_turbo':return rim(ring(12,a=>{const [x1,y1]=P(a,3.6),[x2,y2]=P(a+.55,8),[x3,y3]=P(a+.35,11.2);const d=`M${x1} ${y1} Q${x2} ${y2} ${x3} ${y3}`;return `<path d="${d}" fill="none" stroke="${O}" stroke-width="3.2"/><path d="${d}" fill="none" stroke="#dfe6f2" stroke-width="1.6"/>`}));
       case 'rim_aero':return rim(`<circle cx="20" cy="20" r="10.8" fill="url(#tRim)"/>`+ring(6,a=>{const [x,y]=P(a,7);return `<circle cx="${x}" cy="${y}" r="2.3" fill="#2b303c"/>`}));
