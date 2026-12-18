@@ -681,7 +681,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.24',VER_D='19.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.25',VER_D='19.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -5094,10 +5094,10 @@ const FMUD=[[-6,7.3,1.9],[6,-7.3,1.9],[-17,-9,1.4],[17,9,1.4]];
    x.save();x.shadowColor='rgba(30,26,14,.8)';x.shadowBlur=18;x.strokeStyle='rgba(54,46,28,.7)';x.lineWidth=.9*U;x.beginPath();x.ellipse(PX(FPOND.x),PZ(FPOND.z),(FPOND.rx+.25)*U,(FPOND.rz+.25)*U,0,0,7);x.stroke();x.restore();
    dirt(x,FPOND.x+3.6,FPOND.z+2.6,1.6,.5,'82,64,40');
    // mud patches
-   for(const [mx,mz,r] of FMUD){for(let i=0;i<7;i++)dirt(x,mx+rnd(-.6,.6),mz+rnd(-.4,.4),r*rnd(.6,.95),.55,'70,52,32');x.fillStyle='rgba(54,40,24,.55)';x.beginPath();x.ellipse(PX(mx),PZ(mz),r*.8*U,r*.55*U,rnd(0,3),0,7);x.fill();
+   for(const [mx,mz,r] of FMUD){for(let i=0;i<7;i++)dirt(x,mx+rnd(-.6,.6),mz+rnd(-.4,.4),r*rnd(.6,.95),.55,'70,52,32');x.fillStyle='rgba(96,70,40,.5)';x.beginPath();x.ellipse(PX(mx),PZ(mz),r*.8*U,r*.55*U,rnd(0,3),0,7);x.fill();
      for(let i=0;i<10;i++){x.strokeStyle='rgba(40,28,16,.35)';x.lineWidth=2;x.beginPath();const a=rnd(0,6.3);x.arc(PX(mx+rnd(-.8,.8)),PZ(mz+rnd(-.5,.5)),rnd(4,10),a,a+1.2);x.stroke()}}
    // contact shadows of everything that stands on the ground
-   for(const [ox,oz,r] of FOBS)ao(x,ox,oz,r*1.25,r*1.05,.5);for(const [x1,z1,x2,z2,r] of FWALLS)ao(x,(x1+x2)/2,(z1+z2)/2,Math.abs(x2-x1)/2+r+.4,r+.7,.5);
+   for(const [ox,oz,r] of FOBS.slice(4))ao(x,ox,oz,r*1.25,r*1.05,.5);for(const [x1,z1,x2,z2,r] of FWALLS.slice(2))ao(x,(x1+x2)/2,(z1+z2)/2,Math.abs(x2-x1)/2+r+.4,r+.7,.5);
    for(const s of [-1,1])ao(x,s*23.6,0,2,2.4,.55);
    x.save();x.strokeStyle='rgba(24,20,10,.3)';x.lineWidth=.5*U;x.shadowColor='rgba(24,20,10,.6)';x.shadowBlur=10;const segs=[[-FAX,-FAZ,FAX,-FAZ],[FAX,-FAZ,FAX,FAZ],[FAX,FAZ,-FAX,FAZ],[-FAX,FAZ,-FAX,-FAZ]];for(const s of [-1,1])segs.push(...penSegs(s,s*FAX,s*19,4.7,2.6));
    for(const [a,b,c,d] of segs){x.beginPath();x.moveTo(PX(a),PZ(b));x.lineTo(PX(c),PZ(d));x.stroke()}x.restore();
@@ -5113,8 +5113,7 @@ const FMUD=[[-6,7.3,1.9],[6,-7.3,1.9],[-17,-9,1.4],[17,9,1.4]];
    const wm=new THREE.MeshStandardMaterial({color:0x2c4a44,roughness:.06,metalness:.25,envMapIntensity:.9});const w=M(new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),wm,FPOND.x,-.38,FPOND.z);w.scale.set(FPOND.rx,1,FPOND.rz);
    const lp=[];for(let i=0;i<9;i++){const a=rnd(0,6.3),r=rnd(.45,.85);lp.push([new THREE.CircleGeometry(rnd(.22,.4),10,.3,5.9).rotateX(-Math.PI/2),FK.MX(FPOND.x+Math.cos(a)*FPOND.rx*r,-.36,FPOND.z+Math.sin(a)*FPOND.rz*r,0,rnd(0,6),0)])}M(mergeG(lp),std(0x3e6a2a,{roughness:.6,side:THREE.DoubleSide}),0,0,0);
    const rd=[];for(let i=0;i<11;i++){const a=rnd(0,6.3);if(Math.cos(a)>.5&&Math.sin(a)>.3)continue;FK.reeds(rd,FPOND.x+Math.cos(a)*(FPOND.rx-.15),FPOND.z+Math.sin(a)*(FPOND.rz-.15),ri(6,10))}M(mergeG(rd),std(0x5a6a2a,{roughness:.9}),0,-.3,0);
-   FK.duck(g,FPOND.x,FPOND.z,FPOND.rx*.55,FPOND.rz*.5,.35,0,-.33);FK.duck(g,FPOND.x,FPOND.z,FPOND.rx*.45,FPOND.rz*.42,.35,.6,-.33);
-   const mud=std(0x3a2a1a,{roughness:.35,metalness:.05,transparent:true,opacity:.55});mud.depthWrite=false;for(const [mx,mz,r] of FMUD){const m=M(cg('fkMudG',()=>new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2)),mud,mx,.02,mz);m.scale.set(r*.85,1,r*.6);m.rotation.y=rnd(0,3);m.renderOrder=-1}}
+   FK.duck(g,FPOND.x,FPOND.z,FPOND.rx*.55,FPOND.rz*.5,.35,0,-.33);FK.duck(g,FPOND.x,FPOND.z,FPOND.rx*.45,FPOND.rz*.42,.35,.6,-.33);}
  // perimeter rail fence and the two pens with open gates; team-coloured top rails and coops
  FK.fence(g,[[-FAX,-FAZ,FAX,-FAZ],[FAX,-FAZ,FAX,FAZ],[FAX,FAZ,-FAX,FAZ],[-FAX,FAZ,-FAX,-FAZ]],{rails:[.38,.78,1.12],h:1.2});
  const TC=[0x4d7cff,0xff3b5c];
@@ -5124,8 +5123,6 @@ const FMUD=[[-6,7.3,1.9],[6,-7.3,1.9],[-17,-9,1.4],[17,9,1.4]];
    // feeders and a water dispenser inside the pen
    for(const dz of [-3.2,3.2]){M(box(1.4,.25,.35),FK.wood,s*21.5,.2,dz);M(cyl(.2,.25,.5,10),FK.galv,s*25.2,.25,dz*.9)}}
  // cover and lanes: round bales, bale walls, tractor, hay wagon, well, stock tank, scarecrow, log pile
- for(const [x,z] of FOBS.slice(0,4))FK.bale(g,x,z,rnd(0,3));
- FK.baleWall(g,-4.6,4.6,-11);FK.baleWall(g,-4.6,4.6,11);
  FK.tractor(g,-13.3,-15.6,Math.PI);FK.wagon(g,13.2,15.6,0);FK.well(g,-15.5,13.5);FK.tank(g,15.5,-13.5,1.15);FK.scarecrow(g,0,-16);FK.logs(g,0,16,0);
  // ---- around the yard: red barn, silo, farmhouse, wind pump, fields, trees, hills ----
  {const bx=-10,bz=-32,bw=12,bd=9;const red=new THREE.MeshStandardMaterial({map:FK.rep(FK.plankT('#8a3226',12),1,1),roughness:.85}),trim=std(0xcfc8b8,{roughness:.6}),roof=std(0x4a4e54,{roughness:.5,metalness:.35});
@@ -5165,8 +5162,8 @@ const FMUD=[[-6,7.3,1.9],[6,-7.3,1.9],[-17,-9,1.4],[17,9,1.4]];
 function farmStart(S){const W=(x1,z1,x2,z2,r,solid)=>{const w={x1,z1,x2,z2,r:r||.4,g:new THREE.Group(),on:true,solid:solid===0?0:1};S.walls.push(w);return w};
   for(const s of [[-FAX,-FAZ,FAX,-FAZ],[FAX,-FAZ,FAX,FAZ],[FAX,FAZ,-FAX,FAZ],[-FAX,FAZ,-FAX,-FAZ]])W(...s,.3);
   for(const s of [-1,1]){for(const q of penSegs(s,s*FAX,s*19,4.7,2.6))W(...q,.2,0);W(s*23.6,-1.8,s*23.6,1.8,1.3)}
-  for(const [x1,z1,x2,z2,r] of FWALLS)W(x1,z1,x2,z2,r,0);
-  for(const [x,z,r] of FOBS)S.obst.push({x,z,r,on:true});
+  for(const [x1,z1,x2,z2,r] of FWALLS.slice(2))W(x1,z1,x2,z2,r,0);
+  for(const [x,z,r] of FOBS.slice(4))S.obst.push({x,z,r,on:true});
   S.oil=S.oil||[];for(const [x,z,r] of FMUD)S.oil.push({x,z,r:r*.85,m:new THREE.Object3D()});
   S.haz=S.haz||[];S.haz.push({x:FPOND.x,z:FPOND.z,on:true,d:(px,pz)=>ellD(px,pz,FPOND)});S.hens=HENDEF.farm}
 // ---- «Млин біля річки»: a meadow split by a winding river; three bridges are the only way across, a watermill turns on the north bank ----
@@ -5199,7 +5196,7 @@ HENDEF.mill={area:[16,17],pens:HENDEF.farm.pens,
    x.save();x.lineJoin='round';for(const sd of [-1,1]){x.beginPath();for(let z=-IZ;z<=IZ;z+=.5){const px=PX(mrx(z)+sd*(MRW+.15)),pz=PZ(z);z===-IZ?x.moveTo(px,pz):x.lineTo(px,pz)}x.strokeStyle='rgba(74,60,36,.65)';x.lineWidth=1.8*U;x.stroke();x.strokeStyle='rgba(40,34,20,.6)';x.lineWidth=.6*U;x.stroke()}x.restore();
    for(const s of [-1,1]){const [a,b,c,d]=HENDEF.farm.pens[s<0?0:1].rect;x.fillStyle='#9e8446';x.fillRect(PX(a),PZ(c),(b-a)*U,(d-c)*U);for(let i=0;i<1100;i++){x.strokeStyle=Math.random()<.5?`rgba(220,196,110,${rnd(.3,.7)})`:`rgba(110,84,36,${rnd(.2,.5)})`;x.lineWidth=1;const px=PX(rnd(a,b)),py=PZ(rnd(c,d)),an=rnd(0,6.3);x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(an)*rnd(3,7),py+Math.sin(an)*rnd(3,7));x.stroke()}}
    for(const [mx,mz,r] of MMUD){for(let i=0;i<7;i++)dirt(x,mx+rnd(-.6,.6),mz+rnd(-.4,.4),r*rnd(.6,.95),.55,'70,52,32');x.fillStyle='rgba(54,40,24,.55)';x.beginPath();x.ellipse(PX(mx),PZ(mz),r*.8*U,r*.55*U,rnd(0,3),0,7);x.fill()}
-   for(const [ox,oz,r] of MOBS)ao(x,ox,oz,r*1.25,r*1.05,.5);for(const [x1,z1,x2,z2,r] of MWALLS)ao(x,(x1+x2)/2,(z1+z2)/2,Math.abs(x2-x1)/2+r+.4,r+.7,.5);
+   for(const [ox,oz,r] of MOBS.slice(0,4))ao(x,ox,oz,r*1.25,r*1.05,.5);for(const [x1,z1,x2,z2,r] of MWALLS)ao(x,(x1+x2)/2,(z1+z2)/2,Math.abs(x2-x1)/2+r+.4,r+.7,.5);
    for(const s of [-1,1])ao(x,s*23.6,0,2,2.4,.55);ao(x,(MHOUSE[0]+MHOUSE[1])/2,(MHOUSE[2]+MHOUSE[3])/2,(MHOUSE[1]-MHOUSE[0])/2+1,(MHOUSE[3]-MHOUSE[2])/2+1,.6);
    x.save();x.strokeStyle='rgba(24,20,10,.3)';x.lineWidth=.5*U;x.shadowColor='rgba(24,20,10,.6)';x.shadowBlur=8;for(const [a,b,c,d] of MFENCE()){x.beginPath();x.moveTo(PX(a),PZ(b));x.lineTo(PX(c),PZ(d));x.stroke()}x.restore()});
  // ground: two banks (the river is the gap between them)
@@ -5252,8 +5249,7 @@ HENDEF.mill={area:[16,17],pens:HENDEF.farm.pens,
  for(const s of [-1,1]){const t=s<0?0:1,col=TC[t],tm=std(new THREE.Color(col).multiplyScalar(.8).getHex(),{roughness:.6});FK.fence(g,penSegs(s,s*FAX,s*19,4.7,2.6),{rails:[.35,.72,1.0],h:1.05,top:tm,gap:1.6});
    for(const sz of [-1,1])FK.gate(g,s*18.82,sz*2.62,s*18.82,sz*4.6,tm);FK.coop(g,s*23.6,0,s<0?Math.PI/2:-Math.PI/2,col);for(const dz of [-3.2,3.2]){M(box(1.4,.25,.35),FK.wood,s*21.5,.2,dz);M(cyl(.2,.25,.5,10),FK.galv,s*25.2,.25,dz*.9)}}
  {const stoneM=new THREE.MeshStandardMaterial({map:FK.stoneT,roughness:.9,color:0xb8b0a0});for(const [x,z] of MOBS.slice(0,2)){M(cyl(1.05,1.05,.34,20),stoneM,x,.17,z);const s2=M(cyl(.95,.95,.3,20),stoneM,x+.15,.5,z-.1);s2.rotation.z=.12;M(cyl(.2,.2,.66,10),FK.dark,x+.1,.4,z)}
-   for(const [x,z,r] of MOBS.slice(2,4)){const rk=M(new THREE.DodecahedronGeometry(r*.95,0),std(0x8a857c,{roughness:.9}),x,r*.45,z);rk.scale.set(1.15,.75,1);rk.rotation.set(rnd(0,1),rnd(0,6),0)}
-   for(const [x,z] of MOBS.slice(4,6))FK.bale(g,x,z,rnd(0,3))}
+   for(const [x,z,r] of MOBS.slice(2,4)){const rk=M(new THREE.DodecahedronGeometry(r*.95,0),std(0x8a857c,{roughness:.9}),x,r*.45,z);rk.scale.set(1.15,.75,1);rk.rotation.set(rnd(0,1),rnd(0,6),0)}}
  {const sk=std(0xd8ceb0,{roughness:.95}),[x1,z1,x2]=MWALLS[0];for(let l=0;l<2;l++)for(let i=0;i<5-l;i++)for(const dz of [-.4,.4]){const s=M(new THREE.SphereGeometry(.45,10,8),sk,x1+.4+i*.8+l*.4,.3+l*.48,z1+dz);s.scale.set(.95,.7,.75);s.rotation.y=rnd(-.3,.3)}
    M(box(x2-x1+.4,.12,1.6),FK.wood,(x1+x2)/2,.06,z1)}
  {const [x1,z1,x2]=MWALLS[1];M(box(x2-x1+.3,.25,.9),FK.wood,(x1+x2)/2,.35,z1);for(let i=0;i<4;i++){const hx=x1+.5+i*.95;M(box(.7,.75,.6),std(0xd8d0b8,{roughness:.7}),hx,.85,z1);M(box(.82,.08,.72),std(0x6a5a48,{roughness:.8}),hx,1.27,z1);M(box(.75,.06,.12),std(0xb8a060),hx,.55,z1+.31)}
@@ -5277,7 +5273,7 @@ function millStart(S){const W=(x1,z1,x2,z2,r,solid)=>{const w={x1,z1,x2,z2,r:r||
   for(const [x1,z1,x2,z2,r] of MWALLS)W(x1,z1,x2,z2,r,0);
   {const [x0,x1,z0,z1]=MHOUSE;W(x0,z1,x1,z1,.45);W(x0,z1,x0,-FAZ-1,.45);W(x1,z1,x1,-FAZ-1,.45)}
   for(const b of MBR){const bx=mrx(b.z),L=MRW+1.6;for(const s of [-1,1])W(bx-L,b.z+s*(b.w/2+.05),bx+L,b.z+s*(b.w/2+.05),.22,0)}
-  for(const [x,z,r] of MOBS)S.obst.push({x,z,r,on:true});
+  for(const [x,z,r] of MOBS.slice(0,4))S.obst.push({x,z,r,on:true});
   S.oil=S.oil||[];for(const [x,z,r] of MMUD)S.oil.push({x,z,r:r*.85,m:new THREE.Object3D()});
   S.haz=S.haz||[];S.haz.push({x:0,z:0,on:true,d:(px,pz)=>millEdge(px,pz)});S.hens=HENDEF.mill}
 // ---- «Виноградник»: long trellis rows split the field into corridors with a few gaps; a gravel avenue in the middle leads straight to both gates ----
@@ -6518,7 +6514,8 @@ const PK={plane:{r:1.04,m:.29,fr:1.8,pop:.32,bo:.39},bot:{r:.67,m:.46,fr:3.1,pop
   stool:{r:.28,m:.08,fr:1.6,pop:.45,bo:.4},sofa:{r:1.05,m:1.2,fr:4.5,pop:.03,bo:.15},bean:{r:.45,m:.1,fr:1.6,pop:.5,bo:.6},cabinet:{r:.5,m:.6,fr:4,pop:.05,bo:.15},
   desk:{r:.95,m:1.1,fr:5,pop:.03,bo:.1},chair:{r:.38,m:.13,fr:.7,pop:.3,bo:.55},pc:{r:.34,m:.14,fr:3,pop:.4,bo:.3},cooler:{r:.36,m:.25,fr:2.6,pop:.2,bo:.3},plant:{r:.42,m:.3,fr:3,pop:.15,bo:.2},tree:{r:.55,m:.45,fr:3.2,pop:.08,bo:.15},copier:{r:.62,m:.8,fr:4.5,pop:.05,bo:.15},
   k_ts:{r:1.9,m:.9,fr:4,pop:.04,bo:.15},k_kt:{r:1.84,m:1.15,fr:3.6,pop:.025,bo:.12,tip:9},k_jr:{r:.9,m:.25,fr:2.4,pop:.15,bo:.3,tip:3.5},k_kb:{r:1.3,m:.6,fr:4,pop:.05,bo:.15,tip:7.5},k_mw:{r:4.55,hw:2.53,hl:3.74,m:4.2,fr:5,pop:0,bo:.04},
-  k_pt:{r:1.1,m:.3,fr:3,pop:.1,bo:.25,tip:3.5},k_fb:{r:2.2,m:.5,fr:3.2,pop:.06,bo:.2},k_pm:{r:.7,m:.15,fr:2.2,pop:.2,bo:.35,tip:2.5},k_pan:{r:2.1,m:.5,fr:2,pop:.08,bo:.3}};
+  k_pt:{r:1.1,m:.3,fr:3,pop:.1,bo:.25,tip:3.5},k_fb:{r:2.2,m:.5,fr:3.2,pop:.06,bo:.2},k_pm:{r:.7,m:.15,fr:2.2,pop:.2,bo:.35,tip:2.5},k_pan:{r:2.1,m:.5,fr:2,pop:.08,bo:.3},
+  hay:{r:.36,m:.26,fr:3.2,pop:.34,bo:.22,tip:4.2},rbale:{r:1.02,m:.85,fr:.9,pop:.04,bo:.3}};
 const PROPS={crater:[[-7,-7,'xbarrel'],[7,7,'xbarrel'],[8,-6,'barrel'],[-8,6,'barrel'],[-4.5,12.5,'crate'],[4.5,-12.5,'crate'],[12,6,'tyres'],[-12,-6,'tyres']],
   beach:[[0,4,'ball'],[-8,-6,'ball'],[10,1.5,'crate'],[-10.5,-1.5,'crate'],[3,-6,'barrel'],[-2.5,7,'cone'],[-1.8,7.6,'cone'],[6.5,-10.5,'tyres']],
   city:[[5,6.2,'cone'],[6.2,5,'cone'],[-5,-6.2,'cone'],[-6.2,-5,'cone'],[-11,-8,'xbarrel'],[11,8,'xbarrel'],[8,-8,'crate'],[-8,8,'crate'],[13,-4,'tyres'],[-13,4,'tyres'],[-3,-13,'barrel'],[3,13,'barrel']],
@@ -6589,9 +6586,13 @@ function buildProp(kind,ci){const M=propMats(),g=new THREE.Group(),b=new THREE.G
   else if(kind==='cart'){const mm=cg('pkCartM',()=>std(0xc8ccd2,{metalness:.7,roughness:.35}));add(box(.62,.5,.9),cg('pkCartB',()=>new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:.6,roughness:.4,transparent:true,opacity:.75})),0,.72,0);
     add(box(.66,.05,.94),mm,0,.98,0);add(box(.7,.06,.06),cg('pkCartH',()=>std(0xd83c3c)),0,1.1,-.5);for(const [x,z] of [[-.25,.35],[.25,.35],[-.25,-.35],[.25,-.35]])add(cyl(.07,.07,.06,8),M.rubber,x,.08,z);add(box(.06,.4,.06),mm,-.28,.28,0);add(box(.06,.4,.06),mm,.28,.28,0)}
   else if(kind==='bot'||kind==='plane')add(playPiece(kind),vcMat('paintedToys',{roughness:.48}),0,0,0);
+  else if(kind==='hay'){// one mesh: the twine is painted into the straw texture
+    add(cg('hayB',()=>box(1.2,.58,.7)),cg('hayM',()=>new THREE.MeshStandardMaterial({roughness:1,map:canvasTex(128,128,(x,w,h)=>{x.drawImage(FK.strawT.image,0,0,w,h);x.fillStyle='rgba(60,44,20,.35)';for(const u of [.25,.75])x.fillRect(u*w-3,0,7,h);x.fillStyle='#d8ccaa';for(const u of [.25,.75])x.fillRect(u*w-2,0,4,h)})})),0,.29,0)}
+  else if(kind==='rbale'){add(cg('fkBale',()=>new THREE.CylinderGeometry(1,1,1.3,20,1,true).rotateZ(Math.PI/2)),FK.straw,0,1,0);add(cg('rbaleE',()=>mergeG([[new THREE.CircleGeometry(1,20),FK.MX(.65,0,0,0,Math.PI/2,0)],[new THREE.CircleGeometry(1,20),FK.MX(-.65,0,0,0,-Math.PI/2,0)]])),FK.strawEnd,0,1,0);
+    add(cg('rbaleTw',()=>mergeG([[new THREE.TorusGeometry(1.01,.018,4,24).rotateY(Math.PI/2),FK.MX(-.3,0,0)],[new THREE.TorusGeometry(1.01,.018,4,24).rotateY(Math.PI/2),FK.MX(.3,0,0)]])),cg('hayTwM',()=>std(0xc8b890,{roughness:.8})),0,1,0)}
   else if(kind==='brick'){const m=M.brick[ci%4];add(box(1,.5,.5),m,0,.25,0);for(const x of [-.25,.25])for(const z of [-.12,.12])add(cyl(.09,.09,.1,10),m,x*1.5,.55,z*1.6)}
   if(kind.startsWith('k_')){const sub=new THREE.Group();kitObst(sub,kind.slice(2),1);sub.updateMatrix();for(const o of [...sub.children]){o.applyMatrix4(sub.matrix);o.castShadow=true;b.add(o)}}
-  const HC={plane:[.39,.31],bot:[1.05,.69],k_ts:[2.1,1.6],k_kt:[2.3,1.84],k_jr:[1.4,.8],k_kb:[2.7,1.2],k_mw:[2.185,2.53],k_pt:[2.6,.9],k_fb:[1.2,1.5],k_pm:[1.9,.6],k_pan:[.5,1.5],barrel:[.43,.33],xbarrel:[.43,.33],cone:[.36,.2],crate:[.45,.45],tyres:[.47,.47],ball:[.55,.55],brick:[.3,.3],duck:[.3,.3],pin:[.45,.2],cube:[.33,.33],block:[.725,.725],parked:[.7,.7],cart:[.55,.45],desk:[.6,.6],chair:[.55,.3],pc:[.45,.3],cooler:[.7,.25],plant:[.6,.3],tree:[1.1,.4],copier:[.5,.5],sofa:[.45,.45],bean:[.3,.3],cabinet:[.6,.3],stool:[.4,.25]}[kind]||[.4,.4];for(const o of b.children)o.position.y-=HC[0];b.position.y=HC[0];mergeStatic(b);const tiny=['chair','pc','bean','plant','cooler','cone','pin','duck','cart','stool'].includes(kind)&&MP&&MP.map==='office';b.children.forEach((o,i)=>o.castShadow=i===0&&!tiny);
+  const HC={hay:[.29,.6],rbale:[1,1],plane:[.39,.31],bot:[1.05,.69],k_ts:[2.1,1.6],k_kt:[2.3,1.84],k_jr:[1.4,.8],k_kb:[2.7,1.2],k_mw:[2.185,2.53],k_pt:[2.6,.9],k_fb:[1.2,1.5],k_pm:[1.9,.6],k_pan:[.5,1.5],barrel:[.43,.33],xbarrel:[.43,.33],cone:[.36,.2],crate:[.45,.45],tyres:[.47,.47],ball:[.55,.55],brick:[.3,.3],duck:[.3,.3],pin:[.45,.2],cube:[.33,.33],block:[.725,.725],parked:[.7,.7],cart:[.55,.45],desk:[.6,.6],chair:[.55,.3],pc:[.45,.3],cooler:[.7,.25],plant:[.6,.3],tree:[1.1,.4],copier:[.5,.5],sofa:[.45,.45],bean:[.3,.3],cabinet:[.6,.3],stool:[.4,.25]}[kind]||[.4,.4];for(const o of b.children)o.position.y-=HC[0];b.position.y=HC[0];mergeStatic(b);const tiny=['chair','pc','bean','plant','cooler','cone','pin','duck','cart','stool'].includes(kind)&&MP&&MP.map==='office';b.children.forEach((o,i)=>o.castShadow=i===0&&!tiny);
   return {g,b,hc:HC[0],lr:HC[1]}}
 // random layout every match: themed kinds per arena, placed away from hazards, features, cars and each other
 const PPOOL={farm:['crate','barrel','tyres','crate','ball'],mill:['crate','barrel','crate','ball'],vine:['barrel','crate','barrel','crate'],moon:['crate','barrel','tyres','ball','crate','cone','xbarrel'],crater:['barrel','xbarrel','crate','tyres','barrel','crate'],beach:['ball','crate','barrel','cone','tyres','ball'],city:['cone','cone','xbarrel','crate','tyres','barrel'],
@@ -6757,6 +6758,9 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
   if(key==='parking'){const bays=shuffle([-7.25,-4.75,-2.25,.25,2.75,5.25,7.75,10.25].flatMap(x=>[[x,-6.5],[x,6.5],[x,-11.45],[x,11.45]]).filter(([x])=>x>-7||Math.random()<.3));let n=0;
       const nP=ri(3,5);for(const [x,z] of bays){if(n>=nP)break;if(ok(x,z,.2)&&!out.some(q=>Math.abs(q[0]-x)<2.3&&Math.abs(q[1]-z)<4)){out.push([x,z,'parked',1.4]);n++}}
       for(let i=0;i<5;i++){const z=-7.6+i*.95;if(ok(-15.9,z,.5,2))out.push([-15.9,z,'cart',.5,Math.PI/2])}}
+  // hay: the bale walls and round bales of the farm maps are loose props that scatter when hit
+  if(S.map==='farm'){for(const z0 of [-11,11])for(let i=0;i<7;i++)for(const d of [-.36,.36])out.push([-3.75+i*1.25+rnd(-.05,.05),z0+d+rnd(-.03,.03),'hay',.36,rnd(-.06,.06)]);for(const [x,z] of FOBS.slice(0,4))out.push([x,z,'rbale',1.02,rnd(0,6)])}
+  if(S.map==='mill')for(const [x,z] of MOBS.slice(4,6))out.push([x,z,'rbale',1.02,rnd(0,6)]);
   for(let i=0;i<N;){const kind=pick(pool),k=group(kind);i+=Math.max(1,k)}
   // Check hand-authored clusters and parked vehicles at their full collision radius too.
   return out.filter(([x,z,kind])=>mode!=='derby'||kind.startsWith('k_')||!blockedLane(S,cars,x,z,PK[kind]?.r||.7)).map(q=>q[4]!=null?[q[0],q[1],q[2],q[4]]:q.slice(0,3))}
@@ -6836,6 +6840,7 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
       if(p.kind==='parked'&&rv>2.5){if(!(p.alarm>0)&&Math.hypot(c.x-G.player.x,c.z-G.player.z)<16)SFXP.alarm();p.alarm=6}
       if(p.kind==='barrel'&&rv>8.5&&S.oilAt&&S.oil.length<9&&!p.spilt){p.spilt=1;S.oilAt(p.x,p.z,1.3)}
       if(p.kind==='crate'&&rv>9.5){propBreak(S,p);break}
+      if(p.kind==='hay'){if(rv>8.5){hayBurst(p.x,p.z,c,22);propKill(S,p,14);break}if(rv>3.5)hayBurst(p.x,p.z,c,4)}
       if(p.kind==='snowman'&&rv>4.5){snowBurst(p.x,p.z,c);propKill(S,p,999);break}
       if(p.kind==='xbarrel'&&rv>7.5){p.fuse=.05}
       if(rv>4&&c.player){SFX.hit(Math.min(6,rv*.5));buzz(15)}if(rv>3)puff(p.x,.4,p.z,.8)}}
@@ -6848,6 +6853,7 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
     if(!p.fall&&p.y<=0){if(edgeOk(p.x,p.z)){p.y=0;p.vy=p.vy<-2.5?-p.vy*p.K.bo:0}else{p.fall=true}}
     if(p.fall&&p.y<(S.map==='toys'?-17:-10)){propKill(S,p,S.map==='toys'&&S.k<1?Infinity:10);continue}
     const ground=p.y<=.02&&!p.fall,fr=ground?(p.tip&&p.kind!=='cone'?p.K.fr*.45:p.K.fr):.15,k=Math.exp(-fr*dt);p.vx*=k;p.vz*=k;p.spin*=Math.exp(-(ground?3:.5)*dt);
+    if(p.kind==='rbale'){const ya=p.g.rotation.y,ax=Math.cos(ya),az=-Math.sin(ya),va=p.vx*ax+p.vz*az,kk=ground?Math.exp(-6*dt):1;p.vx-=ax*va*(1-kk);p.vz-=az*va*(1-kk);p.spin*=Math.exp(-(ground?4:0)*dt)}
     // fire: explosive barrels go off, crates burn away
     if(S.fires)for(const f of S.fires)if(f.on&&Math.hypot(p.x-f.x,p.z-f.z)<f.r+.3){if(p.kind==='xbarrel'&&!p.fuse)p.fuse=.6;else if(p.kind==='crate'){propBreak(S,p);break}}
     if(p.dead)continue;
@@ -6872,7 +6878,8 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
       p.b.position.y=p.hc*Math.cos(a)+p.lr*Math.sin(a);continue;
     }
     if(p.kind==='ball'||(p.tip&&p.kind!=='cone')){if(sp>.05){_ax.set(p.vz,0,-p.vx).normalize();const inv=p.g.quaternion.clone().invert();_ax.applyQuaternion(inv);_q.setFromAxisAngle(_ax,sp/p.r*dt*(p.kind==='ball'?1:.6));p.roll.premultiply(_q)}}
-    if(p.kind==='ball')p.b.quaternion.copy(p.roll);
+    if(p.kind==='rbale'){const ya=p.g.rotation.y;p.b.rotation.x+=(p.vx*Math.sin(ya)+p.vz*Math.cos(ya))*dt}
+    else if(p.kind==='ball')p.b.quaternion.copy(p.roll);
     else if(p.tip){const e=p.tip*Math.PI/2;p.b.rotation.set(0,0,e);p.b.position.y=p.hc+(p.lr-p.hc)*p.tip;if(p.kind!=='cone'){p.b.quaternion.premultiply(p.roll)}}
     else if(!ground){p.b.rotation.x+=dt*p.spin*.6;p.b.rotation.z+=dt*sp*.4}else{p.b.rotation.x*=Math.exp(-dt*12);p.b.rotation.z*=Math.exp(-dt*12)}}}
 
@@ -7867,7 +7874,7 @@ const henGeo=()=>cg('henG',()=>{const M=(x,y,z,rx,sx,sy,sz)=>new THREE.Matrix4()
 const henM=()=>cg('henM',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8})),henGM=()=>cg('henGM',()=>new THREE.MeshStandardMaterial({vertexColors:true,color:0xffc83a,roughness:.25,metalness:.75,emissive:0x3a2600}));
 const featherM=new THREE.MeshBasicMaterial({color:0xfffaf0,side:THREE.DoubleSide}),featherGM=new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}),featherGeo=new THREE.PlaneGeometry(.36,.15);
 // hens keep to the yard: map edge, round obstacles and every wall/fence segment block them (pens score the moment a hen is inside)
-function henOk(S,x,z){if(mapEdge(S.map,S.k,x,z)<=1.2)return false;for(const o of S.obst||[])if(Math.hypot(o.x-x,o.z-z)<o.r+.3)return false;
+function henOk(S,x,z){if(mapEdge(S.map,S.k,x,z)<=1.2)return false;if(S.props)for(const p of S.props)if(!p.dead&&(p.kind==='hay'||p.kind==='rbale')&&p.y<1&&Math.hypot(p.x-x,p.z-z)<p.r+.25)return false;for(const o of S.obst||[])if(Math.hypot(o.x-x,o.z-z)<o.r+.3)return false;
   if(S.hens||G.chk)for(const w of S.walls||[]){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((x-w.x1)*ux+(z-w.z1)*uz)/L2,0,1);if(Math.hypot(x-w.x1-ux*q,z-w.z1-uz*q)<w.r+.32)return false}return true}
 function henSpot(){const S=MP,A=S.hens.area;for(let n=0;n<60;n++){const x=rnd(-A[0],A[0]),z=rnd(-A[1],A[1]);if(mapEdge(S.map,S.k,x,z)<2.2||!henOk(S,x,z)||driveRoom(S,x,z,null,true)<1.1)continue;
   if((S.obst||[]).some(o=>Math.hypot(o.x-x,o.z-z)<o.r+1.2))continue;if(G.cars&&G.cars.some(c=>c.alive&&Math.hypot(c.x-x,c.z-z)<2.5))continue;return [x,z]}return null}
@@ -8058,6 +8065,7 @@ function birdsStep(dt,live){const B=G.birds,S=MP;
 // ===== New Year season (10 Dec – 15 Jan): snow, snowmen, Santa's sleigh dropping gifts =====
 const XMAS=()=>{if(window.__xmas!=null)return !!window.__xmas;const d=new Date(),m=d.getMonth(),n=d.getDate();return (m===11&&n>=10)||(m===0&&n<=15)};
 const SNOWY=['beach','city','bridge','build','crater','moon0','farm','mill','vine'];
+function hayBurst(x,z,c,n){const m=cg('hayBitM',()=>std(0xd8b860,{roughness:1})),gq=cg('hayBit',()=>new THREE.BoxGeometry(.34,.025,.05));for(let i=0;i<n;i++)spawn(gq,m,x+rnd(-.5,.5),rnd(.2,.7),z+rnd(-.35,.35),(c?c.vx*.35:0)+rnd(-3.5,3.5),rnd(2,6),(c?c.vz*.35:0)+rnd(-3.5,3.5),rnd(.9,1.6),{g:-7});if(n>8){puff(x,.5,z,1.5);noise(.18,.08,900)}}
 function snowBurst(x,z,c){for(let i=0;i<22;i++)spawn(pGeo.cube,cg('snowM',()=>std(0xf4f8ff,{roughness:.9,flatShading:false})),x+rnd(-.4,.4),rnd(.4,1.6),z+rnd(-.4,.4),(c?c.vx*.4:0)+rnd(-4,4),rnd(2,7),(c?c.vz*.4:0)+rnd(-4,4),rnd(.6,1.1),{g:-20,s:rnd(1,2)});puff(x,.8,z,1.6);noise(.25,.12,500);
   if(c&&c.player&&!G.auto){flash(pick(['☃️ Бувай, сніговику!','☃️ Сніжний бах!','☃️ Хрусь!']),.8,true)}}
 const snowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
