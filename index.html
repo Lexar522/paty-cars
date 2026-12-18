@@ -453,6 +453,22 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 #rideTest{flex-shrink:0}
 .rideNote{display:block;margin-top:7px;font-size:11px}
 @media(max-height:760px){#ridePresets,#rideAxles{margin:6px 0}.rideRow input{height:30px}}
+#kitPanel{display:none;text-align:left}
+#garage.kitOpen .panel>:not(#kitPanel){display:none}
+#garage.kitOpen #kitPanel{display:block}
+#kitPanel button,#garage .kitBtn{border:1px solid #3c5974;background:#192f45;color:#d9ecff;font:600 13px Rubik,system-ui;border-radius:10px;padding:8px 4px;min-height:37px}
+#garage .kitBtn{padding:7px 12px;color:#ffca60;border-color:#bf9047}
+#kitCancel{margin-left:auto}
+#kitZones,#kitOptions,.kitActions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+#kitOptions{grid-template-columns:repeat(3,1fr)}
+#kitOptions small,#kitNote{display:block;color:#adc6de;font-size:11px;margin-top:4px}
+#kitPanel button[aria-pressed=true]{border-color:#ffbf48;color:#ffcf6e;background:#383537}
+#kitZones button[aria-pressed=true]{background:#134559;color:#a6f1ff;border-color:#68cde6}
+#kitBuild{color:#fff;font-size:13px;margin-top:10px}
+.kitActions{grid-template-columns:2fr 3fr}
+#kitPanel #kitBuy{color:#13202d;background:#ffc14e;min-height:44px}
+#kitBuy:disabled{opacity:.42}
+#garage.kitOpen #gInspect{visibility:hidden}
 </style>
 </head>
 <body>
@@ -499,6 +515,12 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
   </header>
   <div class="spacer"></div>
   <div class="panel">
+        <div id="kitPanel">
+      <div class="rideHeading"><strong>Обвіси</strong><small>E55 AMG</small><button id="kitCancel">Скасувати</button></div>
+      <div id="kitZones"></div><div id="kitOptions"></div>
+      <div id="kitBuild"></div><small id="kitNote"></small>
+      <div class="kitActions"><button id="kitCompare">Без обвісу</button><button id="kitBuy">Застосувати</button></div>
+    </div>
     <div id="ridePanel">
       <div class="rideHeading"><strong>Підвіска</strong><small id="rideName"></small><button id="rideDone">Готово</button></div>
       <div id="ridePresets" aria-label="Готові налаштування"></div>
@@ -509,7 +531,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
     </div>
     <div class="tabs" id="gTabs"></div>
     <div class="cars" id="gCars"></div>
-    <div class="gname"><b id="gName"></b><span class="tag" id="gCls"></span><button id="rideOpen">Підвіска</button></div>
+    <div class="gname"><b id="gName"></b><span class="tag" id="gCls"></span><button id="kitOpen" class="kitBtn hide">Обвіси</button><button id="rideOpen">Підвіска</button></div>
     <p id="gDesc"></p>
     <div class="stats" id="gStats"></div>
     <div class="paints" id="gPaints"></div>
@@ -637,7 +659,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.6',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.7',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2769,7 +2791,7 @@ const showSpin=new THREE.Group();show.add(showSpin);
 let showCar=null,showId=null,showCol=null;
 let showCos=null,tunePrev={};
 let cosPrev={};const showCosOf=()=>Object.assign({},save.cos,cosPrev);
-function setShowCar(id,col){ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,sc.head,tn]);if(showId===id&&showCol===col&&showCos===ck)return;resetInspection();if(showCar)showSpin.remove(showCar.root);
+function setShowCar(id,col){ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev,kitDraft&&id==='e55'?kitConfig(kitDraft.compare?['','','']:kitDraft.parts):{}),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,sc.head,tn]);if(showId===id&&showCol===col&&showCos===ck)return;resetInspection();if(showCar)showSpin.remove(showCar.root);
   if(showId!==id){
     showSpin.rotation.y=.927;
     spinV=0;
@@ -8316,7 +8338,7 @@ function finish(won){
 function showCoins(){document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2}
 let screen='home';
-function ui(s){if(s!=='garage'){leaveRide();resetInspection()}screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
+function ui(s){if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
   if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic('menu');layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
@@ -8654,6 +8676,210 @@ function ridePreview(dt){
   if(b.time>2)rideBounce=null;
   showCar.body.position.y=(showCar.rideHeight||0)+(rideBounce?b.y:0);
 }
+// E55 W210. The kit follows the stock bumper stations and the .341 wheel centres.
+const aeroNames={kit_street:'Executive',kit_race:'DTM',kit_wide:'Widebody',kit_rally:'Ралі'};
+const aeroZones=['front','sides','rear'];
+function aeroParts(t){
+  if(t.kit==='mix')return aeroZones.map(k=>Object.hasOwn(aeroNames,t.panels?.[k])&&t.panels[k]!=='kit_rally'?t.panels[k]:'');
+  return aeroZones.map(()=>Object.hasOwn(aeroNames,t.kit)?t.kit:'');
+}
+function aeroGeometry(zone,style){
+  return cg('e55kit:'+zone+style,()=>{
+    const wide=style==='kit_wide',race=style==='kit_race',exec=style==='kit_street';
+    const parts=[[],[],[]];
+    const block=(i,w,h,d,...args)=>parts[i].push([box(w,h,d),M4(...args)]);
+    // Closed cross-sections, including the returns into the stock body.
+    function sweep(mat,rows){
+      const shape=rows[0].length,pts=[];
+      const tri=(a,b,c)=>pts.push(...a,...b,...c);
+      for(let j=1;j<rows.length;j++){
+        const a=rows[j-1],b=rows[j];
+        for(let i=0;i<shape;i++){
+          const k=(i+1)%shape;
+          tri(a[i],a[k],b[k]);tri(a[i],b[k],b[i]);
+        }
+      }
+      const a=rows[0],b=rows[rows.length-1];
+      for(let i=1;i<shape-1;i++){tri(a[0],a[i+1],a[i]);tri(b[0],b[i],b[i+1])}
+      // Orient the solid consistently after reflecting the left/right sections.
+      let volume=0;
+      for(let i=0;i<pts.length;i+=9){
+        const [x,y,z,u,v,w,p,q,r]=pts.slice(i,i+9);
+        volume+=x*(v*r-w*q)+y*(w*p-u*r)+z*(u*q-v*p);
+      }
+      if(volume<0)for(let i=0;i<pts.length;i+=9)for(let j=i;j<i+3;j++)[pts[j],pts[j+3]]=[pts[j+3],pts[j]];
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+      g.setAttribute('normal',new THREE.BufferAttribute(crease(g.attributes.position.array,.84),3));
+      parts[mat].push([g]);
+    }
+    if(zone==='sides'){
+      for(const sign of [-1,1]){
+        const rows=[],lip=[];
+        for(let i=0;i<=16;i++){
+          const t=i/16,z=-.817+1.674*t,k=Math.pow(2*t-1,4);
+          const x=(wide?.955:race?.921:.898)+k*(wide?.022:.012),y=(exec?.19:.17)+.019*k;
+          const row=arr=>arr.map(([a,b])=>[a*sign,b,z]);
+          rows.push(row([[.825,.293],[.862,.32],[x-.014,.273+.042*k],[x,y+.029],[x-.014,y],[.805,y+.023]]));
+          lip.push(row([[.855,y+.024],[x+.014,y+.018],[x+.019,y-.004],[x-.015,y-.013],[.851,y]]));
+        }
+        sweep(0,rows);sweep(exec?2:1,lip);
+        if(race)block(1,.019,.084,.173,sign*.938,.226,-.718,.24);
+        if(wide)for(const z of [-1.23,1.27]){
+          const arc=[];
+          for(let i=0;i<=32;i++){
+            const a=(i/32)*Math.PI,c=Math.cos(a),s=Math.sin(a);
+            arc.push([[.861,.37],[.975,.38],[.994,.401],[.976,.44],[.896,.482],[.847,.489]].map(([x,r])=>[x*sign,.377+r*s,z+r*c]));
+          }
+          sweep(0,arc);
+          for(const d of [-1,1])block(0,.115,.132,.066,sign*.918,.283,z+d*.418);
+        }
+      }
+    }else{
+      const dir=zone==='front'?1:-1,span=wide?.973:race?.919:.898;
+      const half=[[0,2.164],[.43,2.164],[span-.196,2.135]];
+      for(let i=1;i<=9;i++){
+        const a=i*Math.PI/18;half.push([span-.196+.196*Math.sin(a),1.956+.179*Math.cos(a)]);
+      }
+      half.push([span,1.737]);
+      const rail=half.slice(1).reverse().map(([x,z])=>[-x,z]).concat(half);
+      const shell=[],lip=[];
+      for(let i=0;i<rail.length;i++){
+        const [x,z]=rail[i],a=rail[Math.max(0,i-1)],b=rail[Math.min(rail.length-1,i+1)];
+        const len=Math.hypot(b[1]-a[1],b[0]-a[0]),nx=(a[1]-b[1])/len,nz=(b[0]-a[0])/len;
+        const row=pts=>pts.map(([u,y])=>[x+nx*u,y,dir*(z+nz*u)]);
+        const end=Math.min(1,Math.max(0,(Math.abs(x)-.46)*2.5));
+        const y=(exec?.185:.17)+.019*end;
+        const reach=dir>0?(race?.133:wide?.074:.039):race?.06:.031;
+        shell.push(row([[-.125,.242],[-.008,.245],[.013,.219],[.012,y],[-.11,y+.005]]));
+        lip.push(row([[-.119,y+.012],[reach-.012,y+.012],[reach,y-.006],[reach-.016,y-.023],[-.118,y-.018]]));
+      }
+      sweep(0,shell);sweep(exec?0:1,lip);
+      for(const s of [-1,1]){
+        if(dir>0){
+          if(exec){
+            block(2,.313,.014,.026,s*.605,.396,2.147,0,s*.165);
+            block(0,.037,.173,.07,s*.46,.309,2.138,0,0,s*.12);
+          }else{
+            block(0,.054,.188,.094,s*.46,.309,2.135,0,0,-s*.18);
+            block(0,wide?.135:.091,.204,.152,s*(wide?.88:.823),.312,2.025,0,s*.46);
+            if(race){
+              block(1,.026,.13,.224,s*.804,.217,2.137,0,s*.24);
+              block(2,.012,.207,.012,s*.337,.268,2.208,-.48);
+            }else{
+              for(let i=0;i<3;i++)block(1,.122,.015,.057,s*.825,.272+i*.045,2.106,0,s*.44);
+            }
+          }
+        }else if(!exec){
+          block(1,.67,.092,.043,s*.236,.237,-2.163);
+          block(0,.142,.149,.078,s*.797,.268,-2.072,0,-s*.42);
+        }
+      }
+      if(dir<0){
+        if(exec)block(2,1.276,.012,.021,0,.393,-2.156);
+        else for(let i=-2;i<=2;i++)block(1,.021,.112,.235,i*.151,.188,-2.112,-.16);
+        // Keep the stock twin exits, extending them beyond the new valance.
+        for(const x of [-.59,-.461]){
+          parts[2].push([cyl(.06,.06,.105,18),M4(x,.261,-2.185,Math.PI/2)]);
+          parts[1].push([cyl(.048,.048,.009,18),M4(x,.261,-2.237,Math.PI/2)]);
+        }
+      }
+    }
+    return parts.map(list=>list.length?mergeG(list):null);
+  });
+}
+function fitAero(v,t,add){
+  const materials=[v.paint,TCARB(),MAT.chrome];
+  aeroParts(t).forEach((style,i)=>{
+    if(!style)return;
+    const zone=aeroZones[i];
+    aeroGeometry(zone,style).forEach((g,j)=>{if(g)add(g,materials[j],0,-.036,0).name='e55-'+zone});
+    if(i===1&&style==='kit_wide')for(const w of v.wheels){
+      // A spacer belongs to the kit. Manual track adjustments remain relative to it.
+      w.p.position.x+=Math.sign(w.p.position.x)*.063;
+    }
+  });
+}
+let kitDraft=null;
+function kitConfig(parts){
+  return parts.every(k=>k===parts[0])?{kit:parts[0],panels:null}:
+    {kit:'mix',panels:Object.fromEntries(aeroZones.map((k,i)=>[k,parts[i]]))};
+}
+function kitBill(parts){
+  const missing=[...new Set(parts)].filter(k=>k&&!save.tune.own.includes(k));
+  return {missing,total:missing.reduce((n,k)=>n+tuneOf(k).price,0)};
+}
+function showKit(){
+  const d=kitDraft;if(!d)return;
+  const {missing,total}=kitBill(d.parts);
+  const title=k=>aeroNames[k]||'Заводський';
+  const all=d.zone===-1;
+  $('kitZones').innerHTML=['Усе','Перед','Пороги','Зад'].map((n,i)=>`<button data-zone="${i-1}" aria-pressed="${d.zone===i-1}">${n}</button>`).join('');
+  $('kitOptions').innerHTML=['',...Object.keys(aeroNames)].filter(k=>all||k!=='kit_rally').map(k=>{
+    const chosen=all?d.parts.every(v=>v===k):d.parts[d.zone]===k;
+    const cost=k&&!save.tune.own.includes(k)?tuneOf(k).price+' 🪙':k?'У гаражі':'Без обвісу';
+    return `<button data-kit="${k}" aria-pressed="${chosen}">${title(k)}<small>${cost}</small></button>`;
+  }).join('');
+  $('kitBuild').textContent=d.parts.every(k=>k===d.parts[0])?({
+    kit_street:'Executive · плавні накладки й хромовані акценти',
+    kit_race:'DTM · сплітер на тягах, пороги й дифузор',
+    kit_wide:'Widebody · розширені арки та ширша колія',
+    kit_rally:'Ралі · додаткові фари та бризковики'
+  }[d.parts[0]]||'Заводський кузов E55 AMG'):d.parts.map(title).join('  /  ');
+  $('kitNote').textContent=d.parts.includes('kit_rally')&&!all?'Ралі — цілісний комплект. Вибір деталі зніме його повністю.':missing.length?'Купівля відкриває весь комплект кожного вибраного стилю.':'Порядок деталей — перед, пороги з арками, зад.';
+  $('kitBuy').textContent=total?'Купити · '+total+' 🪙':'Застосувати';
+  $('kitCompare').textContent=d.compare?'До проєкту':'Без обвісу';
+  $('kitCompare').setAttribute('aria-pressed',String(d.compare));
+  $('kitBuy').disabled=d.compare;
+  setShowCar('e55',showCol);
+}
+function closeKit(){
+  if(!kitDraft)return;
+  const d=kitDraft;kitDraft=null;
+  $('garage').classList.remove('kitOpen');
+  setShowCar('e55',showCol);
+  d.panel.scrollTop=d.scroll;spinV=0;spinT=performance.now();layoutDirty=true;
+}
+function openKit(){
+  if(gSel!=='e55'||!save.owned.includes(gSel))return;
+  resetInspection();
+  const panel=$('kitOpen').closest('.panel');
+  kitDraft={panel,scroll:panel.scrollTop,parts:aeroParts(tuneFor(gSel)),zone:-1,compare:false};
+  $('garage').classList.add('kitOpen');panel.scrollTop=0;layoutDirty=true;
+  showSpin.rotation.y=.78;spinV=0;showKit();
+}
+$('kitOpen').onclick=openKit;
+$('kitCancel').onclick=closeKit;
+$('kitCompare').onclick=()=>{kitDraft.compare=!kitDraft.compare;showKit()};
+$('kitZones').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  kitDraft.zone=Number(b.dataset.zone);
+  showSpin.rotation.y=[.78,.41,Math.PI/2,2.7][kitDraft.zone+1];spinV=0;showKit();
+};
+$('kitOptions').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const d=kitDraft;d.compare=false;
+  if(d.zone<0)d.parts.fill(b.dataset.kit);
+  else{
+    if(d.parts.includes('kit_rally'))d.parts.fill('');
+    d.parts[d.zone]=b.dataset.kit;
+  }
+  showKit();
+};
+$('kitBuy').onclick=()=>{
+  const d=kitDraft;if(!d||d.compare)return;
+  const {missing,total}=kitBill(d.parts);
+  if(total>save.coins){toast('Бракує '+(total-save.coins)+' монет');return}
+  const install=()=>{
+    if(kitDraft!==d||gSel!=='e55'||kitBill(d.parts).total!==total||save.coins<total)return;
+    const t=tuneFor('e55'),cfg=kitConfig(d.parts);
+    save.coins-=total;save.tune.own.push(...missing);
+    if(cfg.kit)t.kit=cfg.kit;else delete t.kit;
+    if(cfg.panels)t.panels=cfg.panels;else delete t.panels;
+    persist();closeKit();showCoins();renderTune();toast('Обвіс збережено для E55 AMG');
+  };
+  if(total)confirmBox(missing.map(k=>aeroNames[k]).join(' + '),'Купити й установити за '+total+' монет?','Купити',install);
+  else install();
+};
 function applyTune(v,t){
   if(t?.ride&&!Object.keys(t).some(k=>k!=='ride'&&t[k]))return fitRide(v,t.ride);
   if(!t||!Object.values(t).some(Boolean))return v;const P=v.paint,pr=bodyProbe(v),bb=pr.bb;if(!pr.ms.length)return t.ride?fitRide(v,t.ride):v;
@@ -8711,7 +8937,8 @@ function applyTune(v,t){
       for(const s of [-1,1])mount(box(.025,twin?.244:roof?.069:.149,roof?.22:.295),TCARB(),s*half,y+H+(twin?.052:0),z-.04);
     }
   }
-  if(t.kit&&front&&rear){
+  if(v.id==='e55'&&t.kit&&t.kit!=='kit_rally')fitAero(v,t,add);
+  else if(t.kit&&front&&rear){
     const carbon=TCARB(),race=t.kit==='kit_race',wide=t.kit==='kit_wide';
     const y=y0+.031,from=rear.p.position.z+rear.r+.096,to=front.p.position.z-front.r-.115;
     // Chamfered splitter and diffuser blades. The inner edge overlaps the bumper.
@@ -8921,10 +9148,10 @@ const TIC=(()=>{const O='#120c22',A1='#6ff8ff',A2='#0b9fd6',W='#ffffff';
           <path d="M8 13 L12 11.5" stroke="#fff" stroke-width="1" opacity=".5"/>`)}
         return ''}}})();
 function renderTune(){ensureTune();const t=tuneFor(gSel);
-  $('gTune').innerHTML='<h3>Тюнінг</h3><small class="gsn">Для цієї машинки · куплене діє на всіх</small>'+Object.entries(TUNEK).filter(([k])=>k!=='liv'||!plainBody(gSel)).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
+  $('gTune').innerHTML='<h3>Тюнінг</h3><small class="gsn">Для цієї машинки · куплене діє на всіх</small>'+(gSel==='e55'?'<button class="kitBtn" data-editor="kit">Обвіси · '+(aeroNames[t.kit]||(t.kit==='mix'?'Свій набір':'Заводський'))+'</button>':'')+Object.entries(TUNEK).filter(([k])=>gSel!=='e55'||k!=='kit').filter(([k])=>k!=='liv'||!plainBody(gSel)).map(([k,kn])=>`<div class="ck"><small>${kn}</small><div class="citems">
     <button class="ci ${!t[k]&&!tunePrev[k]?'on':''}" data-k="${k}" data-id="">${TIC(k==='rim'?'std_rim':k==='fin'?'std_fin':'std',showCol,gSel)}<small>Стандарт</small></button>${TUNE.filter(c=>c.k===k).map(c=>{const own=save.tune.own.includes(c.id);
     return `<button class="ci r${c.price<=300?1:c.price<=600?2:3} ${t[k]===c.id&&!tunePrev[k]?'on':''} ${tunePrev[k]===c.id?'prev':''} ${own?'':'lock'}" data-k="${k}" data-id="${c.id}">${TIC(c.id,showCol,gSel)||c.em}${own?'':'<i class="tlk">🔒</i>'}<small>${own?c.n:c.n+'<br><b class="tpr">'+c.price+' 🪙</b>'}</small></button>`}).join('')}</div></div>`).join('')}
-$('gTune').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureTune();const k=b.dataset.k,id=b.dataset.id,t=tuneFor(gSel);SFX.click();
+$('gTune').onclick=e=>{if(e.target.closest('[data-editor]')){openKit();return}const b=e.target.closest('.ci');if(!b)return;ensureTune();const k=b.dataset.k,id=b.dataset.id,t=tuneFor(gSel);SFX.click();
   if(!id||save.tune.own.includes(id)){delete tunePrev[k];if(id)t[k]=id;else delete t[k];persist();showCos=null;renderGarage();return}
   const c=tuneOf(id);if(tunePrev[k]!==id){tunePrev[k]=id;showCos=null;renderGarage();return}
   if(save.coins<c.price){toast('Недостатньо монет');return}
@@ -9060,6 +9287,7 @@ function renderGarage(){showCoins();
   $('gCars').innerHTML=CARS.filter(c=>c.cls===gTab).map(c=>{const own=save.owned.includes(c.id);
     return `<button class="carc ${gSel===c.id?'on':''}" data-c="${c.id}"><b>${c.n}</b><small>${save.sel===c.id?'<span class="ok">✓ Обрано</span>':own?'Є в гаражі':`${coinHTML}${c.price}`}</small></button>`}).join('');
   const c=CAR[gSel],own=save.owned.includes(gSel);
+  $('kitOpen').classList.toggle('hide',!own||gSel!=='e55');
   $('rideOpen').classList.toggle('hide',!own);
   if(ridePage!==null){if(own)drawRide();else leaveRide()}
   $('gName').textContent=c.n;$('gCls').textContent=CLASSES[c.cls].n;$('gDesc').textContent=c.d;
@@ -9083,7 +9311,7 @@ $('gAct').onclick=()=>{const c=CAR[gSel];
     confirmBox(c.n,`Купити ${CLASSES[c.cls].n.toLowerCase()} автомобіль за ${c.price} монет?`,'Купити',()=>{save.coins-=c.price;save.owned.push(gSel);save.sel=gSel;
       if(gPaint!=null&&gPaintFor===gSel)save.paint[gSel]=gPaint;persist();SFX.coin();toast(`${c.n} тепер твій!`);renderGarage()});return}
   save.sel=gSel;persist();SFX.click();renderGarage()};
-$('gBack').onclick=()=>{SFX.click();if(ridePage!==null)leaveRide();else ui('home')};
+$('gBack').onclick=()=>{SFX.click();if(kitDraft)closeKit();else if(ridePage!==null)leaveRide();else ui('home')};
 
 function renderSettings(){$('sNick').value=save.nick||'Гравець';document.querySelectorAll('#mSettings .seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+save[k]))})}
 $('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
@@ -9256,7 +9484,7 @@ function camera(dt,now){
     const d=Math.max(ground,vertical*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w),5.65+opening*.8);
     const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1):12;
     cam.position.set(0,Math.sin(el)*dz+focus,Math.cos(el)*dz);cam.lookAt(0,focus,0);
-    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:2.2))}}
+    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:2.2))}}
     {const tr=showCosOf().trail;if(tr&&!inspectCar&&!opening&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}
     sun.position.set(-10,16,12);sun.target.position.set(0,0,0);return}
   cam.clearViewOffset();
