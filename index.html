@@ -679,7 +679,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.16',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.17',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -700,7 +700,7 @@ const CARS=[
   {id:'bolt',   n:'911 Carrera',cls:'light', price:0,   col:0xdd9817,d:'Porsche 911 Carrera серії 992. Легке купе із заднім двигуном. Швидке й вертке.'},
   {id:'bug',    n:'Manx',      cls:'light', price:400, col:0xcf6113,d:'Meyers Manx. Легкий відкритий багі з найкращим прискоренням у грі.',t:{acc:39,turn:8}},
   {id:'cube',   n:'Golf II GTI',    cls:'medium',price:700, col:0x821111,d:'Volkswagen Golf II GTI. Тридверний хетчбек зі збалансованими швидкістю й масою.'},
-  {id:'storm',  n:'Mustang GT500',  cls:'medium',price:1000, col:0x253f61,d:'Ford Mustang Shelby GT500 2007 року (S197) з компресорним V8 об’ємом 5,4 л. Найсильніший таран серед машин середнього класу.',t:{dash:20.5,m:1.62}},
+  {id:'storm',  n:'Mustang GT500',  cls:'medium',price:1000, col:0x9b0d20,d:'Ford Mustang Shelby GT500 2020 року (S550) з компресорним V8 об’ємом 5,2 л і карбоновим антикрилом. Найсильніший таран серед машин середнього класу.',t:{dash:20.5,m:1.62}},
   {id:'spring', n:'Mini Cooper', cls:'light', price:1300,col:0x123e29,d:'Класичний Mini Cooper. Високо стрибає й розкидає суперників під час приземлення.',t:{ab:'spring',abCd:4.5}},
   {id:'magnet', n:'Wrangler TJ',   cls:'medium',price:1600,col:0x465137,d:'Jeep Wrangler TJ. Магнітне поле притягує суперників до машини.',t:{ab:'magnet',abCd:6,m:1.62}},
   {id:'dozer',  n:'F-150 Raptor',cls:'heavy', price:1500,col:0x9c3d12,d:'Ford F-150 Raptor. Важкий пікап, який складно зрушити з місця.'},
@@ -1050,8 +1050,8 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     const m=new THREE.Mesh(mergeG(parts),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;if(list[0].userData.shell)m.userData.shell=1;
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
-const wheelVC=(rim,dark,cap,off,pc,rotor,shelby=false)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():''),()=>vcMerge([[rim,shelby?new THREE.Color(0xb2b8c2):(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(0x555962)],...(cap?[[cap,pc]]:[])]));
-const rimRadius=(r,st)=>r*(st==='shelby'?.733:st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
+const wheelVC=(rim,dark,cap,off,pc,rotor,shelby=false)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():''),()=>vcMerge([[rim,shelby?new THREE.Color(0x171920):(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(shelby?0x424450:0x555962)],...(cap?[[cap,pc]]:[])]));
+const rimRadius=(r,st)=>r*(st==='shelby'?.765:st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
 // All axial dimensions are fractions of the tyre half-width. Only the
 // outward face needs detailed spokes. The opposite wheel mirrors this mesh.
 function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=>{
@@ -1096,12 +1096,11 @@ function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setIndex(idx);g.computeVertexNormals();paint.push([g,null]);
   }
-  const n=({shelby:5,carrera:5,amg:5,classic:8,mesh:15,steel:10,retro:5,off:6,rim_off:8,rim_mesh:10,rim_turbo:12,rim_star:5,rim_deep:6,rim_aero:7})[style]||5;
+  const n=({shelby:7,carrera:5,amg:5,classic:8,mesh:15,steel:10,retro:5,off:6,rim_off:8,rim_mesh:10,rim_turbo:12,rim_star:5,rim_deep:6,rim_aero:7})[style]||5;
   for(let i=0;i<n;i++){
     const a=TAU*i/n;
     if(style==='shelby'){
-      blade(a,[[.202,0,.123,.656],[.331,0,.142,.727],[.452,0,.101,.766]]);
-      for(const sign of [-1,1])blade(a,[[.337,sign*.185,.068,.723],[.502,sign*.153,.056,.799],[.814,sign*.123,.053,.874],[.934,sign*.124,.069,.891]]);
+      blade(a,[[.206,0,.087,.663],[.391,.012,.089,.696],[.622,.01,.067,.756],[.822,0,.065,.855],[.951,0,.09,.897]]);
     }else if(style==='carrera'||style==='rim_star'){
       const y=style==='carrera';
       blade(a,[[.215,0,.104,.65],[.365,0,.081,.692],[.46,0,.067,.75]]);
@@ -1134,13 +1133,13 @@ function wheelGeo(r,w,st,fit=st){return cg(`whl${r},${w},${st},${fit}`,()=>{cons
     uv.setY(i,j<6?j/24:j>9?1-(15-j)/24:.5+.25*prof[j][1]/(h*.766));
   }
   tyre.rotateZ(Math.PI/2);
-  const cal=new THREE.BoxGeometry(h*.13,ri*.24,ri*.393);
+  const cal=new THREE.BoxGeometry(h*.13,ri*(st==='shelby'?.31:.24),ri*(st==='shelby'?.51:.393));
   cal.translate(h*.358,ri*.618,0);
   return {tyre,...rimGeo(r,w,st,fit),cap:null,cal}
 })}
 // ---------- car bodies modelled in Blender (blender/build_cars.py -> models/*.glb); the code-built bodies below stay as the fallback ----------
-const GLB={},GLBM={Glass:MAT.glass,Head:MAT.head,Tail:MAT.tail,Amber:MAT.amber,Plate:MAT.plate};
-const GLBC={MeshWeave:[0x393e43,.32,.49],Reflector:[0xa2b9cb,.45,.28],Garnet:[0x630e20,.26,.24],Swing:[0x171820,.47,.29],Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Gloss:[0x060608,.4,.12],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
+const GLB={},GLBM={Glass:MAT.glass,DRL:new THREE.MeshBasicMaterial({color:0xf1fbff}),Head:MAT.head,Tail:MAT.tail,Amber:MAT.amber,Plate:MAT.plate};
+const GLBC={Carbon:[0x12141a,.33,.32],Band:[0x13141a,.31,.325],Housing:[0x181b24,.47,.23],Signal:[0xffbd78,.17,.28],MetalBlack:[0x464951,.61,.32],MeshWeave:[0x272b30,.32,.49],Reflector:[0xa2b9cb,.45,.28],Garnet:[0x630e20,.26,.24],Swing:[0x171820,.47,.29],Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Gloss:[0x060608,.4,.12],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
   Seat:[0x1f1d24,0,.75],White:[0xf4f4f4,0,.35],Yellow:[0xffd23f,0,.3],Red:[0xff2a3a,.1,.35],Copper:[0xc87a30,.7,.3]};
 GLBM.PanelGap=new THREE.MeshBasicMaterial({color:0x100e0b,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
 const glbMat=(n,paint)=>{if(n==='Paint')return paint;if(GLBM[n])return GLBM[n];const [c,mt,r]=GLBC[n]||[0x808080,0,.6];
@@ -1153,7 +1152,7 @@ function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[]
 function loadCarModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoader();
   if(THREE.DRACOLoader){const dr=new THREE.DRACOLoader();dr.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');ld.setDRACOLoader(dr)}
   const fail=id=>e=>console.warn('car model '+id+' not loaded, using the built-in body',e);
-  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='storm'?30:c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
+  for(const c of CARS)if(!c.builtIn)ld.load(`models/${c.id}.glb?v=${c.id==='storm'?31:c.id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(c.id)?24:22}`,g=>{try{GLB[c.id]=parseCarGlb(g.scene)}catch(e){fail(c.id)(e);return}
     if(showId===c.id){showId=null;setShowCar(c.id,showCol)}},undefined,fail(c.id))}
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
 const MAPGLB={},mapTop=k=>k==='toys'?toysTop:null;
@@ -1186,7 +1185,7 @@ function loadMapModels(){if(!THREE.GLTFLoader)return;const ld=new THREE.GLTFLoad
 // Doors: sill, belt, width to skin, window top, upper front/rear corners, shut lines.
 const doorPlans={
   bolt:[.216,.803,.79,1.16,.124,-.509,[-.523,.684]],
-  storm:[.288,.948,.851,1.399,.047,-.65,[-.65,.691]],
+  storm:[.238,.873,.848,1.315,-.123,-.735,[-.735,.494]],
   gt:[.207,.764,.862,1.004,.17,-.529,[-.635,.707]],
   cube:[.263,.914,.791,1.281,.256,-.42,[-.456,.742]],
   spring:[.238,.891,.725,1.278,.459,-.31,[-.332,.712]],
@@ -1202,7 +1201,7 @@ const doorPlans={
 // Covers: hinge and latch z, start & end widths, hinge and cut heights, powertrain, bay lip.
 const lidPlans={
   bolt:[[.876,2.041,.442,.375,.792,.474,'',.535],[-1.623,-1.996,.468,.451,.803,.68,'flat6',.652]],
-  storm:[[.787,2.125,.657,.564,.962,.814,'V8',.791]],
+  storm:[[.627,2.104,.598,.515,.896,.705,'V8',.721]],
   gt:[[1.13,2.02,.413,.335,.79,.379,'',.478],[-.704,-1.744,.536,.616,1.04,.662,'V8',.714]],
   cube:[[.858,1.883,.591,.514,.911,.731,'I4',.778]],
   spring:[[.821,1.542,.505,.415,.891,.706,'I4',.748]],
@@ -1238,7 +1237,7 @@ function panelPlan(id){
       if(id==='monster')cut.push([0,1,-1.23,.158],[0,1,1.05,.593]);
       if(id==='dozer'&&front)cut.push([0,1,-.77,-.32]);
       if(id==='hatch'&&front)cut.push([0,1,-.68,-.226]);
-      const wrap=i===1?({w210:.17,e55:.17,storm:.16,hatch:.286,van:.204,dozer:.087,rod:.04}[id]||0):0;
+      const wrap=i===1?({w210:.17,e55:.17,storm:.071,hatch:.286,van:.204,dozer:.087,rod:.04}[id]||0):0;
       if(wrap)cut.push([0,wrap/.43,1,lo+wrap+wrap*y/.43]);
       cut.push([0,1,1,y+lo+.033],[0,1,-1,y-hi+.029]);
       const inner=w-({rod:.11,storm:.12,gt:.165,w210:.148,e55:.148}[id]||.127);
@@ -1264,7 +1263,7 @@ function panelPlan(id){
 function mirrorSlots(id,plan,at,count){
   const front=plan.find(d=>d.front);
   if(!front)return null;
-  const z=({w210:.662,e55:.662,bolt:.45,gt:.685,storm:.49}[id]??GLB[id].spec.cabin[3]-.146);
+  const z=({w210:.662,e55:.662,bolt:.45,gt:.685,storm:.324}[id]??GLB[id].spec.cabin[3]-.146);
 
   const north=front.h,inner=front.w-.291;
   const joints=new Map(),groups=[],link=new Map();
@@ -1412,7 +1411,7 @@ function coachDetails(build){
 function powerUnit(id,d){
   const type=d.engine,flat=type==='boxer'||type.startsWith('flat'),vee=type.startsWith('V');
   const steel=0x9ca6b7,iron=0x353942,black=0x11151c;
-  const accent=({gt:0xb71218,rod:0x9c201b,bolt:0xd54d23,spring:0x236350,e55:0xb9c2ce,storm:0x295cab}[id]||0x535f70);
+  const accent=({gt:0xb71218,rod:0x9c201b,bolt:0xd54d23,spring:0x236350,e55:0xb9c2ce,storm:0xad0d1d}[id]||0x535f70);
   const geo=cg('bay:'+id+d.key,()=>coachDetails((B,D,H)=>{
     B(black,2.025,.075,2.03,0,-.52,0);
     for(const s of [-1,1]){
@@ -1568,7 +1567,7 @@ function coachTrim(v,d,edges,sections,index){
   if(s){
     const x=s*d.inner,poly=cardPolygon(d),h=d.h-d.y;
     const at=([y,z],depth=0)=>[x+s*depth,y,z];
-    const trim=({w210:0x94613a,bolt:0x80362c,rod:0x985732,spring:0x8e452b,gt:0x8d1d24,van:0xb29674,storm:0x593a2f})[id]||0x404552;
+    const trim=({w210:0x94613a,bolt:0x80362c,rod:0x985732,spring:0x8e452b,gt:0x8d1d24,van:0xb29674,storm:0x24262e})[id]||0x404552;
     const mid=[(d.y+d.h)*.5,(d.lo+d.wrap+d.hi)*.5];
     const inset=poly.map(([y,z])=>[mid[0]+(y-mid[0])*.57,mid[1]+(z-mid[1])*.82]);
     for(let i=0;i<poly.length;i++){
@@ -1604,7 +1603,7 @@ function coachTrim(v,d,edges,sections,index){
       if(d.front&&!isW210(id)){
         // The narrow end of the stalk sits in a small triangular sail.
         const cabin=GLB[id].spec.cabin;
-        const mz=({bolt:.45,gt:.685,storm:.49}[id]??cabin[3]-.146);
+        const mz=({bolt:.45,gt:.685,storm:.324}[id]??cabin[3]-.146);
         const anchor=Math.min(d.hi-.039,mz);
         H(black,.024,[[s*(cabin[0]-.076),d.h-.046,mz],[s*(d.inner+.052),d.h-.036,anchor]]);
         B(black,.055,.052,.088,s*(d.inner+.046),d.h-.033,anchor);
@@ -1635,7 +1634,7 @@ function coachTrim(v,d,edges,sections,index){
   for(const {i,meshes} of sections){
     const g=meshes[index+1];if(!g)continue;
     const src=v.skin[i].o;
-    if(src.material!==v.paint&&!(id==='gt'&&d.dir<0))continue;
+    if(src.material!==v.paint&&!(id==='storm'&&src.material===GLBM.Band)&&!(id==='gt'&&d.dir<0))continue;
     const a=g.attributes.position,pt=j=>{const k=g.index.getX(j);return inner([a.getX(k),a.getY(k),a.getZ(k)])};
     for(let j=0;j<g.index.count;j+=3){
       const A=pt(j),B=pt(j+1),C=pt(j+2);
@@ -1695,7 +1694,7 @@ const panelCache=new Map();
 function cutCoach(v){
   const plan=v.plan,edges=plan.map(()=>[]),sections=[];
   for(const [i,src] of v.skin.entries()){
-    const g=src.geo.clone().applyMatrix4(src.matrix),res=coachSplit(g,plan,src.o.material===v.paint,src.glass,v.id);
+    const g=src.geo.clone().applyMatrix4(src.matrix),res=coachSplit(g,plan,src.o.material===v.paint||(v.id==='storm'&&src.o.material===GLBM.Band),src.glass,v.id);
     if(!res)continue;
     sections.push({i,meshes:res.pieces});
     res.lip.forEach((list,k)=>{for(const edge of list)edges[k].push(edge)});
@@ -1948,7 +1947,7 @@ function buildCar(id,color){
   const cockpit=(xb,belt,back,front,x,y,z)=>{
     const cabin=cg('cockpit:'+id,()=>{
       const parts=[],merc=isW210(id),classic=id==='rod'||id==='spring',sport=['bolt','gt','e55','storm'].includes(id);
-      const hides={bolt:0x793329,rod:0x8c5133,spring:0x984327,w210:0x9b754e,e55:0x444651,gt:0x9a2021,storm:0x47312b,van:0xb29674};
+      const hides={bolt:0x793329,rod:0x8c5133,spring:0x984327,w210:0x9b754e,e55:0x444651,gt:0x9a2021,storm:0x26242a,van:0xb29674};
       const hide=hides[id]||0x494850,trim=merc||classic?0x653519:0x444a56,coal=0x14141b,metal=0xa7aeb6;
       const add=(g,c,...a)=>parts.push([g,new THREE.Color(c),M4(...a)]);
       const block=(c,w,h,l,...pos)=>add(box(w,h,l),c,...pos);
@@ -2038,7 +2037,7 @@ function buildCar(id,color){
   };
   const G=GLB[id];
   if(G){const s=G.spec;for(const w of s.wheels)W(w[0],w[1],w[2],w[3],w[4]);
-    for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,p.mat==='Swing'?paint:glbMat(p.mat,paint));if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
+    for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
     for(const g of G.glows)glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.236:.31);
     const [dx,dy,dz]=s.driver;driver=makeDriver(color);driver.g.position.set(dx,dy,dz);body.add(driver.g);
     const st=s.steer||[dx,dy+.3,dz+.32,-.5,.1],sw=new THREE.Mesh(new THREE.TorusGeometry(st[4],st[4]*.18,6,16),MAT.black);
@@ -2437,16 +2436,37 @@ function buildCar(id,color){
      const ball=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),std(0xffd23f,{roughness:.3}));ball.position.set(0,1.98,-.2);body.add(ball)}
     W(.74,.66,.36,.3,1);W(.74,-.62,.36,.3,0);
     D({wiper:[1.03,.48,.8],plate:[[-1.03,.8,1]],mirror:[.75,1.02,.42],cabin:[1.3,.36,1.2,.84,-.15],driver:[.22,.86,-.2],doors:[.725,[.42,-.45],.66,1.0,-.2]});hw=.8;hl=1.06;top=2.1;break;
-  case 'storm':
-    B('storm',[[1.48,.3,.74,.5,.6,.52,0,0],[1.40,.28,.83,.6,.72,.62,0,0],[.7,.28,.84,.68,.74,.71,0,0],[.18,.28,.84,.72,.66,.74,1,1],
-      [-.3,.28,.84,.74,.6,1.08,1,0],[-.72,.28,.84,.74,.6,1.08,1,1],[-1.04,.28,.84,.76,.68,.82,0,0],[-1.38,.29,.84,.76,.72,.8,0,0],[-1.48,.32,.78,.68,.64,.72,0,0]]);
-    lamp(.58,.5,1.45,.22,.12,MAT.head);lamp(.48,.62,-1.485,.42,.08,MAT.tail);
-    P(box(.82,.14,.05),MAT.black,0,.47,1.46);P(box(1.4,.08,.1),MAT.chrome,0,.33,1.46);P(box(1.4,.08,.1),MAT.chrome,0,.36,-1.47);
-    {const zs=.62,a=surfA(zs),y=surfY(zs);P(box(.46,.09,.5),paint,0,y+.035,zs,-a);P(box(.38,.06,.03),MAT.black,0,y+.045,zs+.245,-a)}
-    for(const sx of [-1,1])stripe(.17*sx,1.47,-1.47,.15,MAT.white);
-    wing(.8,-1.18,1.52,.34,.18,paint);
-    W(.76,.92,.38,.32,1);W(.76,-.92,.42,.4,0);
-    D({wiper:[.74,.16,1.0],fuel:[.85,.64,-.95],plate:[[1.48,.36],[-1.49,.46,1]],mirror:[.91,.8,.12],cabin:[1.44,.44,1.4,.5,-.45],driver:[.24,.5,-.35],doors:[.842,[.15,-.8],.36,.72,-.6],flare:.83,ex:[[.42,.32,-1.48],[-.42,.32,-1.48]],skirt:[.84,.3,1.3]});hw=.95;hl=1.5;top=1.12;break;
+  case 'storm': {
+    // Match the loaded S550's stance even while the binary model is streaming.
+    B('storm',[[2.17,.155,.787,.651,.66,.732,0,0],[1.936,.15,.87,.74,.744,.836,0,0],
+      [1.32,.154,.903,.782,.752,.918,0,0],[.627,.155,.855,.863,.744,.895,1,1],
+      [-.085,.152,.839,.853,.609,1.291,1,0],[-.387,.152,.846,.863,.61,1.32,1,0],
+      [-.76,.154,.868,.911,.627,1.264,1,1],[-1.222,.16,.91,.935,.706,1.125,0,1],
+      [-1.779,.16,.889,.879,.783,.964,0,0],[-2.15,.184,.793,.879,.748,.945,0,0]]);
+    P(box(.872,.491,.084),MAT.black,0,.423,2.184);
+    P(box(.932,.105,.112),MAT.dark,0,.408,2.183);
+    P(box(1.691,.058,.259),MAT.black,0,.143,2.134);
+    P(box(1.524,.219,.066),MAT.black,0,.767,-2.14);
+    for(let i=0;i<6;i++){
+      const z=1.043+.11*i;
+      P(box(.523-.024*i,.034,.083),MAT.black,0,surfY(z)+.017,z,-surfA(z)-.17);
+    }
+    for(const sx of [-1,1]){
+      stripe(.096*sx,2.168,-2.15,.164,MAT.black);
+      P(box(.319,.13,.057),MAT.black,.61*sx,.632,2.168,0,0,.195*sx);
+      P(box(.24,.239,.062),MAT.black,.633*sx,.307,2.166,0,0,.074*sx);
+      P(box(.183,.031,.064),MAT.amber,.633*sx,.375,2.175,0,0,.155*sx);
+      P(cyl(.043,.043,.039,14),MAT.head,.666*sx,.64,2.191,Math.PI/2);
+      for(let j=0;j<3;j++){
+        P(box(.023,.081,.013),MAT.white,(.502+j*.04)*sx,.618+.008*j,2.202,0,0,sx*.58);
+        P(box(.063,.151,.044),MAT.tail,(.385+j*.13)*sx,.774,-2.173,0,0,-sx*.125);
+      }
+    }
+    wing(.932,-1.993,1.486,.207,.158,MAT.black);
+    W(.748,1.32,.339,.273,1);W(.752,-1.203,.339,.291,0);
+    D({mirror:[.901,.954,.326],cabin:[1.442,.35,1.81,.511,-.252],driver:[.305,.514,-.269],ex:[[.51,.24,-2.108],[.645,.24,-2.108],[-.51,.24,-2.108],[-.645,.24,-2.108]],skirt:[.842,.172,1.74]});
+    hw=.93;hl=2.288;top=1.321;break;
+  }
   case 'dozer':
     B('dozer',[[1.70,.45,.84,.84,.78,.86,0,0],[1.62,.42,.92,.98,.86,1.0,0,0],[1.0,.42,.92,1.04,.86,1.06,1,1],[.62,.42,.92,1.06,.78,1.6,1,0],
       [.15,.42,.92,1.06,.78,1.62,0,0],[.07,.42,.92,1.06,.78,1.62,1,0],[-.35,.42,.92,1.06,.78,1.62,0,1],[-.42,.42,.92,1.06,.86,1.08,0,0],
@@ -2481,7 +2501,7 @@ function buildCar(id,color){
   const blob=new THREE.Mesh(cg('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),HI()?carContact(id,hw,hl,wheels):blobMat);blob.scale.set(hw*2.9,1,hl*2.6);blob.position.y=.03;blob.renderOrder=-1;root.add(blob);
   if(driver&&driver.wheel)driver.wheel.userData.keep=true;
   // fewer draw calls: look-alike materials (e.g. the many near-blacks) become one shared material, so mergeStatic can join them
-  for(const o of body.children){const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||m===paint||m.map||m.transparent||m.isShaderMaterial||!m.color||o.userData.keep)continue;
+  for(const o of body.children){const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||m===paint||(id==='storm'&&(m===GLBM.Band||m===GLBM.Carbon))||m.map||m.transparent||m.isShaderMaterial||!m.color||o.userData.keep)continue;
     const q=v=>Math.round(v*15),c=m.color,nb=c.r<.03&&c.g<.03&&c.b<.03&&!(m.emissive&&m.emissive.getHex()),k=nb?'nearblack|'+m.type+'|'+m.side:[m.type,q(c.r),q(c.g),q(c.b),Math.round((m.roughness||0)*4),Math.round((m.metalness||0)*4),m.emissive?m.emissive.getHex()>>4:0,m.flatShading?1:0,m.side,m.clearcoat?1:0].join('|');
     o.material=CANON[k]||(CANON[k]=m)}
   mergeStatic(body);
@@ -8713,21 +8733,21 @@ function aeroParts(t){
   return aeroZones.map(()=>Object.hasOwn(aeroNames,t.kit)?t.kit:'');
 }
 const carreraNames={kit_street:'TECHART I',kit_race:'DarwinPRO GT3',kit_wide:'Stinger GTR',kit_rally:'Ралі'};
-const mustangNames={kit_street:'GT500KR',kit_race:'Track',kit_wide:'APR GT-R',kit_rally:'Ралі'};
+const mustangNames={kit_street:'Handling',kit_race:'Track Pack',kit_wide:'GT500SE',kit_rally:'Ралі'};
 const mustangDetails={
-  kit_street:'У стилі GT500KR · передня губа, пороги та кромка спойлера',
-  kit_race:'Track · трекова версія S197 зі сплітером і високим антикрилом',
-  kit_wide:'У стилі APR GT-R · розширені арки, ширша колія й антикрило',
+  kit_street:'Handling Package · передні дефлектори, пороги й піднята кромка спойлера',
+  kit_race:'Carbon Fiber Track Package · сплітери, дифузор та антикрило GT4',
+  kit_wide:'Shelby GT500SE Wide Body · розширені арки, ширша колія й велике антикрило',
   kit_rally:'Ралі · додаткові фари та бризковики'
 };
-// S197 body coordinates, including the roll under the two bumper valances.
+// S550 body coordinates, including the roll under the two bumper valances.
 function mustangKit(zone,wide,race,sweep,block){
   const street=!wide&&!race;
   if(zone==='sides'){
     for(const s of [-1,1]){
       const rocker=[],rim=[];
       for(let i=0;i<=24;i++){
-        const t=i/24,k=(2*t-1)**4,z=-.845+1.877*t;
+        const t=i/24,k=(2*t-1)**4,z=-.828+1.768*t;
         const x=(wide?.931:race?.907:.882)+k*(wide?.047:.031);
         const y=(wide?.111:race?.101:.117)+.02*k;
         const cross=a=>a.map(([w,h])=>[s*w,h,z]);
@@ -8743,17 +8763,17 @@ function mustangKit(zone,wide,race,sweep,block){
         }
         sweep(1,end);continue;
       }
-      for(const [zc,outer] of [[1.437,.992],[-1.251,1.023]]){
+      for(const [zc,outer] of [[1.32,1.003],[-1.203,1.036]]){
         const arch=[],seal=[];
         for(let j=-1;j<=37;j++){
           const a=Math.PI*Math.max(0,Math.min(36,j))/36,c=Math.cos(a),u=Math.sin(a);
           const base=j<0||j>36,tip=Math.sign(zc)*c;
           const x=outer-.027*c*c-.032*Math.max(0,tip)**3-(base?.006:0);
           const r=.495-(zc>0?.054:.024)*u**2-(zc<0&&c>0?.055*c**4:0);
-          const row=arr=>arr.map(([v,w])=>[s*(x+v),base?.142:.356+u*(w+.007),zc+c*(w+.007)]);
+          const row=arr=>arr.map(([v,w])=>[s*(x+v),base?.137:.339+u*(w-.018),zc+c*(w-.018)]);
           arch.push(row([[-.177,.389],[-.016,.388],[0,.403],[-.006,.422],[-.05,r-.007],[-.156,r+.012]]));
           seal.push(row([[-.143,r-.001],[-.079,r-.001],[-.081,r+.004],[-.143,r+.011]]));
-          if(j%5===3)block(2,.012,.014,.014,s*(x-.013),.356+.429*u,zc+.429*c);
+          if(j%5===3)block(2,.012,.014,.014,s*(x-.013),.339+.404*u,zc+.404*c);
         }
         sweep(0,arch);sweep(1,seal);
       }
@@ -8761,8 +8781,8 @@ function mustangKit(zone,wide,race,sweep,block){
     return;
   }
   const front=zone==='front',dir=front?1:-1;
-  const half=front?[[0,2.24],[.34,2.236],[.535,2.225],[.683,2.202],[.771,2.171],[.809,2.091],[.834,1.94],[.842,1.738]]:
-    [[0,2.21],[.32,2.208],[.473,2.201],[.662,2.176],[.762,2.142],[.812,2.055],[.844,1.828],[.847,1.624]];
+  const half=front?[[0,2.211],[.29,2.202],[.5,2.169],[.616,2.135],[.69,2.089],[.764,2.019],[.839,1.923],[.896,1.709]]:
+    [[0,2.203],[.32,2.171],[.473,2.118],[.662,2.034],[.762,1.954],[.815,1.828],[.847,1.679],[.858,1.624]];
   const base=[],extension=[];
   for(const [x,z] of half.slice(1).reverse().map(([x,z])=>[-x,z]).concat(half)){
     const k=Math.abs(x)/half[half.length-1][0],h=(front?.105:.121)+k*k*.018;
@@ -8778,14 +8798,14 @@ function mustangKit(zone,wide,race,sweep,block){
       if(race||street){
         const wick=[];
         for(let j=0;j<=9;j++){
-          const t=j/9,x=.811-.21*t,z=2.105+.163*t,y=.142+.019*t;
+          const t=j/9,x=.813-.21*t,z=2.018+.222*t,y=.142+.019*t;
           wick.push([[0,0],[.019,.008],[.024,.021+(.096-.075*t)*(race?1:.64)],[.004,.015+(.096-.075*t)*(race?1:.64)]].map(([a,b])=>[s*(x+a),y+b,z]));
         }
         sweep(1,wick);
       }
       const wing=[];
       for(let i=0;i<=10;i++){
-        const t=i/10,x=(wide?.938:race?.895:.872)-.061*t*t,z=1.744+.396*t;
+        const t=i/10,x=(wide?.938:race?.895:.872)-.107*t*t,z=1.705+.319*t;
         const h=.155+(street?.18:wide?.205:.12)*(1-t)**1.5;
         wing.push([[x-.076,.129],[x,.13],[x,h],[x-.092,h+.011]].map(([w,y])=>[s*w,y,z]));
       }
@@ -8797,7 +8817,7 @@ function mustangKit(zone,wide,race,sweep,block){
     for(const x of (street?[.322]:race?[.106,.227,.348]:[.16,.326]))block(1,.018,.116,.255,s*x,.174,-2.14,.22);
     const fin=[];
     for(let i=0;i<=12;i++){
-      const t=i/12,z=-1.636-.472*t,x=(wide?.945:race?.91:.893)-.089*t*t,y=.163+.033*t;
+      const t=i/12,z=-1.636-.385*t,x=(wide?.945:race?.91:.893)-.143*t*t,y=.163+.033*t;
       fin.push([[x-.121,y],[x,y-.012],[x+.014,y+.025],[x-.04,y+.05+(street?.078:.018)*t],[x-.14,y+.055]].map(([w,h])=>[s*w,h,z]));
     }
     sweep(1,fin);
@@ -8805,7 +8825,7 @@ function mustangKit(zone,wide,race,sweep,block){
   if(street){
     const lip=[];
     for(let i=-16;i<=16;i++){
-      const t=i/16,z=-2.221+.079*Math.abs(t)**3,y=1.096-.026*Math.abs(t)**3;
+      const t=i/16,z=-2.186+.096*t*t,y=.963-.021*t**4;
       lip.push([[-.036,0],[.061,-.028],[.062,-.01],[-.027,.023]].map(([h,d])=>[t*.701,y+h,z+d]));
     }
     sweep(1,lip);return;
@@ -8817,8 +8837,8 @@ function mustangKit(zone,wide,race,sweep,block){
   }
   sweep(1,blade);
   for(const s of [-1,1]){
-    block(1,.125,.043,.178,s*.427,1.043,-2.063);
-    block(1,.049,wide?.265:.226,.098,s*.427,wide?1.075:1.055,-2.082,-.212);
+    block(1,.125,.043,.178,s*.427,.955,-2.063);
+    block(1,.049,wide?.301:.254,.098,s*.427,wide?1.087:1.067,-2.082,-.212);
     block(1,.023,wide?.156:.126,.284,s*(wide?.872:.803),wide?1.228:1.188,-2.094,.12);
   }
 }
@@ -9011,7 +9031,7 @@ function fitAero(v,t,add){
   aeroParts(t).forEach((style,i)=>{
     if(!style)return;
     const zone=aeroZones[i];
-    if(v.id==='storm'&&i===2&&style!=='kit_street'){
+    if(v.id==='storm'&&i===2){
       const stock=v.body.getObjectByName('shelbySwing');if(stock)stock.visible=false;
     }
     aeroGeometry(zone,style,v.id).forEach((g,j)=>{if(g)add(g,materials[j],0,v.id==='e55'?-.036:0,0).name=v.id+'-'+zone});
