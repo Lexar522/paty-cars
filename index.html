@@ -604,7 +604,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.4',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.5',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2201,22 +2201,52 @@ function buildCar(id,color){
       P(box(.202,.035,.014),MAT.white,side*.522,.795,-2.073,0,-side*.106);
       glow(GLOW.tail,side*.587,.807,-2.116,.31);
     }
-    // Slightly raked chrome grille, narrower along its bottom edge.
-    const grille=(y,w,offset)=>section(w,y+.165,2.091-(y-.457)*.181+offset);
-    // Clipped corners and a broad top rail under the bonnet.
-    const grilleFace=(name,mat,rows,offset)=>{
-      const sections=rows.map(([y,w])=>grille(y,w,offset));
-      const outline=sections.map(row=>row[0]).concat(sections.reverse().map(row=>row[1]));
-      panel(name,mat,outline,front);
-    };
-    grilleFace('surround',MAT.chrome,[[.45,.306],[.469,.331],[.708,.389],[.741,.379],[.75,.355]],0);
-    grilleFace('slats',MAT.black,[[.474,.299],[.489,.316],[.697,.365],[.715,.35]],.006);
-    for(const y of [.53,.59,.65]){
-      const width=.316+(y-.489)*.236;
-      span('bar'+y,MAT.steel,grille(y,width,.01),grille(y+.011,width+.003,.01),front);
+    if(amg){
+      // A shallow V runs through the surround, inset and three separate blades.
+      const satin=MAT.e55Rail||(MAT.e55Rail=std(0xc9d2dd,{metalness:.48,roughness:.27,envMapIntensity:.88}));
+      const edge=MAT.e55Edge||(MAT.e55Edge=std(0x87919e,{metalness:.56,roughness:.34}));
+      const nose=(x,y,d=0)=>[x,y,2.11+(.917-y)*.166-Math.abs(x)*.162+d];
+      const outside=[[0,.609],[.295,.609],[.321,.624],[.392,.887],[.38,.909],[.358,.917],[0,.917]];
+      const inside=[[0,.631],[.282,.631],[.302,.642],[.364,.868],[.358,.879],[.345,.882],[0,.882]];
+      for(const side of [-1,1]){
+        const point=([x,y],d)=>nose(side*x,y,d);
+        const outer=outside.map(q=>point(q,0)),inner=inside.map(q=>point(q,.002));
+        const rear=outer.map(([x,y])=>[x,y,2.013]),well=inside.map(q=>point(q,-.014));
+        for(let i=0;i<6;i++){
+          const k='vgrille'+side+':'+i;
+          span(k+'rim',satin,[outer[i],outer[i+1]],[inner[i],inner[i+1]],front);
+          const normal=i===0?[0,-1,0]:i>=4?up:[side,0,0];
+          span(k+'case',edge,[outer[i],outer[i+1]],[rear[i],rear[i+1]],normal);
+          span(k+'bevel',edge,[inner[i],inner[i+1]],[well[i],well[i+1]],normal.map(x=>-x));
+        }
+        panel('vmesh'+side,MAT.black,well,front);
+        for(const y of [.688,.75,.812]){
+          const row=(dy,d)=>[nose(0,y+dy,d),nose(side*(.302+(y+dy-.642)*.274),y+dy,d)];
+          span('vbar'+side+y,satin,row(-.006,.002),row(.006,.002),front);
+          span('vbarTop'+side+y,edge,row(.006,.002),row(.01,-.013),up);
+        }
+        span('vpost'+side,satin,[nose(0,.625,.007),nose(side*.008,.625,.007)],
+          [nose(0,.891,.007),nose(side*.008,.891,.007)],front);
+        panel('vhood'+side,paint,[outer[6],outer[5],[side*.395,.917,2.046],[side*.422,.937,1.87],[0,.937,1.87]],up);
+      }
+    }else{
+      // Slightly raked chrome grille, narrower along its bottom edge.
+      const grille=(y,w,offset)=>section(w,y+.165,2.091-(y-.457)*.181+offset);
+      // Clipped corners and a broad top rail under the bonnet.
+      const grilleFace=(name,mat,rows,offset)=>{
+        const sections=rows.map(([y,w])=>grille(y,w,offset));
+        const outline=sections.map(row=>row[0]).concat(sections.reverse().map(row=>row[1]));
+        panel(name,mat,outline,front);
+      };
+      grilleFace('surround',MAT.chrome,[[.45,.306],[.469,.331],[.708,.389],[.741,.379],[.75,.355]],0);
+      grilleFace('slats',MAT.black,[[.474,.299],[.489,.316],[.697,.365],[.715,.35]],.006);
+      for(const y of [.53,.59,.65]){
+        const width=.316+(y-.489)*.236;
+        span('bar'+y,MAT.steel,grille(y,width,.01),grille(y+.011,width+.003,.01),front);
+      }
+      span('divider',MAT.chrome,grille(.469,.006,.014),grille(.724,.006,.014),front);
+      span('bonnetEdge',paint,grille(.752,.395,0),section(.422,.937,1.87),up);
     }
-    span('divider',MAT.chrome,grille(.469,.006,.014),grille(.724,.006,.014),front);
-    span('bonnetEdge',paint,grille(.752,.395,0),section(.422,.937,1.87),up);
     span('bonnet',paint,section(.422,.937,1.87),section(.526,.955,1.42),up);
     span('bonnetRear',paint,section(.526,.955,1.42),section(.625,.969,.916),up);
     for(const side of [-1,1]){
