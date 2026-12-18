@@ -604,7 +604,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97',VER_D='17.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.1',VER_D='18.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -975,8 +975,18 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     const m=new THREE.Mesh(mergeG(parts),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;if(list[0].userData.shell)m.userData.shell=1;
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
-const wheelVC=(rim,dark,cap,off,pc)=>cg('wvc'+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+pc.getHexString(),()=>vcMerge([[rim,(off?MAT.rimOff:MAT.rim).color],[dark,(off?MAT.barrelOff:MAT.barrel).color],...(cap?[[cap,pc]]:[])]));
-function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);  // road wheels: bigger rims, lower-profile tyres like modern cars
+const wheelVC=(rim,dark,cap,off,pc,rotor)=>cg('wvc'+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+pc.getHexString(),()=>vcMerge([[rim,(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(0x252932)],...(cap?[[cap,pc]]:[])]));
+const rimRadius=(r,st)=>r*(st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
+// A recessed barrel and a smaller brake ring leave the spoke openings dark.
+function wheelInside(parts,ri,h,deep=false){
+  const inner=ri-.014,dx=Math.max(.012,h-(deep?.109:.075));
+  const wall=new THREE.LatheGeometry([new THREE.Vector2(inner,h),new THREE.Vector2(inner,-h)],32);
+  wall.rotateZ(Math.PI/2);
+  parts.push([wall,null],[new THREE.CylinderGeometry(inner,inner,.006,32),M4(0,0,0,0,0,Math.PI/2)]);
+  const rotor=new THREE.RingGeometry(ri*.36,ri*.69,32);
+  return mergeG([-1,1].map(side=>[rotor,M4(side*dx,0,0,0,side*Math.PI/2)]))
+}
+function wheelGeo(r,w,st,fit=st){return cg(`whl${r},${w},${st},${fit}`,()=>{const h=w/2,ri=rimRadius(r,fit);  // road wheels: bigger rims, lower-profile tyres like modern cars
   // Width-scaled shoulders avoid an inverted tread on narrow classic wheels.
   const sidewall=[[0,.94],[.17,1.005],[.49,1.026],[.74,1.008],[.89,.946],[.97,.846],[.992,.766]];
   const profile=sidewall.map(([a,b])=>[ri+(r-ri)*a,-h*b]);
@@ -988,11 +998,10 @@ function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(
     uv.setY(i,j<6?j/24:j>9?1-(15-j)/24:.5+.25*prof[j][1]/(h*.766));
   }
   tyre.rotateZ(Math.PI/2);
-  const rimP=[],darkP=[],capP=[];const face=h+.005;
+  const rimP=[],darkP=[],capP=[];const face=h+.005,rotor=wheelInside(darkP,ri,h);
   for(const sd of [-1,1]){const X=sd*face,R=Math.PI/2*sd;
     rimP.push([new THREE.TorusGeometry(ri-.012,.022,6,28),M4(X,0,0,0,Math.PI/2)]);                     // rim lip
-    darkP.push([new THREE.CylinderGeometry(ri-.02,ri-.02,.01,28),M4(X-sd*.06,0,0,0,0,Math.PI/2)]);    // dark dish behind spokes
-    darkP.push([new THREE.CylinderGeometry(r*.46,r*.46,.02,24),M4(X-sd*.1,0,0,0,0,Math.PI/2)]);        // brake disc
+
     if(st==='off'){rimP.push([new THREE.CylinderGeometry(ri-.03,ri-.03,.02,6),M4(X-sd*.02,0,0,0,0,Math.PI/2)]);
       for(let k=0;k<6;k++){const a=k/6*Math.PI*2+Math.PI/6;darkP.push([new THREE.CylinderGeometry(r*.09,r*.09,.03,10),M4(X,Math.sin(a)*r*.42,Math.cos(a)*r*.42,0,0,Math.PI/2)])}
       for(let k=0;k<12;k++){const a=k/12*Math.PI*2;rimP.push([new THREE.BoxGeometry(.02,.03,.03),M4(X+sd*.01,Math.sin(a)*(ri-.05),Math.cos(a)*(ri-.05),a)])}}
@@ -1034,7 +1043,6 @@ function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(
       spoke.rotateY(Math.PI/2);
       for(let i=0;i<5;i++) rimP.push([spoke,M4(X-sd*.023-.0135,0,0,i*2*Math.PI/5)]);
       rimP.push([new THREE.CylinderGeometry(.088,.09,.032,24),M4(X-sd*.018,0,0,0,0,R)]);
-      darkP.push([new THREE.CylinderGeometry(ri-.023,ri-.023,.012,28),M4(X-sd*.051,0,0,0,0,R)]);
     }
     else if(st==='classic'){
       // Eight tapered openings around the deep centre of the pressed alloy face.
@@ -1054,7 +1062,6 @@ function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(
       }
       const alloy=new THREE.ExtrudeGeometry(face,{depth:.014,bevelSize:.004,bevelThickness:.004,bevelSegments:1,curveSegments:12});
       rimP.push([alloy,M4(X-sd*.025,0,0,0,sd*Math.PI/2)]);
-      darkP.push([new THREE.CylinderGeometry(ri-.018,ri-.018,.008,24),M4(X-sd*.046,0,0,0,0,R)]);
     }
     else{const n=st==='sport'?10:5;for(let k=0;k<n;k++){const a=k/n*Math.PI*2+(st==='sport'?(k%2?.12:-.12):0),len=ri-r*.14;
         const sp=new THREE.BoxGeometry(.03,r*(st==='sport'?.07:.13),len);sp.translate(0,0,r*.14+len/2-.01);rimP.push([sp,M4(X-sd*.02,0,0,a)])}}
@@ -1062,7 +1069,7 @@ function wheelGeo(r,w,st){return cg(`whl${r},${w},${st}`,()=>{const h=w/2,ri=r*(
     for(let k=0;k<5;k++){const a=k/5*Math.PI*2;rimP.push([new THREE.CylinderGeometry(.018,.018,.04,6),M4(X+sd*.02,Math.sin(a)*r*.11,Math.cos(a)*r*.11,0,0,Math.PI/2)])}
     capP.push([new THREE.CylinderGeometry(r*.07,r*.07,.03,12),M4(X+sd*.03,0,0,0,0,Math.PI/2)])}
   const cal=new THREE.BoxGeometry(.06,r*.16,r*.28);cal.translate(0,r*.38,0);
-  return {tyre,rim:mergeG(rimP),dark:mergeG(darkP),cap:mergeG(capP),cal:mergeG([[cal,M4(-h+.09)],[cal,M4(h-.09)]])}})}
+  return {tyre,rotor,rim:mergeG(rimP),dark:mergeG(darkP),cap:mergeG(capP),cal:mergeG([[cal,M4(-h+.09)],[cal,M4(h-.09)]])}})}
 // ---------- car bodies modelled in Blender (blender/build_cars.py -> models/*.glb); the code-built bodies below stay as the fallback ----------
 const GLB={},GLBM={Glass:MAT.glass,Head:MAT.head,Tail:MAT.tail,Amber:MAT.amber,Plate:MAT.plate};
 const GLBC={Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Gloss:[0x060608,.4,.12],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
@@ -1782,9 +1789,9 @@ function buildCar(id,color){
   const wst=id==='e55'?'amg':id==='w210'?'classic':id==='bolt'?'carrera':['bug','monster','dozer','magnet'].includes(id)?'off':['spring','van','rod'].includes(id)?'steel':['hatch','cube'].includes(id)?'mesh':id==='storm'?'retro':'std';
   const W=(x,z,r,w,front)=>{const G=wheelGeo(r,w,wst);for(const sx of [-1,1]){const p=new THREE.Group();p.position.set(x*sx,r,z);const s=new THREE.Group();p.add(s);
     const t=new THREE.Mesh(G.tyre,wst==='off'?MAT.tyreAT:MAT.tyreT);t.castShadow=false; // the car's shadow proxy already covers the wheels
-    s.add(t);s.add(new THREE.Mesh(wheelVC(G.rim,G.dark,G.cap,wst==='off',paint.color),vcMat('rim',{metalness:.65,roughness:.37,envMapIntensity:1.05})));
+    s.add(t);s.add(new THREE.Mesh(wheelVC(G.rim,G.dark,G.cap,wst==='off',paint.color,G.rotor),vcMat('rim',{metalness:.65,roughness:.37,envMapIntensity:1.05})));
     if(wst!=='off'){const cal=new THREE.Mesh(G.cal,MAT.caliper);cal.rotation.x=front?-.7:.7;p.add(cal)}
-    root.add(p);wheels.push({p,s,r,front,w,rimCount:G.rim.index?.count||G.rim.attributes.position.count})}};
+    root.add(p);wheels.push({p,s,r,front,w,wst,rimCount:G.rim.index?.count||G.rim.attributes.position.count})}};
   const glow=(m,x,y,z,s)=>{const g=new THREE.Sprite(m);g.position.set(x,y,z);g.scale.setScalar(s);body.add(g)};
   const lights=(hx,hy,hz,tx,ty,tz,hw,th)=>{for(const sx of [-1,1]){P(box(hw||.34,.13,.06),MAT.head,hx*sx,hy,hz);P(box(hw||.34,th||.11,.06),MAT.tail,tx*sx,ty,tz);
     glow(GLOW.head,hx*sx,hy,hz+.1,.55);glow(GLOW.tail,tx*sx,ty,tz-.08,.38)}};
@@ -8431,10 +8438,9 @@ const LEDC={led_ice:0xd8f4ff,led_blue:0x4a8cff,led_yel:0xffd23a,led_pink:0xff6ad
 function ensureTune(){if(!save.tune)save.tune={own:[],car:{}}}
 const tuneFor=id=>{ensureTune();return save.tune.car[id]||(save.tune.car[id]={})};
 // rim shapes (same lip/hub as the stock wheel, different spokes)
-function rimGeo(r,w,st){return cg(`rimT${r},${w},${st}`,()=>{if(st==='rim_off'){const g=wheelGeo(r,w,'off');return {rim:g.rim,dark:g.dark}}
-  const h=w/2,ri=r*.66,rimP=[],darkP=[];
+function rimGeo(r,w,st,fit){return cg(`rimT${r},${w},${st},${fit}`,()=>{if(st==='rim_off'){const g=wheelGeo(r,w,'off',fit);return {rim:g.rim,dark:g.dark,rotor:g.rotor}}
+  const h=w/2,ri=rimRadius(r,fit),rimP=[],darkP=[],rotor=wheelInside(darkP,ri,h,st==='rim_deep');
   for(const sd of [-1,1]){const X=sd*(h+.005);rimP.push([new THREE.TorusGeometry(ri-.012,st==='rim_deep'?.04:.022,6,28),M4(X,0,0,0,Math.PI/2)]);
-    darkP.push([new THREE.CylinderGeometry(ri-.02,ri-.02,.01,28),M4(X-sd*(st==='rim_deep'?.1:.06),0,0,0,0,Math.PI/2)]);darkP.push([new THREE.CylinderGeometry(r*.46,r*.46,.02,24),M4(X-sd*.12,0,0,0,0,Math.PI/2)]);
     const spoke=(a,wd,th,off,tw,ln)=>{const len=ln||ri-r*.14,g=new THREE.BoxGeometry(th,wd,len);g.translate(0,0,r*.14+len/2-.01);rimP.push([g,M4(X-sd*(off||.02),0,0,a,tw||0)])};
     if(st==='rim_mesh'){for(let k=0;k<12;k++){const a=k/12*Math.PI*2;spoke(a+.18,r*.035,.02);spoke(a-.18,r*.035,.02)}}
     else if(st==='rim_turbo'){for(let k=0;k<14;k++)spoke(k/14*Math.PI*2,r*.1,.012,.03,.55*sd)}
@@ -8442,7 +8448,7 @@ function rimGeo(r,w,st){return cg(`rimT${r},${w},${st}`,()=>{if(st==='rim_off'){
     else if(st==='rim_star'){for(let k=0;k<5;k++){const a=k/5*Math.PI*2;spoke(a+.09,r*.06,.03);spoke(a-.09,r*.06,.03)}}
     else if(st==='rim_deep'){for(let k=0;k<6;k++)spoke(k/6*Math.PI*2,r*.08,.03,.09,0,ri*.75)}
     rimP.push([new THREE.CylinderGeometry(r*.17,r*.2,.05,14),M4(X,0,0,0,0,Math.PI/2*sd)])}
-  return {rim:mergeG(rimP),dark:mergeG(darkP)}})}
+  return {rotor,rim:mergeG(rimP),dark:mergeG(darkP)}})}
 const TCARB=()=>cg('tCarbon',()=>std(0x16171b,{roughness:.32,metalness:.45,flatShading:false}));
 // probe the body from above: top height at (x,z), body-local
 function bodyProbe(v){const ms=[];v.body.traverse(o=>{if(o.isMesh&&o.material===v.paint&&(!v.popup||o.parent?.parent!==v.popup.hinge))ms.push(o)});v.root.updateMatrixWorld(true);
@@ -8566,7 +8572,7 @@ function applyTune(v,t){if(!t||!Object.values(t).some(Boolean))return v;const P=
       }
     }
   }
-  if(t.rim)for(const w of v.wheels){const s=w.s,g=rimGeo(w.r,w.w,t.rim);w.rimCount=g.rim.index?.count||g.rim.attributes.position.count;if(s.children[1])s.children[1].geometry=wheelVC(g.rim,g.dark,null,false,v.paint?v.paint.color:new THREE.Color(0xffffff))}
+  if(t.rim)for(const w of v.wheels){const s=w.s,g=rimGeo(w.r,w.w,t.rim,w.wst);w.rimCount=g.rim.index?.count||g.rim.attributes.position.count;if(s.children[1])s.children[1].geometry=wheelVC(g.rim,g.dark,null,false,v.paint?v.paint.color:new THREE.Color(0xffffff),g.rotor)}
   if(t.fin&&P){const f=t.fin,set=(k,val)=>{if(k in P)P[k]=val};
     if(f==='fin_metal'){set('metalness',.7);set('roughness',.24)}
     else if(f==='fin_matte'){set('metalness',.05);set('roughness',.82);set('clearcoat',0);set('envMapIntensity',.35)}
