@@ -1052,12 +1052,17 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     const m=new THREE.Mesh(mergeG(parts),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;if(list[0].userData.shell)m.userData.shell=1;
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
-const wheelVC=(rim,dark,cap,off,pc,rotor,shelby=false)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():''),()=>vcMerge([[rim,shelby?new THREE.Color(0xb7bdc7):(off?MAT.rimOff:MAT.rim).color],[dark,new THREE.Color(0x080a0e)],[rotor,new THREE.Color(shelby?0x424450:0x555962)],...(cap?[[cap,pc]]:[])]));
+const wheelVC=(rim,dark,cap,off,pc,hardware,shelby=false,brake)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():'')+(brake?brake.uuid:''),()=>vcMerge([
+  [rim,shelby?new THREE.Color(0xb7bdc7):(off?MAT.rimOff:MAT.rim).color],
+  [dark,new THREE.Color(0x080a0e)],[hardware,new THREE.Color(shelby?0x424450:0x555962)],
+  // Use a satin steel tone for the braking surface, independent of rim paint.
+  ...(brake?[[brake,new THREE.Color(0xa7adb7)]]:[]),...(cap?[[cap,pc]]:[])
+]));
 const rimRadius=(r,st)=>r*(st==='shelby'?.745:st==='amg'?.792:st==='classic'?.675:st==='off'?.57:st==='steel'?.591:st==='retro'?.635:st==='mesh'?.675:.738);
 // All axial dimensions are fractions of the tyre half-width. Only the
 // outward face needs detailed spokes. The opposite wheel mirrors this mesh.
 function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=>{
-  const R=rimRadius(r,fit),h=w/2,paint=[],shadow=[],metal=[],TAU=2*Math.PI;
+  const R=rimRadius(r,fit),h=w/2,paint=[],shadow=[],metal=[],brake=[],TAU=2*Math.PI;
   const deep=style==='rim_deep',rugged=style==='off'||style==='rim_off';
   const turn=(parts,profile,n=36)=>{
     const g=new THREE.LatheGeometry(profile.map(([u,x])=>new THREE.Vector2(u*R,x*h)),n);
@@ -1067,7 +1072,7 @@ function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=
   turn(shadow,[[.996,-.9],[0,-.9]].reverse());
   turn(paint,[[1.008,.78],[1.008,.926],[.984,.94],[.948,.94],[.921,.902],[.91,deep?.53:.79]]);
   if(deep)turn(metal,[[.917,.86],[.891,.54],[.84,.49]]);
-  turn(metal,[[.3,.205],[.745,.205],[.754,.24],[.725,.272],[.34,.272],[.3,.235]],32);
+  turn(brake,[[.3,.205],[.745,.205],[.754,.24],[.725,.272],[.34,.272],[.3,.235]],32);
   turn(shadow,[[.27,.15],[.27,.51],[.23,.54]],20);
   turn(paint,[[.285,.41],[.283,.59],[.232,.677],[.106,.677],[.09,.635]],24);
   turn(metal,[[.11,.65],[.105,.697],[.085,.71],[0,.71]],16);
@@ -1122,7 +1127,7 @@ function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=
       blade(a,[[.206,0,k*.73,.64],[.41,0,k,.737],[.793,0,k*.69,.834],[.947,0,k*.86,.884]]);
     }
   }
-  return {rim:mergeG(paint),dark:mergeG(shadow),rotor:mergeG(metal)};
+  return {rim:mergeG(paint),dark:mergeG(shadow),rotor:mergeG(metal),brake:mergeG(brake)};
 })}
 function wheelGeo(r,w,st,fit=st){return cg(`whl${r},${w},${st},${fit}`,()=>{const h=w/2,ri=rimRadius(r,fit);  // road wheels: bigger rims, lower-profile tyres like modern cars
   // Width-scaled shoulders avoid an inverted tread on narrow classic wheels.
@@ -1916,7 +1921,7 @@ function buildCar(id,color){
   const wst=id==='e55'?'amg':id==='w210'?'classic':id==='bolt'?'carrera':['bug','monster','dozer','magnet'].includes(id)?'off':['spring','van','rod'].includes(id)?'steel':['hatch','cube'].includes(id)?'mesh':id==='storm'?'shelby':'std';
   const W=(x,z,r,w,front)=>{const G=wheelGeo(r,w,wst);for(const sx of [-1,1]){const p=new THREE.Group();p.position.set(x*sx,r,z);const s=new THREE.Group();s.scale.x=sx;p.add(s);
     const t=new THREE.Mesh(G.tyre,wst==='off'?MAT.tyreAT:MAT.tyreT);t.castShadow=false; // the car's shadow proxy already covers the wheels
-    s.add(t);s.add(new THREE.Mesh(wheelVC(G.rim,G.dark,G.cap,wst==='off',paint.color,G.rotor,wst==='shelby'),vcMat('rim',{metalness:.65,roughness:.37,envMapIntensity:1.05})));
+    s.add(t);s.add(new THREE.Mesh(wheelVC(G.rim,G.dark,G.cap,wst==='off',paint.color,G.rotor,wst==='shelby',G.brake),vcMat('rim',{metalness:.65,roughness:.37,envMapIntensity:1.05})));
     if(wst!=='off'){const cal=new THREE.Mesh(G.cal,MAT.caliper);cal.scale.x=sx;cal.rotation.x=front?-.7:.7;p.add(cal)}
     root.add(p);wheels.push({p,s,r,front,w,wst,rimCount:G.rim.index?.count||G.rim.attributes.position.count})}};
   const glow=(m,x,y,z,s)=>{const g=new THREE.Sprite(m);g.position.set(x,y,z);g.scale.setScalar(s);body.add(g)};
@@ -9290,7 +9295,7 @@ function applyTune(v,t){
       }
     }
   }
-  if(t.rim)for(const w of v.wheels){const s=w.s,g=rimGeo(w.r,w.w,t.rim,w.wst);w.rimCount=g.rim.index?.count||g.rim.attributes.position.count;if(s.children[1])s.children[1].geometry=wheelVC(g.rim,g.dark,null,false,v.paint?v.paint.color:new THREE.Color(0xffffff),g.rotor)}
+  if(t.rim)for(const w of v.wheels){const s=w.s,g=rimGeo(w.r,w.w,t.rim,w.wst);w.rimCount=g.rim.index?.count||g.rim.attributes.position.count;if(s.children[1])s.children[1].geometry=wheelVC(g.rim,g.dark,null,false,v.paint?v.paint.color:new THREE.Color(0xffffff),g.rotor,false,g.brake)}
   if(t.fin&&P){const f=t.fin,set=(k,val)=>{if(k in P)P[k]=val};
     if(f==='fin_metal'){set('metalness',.7);set('roughness',.24)}
     else if(f==='fin_matte'){set('metalness',.05);set('roughness',.82);set('clearcoat',0);set('envMapIntensity',.35)}
