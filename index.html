@@ -1134,7 +1134,7 @@ function wheelGeo(r,w,st,fit=st){return cg(`whl${r},${w},${st},${fit}`,()=>{cons
 })}
 // ---------- car bodies modelled in Blender (blender/build_cars.py -> models/*.glb); the code-built bodies below stay as the fallback ----------
 const GLB={},carModelUnavailable=new Set(),GLBM={Glass:MAT.glass,DRL:new THREE.MeshBasicMaterial({color:0xf1fbff}),Head:MAT.head,Tail:MAT.tail,Amber:MAT.amber,Plate:MAT.plate};
-const GLBC={Carbon:[0x12141a,.33,.32],Band:[0x13141a,.31,.325],Housing:[0x181b24,.47,.23],Signal:[0xffbd78,.17,.28],MetalBlack:[0x464951,.61,.32],MeshWeave:[0x272b30,.32,.49],Reflector:[0xa2b9cb,.45,.28],Garnet:[0x630e20,.26,.24],Swing:[0x171820,.47,.29],Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Gloss:[0x060608,.4,.12],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
+const GLBC={LampBevel:[0x2a3038,.33,.51],LampWell:[0x15191e,.15,.65],Carbon:[0x12141a,.33,.32],Band:[0x13141a,.31,.325],Housing:[0x181b24,.47,.23],Signal:[0xffbd78,.17,.28],MetalBlack:[0x464951,.61,.32],MeshWeave:[0x272b30,.32,.49],Reflector:[0xa2b9cb,.45,.28],Garnet:[0x630e20,.26,.24],Swing:[0x171820,.47,.29],Chrome:[0xd6e2ff,1,.18],Steel:[0x8a9099,.85,.35],Black:[0x0c0c10,0,.6],Trim:[0x111114,.2,.45],Gloss:[0x060608,.4,.12],Dark:[0x1a1a20,0,.8],Interior:[0x3b3540,0,.85],
   Seat:[0x1f1d24,0,.75],White:[0xf4f4f4,0,.35],Yellow:[0xffd23f,0,.3],Red:[0xff2a3a,.1,.35],Copper:[0xc87a30,.7,.3]};
 // S550 headlamps. Three solid light guides and a recessed projector per side.
 GLBM.Weave=std(0x161921,{metalness:.39,roughness:.33,flatShading:true});
@@ -1166,7 +1166,7 @@ function loadCarModels(){
     const id=c.id;
     const timeout=setTimeout(()=>{carModelUnavailable.add(id);refresh(id)},15000);
     const fail=e=>{clearTimeout(timeout);carModelUnavailable.add(id);console.warn('car model '+id+' not loaded; fallback remains available in matches',e);refresh(id)};
-    ld.load(`models/${id}.glb?v=${id==='storm'?42:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
+    ld.load(`models/${id}.glb?v=${id==='storm'?43:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
       clearTimeout(timeout);
       try{GLB[id]=parseCarGlb(g.scene)}catch(e){fail(e);return}
       carModelUnavailable.delete(id);
@@ -2092,7 +2092,7 @@ function buildCar(id,color){
   };
   const G=GLB[id];
   if(G){const s=G.spec;for(const w of s.wheels)W(w[0],w[1],w[2],w[3],w[4]);
-    for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Cover'||p.mat==='Optic'){o.renderOrder=p.mat==='Cover'?3:2;o.castShadow=false;o.userData.keep=true}if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
+    for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Cover'||p.mat==='Optic'){o.renderOrder=p.mat==='Cover'?3:2;o.castShadow=false;o.userData.keep=true}if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='LampWell'||p.mat==='LampBevel'){o.userData.keep=true;o.material.side=THREE.DoubleSide;o.castShadow=false}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
     for(const g of G.glows)if(id!=='storm'||g.kind!=='tail')glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.236:id==='storm'?.095:.31);
     const [dx,dy,dz]=s.driver;
     const st=s.steer||[dx,dy+.3,dz+.32,-.5,.1],sw=new THREE.Mesh(new THREE.TorusGeometry(st[4],st[4]*.18,6,16),MAT.black);
