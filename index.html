@@ -681,7 +681,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.25',VER_D='19.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.26',VER_D='19.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1179,7 +1179,7 @@ function loadCarModels(){
     const id=c.id;
     const timeout=setTimeout(()=>{carModelUnavailable.add(id);refresh(id)},15000);
     const fail=e=>{clearTimeout(timeout);carModelUnavailable.add(id);console.warn('car model '+id+' not loaded; fallback remains available in matches',e);refresh(id)};
-    ld.load(`models/${id}.glb?v=${id==='storm'?38:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
+    ld.load(`models/${id}.glb?v=${id==='storm'?39:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
       clearTimeout(timeout);
       try{GLB[id]=parseCarGlb(g.scene)}catch(e){fail(e);return}
       carModelUnavailable.delete(id);
@@ -1248,13 +1248,14 @@ const lidPlans={
   w210:[[.927,2.029,.593,.398,.964,.81,'I6',.871]],
   e55:[[.927,2.029,.593,.398,.964,.81,'V8',.871]]
 };
-// Convex cut traced along the GT500 GLB's PanelGap material, in [z,y].
+// Convex hull of the GT500 (Sketchfab) door skin, in [z,y].
 // The lower rear edge curls forward; the hinge side leans back at the belt.
 const stormDoorEdge=[
-  [-.670,.751],[-.660,.685],[-.634,.598],[-.590,.490],[-.524,.360],
-  [-.464,.272],[-.404,.238],[-.140,.197],[.534,.194],[.585,.202],
-  [.613,.247],[.640,.453],[.659,.607],[.671,.738],[.657,.801],
-  [.630,.866],[.606,.904],[-.618,.914],[-.666,.776]
+  [-0.685,0.771], [-0.674,0.711], [-0.648,0.617], [-0.628,0.555], [-0.606,0.494], [-0.581,0.432],
+  [-0.543,0.353], [-0.510,0.299], [-0.467,0.255], [-0.406,0.235], [-0.271,0.229], [-0.192,0.227],
+  [-0.040,0.224], [0.266,0.219], [0.489,0.216], [0.570,0.216], [0.610,0.277], [0.643,0.542],
+  [0.649,0.608], [0.652,0.688], [0.650,0.751], [0.623,0.813], [0.586,0.864], [0.092,0.879],
+  [-0.441,0.879], [-0.657,0.868]
 ];
 const stormDoorCut=stormDoorEdge.map(([z,y],i)=>{
   const [Z,Y]=stormDoorEdge[(i+1)%stormDoorEdge.length],dz=Z-z,dy=Y-y;
