@@ -601,7 +601,7 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
   <div class="set"><small>Світіння й ефекти</small><div class="seg" data-k="fx"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <div class="set"><small>Роздільність</small><div class="seg" data-k="res"><button data-v="1">Економ</button><button data-v="0">Авто</button><button data-v="2">Макс.</button></div></div>
   <div class="set"><small>Частота кадрів</small><div class="seg" data-k="cap"><button data-v="0">60 FPS</button><button data-v="1">30 FPS (батарея)</button></div></div>
-  <div class="set"><small>Деталі (водії, пил, сліди, глядачі)</small><div class="seg" data-k="det"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+  <div class="set"><small>Деталі (пил, сліди, глядачі та світіння фар)</small><div class="seg" data-k="det"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <div class="set"><small>Лічильник FPS</small><div class="seg" data-k="fps"><button data-v="1">Показати</button><button data-v="0">Сховати</button></div></div>
   <div class="set"><small>Музика</small><div class="seg" data-k="music"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
   <div class="set"><small>Звукові ефекти</small><div class="seg" data-k="sound"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
@@ -1000,19 +1000,6 @@ function loft(st0,arch,sedan=false){
     else g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
     g.computeVertexNormals();return g};
   return {paint:mk(buf.paint,2),glass:mk(buf.glass,2),dark:null,trim:mk(buf.trim,0),well:buf.well.length?mk(buf.well,2):null}}
-const SKIN=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
-function makeDriver(col){const g=new THREE.Group(),SU=new THREE.Color(0x24243a),AC=new THREE.Color(col),DK=MAT.dark.color,BK=MAT.black.color,SK=new THREE.Color(pick(SKIN)),WH=new THREE.Color(0xffffff),dm=vcMat('drv',{roughness:.5});
-  // body, head and arms are each one vertex-coloured mesh: 5 draw calls per driver instead of 11
-  g.add(new THREE.Mesh(vcMerge([[box(.3,.34,.2),SU,M4(0,.17,0)],[box(.31,.06,.21),AC,M4(0,.26,0)],[box(.28,.1,.36),DK,M4(0,.04,.2)]]),dm));
-  const neck=new THREE.Group();neck.position.y=.36;g.add(neck);
-  neck.add(new THREE.Mesh(vcMerge([[new THREE.SphereGeometry(.1,10,8),SK,M4(0,.08,0)],[new THREE.SphereGeometry(.118,12,8,0,Math.PI*2,0,Math.PI*.6),WH,M4(0,.09,0)],[box(.04,.02,.24),AC,M4(0,.205,0)]]),dm));
-  const visor=new THREE.Mesh(box(.16,.055,.03),MAT.glass);visor.position.set(0,.08,.1);neck.add(visor);
-  const arms=[];for(const sx of [-1,1]){const a=new THREE.Group();a.position.set(.15*sx,.3,0);g.add(a);a.add(new THREE.Mesh(cg('drvArm',()=>vcMerge([[box(.07,.07,.32),SU,M4(0,0,.15)],[box(.07,.07,.07),BK,M4(0,0,.32)]])),dm));a.rotation.x=.45;arms.push(a)}
-  // parachute for when the driver gets ejected
-  const chute=new THREE.Group();chute.visible=false;g.add(chute);
-  const can=new THREE.Mesh(new THREE.SphereGeometry(.9,12,6,0,Math.PI*2,0,Math.PI*.45),new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide}));can.position.y=1.5;chute.add(can);
-  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,l=new THREE.Mesh(cyl(.006,.006,1.4,3),MAT.white);l.position.set(Math.sin(a)*.35,.95,Math.cos(a)*.35);l.rotation.set(Math.cos(a)*.45,0,-Math.sin(a)*.45);chute.add(l)}
-  return {g,neck,arms,chute}}
 // merge simple geometries (with transforms) into one, so a wheel costs only a few draw calls
 function mergeG(parts){const pos=[],nor=[],uv=[];for(const [g0,m] of parts){const g=(g0.index?g0.toNonIndexed():g0.clone());if(m)g.applyMatrix4(m);
     const P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv?g.attributes.uv.array:null;for(let i=0;i<P.length;i++){pos.push(P[i]);nor.push(N[i])}
@@ -1179,7 +1166,7 @@ function loadCarModels(){
     const id=c.id;
     const timeout=setTimeout(()=>{carModelUnavailable.add(id);refresh(id)},15000);
     const fail=e=>{clearTimeout(timeout);carModelUnavailable.add(id);console.warn('car model '+id+' not loaded; fallback remains available in matches',e);refresh(id)};
-    ld.load(`models/${id}.glb?v=${id==='storm'?39:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
+    ld.load(`models/${id}.glb?v=${id==='storm'?40:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
       clearTimeout(timeout);
       try{GLB[id]=parseCarGlb(g.scene)}catch(e){fail(e);return}
       carModelUnavailable.delete(id);
@@ -1863,7 +1850,7 @@ $('gInspect').onclick=()=>{
   SFX.click();
 };
 function inspectionExtras(v,visible){
-  for(const o of [v.cosTop,v.cosGlow,v.driver?.g])if(o)o.visible=visible;
+  for(const o of [v.cosTop,v.cosGlow])if(o)o.visible=visible;
 }
 function stepInspection(dt){
   if(screen!=='garage'||!showCar)return;
@@ -1951,8 +1938,8 @@ function buildCar(id,color){
         for(const sx of [-1,1])P(box(.03,h*.45,Math.min(.9,l*.5)),MAT.seat,sx*(w/2-.03),top-h*.2,dz)}
       if(o.driver){const [dx,dy,dz]=o.driver;P(box(.3,.42,.08),MAT.seat,-dx,dy+.2,dz-.16);P(box(.16,.12,.07),MAT.seat,-dx,dy+.46,dz-.17);P(box(.3,.08,.3),MAT.seat,-dx,dy+.02,dz)}
       if(l>1.6&&o.driver){const dy=o.driver[1];P(box(w*.8,.36,.1),MAT.seat,0,dy+.17,z-l/2+.22);for(const sx of [-1,1])P(box(.16,.1,.07),MAT.seat,sx*w*.25,dy+.4,z-l/2+.22)}}
-    if(o.driver){const [x,y,z]=o.driver;driver=makeDriver(color);driver.g.position.set(x,y,z);body.add(driver.g);
-      if(id!=='bug'){const sw=new THREE.Mesh(new THREE.TorusGeometry(.1,.018,5,14),MAT.black);sw.position.set(x,y+.3,z+.32);sw.rotation.x=-.5;body.add(sw);driver.wheel=sw}
+    if(o.driver){const [x,y,z]=o.driver;
+      if(id!=='bug'){const sw=new THREE.Mesh(new THREE.TorusGeometry(.1,.018,5,14),MAT.black);sw.position.set(x,y+.3,z+.32);sw.rotation.x=-.5;body.add(sw);steering=sw}
       if(!isW210(id)){P(box(.32,.42,.08),MAT.seat,x,y+.2,z-.16);P(box(.16,.12,.07),MAT.seat,x,y+.46,z-.17)}}
     if(o.skirt){const [x,y,l]=o.skirt;for(const sx of [-1,1])P(box(.05,.07,l),MAT.black,(x+.01)*sx,y,0)}
     if(o.doors){const [x,zs,y0,y1,hz]=o.doors;for(const sx of [-1,1]){for(const z of zs)P(box(.008,y1-y0-.04,.012),MAT.dark,(x-.004)*sx,(y0+y1)/2,z);
@@ -1996,9 +1983,9 @@ function buildCar(id,color){
       const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false,curveSegments:6});g.rotateY(Math.PI/2);g.translate(-w/2,0,0);return g});
     P(pr,MAT.black,0,y+up,z,-.06);for(const sx of [-1,1]){P(box(.025,.14,ch+.04),MAT.black,sx*w/2,y+up,z-ch/2);
       P(box(.04,up,.1),stand||MAT.black,sx*w*.32,y+up/2,z-ch*.55,-.15)}};
-  let hw,hl,top,driver=null;
+  let hw,hl,top,steering=null;
   // Interior dimensions in car space. Cache the static upholstery, binnacle and door
-  // cards in a single vertex-coloured mesh. The wheel still turns with the driver.
+  // cards in a single vertex-coloured mesh. The steering wheel stays animated.
   const cockpit=(xb,belt,back,front,x,y,z)=>{
     const cabin=cg('cockpit:'+id,()=>{
       const parts=[],merc=isW210(id),classic=id==='rod'||id==='spring',sport=['bolt','gt','e55','storm'].includes(id);
@@ -2100,16 +2087,16 @@ function buildCar(id,color){
     });
     const inside=P(cabin,vcMat('interior',{roughness:.72,metalness:.04}));
     inside.userData.keep=true;inside.userData.nodent=true;inside.castShadow=false;inside.name='interior';
-    driver.wheel.geometry=cg('steering:'+id,()=>mergeG([[driver.wheel.geometry],
+    steering.geometry=cg('steering:'+id,()=>mergeG([[steering.geometry],
       [box(.185,.022,.021)],[box(.023,.1,.02),M4(0,-.05,0)],[cyl(.039,.039,.037,12),M4(0,0,0,Math.PI/2)]]));
   };
   const G=GLB[id];
   if(G){const s=G.spec;for(const w of s.wheels)W(w[0],w[1],w[2],w[3],w[4]);
     for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Cover'||p.mat==='Optic'){o.renderOrder=p.mat==='Cover'?3:2;o.castShadow=false;o.userData.keep=true}if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
     for(const g of G.glows)if(id!=='storm'||g.kind!=='tail')glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.236:id==='storm'?.154:.31);
-    const [dx,dy,dz]=s.driver;driver=makeDriver(color);driver.g.position.set(dx,dy,dz);body.add(driver.g);
+    const [dx,dy,dz]=s.driver;
     const st=s.steer||[dx,dy+.3,dz+.32,-.5,.1],sw=new THREE.Mesh(new THREE.TorusGeometry(st[4],st[4]*.18,6,16),MAT.black);
-    sw.position.set(st[0],st[1],st[2]);sw.rotation.x=st[3];body.add(sw);driver.wheel=sw;
+    sw.position.set(st[0],st[1],st[2]);sw.rotation.x=st[3];body.add(sw);steering=sw;
     if(s.cabin)cockpit(...s.cabin,dx,dy,dz);
     hw=s.hw;hl=s.hl;top=s.top}
   else switch(id){
@@ -2469,7 +2456,7 @@ function buildCar(id,color){
     T([-.6,.46,1.2],[.6,.46,1.2],.05);for(const sx of [-1,1])T([.5*sx,.46,1.2],[.4*sx,.62,.98],.04);
     for(const [x,z,y] of [[.76,.78,.34],[.8,-.66,.44]])for(const sx of [-1,1]){T([.45*sx,.5,z+.12],[x*.92*sx,y,z],.035,MAT.dark);T([.45*sx,.5,z-.12],[x*.92*sx,y,z],.035,MAT.dark)}
     lamp(.3,.52,1.12,.16,.08,MAT.head);lamp(.36,.6,-1.04,.14,.08,MAT.tail);
-    W(.76,.78,.34,.3,1);W(.8,-.66,.44,.42,0);D({plate:[[-1.05,.5,1]],ant:[-.46,H,-.62],driver:[0,.72,-.2]});driver.wheel=sw;hw=.98;hl=1.2;top=1.5;break}
+    W(.76,.78,.34,.3,1);W(.8,-.66,.44,.42,0);D({plate:[[-1.05,.5,1]],ant:[-.46,H,-.62],driver:[0,.72,-.2]});steering=sw;hw=.98;hl=1.2;top=1.5;break}
   case 'cube':
     B('cube',[[1.34,.3,.74,.55,.6,.57,0,0],[1.24,.28,.81,.66,.7,.68,0,0],[.85,.28,.82,.74,.72,.76,0,0],[.55,.28,.82,.78,.68,.8,1,1],
       [.02,.28,.82,.8,.65,1.34,1,0],[-.26,.28,.82,.8,.65,1.36,0,0],[-.34,.28,.82,.8,.65,1.36,1,0],[-1.02,.28,.82,.82,.66,1.34,0,1],
@@ -2567,7 +2554,7 @@ function buildCar(id,color){
     top-=drop;
   }
   const blob=new THREE.Mesh(cg('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),HI()?carContact(id,hw,hl,wheels):blobMat);blob.scale.set(hw*2.9,1,hl*2.6);blob.position.y=.03;blob.renderOrder=-1;root.add(blob);
-  if(driver&&driver.wheel)driver.wheel.userData.keep=true;
+  if(steering){steering.userData.keep=true;steering.name='steeringWheel'}
   // fewer draw calls: look-alike materials (e.g. the many near-blacks) become one shared material, so mergeStatic can join them
   for(const o of body.children){const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||m===paint||(id==='storm'&&(m===GLBM.Band||m===GLBM.Carbon))||m.map||m.transparent||m.isShaderMaterial||!m.color||o.userData.keep)continue;
     const q=v=>Math.round(v*15),c=m.color,nb=c.r<.03&&c.g<.03&&c.b<.03&&!(m.emissive&&m.emissive.getHex()),k=nb?'nearblack|'+m.type+'|'+m.side:[m.type,q(c.r),q(c.g),q(c.b),Math.round((m.roughness||0)*4),Math.round((m.metalness||0)*4),m.emissive?m.emissive.getHex()>>4:0,m.flatShading?1:0,m.side,m.clearcoat?1:0].join('|');
@@ -2588,7 +2575,7 @@ function buildCar(id,color){
        for(let i=0;i<P.count;i++){const v=acc.get(P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3)),l=Math.hypot(v[0],v[1],v[2])||1;N.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}}const ol=new THREE.Mesh(og,OUTLINEM);ol.renderOrder=-.5;outline=ol;body.add(ol)}}}}
   let roof=isW210(id)?{y:top,z:-.24}:G&&G.spec.roof?{y:G.spec.roof.y,z:G.spec.roof.z}:null;if(!roof&&!G&&LST){let best=-1;for(let j=0;j<LST.length-1;j++){if(LST[j][7])continue;const m=Math.min(LST[j][5],LST[j+1][5]);if(m>best+.005){best=m;roof={y:m,z:(LST[j][0]+LST[j+1][0])/2}}}}
   const popup=id==='gt'&&G?.parts.some(p=>p.mat==='PopupPaint')?fitPopups(body,G.parts,paint):null;
-  return {id,root,body,wheels,hw,hl,top,paint,driver,roof,skin,plan,outline,popup};
+  return {id,root,body,wheels,hw,hl,top,paint,steering,roof,skin,plan,outline,popup};
 }
 
 // ================= ARENAS =================
@@ -2918,7 +2905,7 @@ function setShowCar(id,col){
     if(status.textContent!==label)status.textContent=label;
     status.classList.remove('hide');
   }
-  ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev,kitDraft&&id===kitDraft.id?kitConfig(kitDraft.compare?['','','']:kitDraft.parts):{}),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,sc.head,tn]);if(showCar&&showId===id&&showCol===col&&showCos===ck)return;resetInspection();if(showCar)showSpin.remove(showCar.root);
+  ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev,kitDraft&&id===kitDraft.id?kitConfig(kitDraft.compare?['','','']:kitDraft.parts):{}),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,tn]);if(showCar&&showId===id&&showCol===col&&showCos===ck)return;resetInspection();if(showCar)showSpin.remove(showCar.root);
   if(showId!==id){
     if(screen==='garage')resetOrbit();
     showSpin.rotation.y=.927;
@@ -7122,14 +7109,14 @@ const CHARS=[{n:'хижак',agg:1,care:3.2,react:.18},{n:'обережний',a
 const DIFF=[{react:1.7,agg:.6,care:1.2,acc:.9},{react:1,agg:1,care:1,acc:1},{react:.7,agg:1.15,care:.95,acc:1.04}];
 let G=null;
 
-// low detail: no driver figure and no lamp glow sprites on match cars
-function detCar(v){const on=save.det!==0;if(v.driver&&v.driver.g)v.driver.g.visible=on;v.root.traverse(o=>{if(o.isSprite&&o.userData.lamp!==0)o.visible=on});
+// Low detail removes lamp glow sprites and small wheel meshes on match cars.
+function detCar(v){const on=save.det!==0;v.root.traverse(o=>{if(o.isSprite&&o.userData.lamp!==0)o.visible=on});
   // simple wheels: only tyre and rim, no hub cap / nuts / brake caliper
   for(const w of v.wheels||[]){const ms=[];(w.p||w).traverse(o=>{if(o.isMesh)ms.push(o)});const sc=o=>(o.material.map?1e9:0)+o.geometry.attributes.position.count;ms.sort((a,b)=>sc(b)-sc(a));ms.forEach((o,i)=>{if(i>=2)o.visible=on})}
   return v}
 function newCar(id,col,name,isP,team,ci){
   const v=detCar(applyTune(buildCar(id,col),isP?(ensureTune(),save.tune.car[id]):Math.random()<.45?randomTune():null)),spec=upSpec(specOf(id),isP?upOf(id):botLv&&botLv());
-  const cos=isP?(ensureCos(),save.cos):Math.random()<.35?{trail:Math.random()<.5?pick(COS.filter(c=>c.k==='trail')).id:null,top:Math.random()<.5?pick(COS.filter(c=>c.k==='top')).id:null,glow:Math.random()<.3?pick(COS.filter(c=>c.k==='glow')).id:null,wheel:Math.random()<.4?pick(COS.filter(c=>c.k==='wheel')).id:null,boom:Math.random()<.4?pick(COS.filter(c=>c.k==='boom')).id:null,exh:Math.random()<.3?pick(COS.filter(c=>c.k==='exh')).id:null,head:Math.random()<.18?pick(['hd_big','hd_big','hd_huge']):null}:null;dressCar(v,cos);
+  const cos=isP?(ensureCos(),save.cos):Math.random()<.35?{trail:Math.random()<.5?pick(COS.filter(c=>c.k==='trail')).id:null,top:Math.random()<.5?pick(COS.filter(c=>c.k==='top')).id:null,glow:Math.random()<.3?pick(COS.filter(c=>c.k==='glow')).id:null,wheel:Math.random()<.4?pick(COS.filter(c=>c.k==='wheel')).id:null,boom:Math.random()<.4?pick(COS.filter(c=>c.k==='boom')).id:null,exh:Math.random()<.3?pick(COS.filter(c=>c.k==='exh')).id:null}:null;dressCar(v,cos);
   const d=DIFF[G&&G.tut?0:save.diff]||DIFF[1],ch0=CHARS[ci%CHARS.length];
   const ch={n:ch0.n,agg:ch0.agg*d.agg,care:ch0.care*d.care,react:ch0.react*d.react};
   const g=v.root;scene.add(g);
@@ -7166,7 +7153,7 @@ function place(c,x,z,a){c.ride=null;c.throttle=c.slopePitch=c.slopeRoll=c.sq=0;c
 function clearMatch(){resetControls();hurtT=shake=flashT=0;
   $('banner').textContent='';$('hurt').style.opacity=0;$('mapHint').classList.remove('on');
   xmasClear();if(G&&G.birds){for(const b of G.birds.all)scene.remove(b.g);G.birds=null}$('comm').classList.remove('on');$('cream').classList.remove('on');if(G&&G.hens){for(const h of G.hens)scene.remove(h.g);G.hens=null}if(G&&G.ev&&!G.ev.done&&G.ev.end)try{G.ev.end()}catch(e){}if(G&&G.ghost){scene.remove(G.ghost.g);G.ghost=null}$('ghostBtn').classList.add('hide');document.body.classList.remove('mir');mapClear();for(const b of bubbles)b.t=99;for(const b of emos)b.t=99;$('emoBar').classList.add('hide');if(typeof xClear==='function')xClear();if(!G)return;if(G.starL)for(const s of G.starL)scene.remove(s.g);for(const c of G.cars)scene.remove(c.g);if(G.ball)scene.remove(G.ball.m);if(G.bomb)G.bomb.parent&&G.bomb.parent.remove(G.bomb);
-  for(const p of parts){scene.remove(p.m)}parts.length=0;for(const f of flyers)scene.remove(f.g);flyers.length=0;G=null}
+  for(const p of parts){scene.remove(p.m)}parts.length=0;G=null}
 
 const raceTracks=['sprint','afterdark'];
 MAPS.sprint={n:'Автодром',em:'🏁'};MAPS.afterdark={n:'Неоновий порт',em:'🌃'};
@@ -7623,7 +7610,7 @@ function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='
   if(src&&src!==c&&src.name){c.hitBy=src;c.hitAt=G.T}
   if(c.player&&amt>3){hurtT=.35}
   if(src&&src.maxHp&&c.hp<c.maxHp*.22&&amt>5)c.hp=0; // a hard crash on a wrecked car throws the driver out
-  if(c.hp<=0){c.hp=0;ejectDriver(c);explosion(c.x,c.z);SFX.boom();if(c.player)buzz(120);shake=Math.max(shake,c.player?.5:.15);
+  if(c.hp<=0){c.hp=0;explosion(c.x,c.z);SFX.boom();if(c.player)buzz(120);shake=Math.max(shake,c.player?.5:.15);
     c.falling=true;c.boom=true;c.vy=12;c.vx*=.3;c.vz*=.3;c.v.paint.color.setHex(0x222222);eliminate(c,'wreck')}}
 // bot speech bubbles: short lines over the car, rate-limited
 const SAY={ko:['Бувай!','Хто наступний?','Легко!','Ще один!','Я тут бос!','Лети-лети!'],fall:['Аааа!','Не честно!','Я ще повернусь!','Ой-ой-ой!','Мамо!'],
@@ -8137,17 +8124,6 @@ function xmasStep(dt,live){const X=G.xm;if(!X)return;
       if(u>1.1&&!S.gifts.length){scene.remove(S.g);X.sl=null}}}}
 function sleighBells(){for(let i=0;i<14;i++)setTimeout(()=>{tone(rnd(2000,2600),.07,'triangle',.028,rnd(1700,2300));tone(rnd(2900,3300),.05,'sine',.015,2600)},i*95+(i%2)*30)}
 function xmasClear(){const X=G&&G.xm;if(!X)return;if(X.snow)scene.remove(X.snow);if(X.sl){scene.remove(X.sl.g);for(const q of X.sl.gifts){scene.remove(q.m);if(q.rg)scene.remove(q.rg)}}G.xm=null}
-const flyers=[];
-function ejectDriver(c){const d=c.v.driver;if(!d||d.out)return;d.out=true;const g=d.g;if(!d.home){d.home=g.position.clone();d.homeR=g.rotation.clone();d.par=g.parent}scene.attach(g);
-  flyers.push({d,g,vx:c.vx*.5+rnd(-3,3),vy:rnd(13,16),vz:c.vz*.5+rnd(-3,3),sx:rnd(-8,8),sz:rnd(-8,8),t:0});if(c.player)flash('Водій вилетів!',1,true)}
-function stepFlyers(dt){for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.t+=dt;
-  if(f.vy<0&&f.t>.5&&!f.d.chute.visible){f.d.chute.visible=true;f.d.chute.scale.setScalar(.1)}
-  if(f.d.chute.visible){f.d.chute.scale.setScalar(Math.min(1,f.d.chute.scale.x+dt*3));f.vy=Math.max(f.vy-30*dt,-3);f.vx*=Math.exp(-dt);f.vz*=Math.exp(-dt);
-    f.g.rotation.x*=Math.exp(-dt*4);f.g.rotation.z*=Math.exp(-dt*4);f.g.rotation.y+=dt*.8;f.g.position.x+=Math.sin(f.t*2)*dt*.6}
-  else{f.vy-=30*dt;f.g.rotation.x+=f.sx*dt;f.g.rotation.z+=f.sz*dt}
-  f.g.position.x+=f.vx*dt;f.g.position.y+=f.vy*dt;f.g.position.z+=f.vz*dt;
-  for(const a of f.d.arms)a.rotation.x=f.d.chute.visible?-2.6:-1.5+Math.sin(f.t*20)*.8;
-  if(f.t>7||f.g.position.y<-30){scene.remove(f.g);flyers.splice(i,1)}}}
 function eliminate(c,how){G.elim.push(c);
   let msg=how==='boom'?`${c.name} вибухнув`:how==='wreck'?`${c.name} згорів`:`${c.name} впав`;
   if(how!=='boom'&&c.hitBy&&G.T-c.hitAt<4&&c.hitBy!==c){if(c.hitBy.kos!=null&&G.cars.includes(c.hitBy)){c.hitBy.kos++;comboHit(c.hitBy);if(c.hitBy.cos&&c.hitBy.cos.boom)boomFx(c.x,c.z,c.hitBy.cos.boom)}msg=how==='wreck'?`${c.hitBy.name} знищив ${c.name}`:`${c.hitBy.name} скинув ${c.name}`;
@@ -8176,7 +8152,7 @@ function boom(){const h=G.holder;G.holder=null;h.bombBoost=1;G.bomb.parent&&G.bo
   explosion(h.x,h.z);SFX.boom();shake=.5;if(h.player)buzz(120);
   for(const o of G.cars){if(o===h||!o.alive||o.falling)continue;const dx=o.x-h.x,dz=o.z-h.z,d=Math.hypot(dx,dz)||1;
     if(d<7){const k=(1-d/7)*16/o.m;o.vx+=dx/d*k;o.vz+=dz/d*k;o.w+=rnd(-4,4);o.hitT=.6}}
-  ejectDriver(h);h.falling=true;h.boom=true;h.vy=15;h.vx*=.3;h.vz*=.3;h.v.paint.color.setHex(0x222222);eliminate(h,'boom');G.nextBomb=2.2}
+  h.falling=true;h.boom=true;h.vy=15;h.vx*=.3;h.vz*=.3;h.v.paint.color.setHex(0x222222);eliminate(h,'boom');G.nextBomb=2.2}
 
 // ---------- abilities ----------
 function useAbility(c){if(!c.ab||c.abCd>0||c.falling||c.air||!c.alive||G.state!=='play')return;c.abCd=c.spec.abCd||6;
@@ -8250,7 +8226,6 @@ function respawn(c){c.spinT=0;c.mirT=0;c.cakeT=0;c.gumT=0;if(c.player)$('cream')
   setGiant(c,false);c.giantT=0;c.shieldT=1.5;
   Object.assign(c,{alive:true,falling:false,boom:false,fallScale:1,tumX:0,tumZ:0,air:false,springJ:false,onRamp:null,hp:c.maxHp,hitBy:null,resT:null,dashCd:.5});undent(c);
   c.g.visible=true;c.g.scale.setScalar(1);c.v.paint.color.setHex(c.col);if(c.v.chromeBase&&!G.flag&&!G.chk&&!c.zombie)c.v.paint.color.lerp(new THREE.Color(0xe8eef4),.6);
-  const d=c.v.driver;if(d&&d.out){const i=flyers.findIndex(f=>f.d===d);if(i>=0){flyers.splice(i,1)}d.out=false;d.chute.visible=false;d.par.add(d.g);d.g.position.copy(d.home);d.g.rotation.copy(d.homeR);d.g.scale.setScalar(1)}
   for(let i=0;i<12;i++)spawn(pGeo.cube,pMat.spark,c.x,1,c.z,rnd(-4,4),rnd(3,7),rnd(-4,4),.5);if(c.player)flash('Знову в бій!',.6)}
 // ================= EXTRA MODES: race, capture the flag, zombies =================
 const xObjs=[];const xAdd=o=>{scene.add(o);xObjs.push(o);return o};
@@ -8579,7 +8554,7 @@ const COS=[
   {id:'ex_rainbow',k:'exh',n:'Веселкова хмарка',em:'🌈',price:350},{id:'ex_confetti',k:'exh',n:'Конфеті',em:'🎊',price:400},{id:'ex_hearts',k:'exh',n:'Сердечка',em:'💕',price:400},
   {id:'hd_big',k:'head',n:'Великоголовий',em:'🤪',price:300},{id:'hd_huge',k:'head',n:'Голова-гігант',em:'🎃',price:550},
   {id:'fr_fire',k:'frame',n:'Вогняна рамка',em:'🔥',price:350},{id:'fr_ice',k:'frame',n:'Крижана рамка',em:'❄️',price:350},{id:'fr_neon',k:'frame',n:'Неонова рамка',em:'💠',ach:'gl20'},{id:'fr_gold',k:'frame',n:'Золота рамка',em:'🏅',ach:'cn5000'},{id:'fr_rainbow',k:'frame',n:'Веселкова рамка',em:'🌈',ach:'allm'}];
-const COSK={trail:'Слід',top:'Прикраса',glow:'Підсвітка',wheel:'Диски',boom:'Ефект скидання',exh:'Вихлоп при ривку',head:'Водій',frame:'Рамка профілю'};
+const COSK={trail:'Слід',top:'Прикраса',glow:'Підсвітка',wheel:'Диски',boom:'Ефект скидання',exh:'Вихлоп при ривку',frame:'Рамка профілю'};
 const cosOf=id=>COS.find(c=>c.id===id);
 const GLOWC={gl_cyan:0x3ee0e0,gl_pink:0xff5ac8,gl_lime:0x9dff3a,gl_gold:0xffc020};
 function ensureCos(){if(!save.cos)save.cos={own:[],trail:null,top:null,glow:null}}
@@ -8637,12 +8612,6 @@ function rimFinish(w,id){
 function dressCar(v,cos){if(!cos)return;
   for(const w of v.wheels)rimFinish(w,cos.wheel);
   if(v.cosTop){v.body.remove(v.cosTop);v.cosTop=null}if(v.cosGlow){v.root.remove(v.cosGlow);v.cosGlow=null}
-  // bobble-head: the big head rides on a spring above the roof instead of poking through it
-  if(v.driver&&v.driver.neck){const d=v.driver,S=cos.head==='hd_huge'?2.6:cos.head==='hd_big'?2:1;d.neck.scale.setScalar(S);
-    if(d.spring){d.g.remove(d.spring);d.spring=null}
-    if(S>1){const top=v.roof?v.roof.y:v.top,ny=Math.max(.36,top-d.g.position.y+.03*S+.06);d.neck.position.y=ny;
-      const sp=new THREE.Mesh(cg('bobSpring',()=>{const pts=[];for(let i=0;i<=60;i++){const t=i/60;pts.push(new THREE.Vector3(Math.cos(t*Math.PI*14)*.045,t,Math.sin(t*Math.PI*14)*.045))}return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,.012,5)}),MAT.chrome||MAT.black);
-      sp.position.y=.3;sp.scale.y=ny-.3+.02;d.g.add(sp);d.spring=sp}else d.neck.position.y=.36}
   if(cos.top){const t=topper(cos.top);if(v.roof)t.position.set(0,v.roof.y-.01,v.roof.z);else if(v.id==='bug'&&GLB.bug)t.position.set(0,1.426,-.65);
     else t.position.set(0,v.top-.03,cos.top==='top_ant'?0:-.15);
     if(cos.top==='top_ant')t.position.z+=.4;v.body.add(t);v.cosTop=t}
@@ -9923,10 +9892,7 @@ function updateCarVisual(c,dt){
   if(!c.falling&&c.y===0&&(c.slip>3.2||(c.dashT>.15))&&Math.hypot(c.vx,c.vz)>3){if(!c.skW)c.skW=[{},{}];
     const rx=Math.cos(c.a),rz=-Math.sin(c.a),bx=c.x-fx*c.hl*.62,bz=c.z-fz*c.hl*.62;
     skidW(c.skW[0],bx-rx*c.hw*.82,bz-rz*c.hw*.82);skidW(c.skW[1],bx+rx*c.hw*.82,bz+rz*c.hw*.82);if(HI()&&(c.skidT=(c.skidT||0)-dt)<=0){c.skidT=.08;dust(bx,bz)}}
-  const dv=c.v.driver;if(dv&&!dv.out){const st=clamp(c.w*.12,-.6,.6);if(dv.wheel)dv.wheel.rotation.z=-st*2.2;
-    dv.arms[0].rotation.y=st*.5;dv.arms[1].rotation.y=st*.5;dv.arms[0].rotation.x=.45+st*.3;dv.arms[1].rotation.x=.45-st*.3;
-    dv.neck.rotation.y=st*.8;dv.neck.rotation.z=-c.roll*2.5;dv.g.rotation.z=-c.roll*1.5;dv.neck.rotation.x=c.hitT>0?Math.sin(performance.now()/40)*.25:0;
-    if(c.cos&&c.cos.head){const t=performance.now()/1000,sp=Math.hypot(c.vx,c.vz),hb=c.cos.head==='hd_huge'?1.4:1;dv.neck.rotation.z+=(Math.sin(t*9+c.x)*(.1+Math.min(.22,sp*.018))+(c.hitT>0?Math.sin(t*28)*.4:0))*hb;dv.neck.rotation.x+=Math.sin(t*7.3+c.z)*.12*hb}}
+  if(c.v.steering)c.v.steering.rotation.z=-clamp(c.w*.12,-.6,.6)*2.2;
   if(c.hpBar){const f=clamp(c.hp/c.maxHp,0,1);c.hpBar.scale.x=1.6*f;c.hpBar.material.color.setHex(f>.6?0x34d399:f>.3?0xffd23f:0xff3b5c);c.hpBar.visible=c.hpBg.visible=!c.falling}
   if(c.label)c.label.visible=!c.falling;
   if(!c.falling&&c.boostT>0&&Math.random()<dt*40)spawn(pGeo.cube,pMat.fire,c.x-fx*c.hl,.45,c.z-fz*c.hl,-fx*6+rnd(-1,1),rnd(.5,2),-fz*6+rnd(-1,1),.25);
@@ -10069,7 +10035,7 @@ function frame(now){
     return
   }
   if(hitStop>0)hitStop-=dt;else if(G){acc+=dt*(slowMo>0?.28:1);if(slowMo>0)slowMo-=dt;let n=0;while(acc>=H&&n<20){step(H);acc-=H;n++}if(n>=20)acc=0}
-  stepParts(dt);weatherStep(dt);stepFlyers(dt);stepBubbles(dt);stepEmos(dt);stepRings(dt);flashL.intensity*=Math.exp(-dt*7);
+  stepParts(dt);weatherStep(dt);stepBubbles(dt);stepEmos(dt);stepRings(dt);flashL.intensity*=Math.exp(-dt*7);
   if(flashT>0){flashT-=dt;if(flashT<=0)$('banner').textContent=''}
   if(G&&G.state==='count'){const n=Math.ceil(G.cd);if(n>0)flash(String(n),.1)}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
@@ -10473,7 +10439,7 @@ function onSnap(s){const now=performance.now(),off=now-s.ts;NET.off=NET.off==nul
 function carState(c,a){const g=G,me=c===g.player,f=a[7],alive=!!(f&1),falling=!!(f&2),boom=!!(f&4);
   if(alive&&(!c.alive||(c.falling&&!falling))){respawn(c);c.x=a[0];c.z=a[1];c.a=a[2]}
   if(falling&&!c.falling){c.falling=true;c.boom=boom;c.vx=a[4];c.vz=a[5];
-    if(boom){ejectDriver(c);explosion(c.x,c.z);SFX.boom();shake=Math.max(shake,me?.5:.15);c.v.paint.color.setHex(0x222222);if(me)buzz(120)}
+    if(boom){explosion(c.x,c.z);SFX.boom();shake=Math.max(shake,me?.5:.15);c.v.paint.color.setHex(0x222222);if(me)buzz(120)}
     else if(me)SFX.fall();
     if(me&&!g.resp)setTimeout(()=>{if(G===g&&g.state!=='end'&&NET.phase==='match')flash('Ти вибув. Дивись, хто переможе!',2.2,true)},1200)}
   if(!alive&&c.alive){c.alive=false;c.g.visible=false}
