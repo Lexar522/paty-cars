@@ -1241,6 +1241,19 @@ const lidPlans={
   w210:[[.927,2.029,.593,.398,.964,.81,'I6',.871]],
   e55:[[.927,2.029,.593,.398,.964,.81,'V8',.871]]
 };
+// Convex cut traced along the GT500 GLB's PanelGap material, in [z,y].
+// The lower rear edge curls forward; the hinge side leans back at the belt.
+const stormDoorEdge=[
+  [-.670,.751],[-.660,.685],[-.634,.598],[-.590,.490],[-.524,.360],
+  [-.464,.272],[-.404,.238],[-.140,.197],[.534,.194],[.585,.202],
+  [.613,.247],[.640,.453],[.659,.607],[.671,.738],[.657,.801],
+  [.630,.866],[.606,.904],[-.618,.914],[-.666,.776]
+];
+const stormDoorCut=stormDoorEdge.map(([z,y],i)=>{
+  const [Z,Y]=stormDoorEdge[(i+1)%stormDoorEdge.length],dz=Z-z,dy=Y-y;
+  const length=Math.hypot(dz,dy);
+  return [0,dz/length,-dy/length,(dz*y-dy*z)/length];
+});
 function panelPlan(id){
   const plan=[],drop=id==='e55'?.036:0;
   if(doorPlans[id])for(const side of [-1,1]){
@@ -1267,8 +1280,9 @@ function panelPlan(id){
       if(wrap)cut.push([0,wrap/.43,1,lo+wrap+wrap*y/.43]);
       cut.push([0,1,1,y+lo+.033],[0,1,-1,y-hi+.029]);
       const inner=w-({rod:.11,storm:.12,gt:.165,w210:.148,e55:.148}[id]||.127);
-      const low=id==='van'&&front?.701:y;
-      plan.push({key:'door'+side+'_'+i,side,lo,hi,h,y:low,w,inner,cap,wrap,cut,front,post:!front?edges[i]:null,backHinge,
+      const low=id==='van'&&front?.701:y,contour=id==='storm'?stormDoorEdge:null;
+      const shellCut=contour?[[side,0,0,w*.574],...stormDoorCut]:cut;
+      plan.push({key:'door'+side+'_'+i,side,lo,hi,h,y:low,w,inner,cap,wrap,cut:shellCut,contour,front,post:!front?edges[i]:null,backHinge,
         pivot:[side*(w-.019),h,backHinge?lo+.024:hi-.024],
         swing:side*(backHinge?1:-1)*(id==='van'&&!front?1.32:front?1.039:.945)});
     }
@@ -1291,9 +1305,12 @@ function mirrorSlots(id,plan,at,count){
   if(!front)return null;
   const z=({w210:.662,e55:.662,bolt:.45,gt:.685,storm:.342}[id]??GLB[id].spec.cabin[3]-.146);
 
-  const north=front.h,inner=front.w-.291;
+  const north=front.h,inner=front.w-.291,storm=id==='storm';
   const joints=new Map(),groups=[],link=new Map();
-  const near=p=>Math.abs(p[2]-z)<.118&&Math.abs(p[0])>inner&&p[1]>north-.086&&p[1]<north+.229;
+  // GT500 housing, lens and stalk are separate GLB components. Classify
+  // each whole component in their measured common envelope before clipping.
+  const near=storm?p=>Math.abs(p[0])>.704&&p[1]>.851&&p[1]<1.029&&p[2]>.156&&p[2]<.509
+    :p=>Math.abs(p[2]-z)<.118&&Math.abs(p[0])>inner&&p[1]>north-.086&&p[1]<north+.229;
   const root=g=>g.parent?(g.parent=root(g.parent)):g;
   for(let i=0;i<count;i+=3){
     const a=at(i),b=at(i+1),c=at(i+2);
@@ -1311,7 +1328,7 @@ function mirrorSlots(id,plan,at,count){
     for(let k=i;k<i+3;k++){
       const p=at(k);
       if(!near(p))r.skip=true;
-      if(Math.abs(p[0])>front.w-.055&&p[1]>=north+(isW210(id)?-.002:.024))r.side=Math.sign(p[0]);
+      if(storm?Math.abs(p[0])>.773:Math.abs(p[0])>front.w-.055&&p[1]>=north+(isW210(id)?-.002:.024))r.side=Math.sign(p[0]);
     }
   }
   for(const [i,g] of groups){
@@ -1335,7 +1352,11 @@ function coachSplit(geo,plan,painted,glass,id){
   // metal at the beltline. Above it only the side pane may follow the hinge.
   const cutsByPart=plan.map(d=>{
     if(!d.side)return d.cut;
-    if(glass)return [[0,0,1,d.lo],[0,0,-1,-d.hi],[d.side,0,0,d.w*.55],[0,1,0,d.h-.055]];
+    if(glass){
+      // Front edge of the sloped B-pillar in the 2020 GT500 GLB.
+      const rear=d.contour?[0,.36,1,-.632+.36*.918]:[0,0,1,d.lo];
+      return [rear,[0,0,-1,-d.hi],[d.side,0,0,d.w*.55],[0,1,0,d.h-.055]];
+    }
     const belt=isW210(id)?[0,-1,-.029,-d.h-.019]:[0,-1,0,-d.h-.036];
     return [belt,...d.cut];
   });
@@ -1519,6 +1540,7 @@ function powerUnit(id,d){
 // Coordinates in body space. The outline of each card is clipped against
 // the same planes as the steel skin, including the rear wheel cutout.
 function cardPolygon(d){
+  if(d.contour)return d.contour.map(([z,y])=>[Math.min(y,d.h),z]);
   let poly=[[d.y,d.lo],[d.h,d.lo],[d.h,d.hi],[d.y,d.hi]];
   for(const [x,y,z,k] of d.cut){
     if(x||!poly.length)continue;
@@ -1626,7 +1648,7 @@ function coachTrim(v,d,edges,sections,index){
     const l=d.hi-d.lo-d.wrap,z=mid[1],y=mid[0];
     const furniture=coachDetails((B,D,H)=>{
       const flip=d.backHinge?-1:1;
-      if(d.front&&!isW210(id)){
+      if(d.front&&!isW210(id)&&id!=='storm'){
         // The narrow end of the stalk sits in a small triangular sail.
         const cabin=GLB[id].spec.cabin;
         const mz=({bolt:.45,gt:.685,storm:.342}[id]??cabin[3]-.146);
