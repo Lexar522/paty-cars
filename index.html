@@ -681,7 +681,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.24',VER_D='19.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.25',VER_D='19.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -753,7 +753,7 @@ const paintOf=id=>save.paint[id]!=null?save.paint[id]:CAR[id].col;
 
 // ================= AUDIO =================
 let AC=null;
-function ac(force){if(!save.sound&&!force)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function ac(force){if(!save.sound&&!force)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended'||AC.state==='interrupted')AC.resume().catch(()=>{});return AC}
 function tone(f,t,type,vol,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;
   o.type=type||'square';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+t);
   g.gain.setValueAtTime(vol||.1,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(a.destination);o.start(n);o.stop(n+t)}
@@ -1179,7 +1179,7 @@ function loadCarModels(){
     const id=c.id;
     const timeout=setTimeout(()=>{carModelUnavailable.add(id);refresh(id)},15000);
     const fail=e=>{clearTimeout(timeout);carModelUnavailable.add(id);console.warn('car model '+id+' not loaded; fallback remains available in matches',e);refresh(id)};
-    ld.load(`models/${id}.glb?v=${id==='storm'?38:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
+    ld.load(`models/${id}.glb?v=${id==='storm'?39:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
       clearTimeout(timeout);
       try{GLB[id]=parseCarGlb(g.scene)}catch(e){fail(e);return}
       carModelUnavailable.delete(id);
@@ -8473,7 +8473,7 @@ let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacit
 let screen='home';
 function ui(s){if(s!==screen&&(screen==='garage'||s==='garage'))resetOrbit();if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s==='hud')$('carPreviewStatus').classList.add('hide');if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
-  if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic('menu');layoutDirty=true}
+  if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic(s==='home'?'home':'menu');else if(MUS.name==='home')stopMusic();layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
 function closeAll(){for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
 let confirmFn=null;function confirmBox(t,txt,yes,fn){$('cTitle').textContent=t;$('cText').textContent=txt;$('cYes').textContent=yes;confirmFn=fn;open('mConfirm')}
@@ -9467,6 +9467,7 @@ function tutTick(dt){const t=G&&G.tut;if(!t||G.state!=='play')return;const p=G.p
 $('tutSkip').onclick=e=>{e.stopPropagation();if(G&&G.tut){G.tut.step=2;G.tut.hide=true;tutShow()}save.tut=1;persist();SFX.click()};
 // ================= MUSIC (generated, one mood per location) + engine sound =================
 const TRACKS={
+  home:{bpm:126},
   menu:{bpm:136},
   crater:{bpm:128,root:45,sc:[0,3,5,7,10],prog:[0,0,8,7],bass:'sawtooth',arp:'square',lead:'sawtooth',dr:1,cut:1400},
   beach:{bpm:112,root:55,sc:[0,2,4,7,9],prog:[0,5,7,5],bass:'triangle',arp:'triangle',lead:'square',dr:.8,cut:2600},
@@ -9535,27 +9536,59 @@ function menuBeat(a,out,step,t,sp){
     if(d>=3)musNote(a,out,pitch,t+sp*3,sp*2,'triangle',.036,1750)
   }
 }
+// Pit Lane Pulse — original 8-bar F-sharp-minor bass groove, home screen only.
+const homeRoots=[30,30,26,28,30,33,26,28];
+const homeBass=[
+  [[0,0,2.7],[3,0,1.5],[6,12,1.4],[8,0,2.3],[11,7,1.4],[14,0,1.4]],
+  [[0,0,2.3],[3,0,1.3],[5,7,1.7],[8,0,2.2],[11,3,1.3],[13,7,1.2],[15,12,.8]],
+  [[0,0,3.2],[4,12,1.5],[7,7,.8],[8,0,2.7],[12,0,1.8],[14,7,1.3]],
+  [[0,0,2.4],[3,7,1.5],[6,12,1.6],[8,0,2.6],[12,7,1.3],[14,10,1.5]]
+];
+function homeBeat(a,out,step,t,sp){
+  const b=step%16,bar=(step>>4)%8,root=homeRoots[bar],last=bar===7;
+  if(b===0||b===4||b===8||b===12||(b===10&&(bar&1)))musDrum(a,out,'kick',t,.72);
+  if(b===4||b===12)musDrum(a,out,'snare',t,.61);
+  if(last&&(b===14||b===15))musDrum(a,out,'snare',t,b===14?.24:.36);
+  if(b%2===0||b===7||b===13)musDrum(a,out,'hat',t,b%4===2?.66:.29);
+  for(const [at,n,d] of homeBass[bar%4])if(at===b){
+    const accent=b===0||b===8?1:.8,note=root+n;
+    // The upper layer keeps the bass tune audible on small phone speakers.
+    musNote(a,out,note,t,d*sp,'sine',.26*accent,0);
+    musNote(a,out,note+12,t,d*sp*.88,'sawtooth',.30*accent,b%4===0?780:540);
+    musNote(a,out,note+12,t,d*sp*.95,'triangle',.13*accent,1200);
+  }
+  if(b===2||b===10){
+    const chord=bar===0||bar===1||bar===4?[0,3,7]:(bar===7?[0,4,10]:[0,4,7]);
+    for(const n of chord)musNote(a,out,root+36+n,t,sp*(b===2?1.7:1.15),'triangle',.048,2050);
+  }
+  if((bar===3||last)&&(b===7||b===13||b===15)){
+    const n=(b===7?66:b===13?69:71)+(last?-12:0);
+    musNote(a,out,n,t,sp*(b===13?1.6:.85),'square',.05,1900);
+  }
+}
 function musTick(){const a=AC;if(!a||!MUS.tr)return;const T=MUS.tr,sp=60/T.bpm/4;
   if(MUS.t<a.currentTime-.15)MUS.t=a.currentTime+.02;
   while(MUS.t<a.currentTime+.2){
-    if(T===TRACKS.menu){menuBeat(a,MUS.g,MUS.step++,MUS.t,sp);MUS.t+=sp;continue}
+    if(T===TRACKS.home||T===TRACKS.menu){(T===TRACKS.home?homeBeat:menuBeat)(a,MUS.g,MUS.step++,MUS.t,sp);MUS.t+=sp;continue}
     const s=MUS.step,t=MUS.t,bar=(s>>4)%4,ch=T.root+T.prog[bar],b=s%16;
     if(T.dr){if(b%4===0)musDrum(a,MUS.g,'kick',t,T.dr);if(b===4||b===12)musDrum(a,MUS.g,'snare',t,T.dr);if(b%2===0)musDrum(a,MUS.g,'hat',t,T.dr*(b%4?1:.6))}
     if(b%4===0||b===10)musNote(a,MUS.g,ch-12,t,sp*3,T.bass,.22,T.cut*.5);
     if(b%2===0){const tri=[0,4,7,12,7,4,0,7],iv=T.sc.includes(3)?[0,3,7,12,7,3,0,7]:tri;musNote(a,MUS.g,ch+12+iv[(b/2)%8],t,sp*1.6,T.arp,.06,T.cut)}
     const m=MUS.mel[s%64];if(m!=null)musNote(a,MUS.g,T.root+24+m,t,sp*(s%8===0?3.5:1.8),T.lead,.07,T.cut*1.3);
     MUS.step++;MUS.t+=sp}}
-function playMusic(name){if(!save.music){stopMusic();return}if(MUS.name===name&&MUS.timer)return;const a=ac(true);if(!a)return;stopMusic();
+function playMusic(name){if(!save.music){stopMusic();return}if(MUS.name===name&&MUS.timer)return;const a=ac(true);if(!a)return;stopMusic(name==='home');
   const T=TRACKS[name]||TRACKS.menu;MUS.name=name;MUS.tr=T;MUS.g=a.createGain();MUS.g.gain.value=0;MUS.g.gain.linearRampToValueAtTime(.32,a.currentTime+1.2);MUS.g.connect(a.destination);
-  if(T!==TRACKS.menu){
+  if(T!==TRACKS.menu&&T!==TRACKS.home){
     let seed=[...name].reduce((x,c)=>x*31+c.charCodeAt(0),5)>>>0;const r=()=>((seed=(seed*1103515245+12345)>>>0)%1e4)/1e4;
     const phrase=[];for(let i=0;i<16;i++)phrase.push(i%4===0||r()<.45?T.sc[Math.floor(r()*T.sc.length)]+(r()<.25?12:0):null);
     MUS.mel=[];for(let i=0;i<64;i++){const bar=i>>4;MUS.mel.push(bar===3&&i%16>=8?null:phrase[i%16]!=null?phrase[i%16]+(bar===2&&phrase[i%16]<12?0:0):null)}
   }
   MUS.step=0;MUS.t=a.currentTime+.08;musTick();MUS.timer=setInterval(musTick,60)}
-function stopMusic(){if(MUS.timer){clearInterval(MUS.timer);MUS.timer=null}if(MUS.g&&AC){const g=MUS.g;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(g.gain.value,AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+.4);setTimeout(()=>g.disconnect(),600)}MUS.g=null;MUS.name=null}
+function stopMusic(toHome=false){const fade=MUS.name==='home'||toHome?.065:.4;if(MUS.timer){clearInterval(MUS.timer);MUS.timer=null}if(MUS.g&&AC){const g=MUS.g;g.gain.cancelScheduledValues(AC.currentTime);g.gain.setValueAtTime(g.gain.value,AC.currentTime);g.gain.linearRampToValueAtTime(0,AC.currentTime+fade);setTimeout(()=>g.disconnect(),fade*1000+100)}MUS.g=null;MUS.name=null}
 function musicDuck(on){if(MUS.g&&AC){MUS.g.gain.cancelScheduledValues(AC.currentTime);MUS.g.gain.linearRampToValueAtTime(on?.1:.32,AC.currentTime+.3)}}
-document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(save.sound||save.music)AC.resume()});
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else if(save.sound||save.music)AC.resume().catch(()=>{})});
+addEventListener('pointerup',e=>{if(e.isTrusted&&save.music&&AC&&AC.state!=='running')AC.resume().catch(()=>{})},{passive:true});
+addEventListener('keydown',e=>{if(e.isTrusted&&save.music&&AC&&AC.state!=='running')AC.resume().catch(()=>{})},{passive:true});
 // player's engine: pitch follows speed
 const ENG={o:null};
 function engineTick(){const p=G&&G.player,on=save.sound&&save.eng&&p&&!G.auto&&G.state==='play'&&p.alive&&!p.falling;
@@ -9669,7 +9702,7 @@ $('gAct').onclick=()=>{const c=CAR[gSel];
 $('gBack').onclick=()=>{SFX.click();if(kitDraft)closeKit();else if(ridePage!==null)leaveRide();else ui('home')};
 
 function renderSettings(){$('sNick').value=save.nick||'Гравець';document.querySelectorAll('#mSettings .seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+save[k]))})}
-$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
+$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):screen==='home'?'home':'menu');else stopMusic()}};
 function showFps(){$('fps').style.display=save.fps?'block':'none'}showFps();
 if(save.ctl==null)save.ctl=1;if(save.vib==null)save.vib=1;if(save.joyFix==null)save.joyFix=0;if(save.eng==null)save.eng=0;applyCtl();
 function applyGfx(){if(show.visible)setStudioLighting(true);PR=PRcap();PRfail=99;fxOff=false;renderer.setPixelRatio(PR);resize();const n=save.sh===2?(MOBILE?1536:2048):1024;sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}const nb=save.sh===2?2048:1536;sunS.shadow.mapSize.set(nb,nb);if(sunS.shadow.map){sunS.shadow.map.dispose();sunS.shadow.map=null}setTimeout(bakeShadows,0);
