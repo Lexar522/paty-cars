@@ -1166,7 +1166,7 @@ function loadCarModels(){
     const id=c.id;
     const timeout=setTimeout(()=>{carModelUnavailable.add(id);refresh(id)},15000);
     const fail=e=>{clearTimeout(timeout);carModelUnavailable.add(id);console.warn('car model '+id+' not loaded; fallback remains available in matches',e);refresh(id)};
-    ld.load(`models/${id}.glb?v=${id==='storm'?43:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
+    ld.load(`models/${id}.glb?v=${id==='storm'?44:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
       clearTimeout(timeout);
       try{GLB[id]=parseCarGlb(g.scene)}catch(e){fail(e);return}
       carModelUnavailable.delete(id);
