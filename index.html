@@ -1347,7 +1347,7 @@ function mirrorSlots(id,plan,at,count){
 }
 // Clip a surface in body space. The same intersection point belongs to both
 // edges, even across a sloping window or a long piece of trim.
-function coachSplit(geo,plan,painted,glass,id){
+function coachSplit(geo,plan,painted,glass,id,material){
   const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv,idx=geo.index;
   let cutAway=false;
   const bins=Array.from({length:plan.length+1},()=>[]),lip=plan.map(()=>[]);
@@ -1437,6 +1437,36 @@ function coachSplit(geo,plan,painted,glass,id){
     }
     emit(poly,0);
   }
+  // The replacement Mustang has a second beltline surface welded to
+  // the static shell. It crosses the window opening above the door hull.
+  // Clip only this thin volume in the inspection rig; the stock GLB mesh
+  // remains intact when the doors are closed.
+  const beltSlots=importedStorm&&(painted||material===GLBM.Gloss)?plan.filter(d=>d.side).map(d=>({
+    slot:plan.indexOf(d)+1,
+    planes:[[d.side,0,0,.725],[0,1,.012,.856],[0,-1,-.034,-.932],
+      [0,0,1,-.657],[0,0,-1,-.511],[d.side,.48,0,1.169]]
+  })):[];
+  function splitBelt(poly,start){
+    if(start===beltSlots.length){partition(poly,0);return}
+    const {slot,planes}=beltSlots[start];
+    if(planes.some(f=>poly.every(v=>distance(v,f)<0))){splitBelt(poly,start+1);return}
+    for(const f of planes){
+      const inside=[],rest=[];
+      let a=poly[poly.length-1],da=distance(a,f);
+      for(const b of poly){
+        const db=distance(b,f);
+        if((da<0)!==(db<0)){
+          const t=da/(da-db),edge=a.map((v,k)=>v+(b[k]-v)*t);
+          inside.push(edge);rest.push(edge);
+        }
+        (db<0?rest:inside).push(b);a=b;da=db;
+      }
+      if(rest.length>=3)splitBelt(rest,start+1);
+      if(inside.length<3)return;
+      poly=inside;
+    }
+    emit(poly,slot);
+  }
   const vertices=Array.from({length:p.count},(_,i)=>vertex(i));
   const at=k=>vertices[idx?idx.getX(k):k];
   const count=idx?idx.count:p.count,slots=mirrorSlots(id,plan,at,count);
@@ -1444,7 +1474,7 @@ function coachSplit(geo,plan,painted,glass,id){
     const tri=[at(i),at(i+1),at(i+2)],slot=slots?.get(i);
     if(slot!=null)emit(tri,slot);
     else if(glass&&!sidePane(...tri))partition(tri,firstCover);
-    else partition(tri,0);
+    else splitBelt(tri,0);
   }
   if(!cutAway&&!bins.slice(1).some(bin=>bin.length))return null;
   const pieces=bins.map(bin=>{
@@ -1792,7 +1822,7 @@ const panelCache=new Map();
 function cutCoach(v){
   const plan=v.plan,edges=plan.map(()=>[]),sections=[];
   for(const [i,src] of v.skin.entries()){
-    const g=src.geo.clone().applyMatrix4(src.matrix),res=coachSplit(g,plan,src.o.material===v.paint||(v.id==='storm'&&src.o.material===GLBM.Band),src.glass,v.id);
+    const g=src.geo.clone().applyMatrix4(src.matrix),res=coachSplit(g,plan,src.o.material===v.paint||(v.id==='storm'&&src.o.material===GLBM.Band),src.glass,v.id,src.o.material);
     if(!res)continue;
     sections.push({i,meshes:res.pieces});
     res.lip.forEach((list,k)=>{for(const edge of list)edges[k].push(edge)});
