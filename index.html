@@ -1353,8 +1353,20 @@ function coachSplit(geo,plan,painted,glass,id){
   const bins=Array.from({length:plan.length+1},()=>[]),lip=plan.map(()=>[]);
   const vertex=i=>[p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),uv?uv.getX(i):0,uv?uv.getY(i):0];
   const distance=(a,f)=>a[0]*f[0]+a[1]*f[1]+a[2]*f[2]-f[3];
+  const importedStorm=id==='storm'&&GLB.storm?.spec.prototype?.includes('Sketchfab');
   function emit(poly,slot){
-    for(let i=2;i<poly.length;i++)bins[slot].push(poly[0],poly[i-1],poly[i]);
+    for(let i=2;i<poly.length;i++){
+      const a=poly[0],b=poly[i-1],c=poly[i];
+      if(importedStorm){
+        // Multiple intersecting cut planes can create coincident/sliver
+        // triangles at the imported door seam. Never send these to the GPU.
+        const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+        const vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+        const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+        if(nx*nx+ny*ny+nz*nz<1e-14)continue;
+      }
+      bins[slot].push(a,b,c);
+    }
   }
   // A door and its window occupy different parts of the shell. Bound
   // metal at the beltline. Above it only the side pane may follow the hinge.
@@ -1598,9 +1610,16 @@ function cabinFrame(v){
     for(const d of doors){
       const s=d.side,lo=d.lo+d.wrap,hi=d.hi,l=hi-lo,z=(lo+hi)*.5;
       const foot=Math.max(sill,d.y+.028);
+      const importedStorm=id==='storm'&&GLB.storm?.spec.prototype?.includes('Sketchfab');
+      if(importedStorm){
+        B(rubber,.109,foot-d.y+.028,l,s*(inner+.029),(foot+d.y-.028)*.5,z);
+        B(0x343b47,.048,.009,l*.80,s*(inner+.035),foot+.001,z);
+        B(0x17181c,.010,.008,l*.72,s*(inner+.052),foot+.004,z);
+      }else{
       B(rubber,.139,foot-d.y+.045,l,s*(inner+.039),(foot+d.y-.045)*.5,z);
       B(steel,.075,.014,l*.84,s*(inner+.045),foot+.002,z);
       B(0x17181c,.013,.012,l*.76,s*(inner+.063),foot+.006,z);
+      }
 
       if(d.post!==null){
         const dz=d.post;
@@ -1635,8 +1654,31 @@ function coachTrim(v,d,edges,sections,index){
     }
     // Return the clipped rim all the way to the inner face. Separate
     // returns on the body remain when the door is torn from its hinges.
+    const importedStorm=id==='storm'&&GLB.storm?.spec.prototype?.includes('Sketchfab');
+    const seenRim=new Set();
     for(const [a,b,glass] of edges){
       const high=glass;
+      if(importedStorm&&!high){
+        // The imported Mustang has a narrow painted door return. Avoid a
+        // single broad, flat face from its curved outer skin to the card.
+        const key=p=>p.slice(0,3).map(v=>Math.round(v*100000)).join(',');
+        const A=key(a),B=key(b),pair=A<B?A+';'+B:B+';'+A;
+        if(A===B||seenRim.has(pair))continue;seenRim.add(pair);
+        const midY=(d.y+d.h)*.5,midZ=(d.hi+d.lo)*.5;
+        const ring=(p,t,bias)=>[p[0]+(x-p[0])*t,p[1]+(midY-p[1])*bias,p[2]+(midZ-p[2])*bias];
+        const sa=ring(a,.16,.010),sb=ring(b,.16,.010);
+        const ra=ring(a,.55,.019),rb=ring(b,.55,.019);
+        const ia=ring(a,1,0),ib=ring(b,1,0);
+        skin.quad(0x202530,a,b,sb,sa);
+        skin.quad(0x171b23,sa,sb,rb,ra);
+        skin.quad(0x11151c,ra,rb,ib,ia);
+        const fa=ring(a,.12,.007),fb=ring(b,.12,.007);
+        const ga=ring(a,.50,.023),gb=ring(b,.50,.023);
+        body.quad(0x202530,a,b,fb,fa);
+        body.quad(0x141820,fa,fb,gb,ga);
+        body.quad(seal,ga,gb,[x-s*.027,b[1],b[2]],[x-s*.027,a[1],a[2]]);
+        continue;
+      }
       const back=p=>[high?p[0]-s*.023:x,p[1],p[2]];
       const A=back(a),B=back(b);
       skin.quad(high?black:slate,a,b,B,A);
