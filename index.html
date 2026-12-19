@@ -2015,6 +2015,19 @@ function buildCar(id,color){
         for(let i=0;i<4;i++)block(trim,.264,.006,.008,seat,y+.08+.061*i,z-.061-.012*i,-.192);
         if(bench&&!classic)pad(hide,.219,.119,.104,s*w*.54,y+.371,rear-.025);
       }
+      if(id==='storm'){
+        // The GLB is an exterior shell. Close its cabin with opaque, fixed
+        // floor and rear cargo trim instead of darkening the window glass.
+        const rearDeck=back-.159,bulkhead=back+.49,deckHeight=belt-.10;
+        block(coal,xb*1.82,.070,front-rearDeck+.11,0,carpet-.047,(front+rearDeck+.11)/2);
+        block(coal,xb*1.73,deckHeight-carpet,.055,0,(carpet+deckHeight)/2,bulkhead);
+        block(hide,xb*1.73,.062,bulkhead-rearDeck,0,deckHeight-.031,(bulkhead+rearDeck)/2);
+        const firewall=front+.044,firewallTop=belt-.05;
+        block(coal,xb*1.82,firewallTop-carpet,.063,0,(carpet+firewallTop)/2,firewall);
+        for(const side of [-1,1]){
+          block(hide,.047,.562,bulkhead-rearDeck,side*(xb-.109),carpet+.269,(bulkhead+rearDeck)/2);
+        }
+      }
       if(id==='bolt'){
         // Fixed cowl and firewall span the gap between the dash, jambs and carpet.
         const wall=.688,top=belt-.051;
