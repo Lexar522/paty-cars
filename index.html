@@ -681,7 +681,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.32',VER_D='20.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.33',VER_D='20.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -7615,13 +7615,14 @@ function opponentHealth(c){
     if(last===hp&&maximum===c.maxHp&&lastTint===tint)return;
     last=hp;maximum=c.maxHp;lastTint=tint;
     x.clearRect(0,0,64,28);
-    rect(0,0,64,28,7,'#080e1bf5');
+    rect(0,0,64,28,7,'#344863ad');
+    x.save();x.shadowColor='#081327eb';x.shadowBlur=5;x.shadowOffsetY=2;
     x.fillStyle='#fff';x.textAlign='center';x.font='bold 11px Rubik,sans-serif';
     x.fillText(c.name,32,8,57);
-    rect(4,17,36,7,3.5,'#485165');
+    rect(4,17,36,7,3.5,'#1c2a4199');
     if(f>0){const w=Math.max(2,36*f);rect(4,17,w,7,Math.min(w/2,3.5),tint)}
-    x.fillStyle=f<=.3?'#ff858c':'#fff';x.font='bold 10px Rubik,sans-serif';
-    x.fillText(String(hp),51.5,21,19);tx.needsUpdate=true
+    x.fillStyle=f<=.3?'#ffb3af':'#fff';x.font='bold 10px Rubik,sans-serif';
+    x.fillText(String(hp),51.5,21,19);x.restore();tx.needsUpdate=true
   };
   c.updateHealth()
 }
