@@ -681,7 +681,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.29',VER_D='20.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.30',VER_D='20.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -11184,7 +11184,7 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(roof?2:1.55,roof?1.2:1.1);
   return new THREE.MeshStandardMaterial({map:t,roughness:roof?.5:.91,metalness:roof?.22:0})
  }
- const ashlar=course(false),tiles=course(true),moss=std(0x58613b),basalt=std(0x363c41),verdigris=std(0x497169,{metalness:.3}),ivory=std(0xc5bd9d);
+ const ashlar=course(false),tiles=course(true),basalt=std(0x363c41),verdigris=std(0x497169,{metalness:.3}),ivory=std(0xc5bd9d);
  const litGlass=lit(0xffbf65);
  const lid=new THREE.MeshStandardMaterial({roughness:.88,map:canvasTex(256,512,c=>{
   c.fillStyle='#959388';c.fillRect(0,0,256,512);
@@ -11194,6 +11194,14 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   c.strokeStyle='#4b4d45';c.lineWidth=4;c.strokeRect(9,9,238,494);c.strokeRect(19,19,218,474);
   for(let i=0;i<5;i++){c.beginPath();let x=R()*256,y=R()*512;c.moveTo(x,y);
    for(let j=0;j<10;j++){x+=R()*32-11;y+=R()*29-7;c.lineTo(x,y)}c.lineWidth=1.6;c.stroke()}
+  const lichen=surfaceSeed('abbey:lichen');
+  for(let i=0;i<36;i++){
+   const x=i%2?lichen()*34:256-lichen()*34,y=lichen()*512;
+   for(let j=0;j<30;j++){
+    c.fillStyle=['#525c3599','#87905288','#393e2f80'][j%3];
+    c.beginPath();c.arc(x+lichen()*30-15,y+lichen()*46-23,1+lichen()*5,0,6.29);c.fill()
+   }
+  }
  })});
  function vigil(p,x,y,z){
   const a=group(p,x,y,z);
@@ -11270,17 +11278,11 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   else brick(a,cap,0,h,0,1.2,.23,.49);
   brick(a,basalt,0,h-.16,.21,.095,.64,.04);brick(a,basalt,0,h-.04,.21,.47,.09,.04);
   for(let k=0;k<3;k++)brick(a,slate,0,.42+.12*k,.21,.52+.07*k,.046,.042);
-  brick(a,ashlar,0,.09,1.19,1.29,.18,2);brick(a,moss,.19,.2,1.66,.47,.085,.47);
+  brick(a,ashlar,0,.09,1.19,1.29,.18,2);
   for(const d of [-.22,0,.22])oval(a,d?ivory:brass,.15+d,.33,1.66,.11,.14,.12)
  }
  for(const [x,z,w,d,,type] of ZD.grave.rects){
-  const p=group(g,x,0,z);index++;
-  brick(p,basalt,0,.095,0,2*w,.19,2*d);
-  brick(p,earth,0,.225,0,2*w-.21,.11,2*d-.21);
-  for(const s of [-1,1]){
-   for(let j=0,n=Math.ceil(w*1.2);j<n;j++)brick(p,j%3?slate:stone,-w+(j+.5)*2*w/n,.245,s*(d-.11),2*w/n-.045,.19+R()*.14,.24);
-   for(let j=0,n=Math.ceil(d*1.2);j<n;j++)brick(p,j%3?slate:stone,s*(w-.11),.268,-d+(j+.5)*2*d/n,.24,.23,2*d/n-.06)
-  }
+  const p=group(g,x,-.31,z);index++;
   if(type!=='vault')lantern(x-Math.sign(x)*(w-.31),z-Math.sign(z)*(d-.31),2.1);
   if(z>0)p.rotation.y=Math.PI;
   if(type==='chapel'){chapel(p);vigil(p,-1.44,.88,3.29);vigil(p,1.44,.88,3.29)}
@@ -11306,7 +11308,7 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
      brick(a,ashlar,0,.43,0,1.56,.86,3.99);brick(a,basalt,0,.89,0,1.7,.095,4.13);brick(a,lid,0,1.01,0,1.72,.17,4.21);
      for(const s of [-1,1])for(const t of [-1,1])mesh(a,cyl(.06,.06,.06,7),brass,s*.69,1.11,t*1.86);
      if(j===0)vigil(a,.05,1.1,1.62);
-     for(let k=0;k<6;k++)oval(a,moss,.77*(j%2?1:-1),1.1,-1.7+.3*k,.16,.08,.23);
+
      brick(a,slate,0,1.139,0,.21,.12,2.69);brick(a,slate,0,1.139,-.51,1.18,.12,.19)
     }
    }else{
@@ -11315,17 +11317,42 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
      const u=(2*j/n-1)*(L-.55),h=.89+R()**2*2.52;
      brick(p,ashlar,u,.31+h*.5,-.35,(2*L-1)/n-.08,h,1.17);
      brick(p,cap,u,h+.33,-.35,(2*L-1)/n,.17,1.28);
-     oval(p,moss,u,h+.46,-.26,.53,.18,.43);
+
      oval(p,stone,u,.48,.69,.53,.34,.45).rotation.z=R()
     }
     if(L>4)burial(p,.06,1.06,1.57,.79);
     vigil(p,-L+.7,.35,.97)
    }
   }
-  for(let i=0;i<17;i++){
-   const a=R()*6.28,dx=(w-.21)*Math.cos(a),dz=(d-.21)*Math.sin(a);
-   oval(g,i%4?moss:earth,x+dx,.37,z+dz,.19+R()*.34,.13+R()*.32,.23+R()*.26)
+
+ }
+
+ // Plant in world coordinates so rotated masonry never rotates its bed.
+ const verge=[],sow=surfaceSeed('abbey:verge');
+ {
+  const pos=[],rgb=[],root=new THREE.Color(0x302d1b);
+  const tips=[0x92934e,0x697f42,0xb5a267,0x859752,0x526638].map(v=>new THREE.Color(v));
+  for(const [x,z,w,d] of ZD.grave.rects){
+   for(let j=0;j<9*(w+d);j++){
+    const side=sow()*(w+d)<w,s=sow()<.5?-1:1,t=sow()*2-1;
+    const inset=sow()*.98-.29;
+    const X=x+(side?t*(w-.24):s*(w-inset)),Z=z+(side?s*(d-inset):t*(d-.24));
+    const size=.23+sow()**2*.48;
+    verge.push([X,Z,size]);
+    for(let i=0;i<8;i++){
+     const a=sow()*6.283,b=.04+sow()*.045,h=size*(.5+sow()*.75);
+     const u=Math.cos(a),v=Math.sin(a),px=X+u*sow()*.19,pz=Z+v*sow()*.19;
+     const tip=tips[sow()*tips.length|0];
+     pos.push(px-v*b,.01,pz+u*b,px+v*b,.01,pz-u*b,px+u*h*.68,h,pz+v*h*.68);
+     rgb.push(root.r,root.g,root.b,root.r,root.g,root.b,tip.r,tip.g,tip.b)
+    }
+   }
   }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  geo.computeVertexNormals();
+  mesh(g,geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),0,0,0).userData.keep=true
  }
 
  for(let k=0;k<4;k++){
@@ -11349,37 +11376,7 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   const path=(pts,size,col)=>{
    c.lineWidth=size;c.strokeStyle=col;c.beginPath();for(const [x,z] of pts)c.lineTo(x,z);c.stroke()
   };
-  c.fillStyle='#414937';c.fillRect(-44,-44,88,88);
-  for(let i=0;i<8800;i++)disc(R()*88-44,R()*88-44,.1+R()**3*1.6,['#73724e38','#1c241f47','#9b7e4627','#273d2838'][i%4]);
-  const lanes=[
-   [[-39,-38],[-12,-39],[18,-38],[38,-38],[39,-13],[38,12],[38,38]],
-   [[0,-42],[-1,-28],[0,-16],[0,-9],[0,0]],
-   [[-43,0],[-31,-1],[-24,0],[-13,0],[0,0]],
-   [[-38,-21],[-30,-20],[-21,-22],[-13,-18],[-4,-17],[4,-18],[17,-19],[26,-20],[38,-21]],
-   [[-20,-38],[-21,-27],[-19,-21],[-15,-15],[-15,-9],[-9,-3],[-5,0]],
-   [[-38,-5],[-28,-5],[-26,-15],[-22,-21]],
-   [[18,-38],[18,-27],[19,-20],[20,-10],[17,-6],[8,-5],[4,0]],
-   [[38,-22],[31,-17],[30,-7],[28,-2],[23,0]]
-  ];
   c.lineCap=c.lineJoin='round';
-  for(let k=0;k<2;k++){
-   for(const [j,lane] of lanes.entries()){
-    const width=j<3?6.6:4.7;
-    path(lane,width+1.6,'#241f1dd0');path(lane,width+.92,'#776a54');path(lane,width,'#373433');
-   }c.rotate(Math.PI)
-  }
-  // Rasterise the same bent lanes as a clipping path. No grid lines between gardens.
-  c.save();c.beginPath();
-  for(let k=0;k<2;k++){
-   for(const [j,lane] of lanes.entries())for(let i=1;i<lane.length;i++){
-    const [x,z]=lane[i-1],[a,b]=lane[i],len=Math.hypot(a-x,b-z),r=j<3?3.3:2.35;
-    c.save();c.translate(x,z);c.rotate(Math.atan2(b-z,a-x));c.rect(0,-r,len,r*2);
-    for(const q of [0,len]){c.moveTo(q+r,0);c.arc(q,0,r,0,Math.PI*2)}c.restore()
-   }c.rotate(Math.PI)
-  }
-  c.clip();
-  const baseLayer=c,buf=document.createElement('canvas');buf.width=w;buf.height=h;
-  c=buf.getContext('2d');c.translate(w/2,h/2);c.scale(u,u);
   c.fillStyle='#353232';c.fillRect(-44,-44,88,88);
   for(let j=0;j<110;j++){
    const z=j*.82-44;
@@ -11393,8 +11390,33 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
     x+=l
    }
   }
-  c=baseLayer;c.setTransform(1,0,0,1,0,0);c.drawImage(buf,0,0);
-  buf.width=buf.height=1;c.restore();
+  // Layer soft soil, turf and scattered grit over intact flagstones.
+  function dab(x,z,r,col){
+   const f=c.createRadialGradient(x,z,0,x,z,r);
+   f.addColorStop(0,col);f.addColorStop(.52,col+'ac');f.addColorStop(1,col+'00');
+   c.fillStyle=f;c.fillRect(x-r,z-r,r*2,r*2)
+  }
+  for(const [x,z,w,d] of ZD.grave.rects){
+   for(let j=0;j<2;j++){
+    const nx=Math.ceil(w*1.6),nz=Math.ceil(d*1.6);
+    for(let i=0;i<=nx;i++)for(let k=0;k<=nz;k++){
+     const X=x+(2*i/nx-1)*(w-.51)+R()*.48-.24,Z=z+(2*k/nz-1)*(d-.51)+R()*.48-.24;
+     dab(X,Z,j?1.12+R()*.87:1.75+R()*1.08,j?['#43472c','#414830','#373826','#55533b'][R()*4|0]:'#483b31')
+    }
+   }
+   dab(x,z,Math.max(w,d)*1.12,'#242721')
+  }
+  for(const [x,z,r] of verge){
+   dab(x,z,.44+r*1.3,R()<.52?'#353822':'#525734');
+   for(let k=0;k<23;k++){
+    const X=x+(R()-R())*1.55,Z=z+(R()-R())*1.55;
+    disc(X,Z,.045+R()*.13,['#322c258b','#74634293','#60692f8b','#292b2380'][k%4]);
+    if(k%3===0)path([[X,Z],[X+R()*.27-.13,Z-.07-R()*.19]],.055,'#a09c5699')
+   }
+   if(R()<.27){
+    disc(x+.04,z+.06,.15,'#20191599');disc(x,z,.13,'#6b6458');disc(x-.04,z-.04,.075,'#9b9481')
+   }
+  }
   // Concentric stone courses, brass compass inlay and eight worn spokes.
   disc(0,0,8.35,'#312f2d');
   for(let j=1;j<=9;j++){
@@ -11409,7 +11431,7 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   disc(0,0,1.23,'#a58856');disc(0,0,1,'#363e42');
   for(let i=0;i<18000;i++)disc(R()*88-44,R()*88-44,.06+R()**4*.66,i%2?'#29261628':'#b8b59718');
   for(const [x,z,w,d] of ZD.grave.rects){
-   for(let j=10;j>=0;j--){const a=j*.17;c.fillStyle='rgba(8,12,16,.088)';c.fillRect(x-w-a,z-d-a,2*(w+a),2*(d+a))}
+
    for(let i=0;i<110;i++){
     const a=R()*6.28,b=1+R()*.48,dx=x+Math.cos(a)*(w+.4)*b,dz=z+Math.sin(a)*(d+.4)*b;
     c.fillStyle=['#b0783dcc','#856233cc','#c69b52ab','#556233da'][i%4];c.beginPath();c.ellipse(dx,dz,.08+R()*.15,.063,R()*3,0,7);c.fill()
