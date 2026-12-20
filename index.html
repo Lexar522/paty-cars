@@ -681,7 +681,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.30',VER_D='20.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.31',VER_D='20.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -11335,13 +11335,14 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   for(const [x,z,w,d] of ZD.grave.rects){
    for(let j=0;j<9*(w+d);j++){
     const side=sow()*(w+d)<w,s=sow()<.5?-1:1,t=sow()*2-1;
-    const inset=sow()*.98-.29;
+    const corner=Math.max(0,Math.abs(t)*(side?w:d)-(side?w:d)+1.15);
+    const inset=.15+sow()*.53+.48*corner*corner;
     const X=x+(side?t*(w-.24):s*(w-inset)),Z=z+(side?s*(d-inset):t*(d-.24));
-    const size=.23+sow()**2*.48;
+    const size=.14+sow()**2*.26;
     verge.push([X,Z,size]);
     for(let i=0;i<8;i++){
-     const a=sow()*6.283,b=.04+sow()*.045,h=size*(.5+sow()*.75);
-     const u=Math.cos(a),v=Math.sin(a),px=X+u*sow()*.19,pz=Z+v*sow()*.19;
+     const a=sow()*6.283,b=.027+sow()*.033,h=size*(.5+sow()*.75);
+     const u=Math.cos(a),v=Math.sin(a),px=X+u*sow()*.13,pz=Z+v*sow()*.13;
      const tip=tips[sow()*tips.length|0];
      pos.push(px-v*b,.01,pz+u*b,px+v*b,.01,pz-u*b,px+u*h*.68,h,pz+v*h*.68);
      rgb.push(root.r,root.g,root.b,root.r,root.g,root.b,tip.r,tip.g,tip.b)
@@ -11390,31 +11391,35 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
     x+=l
    }
   }
-  // Layer soft soil, turf and scattered grit over intact flagstones.
-  function dab(x,z,r,col){
-   const f=c.createRadialGradient(x,z,0,x,z,r);
-   f.addColorStop(0,col);f.addColorStop(.52,col+'ac');f.addColorStop(1,col+'00');
-   c.fillStyle=f;c.fillRect(x-r,z-r,r*2,r*2)
-  }
+  // Keep the garden edge close to the obstacle. A narrow feather softens the turf.
   for(const [x,z,w,d] of ZD.grave.rects){
-   for(let j=0;j<2;j++){
-    const nx=Math.ceil(w*1.6),nz=Math.ceil(d*1.6);
-    for(let i=0;i<=nx;i++)for(let k=0;k<=nz;k++){
-     const X=x+(2*i/nx-1)*(w-.51)+R()*.48-.24,Z=z+(2*k/nz-1)*(d-.51)+R()*.48-.24;
-     dab(X,Z,j?1.12+R()*.87:1.75+R()*1.08,j?['#43472c','#414830','#373826','#55533b'][R()*4|0]:'#483b31')
-    }
+   const radius=Math.min(w,d)*.49;
+   function bed(pad){
+    const l=x-w-pad,r=x+w+pad,t=z-d-pad,b=z+d+pad,a=radius+pad;
+    c.beginPath();c.moveTo(l+a,t);c.arcTo(r,t,r,b,a);c.arcTo(r,b,l,b,a);
+    c.arcTo(l,b,l,t,a);c.arcTo(l,t,r,t,a);c.closePath()
    }
-   dab(x,z,Math.max(w,d)*1.12,'#242721')
+   c.save();
+   for(let j=8;j>=0;j--){
+    bed(.07+j*.072);c.fillStyle=j>3?'#4436242e':'#43372868';c.fill()
+   }
+   bed(.04);c.fillStyle='#484e33';c.fill();c.clip();
+   for(let k=0;k<32*w*d;k++){
+    const X=x+(2*R()-1)*w,Z=z+(2*R()-1)*d;
+    disc(X,Z,.05+R()**3*.62,['#2527164a','#9381422c','#28392252','#84895232'][k%4]);
+    path([[X,Z],[X+R()*.17-.08,Z-R()*.17]],.046,'#96995173')
+   }
+   c.restore()
   }
   for(const [x,z,r] of verge){
-   dab(x,z,.44+r*1.3,R()<.52?'#353822':'#525734');
-   for(let k=0;k<23;k++){
-    const X=x+(R()-R())*1.55,Z=z+(R()-R())*1.55;
-    disc(X,Z,.045+R()*.13,['#322c258b','#74634293','#60692f8b','#292b2380'][k%4]);
-    if(k%3===0)path([[X,Z],[X+R()*.27-.13,Z-.07-R()*.19]],.055,'#a09c5699')
+   disc(x,z,r*.72,'#22231755');
+   for(let k=0;k<10;k++){
+    const X=x+(R()-R())*.46,Z=z+(R()-R())*.46;
+    disc(X,Z,.037+R()*.081,['#322c258b','#74634293','#60692f8b','#292b2380'][k%4]);
+    path([[X,Z],[X+R()*.19-.095,Z-.04-R()*.12]],.046,'#a09c5699')
    }
-   if(R()<.27){
-    disc(x+.04,z+.06,.15,'#20191599');disc(x,z,.13,'#6b6458');disc(x-.04,z-.04,.075,'#9b9481')
+   if(R()<.12){
+    disc(x+.03,z+.04,.105,'#20191599');disc(x,z,.09,'#6b6458');disc(x-.03,z-.03,.048,'#9b9481')
    }
   }
   // Concentric stone courses, brass compass inlay and eight worn spokes.
@@ -11432,9 +11437,9 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   for(let i=0;i<18000;i++)disc(R()*88-44,R()*88-44,.06+R()**4*.66,i%2?'#29261628':'#b8b59718');
   for(const [x,z,w,d] of ZD.grave.rects){
 
-   for(let i=0;i<110;i++){
-    const a=R()*6.28,b=1+R()*.48,dx=x+Math.cos(a)*(w+.4)*b,dz=z+Math.sin(a)*(d+.4)*b;
-    c.fillStyle=['#b0783dcc','#856233cc','#c69b52ab','#556233da'][i%4];c.beginPath();c.ellipse(dx,dz,.08+R()*.15,.063,R()*3,0,7);c.fill()
+   for(let i=0;i<32;i++){
+    const a=R()*6.28,b=.79+R()*.27,dx=x+Math.cos(a)*w*b,dz=z+Math.sin(a)*d*b;
+    c.fillStyle=['#b0783dcc','#856233cc','#c69b52ab','#556233da'][i%4];c.beginPath();c.ellipse(dx,dz,.056+R()*.083,.042,R()*3,0,7);c.fill()
    }
   }
   c.restore()
@@ -11765,8 +11770,6 @@ if(mapGroups.toys){bakeContact(mapGroups.toys,0);const bb=new THREE.Box3();mapGr
    const a=R()*6.28;tuft((FPOND.rx+.24)*Math.cos(a),(FPOND.rz+.24)*Math.sin(a),i%4===0)
   }
   if(key==='vine')for(const [a,z,b] of VSEGS)for(let x=a+.25;x<b;x+=.78)tuft(x,z+(R()-.5)*.8,false);
-  if(key==='grave')for(const [x,z,w,d] of ZD.grave.rects.slice(0,55))
-   for(const s of [-1,1])tuft(x+s*w,z+d+.12,false)
  });
  batch(beachTop,'tideline',(part,R)=>{
   for(let i=0;i<132;i++){
