@@ -683,7 +683,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.45',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.46',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1460,12 +1460,12 @@ const stormDoorCut=stormDoorEdge.map(([z,y],i)=>{
 // Body-space sill, belt, half width, roofline, door seams, rear arch relief,
 // then hinge Z, nose Z, hood widths, pivot Y, cut floor, engine and bay rim.
 const passengerPanels={
- compact:[.22,.967,.69,1.37,[-.85,.72],.13,[1.22,1.66,.47,.36,.95,.635,'I4',.664]],
+ compact:[.22,.967,.69,1.37,[-1.315,-.355,.73],.475,[1.22,1.66,.47,.36,.95,.635,'I4',.664]],
  coupe:[.23,.89,.84,1.34,[-.71,.89],0,[.91,2.14,.63,.54,.945,.81,'I6',.828]],
  hatchback:[.25,1.04,.824,1.44,[-1.28,-.391,.89],.31,[1.21,2.04,.59,.46,1.079,.795,'I4',.816]],
  minivan:[.285,1.143,.819,1.64,[-1.12,.18,1.08],.23,[1.59,2.19,.58,.47,1.16,.889,'V6',.92]],
  offroad:[.432,1.165,.8,1.58,[-.71,.602],.06,[.67,1.88,.512,.487,1.18,1.027,'I6',1.056]],
- pickup:[.36,1.014,.745,1.44,[-.525,1.097],0,[1.27,2.17,.54,.48,1.077,.938,'V8',.971]],
+ pickup:[.36,1.014,.745,1.44,[-.595,.05,1.065],.06,[1.27,2.17,.54,.48,1.077,.938,'V8',.971]],
  sedan:[.21,.953,.85,1.37,[-1.27,-.319,.94],.322,[1.105,2.136,.604,.493,.975,.786,'V6',.819]],
  sport:[.15,.745,.822,1.05,[-.588,.815],0,[1.16,1.94,.459,.37,.796,.531,'',.562]],
  suv:[.36,1.15,.835,1.635,[-1.16,-.19,.946],.311,[1.119,2.19,.651,.571,1.254,1.036,'V8',1.066]],
@@ -1478,6 +1478,85 @@ for(const [key,[sill,belt,w,cap,edges,wrap,hood]] of Object.entries(passengerPan
  lidPlans[id]=[hood];
  passengerCabin[id]=[w,belt,back,front];
 }
+// Orthographic profiles measured against the factory paint UVs at 200 px/m.
+// Each row gives image height, trailing edge, leading edge. Keep both sides
+// of a shared door seam coincident, including at the wheel arch.
+const coachProfiles={
+ compact:[
+ [[95,37,229],[131,41,231],[155,51,231],[167,63,231],[171,86,231],[181,104,231],[199,119,231],[219,126,230],[241,132,230]],
+ [[100,229,446],[118,230,449],[156,231,449],[205,231,445],[242,230,438]]],
+ coupe:[[[120,166,418],[135,162,428],[154,159,433],[181,159,434],[245,163,430]]],
+ hatchback:[
+ [[81,40,231],[113,41,235],[121,48,236],[132,69,237],[146,88,239],[162,104,240],[182,116,241],[206,123,241],[231,128,241],[235,135,241]],
+ [[88,232,460],[117,235,467],[142,239,471],[166,240,471],[199,241,468],[235,241,463]]],
+ minivan:[
+ [[65,120,339],[120,122,339],[181,125,338],[246,133,337]],
+ [[68,339,530],[95,339,533],[177,338,532],[208,338,520],[246,337,511]]],
+ offroad:[[[62,200,395],[81,200,399],[117,201,399],[183,229,399]]],
+ pickup:[
+ [[90,181,310],[155,184,311],[227,193,311]],
+ [[92,310,513],[127,311,518],[164,311,518],[227,311,509]]],
+ sedan:[
+ [[98,77,249],[112,73,250],[148,74,250],[163,90,250],[184,103,251],[210,113,251],[241,118,251]],
+ [[99,249,470],[114,250,478],[134,250,479],[197,251,479],[241,251,476]]],
+ sport:[[[149,177,419],[154,179,428],[160,185,432],[174,197,434],[203,222,433],[226,243,430],[245,260,426]]],
+ suv:[
+ [[61,86,260],[90,80,260],[121,80,260],[137,100,260],[159,118,260],[186,130,260],[220,137,260]],
+ [[66,260,480],[96,260,486],[130,260,488],[169,260,485],[220,260,478]]],
+ wagon:[
+ [[103,77,252],[150,77,252],[165,94,252],[187,108,253],[213,116,253],[241,120,253]],
+ [[104,252,472],[119,252,480],[148,252,481],[241,253,478]]]
+};
+// Centreline distance and half-width, following the shoulders and rounded nose.
+const bonnetProfiles={
+ compact:[[1.21,.57],[1.45,.52],[1.565,.426],[1.592,.315],[1.601,0]],
+ coupe:[[.93,.715],[1.53,.686],[1.97,.659],[2.075,.61],[2.126,.41],[2.139,0]],
+ hatchback:[[1.215,.63],[1.76,.592],[1.95,.49],[2.01,.36],[2.046,0]],
+ minivan:[[1.65,.71],[1.96,.663],[2.107,.604],[2.145,.53],[2.165,0]],
+ offroad:[[.67,.445],[1.696,.428],[1.79,.402],[1.835,.33],[1.85,0]],
+ pickup:[[1.316,.56],[1.93,.53],[2.105,.499],[2.16,.41],[2.182,0]],
+ sedan:[[1.146,.649],[1.71,.535],[2.091,.434],[2.13,.37],[2.146,0]],
+ sport:[[1.17,.458],[1.45,.389],[1.77,.346],[1.802,.32],[1.816,0]],
+ suv:[[1.182,.638],[1.765,.601],[2.05,.56],[2.147,.49],[2.176,0]],
+ wagon:[[1.146,.649],[1.71,.535],[2.091,.434],[2.13,.37],[2.146,0]]
+};
+// Piecewise linear clipping permits concave seams. Subdivide only triangles
+// spanning a bend. Band boundaries are never exposed as panel returns.
+function profileCut(d,rows,axis,lateral,depth){
+ const first=rows[0],last=rows[rows.length-1];
+ const plane=(a,b,c)=>{const f=[0,0,0,c];f[axis]=a;f[lateral]=b;return f};
+ d.cut=[depth,plane(1,0,first[0]),plane(-1,0,-last[0])];
+ const bounds=[...d.cut,plane(0,1,Math.min(...rows.map(r=>r[1]))),plane(0,-1,-Math.max(...rows.map(r=>r[2])))];
+ const bands=rows.slice(1).map((r,i)=>{
+   const q=rows[i],cuts=d.cut.slice();
+   for(const j of [1,2]){
+     const m=(r[j]-q[j])/(r[0]-q[0]),s=j===1?1:-1;
+     cuts.push(plane(-s*m,s,s*(q[j]-m*q[0])))
+   }
+   return {end:r[0],cuts}
+ });
+ d.profile={axis,bounds,bands};
+}
+function fitCoach(id,plan){
+ const key=id.slice(3),doors=coachProfiles[key];
+ if(!doors)return plan;
+ for(const d of plan){
+   if(!d.side){
+     const rows=bonnetProfiles[key].map(([z,w])=>[z,-w,w]);
+     d.left=rows[0][2];d.right=rows.at(-2)[2];d.z=d.pivot[2]=rows[0][0];d.end=rows.at(-1)[0];
+     profileCut(d,rows,2,0,[0,1,0,d.floor]);continue
+   }
+   const rows=doors[d.front?doors.length-1:0].map(([y,l,r])=>[(300-y)/200,(l-300)/200,(r-300)/200]).reverse();
+   const base=rows[0],top=rows.at(-1);
+   d.y=base[0];d.h=top[0];d.lo=top[1];d.hi=top[2];d.wrap=base[1]-d.lo;
+   if(!d.front)d.post=d.hi;
+   d.pivot=[d.side*(d.w-.019),d.h,d.hi-.012];
+   d.contour=rows.map(([y,l])=>[l,y]).concat(rows.slice().reverse().map(([y,l,r])=>[r,y]));
+   profileCut(d,rows,1,2,[d.side,0,0,d.w*.574]);
+ }
+ return plan
+}
+
 function panelPlan(id){
   const plan=[],drop=id==='e55'?.036:0;
   if(doorPlans[id])for(const side of [-1,1]){
@@ -1520,7 +1599,7 @@ function panelPlan(id){
     plan.push({key:dir>0?'bonnet':'deck',side:0,dir,z,end,left,right,h,floor,engine,cut,lip:lip-drop,
       pivot:[0,h,id==='van'?-2.057:z],swing:id==='van'?1.43:-dir*1.14});
   }
-  return plan;
+  return fitCoach(id,plan);
 }
 // The sloping window plane passes through some mirror housings. Keep
 // connected hardware intact, including the stalk, lens and painted shell.
@@ -1585,7 +1664,7 @@ function passengerSlots(id,plan,at,count,glass){
    if(glass){
      if(door&&min[0]*max[0]>0&&min[1]>door.h-.08&&max[1]>door.h+.11){
        const rear=plan.find(d=>d.side===side&&!d.front);
-       const seam={gp_hatchback:-.39,gp_sedan:-.32,gp_wagon:-.32,gp_minivan:.18,gp_suv:-.19}[id];
+       const seam=rear?.hi;
        const target=rear&&z<seam?rear:door;
        if((id==='gp_sedan'||z>=target.lo-.025)&&z<=target.hi+.025)slot=1+plan.indexOf(target)
      }
@@ -1631,7 +1710,30 @@ function coachSplit(geo,plan,painted,glass,id){
   }
   function partition(poly,start){
     next:for(let i=start;i<plan.length;i++){
-      const cuts=cutsByPart[i];
+      let cuts=cutsByPart[i];
+      const profile=plan[i].profile;
+      if(profile&&!glass){
+        const {axis,bounds,bands}=profile;
+        for(const f of bounds)if(poly.every(v=>distance(v,f)<0))continue next;
+        const u=poly.map(v=>v[axis]),lo=Math.min(...u),hi=Math.max(...u);
+        for(let j=0;j<bands.length;j++){
+          const {end,cuts:local}=bands[j];
+          if(j===bands.length-1||hi<=end+1e-8){cuts=local;break}
+          if(lo>=end-1e-8)continue;
+          const low=[],high=[];
+          let a=poly[poly.length-1];
+          for(const b of poly){
+            if((a[axis]<end&&b[axis]>end)||(a[axis]>end&&b[axis]<end)){
+              const t=(end-a[axis])/(b[axis]-a[axis]),pt=a.map((v,k)=>v+(b[k]-v)*t);
+              pt[axis]=end;low.push(pt);high.push(pt)
+            }
+            if(b[axis]<=end)low.push(b);
+            if(b[axis]>=end)high.push(b);
+            a=b
+          }
+          partition(low,i);partition(high,i);return
+        }
+      }
       for(const f of cuts){
         let outside=true;
         for(const v of poly)if(distance(v,f)>=0){outside=false;break}
@@ -1859,7 +1961,7 @@ function cabinFrame(v){
       B(rubber,inner*2,.046,front-nose+.25,0,h-.046,(nose+front-.25)*.5);
       B(vinyl,inner*2,h-sill,.058,0,(sill+h)*.5,nose+.014);
       for(const d of doors){
-        if(!d.wrap)continue;
+        if(d.wrap<=0||d.profile)continue;
         B(vinyl,.081,h-sill,d.wrap,d.side*(inner-.034),(sill+h)*.5,d.lo+d.wrap*.5);
       }
     }
@@ -1928,7 +2030,7 @@ function coachTrim(v,d,edges,sections,index){
     if(passengerCabin[id]){
       // Cap the whole door card, including the space below the window seal.
       const rail=(u,v,Y)=>[s*u,Y,v];
-      const left=d.lo+.003,right=d.hi-.003,top=d.h+.026;
+      const left=d.lo+.003,right=d.hi-.003,top=d.h+.004;
       const A=rail(d.inner-.01,left,top),B=rail(d.inner-.01,right,top),
        C=rail(d.w-.026,right,top),D=rail(d.w-.026,left,top);
       const low=p=>[p[0],d.h-.015,p[2]];
