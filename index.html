@@ -683,7 +683,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.41',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.42',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -9678,9 +9678,211 @@ function mustangKit(zone,wide,race,sweep,block){
     block(1,.023,wide?.156:.126,.284,s*(wide?.872:.803),wide?1.228:1.188,-2.094,.12);
   }
 }
-const kitNames=id=>id==='storm'?mustangNames:id==='bolt'?carreraNames:aeroNames;
-const hasKitEditor=id=>id==='storm'||id==='bolt'||id==='e55';
-const kitCarName=id=>id==='storm'?'Mustang GT500':id==='bolt'?'911 Carrera':'E55 AMG';
+// [sill half-width, sill Y, front Z/Y, rear Z/Y, corner sweep, wing mounting Z, type]
+const gpFit={
+ gp_compact:[.699,.20,1.79,.21,1.79,.27,.25,-1.34,'roof'],
+ gp_coupe:[.856,.19,2.29,.19,2.30,.24,.169,-2.015,'deck'],
+ gp_hatchback:[.86,.25,2.19,.25,2.20,.30,.264,-1.57,'roof'],
+ gp_minivan:[.81,.21,2.27,.22,2.28,.21,.195,-1.91,'roof'],
+ gp_offroad:[.922,.40,2.07,.39,1.85,.35,.095,0,'trail'],
+ gp_pickup:[.765,.25,2.30,.28,2.305,.29,.118,-.75,'truck'],
+ gp_sedan:[.855,.2,2.31,.27,2.29,.26,.226,-1.95,'deck'],
+ gp_sport:[.95,.11,2.18,.117,2.12,.112,.242,0,'super'],
+ gp_suv:[.85,.28,2.30,.305,2.255,.32,.151,-1.89,'roof'],
+ gp_wagon:[.848,.2,2.31,.27,2.29,.265,.218,-1.76,'roof']
+};
+const gpNames={kit_street:'Стріт',kit_race:'Трек',kit_wide:'Widebody',kit_rally:'Ралі'};
+// Styling references for the signature preset. Reuse the existing race unlock.
+const gpStyle={
+ gp_compact:['Swift Sport','Suzuki Swift Sport','чорна губа, короткий козирок і два круглі патрубки'],
+ gp_coupe:['M3 Evo','BMW M3 E30 Sport Evolution','передня лопать, прямі пороги та двоярусне крило'],
+ gp_hatchback:['Clubsport','Volkswagen Golf GTI Clubsport','червона лінія, бічні повітроводи та спойлер даху'],
+ gp_minivan:['Modellista','Toyota Alphard Modellista','хромовані кути бампера, пороги та задня накладка'],
+ gp_offroad:['Rubicon','Jeep Wrangler Rubicon','силові бампери, буксирні вушка й захист порогів'],
+ gp_pickup:['Raptor','Ford F-150 Raptor','захист днища, підніжки й дуга над кузовом'],
+ gp_sedan:['AMG Classic','Mercedes-Benz W124 AMG','глибокий фартух, прямі пороги та низький спойлер'],
+ gp_sport:['GT Mk II','Ford GT Mk II','подвійні плавники, карбонові пороги та дифузор'],
+ gp_suv:['Escalade-V','Cadillac Escalade-V','чорна нижня решітка, широкі пороги й чотири насадки'],
+ gp_wagon:['RS Avant','Audi RS 6 Avant','кутові вставки, спойлер даху й овальні насадки']
+};
+function gpDetails(id){
+ const type=gpFit[id][8],utility=type==='truck'||type==='trail';
+ return {
+  kit_street:utility?'Захист бамперів, підніжки й хромовані вставки':'Фігурна губа, пороги й хромовані вставки',
+  kit_race:'За мотивами '+gpStyle[id][1]+' · '+gpStyle[id][2],
+  kit_wide:'Розширені арки, ширша колія й накладки на бампери',
+  kit_rally:'Додаткові фари на даху та задні бризковики'
+ }
+}
+function gpKit(id,zone,wide,race,sweep,block,parts){
+ const [w,sill,nose,fy,tail,ry,bend,mount,kind]=gpFit[id],stock=passengerMesh(id.slice(3));
+ const classic=id==='gp_sedan'||id==='gp_coupe',vip=id==='gp_minivan',gt=id==='gp_sport',hot=id==='gp_hatchback',suv=id==='gp_suv',avant=id==='gp_wagon',mini=id==='gp_compact';
+ const [front,rear]=stock.w,utility=kind==='trail'||kind==='truck',street=!wide&&!race;
+ const row=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+ const tube=(m,r,a,b)=>{
+   const u=new THREE.Vector3(...a),d=new THREE.Vector3(...b).sub(u),mid=u.addScaledVector(d,.5);
+   const length=d.length(),mat=new THREE.Matrix4().compose(mid,new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1));
+   parts[m].push([cyl(r,r,length,12),mat])
+ };
+ if(zone==='sides'){
+   const start=rear[1]+rear[2]+.086,end=front[1]-front[2]-.086;
+   for(const s of [-1,1]){
+     const width=w+(wide?.112:utility?.093:race?.069:.035);
+     const y=Math.max(.067,sill-(street?.036:.069));
+     sweep(utility?1:0,row(14,t=>{
+       const z=start+t*(end-start),lift=(2*t-1)**6,x=width+.021*lift;
+       return [[w-.126,y+.037],[w-.097,sill+.105],[w+.006,sill+.084],[x,y+.05+.085*lift],[x-.01,y]].map(([X,Y])=>[s*X,Y,z])
+     }));
+     block(street?2:1,.048,.03,end-start+.018,s*width,y+.012,(start+end)/2);
+     if(race){
+       const mid=(start+end)/2,run=end-start;
+       if(utility){
+         tube(1,.044,[s*width,y+.067,start],[s*width,y+.067,end]);
+         for(const t of [.18,.82])block(1,.22,.038,.09,s*(width-.085),y+.08,start+t*run)
+       }else if(classic||vip||suv){
+         block(suv?1:0,.085,.098,run,s*(width-.038),y+.074,mid);
+         block(vip?2:1,.018,vip?.038:.021,run*.96,s*(width+.008),y+.067,mid);
+         if(vip)for(const e of [-1,1])block(2,.021,.027,.207,s*(width+.009),y+.094,mid+e*(run/2-.104),e*-.26)
+       }else{
+         block(hot?4:1,.05,hot?.018:.036,run,s*(width+.012),y+.033,mid);
+         if(gt||avant)for(const t of [.07,.15,.23])block(1,.044,.103,.044,s*width,y+.076,start+t*run,-.42)
+       }
+     }
+     if(utility)for(let k=1;k<11;k++)block(2,.084,.013,.024,s*(width-.04),y+.086,start+(end-start)*k/11);
+     if(wide)for(const [x,z,r,tw] of stock.w){
+       const outer=Math.max(w+.111,x+tw*.5+.105);
+       const arch=(delta,depth)=>row(34,t=>{
+         const a=-.11+t*(Math.PI+.22);
+         return [[w-.194,.022],[outer-.029,.009],[outer,.029],[outer-.012,.079],[w-.172,.108]].map(([l,b])=>[s*(l+depth),r+(r+b+delta)*Math.sin(a),z+(r+b+delta)*Math.cos(a)])
+       });
+       sweep(utility?1:0,arch(.04,0));
+       sweep(1,row(34,t=>{
+         const a=-.11+t*(Math.PI+.22);
+         return [[outer-.08,.048],[outer-.019,.048],[outer-.019,.066],[outer-.08,.066]].map(([l,b])=>[s*l,r+(r+b)*Math.sin(a),z+(r+b)*Math.cos(a)])
+       }));
+       for(let j=1;j<=7;j++){
+         const a=Math.PI*j/8,Y=r+(r+.091)*Math.sin(a),Z=z+(r+.091)*Math.cos(a);
+         tube(2,.011,[s*(outer-.022),Y,Z],[s*(outer+.002),Y,Z])
+       }
+     }
+   }
+   return
+ }
+ const face=zone==='front',dir=face?1:-1,z0=face?nose:tail,y=Math.max(.065,(face?fy:ry)-(street?.045:.073));
+ const span=w+(wide?.098:race?.048:.013),edge=t=>z0-bend*(.35*t*t+.65*t**6);
+ const profile=(m,points)=>sweep(m,row(28,k=>{
+   const t=k*2-1;
+   return points.map(([dz,h])=>[span*t,y+h+.031*t**4,dir*(edge(t)+dz)])
+ }));
+ profile(utility?1:0,[[-.27,.034],[-.20,.16],[-.018,.135],[.044,.078],[.046,.026],[-.05,.014]]);
+ const reach=race?(utility?.06:classic||vip||suv?.079:gt?.205:mini?.093:.143):wide?.126:.073;
+ profile(1,[[-.17,0],[reach-.022,0],[reach,.019],[reach-.016,.036],[-.16,.045]]);
+ if(race){
+   if(classic||vip)profile(0,[[.012,.03],[.059,.028],[.072,.125],[.01,.188],[-.046,.164]]);
+   if(hot||vip||gt||classic)profile(hot?4:vip?2:1,[[reach-.026,.025],[reach+.004,.025],[reach+.002,vip?.064:.043],[reach-.022,vip?.064:.043]]);
+   if(face&&(classic||mini||suv||hot||avant)){
+     const half=classic?.42:suv?.565:.47;
+     block(1,half*2,.128,.045,0,y+.144,z0+.062);
+     for(const h of [.11,.151,.193])block(classic?1:2,half*1.9,.009,.014,0,y+h,z0+.086);
+     if(hot)block(4,1.08,.023,.021,0,y+.214,z0+.081)
+   }
+   if(utility){
+     block(1,w*1.77,.16,.199,0,y+.128,dir*(z0+.027));
+     if(face){
+       block(2,w*.91,.044,.306,0,y+.012,z0-.019,-.21);
+       for(const x of [-.22,-.11,0,.11,.22])block(1,.041,.018,.118,x,y+.042,z0+.054,-.21)
+     }
+   }
+   for(const s of [-1,1]){
+     if(utility){
+       const X=s*.315;
+       parts[4].push([new THREE.TorusGeometry(.051,.016,7,16),M4(X,y+.097,dir*(z0+.144))]);
+       block(1,.088,.039,.096,X,y+.143,dir*(z0+.121))
+     }else if(vip){
+       const band=row(18,t=>{
+         const x=.29+t*.485,h=.065+.212*t**4;
+         return [[.061,0],[.098,.004],[.099,.048],[.047,.048]].map(([u,b])=>[s*x,y+h+b,dir*(edge(x/span)+u)])
+       });
+       sweep(2,band);
+       if(face)for(let k=0;k<3;k++)block(3,.042,.022,.038,s*(.555+k*.055),y+.176+k*.028,edge(.74)+.087)
+     }else if(face&&(hot||avant||suv||classic||mini)){
+       const x=span*.765,Z=edge(.765)+.057;
+       block(1,.232,.145,.085,s*x,y+.16,Z,0,s*.27);
+       if(classic)block(3,.145,.053,.041,s*x,y+.164,Z+.049,0,s*.27);
+       else for(let j=0;j<3;j++)block(avant?2:1,.192,.019,.063,s*x,y+.111+j*.044,Z+.046,-.2,s*.27)
+     }
+   }
+ }
+ if(street)profile(2,[[.036,.051],[.051,.051],[.051,.067],[.036,.067]]);
+ for(const s of [-1,1]){
+   if(!street&&!(race&&(vip||utility||classic||suv)))block(1,.027,.114,.235,s*(span-.008),y+.075,dir*(edge(1)+.018),-.16*dir);
+   if(face&&race&&gt){
+     const x=span*.53;
+     tube(2,.011,[s*x,y+.032,z0+.127],[s*(x-.051),y+.246,z0-.035]);
+     for(let j=0;j<2;j++)block(1,.155,.018,.193,s*(span-.107),y+.158+.076*j,edge(.86)+.003,-.18,.24*s,.19*s)
+   }
+   if(!face&&race&&avant){
+     const x=s*span*.651;
+     for(const [m,r,z] of [[2,.094,-.126],[1,.075,-.13]]){
+       parts[m].push([cyl(r,r,m===2?.18:.016,24),M4(x,y+.103,-edge(.65)+z+(m===2?.09:0),Math.PI/2,0,0,1.39,1,.76)])
+     }
+   }else if(!face&&!(race&&(utility||vip||gt))){
+     const x=span*.66;
+     for(const delta of (race&&(suv||classic)?[-.057,.057]:[0])){
+       const X=s*(x+delta),Z=-edge(X/span)-.105;
+       tube(suv&&race?1:2,mini&&race?.074:.051,[X,y+.097,Z+.245],[X,y+.097,Z]);
+       tube(1,mini&&race?.06:.041,[X,y+.097,Z+.006],[X,y+.097,Z-.003])
+     }
+     if(!street&&!classic)for(const f of [.12,.29,.45])block(1,.023,.105,.28,span*f*s,y+.03,-edge(f)-.04,.21)
+   }
+ }
+ if(face&&utility){
+   for(const s of [-1,1])tube(street?2:1,.033,[s*.38,y+.075,z0-.03],[s*.38,y+.41,z0+.104]);
+   tube(street?2:1,.034,[-.38,y+.41,z0+.104],[.38,y+.41,z0+.104]);
+   if(!street)for(let i=-2;i<=2;i++)block(3,.095,.043,.055,i*.117,y+.35,z0+.103)
+ }
+ if(!face&&race&&(gt||avant))for(const f of [-.56,-.34,-.12,.12,.34,.56])block(1,.027,.112,.32,f,y+.043,-edge(f/span)-.036,.14);
+ if(face||kind==='super'||kind==='trail')return;
+ if(kind==='truck'){
+   for(const s of [-1,1]){
+     tube(1,.043,[s*.568,1.02,mount],[s*.49,1.435,mount]);
+     tube(1,.038,[s*.49,1.435,mount],[s*.565,1.01,mount-.61])
+   }
+   tube(1,.045,[-.49,1.435,mount],[.49,1.435,mount]);return
+ }
+ const shell=new THREE.Mesh(stock.geo[0],MAT.black);
+ const X=kind==='roof'?.415:.378;
+ const hit=new THREE.Raycaster(new THREE.Vector3(X,3,mount),new THREE.Vector3(0,-1,0)).intersectObject(shell)[0];
+ const base=hit?.point.y??stock.top-.1;
+ if(race&&(id==='gp_sedan'||kind==='roof')){
+   const deck=kind==='deck',W=w*(deck?.91:mini?.816:.88),reach=deck?.22:hot?.365:vip?.23:.298;
+   sweep(hot||avant||suv?1:0,row(32,t=>{
+     const x=t*2-1;
+     return [[.085,-.087],[.089,.018],[-reach,.099],[-reach-.008,.034],[-.09,-.066]].map(([z,b])=>[x*W,base+b-.047*x*x,mount+z+.074*x*x])
+   }));
+   if(hot||avant)for(const sign of [-1,1])block(1,.04,.123,.27,sign*(W-.018),base+.015,mount-.132,-.19);
+   return
+ }
+ if(race&&classic){
+   for(const sign of [-1,1])block(0,.085,.249,.206,sign*.618,base+.076,mount-.013,-.27);
+   block(0,1.318,.065,.201,0,base+.188,mount-.05,-.07);
+   block(1,1.301,.034,.117,0,base+.222,mount-.153,-.19);
+   return
+ }
+ const h=base+(race?(kind==='roof'?.146:.274):wide?.108:.059);
+ const half=kind==='roof'?w*.83:w*(race?1.012:.903);
+ for(const s of [-1,1]){
+   block(1,.043,h-base+.084,.136,s*X,(base+h-.06)/2,mount);
+   if(race)block(1,.024,.145,.283,s*half,h+.015,mount-.073,-.1)
+ }
+ sweep(race?1:0,row(22,t=>{
+   const a=t*2-1;
+   return [[.06,-.01],[.018,.029],[-.187,.058],[-.19,.029],[-.04,-.015]].map(([z,b])=>[a*half,h+b+.026*a*a,mount+z+.052*a*a])
+ }))
+}
+const kitNames=id=>gpFit[id]?{...gpNames,kit_race:gpStyle[id][0]}:id==='storm'?mustangNames:id==='bolt'?carreraNames:aeroNames;
+const hasKitEditor=id=>!!gpFit[id]||id==='storm'||id==='bolt'||id==='e55';
+const kitCarName=id=>gpFit[id]?CAR[id].n:id==='storm'?'Mustang GT500':id==='bolt'?'911 Carrera':'E55 AMG';
 const carreraDetails={
   kit_street:'За мотивами TECHART Aerokit I · передня губа, пороги й накладки навколо вихлопу',
   kit_race:'За мотивами DarwinPRO GT3 · сплітер, пороги, дифузор і крило на підвісних опорах',
@@ -9759,7 +9961,7 @@ function carreraKit(zone,wide,race,sweep,block){
 function aeroGeometry(zone,style,id){
   return cg(id+'kit:'+zone+style,()=>{
     const wide=style==='kit_wide',race=style==='kit_race',exec=style==='kit_street';
-    const parts=[[],[],[],[]];
+    const parts=[[],[],[],[],[]];
     const block=(i,w,h,d,...args)=>parts[i].push([box(w,h,d),M4(...args)]);
     // Closed cross-sections, including the returns into the stock body.
     function sweep(mat,rows){
@@ -9785,7 +9987,8 @@ function aeroGeometry(zone,style,id){
       g.setAttribute('normal',new THREE.BufferAttribute(crease(g.attributes.position.array,.84),3));
       parts[mat].push([g]);
     }
-    if(id==='storm')mustangKit(zone,wide,race,sweep,block);
+    if(gpFit[id])gpKit(id,zone,wide,race,sweep,block,parts);
+    else if(id==='storm')mustangKit(zone,wide,race,sweep,block);
     else if(id==='bolt')carreraKit(zone,wide,race,sweep,block);
     else if(zone==='sides'){
       for(const sign of [-1,1]){
@@ -9863,7 +10066,12 @@ function aeroGeometry(zone,style,id){
   });
 }
 function fitAero(v,t,add){
-  const materials=[v.paint,TCARB(),MAT.chrome,MAT.head];
+  let coat=v.paint;
+  if(gpFit[v.id]){
+    coat=new THREE.MeshStandardMaterial({roughness:v.paint.roughness,metalness:v.paint.metalness});
+    coat.color=v.paint.color;v.kitPaint=coat
+  }
+  const materials=[coat,TCARB(),MAT.chrome,MAT.head,cg('gpAccent',()=>std(0xde1824,{roughness:.37,metalness:.27}))];
   aeroParts(t).forEach((style,i)=>{
     if(!style)return;
     const zone=aeroZones[i];
@@ -9897,7 +10105,7 @@ function showKit(){
     const cost=k&&!save.tune.own.includes(k)?tuneOf(k).price+' 🪙':k?'У гаражі':'Без обвісу';
     return `<button data-kit="${k}" aria-pressed="${chosen}">${title(k)}<small>${cost}</small></button>`;
   }).join('');
-  $('kitBuild').textContent=d.parts.every(k=>k===d.parts[0])?((d.id==='storm'?mustangDetails:d.id==='bolt'?carreraDetails:{
+  $('kitBuild').textContent=d.parts.every(k=>k===d.parts[0])?((gpFit[d.id]?gpDetails(d.id):d.id==='storm'?mustangDetails:d.id==='bolt'?carreraDetails:{
     kit_street:'Executive · плавні накладки й хромовані акценти',
     kit_race:'DTM · сплітер на тягах, пороги й дифузор',
     kit_wide:'Widebody · розширені арки та ширша колія',
@@ -9989,7 +10197,7 @@ function applyTune(v,t){
       panel(.021,.116,.269,s*.744,y+.016,z-.074,.1);
     }
   }
-  if((v.id==='e55'||(v.id==='bolt'&&GLB.bolt)||(v.id==='storm'&&GLB.storm))&&t.kit&&t.kit!=='kit_rally')fitAero(v,t,add);
+  if((gpFit[v.id]||v.id==='e55'||(v.id==='bolt'&&GLB.bolt)||(v.id==='storm'&&GLB.storm))&&t.kit&&t.kit!=='kit_rally')fitAero(v,t,add);
   else if(t.kit&&front&&rear){
     const carbon=TCARB(),race=t.kit==='kit_race',wide=t.kit==='kit_wide';
     const y=y0+.031,from=rear.p.position.z+rear.r+.096,to=front.p.position.z-front.r-.115;
@@ -10057,6 +10265,7 @@ function applyTune(v,t){
     else if(f==='fin_matte'){set('metalness',.05);set('roughness',.82);set('clearcoat',0);set('envMapIntensity',.35)}
     else if(f==='fin_pearl'){set('metalness',.35);set('roughness',.12);set('clearcoat',1);set('envMapIntensity',1.25);if(P.userData.rimU)P.userData.rimU.value=.55}
     else if(f==='fin_chrome'){v.chromeBase=true;set('metalness',1);set('roughness',.05);set('envMapIntensity',1.7);P.color.lerp(new THREE.Color(0xe8eef4),.6)}P.needsUpdate=true}
+  if(v.kitPaint)for(const k of ['roughness','metalness','envMapIntensity'])v.kitPaint[k]=P[k];
   if(!plainBody(v.id)&&t.liv&&P.userData.L){const L=P.userData.L,c=P.color;L.uLiv.value=LIVN[t.liv]||0;L.uB.value.set(y0,y1,hl,hw);const lum=c.r*.3+c.g*.59+c.b*.11;L.uLc.value.setHex(lum>.55?0x16181c:0xf4f4f0)}
   if(t.tint){const tm=cg('tTint_'+t.tint,()=>t.tint==='tint_dark'?new THREE.MeshStandardMaterial({color:0x0c1016,transparent:true,opacity:.9,roughness:.05,metalness:.6,envMapIntensity:1.2})
       :new THREE.MeshStandardMaterial({color:0x7a8ea8,roughness:.02,metalness:1,envMapIntensity:1.8}));v.body.traverse(o=>{if(o.isMesh&&o.material===MAT.glass)o.material=tm})}
