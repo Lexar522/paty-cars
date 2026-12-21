@@ -683,7 +683,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.47',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.48',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1966,8 +1966,12 @@ function cabinFrame(v){
         B(vinyl,inner*2,.056,deep,0,h-.061,back-deep*.5);
         for(const sign of [-1,1])B(vinyl,.07,h-sill,deep,sign*(inner-.025),(h+sill)/2,back-deep*.5)
       }
-      B(rubber,inner*2,.046,front-nose+.25,0,h-.046,(nose+front-.25)*.5);
-      B(vinyl,inner*2,h-sill,.058,0,(sill+h)*.5,nose+.014);
+      // Compact has a low, curved windscreen sill and a very short cowl.
+      // Keep utility shelf/firewall under that glass, not at door-cut height.
+      const compact=id==='gp_compact',dashTop=compact?.87:h;
+      const shelfFront=compact?Math.min(front,1.10):front;
+      B(rubber,inner*(compact?1.76:2),.046,shelfFront-nose+.25,0,dashTop-.046,(nose+shelfFront-.25)*.5);
+      B(vinyl,inner*2,dashTop-sill,.058,0,(sill+dashTop)*.5,nose+.014);
       for(const d of doors){
         if(d.wrap<=0||d.profile)continue;
         B(vinyl,.081,h-sill,d.wrap,d.side*(inner-.034),(sill+h)*.5,d.lo+d.wrap*.5);
@@ -2004,7 +2008,10 @@ function coachTrim(v,d,edges,sections,index){
   const black=0x10131a,seal=0x191d24,slate=0x303743,alloy=0x9ca8b6;
   if(s){
     const x=s*d.inner,poly=cardPolygon(d),h=d.h-d.y;
-    const at=([y,z],depth=0)=>[x+s*depth,y,z];
+    // The Compact's glass begins at about .96; its painted door profile
+    // rises higher near the pillar. The synthetic card must stay inside.
+    const cardTop=id==='gp_compact'?Math.min(d.h,.918):d.h;
+    const at=([y,z],depth=0)=>[x+s*depth,Math.min(y,cardTop),z];
     const trim=({w210:0x94613a,bolt:0x80362c,rod:0x985732,spring:0x8e452b,gt:0x8d1d24,van:0xb29674,storm:0x24262e})[id]||0x404552;
     const mid=[(d.y+d.h)*.5,(d.lo+d.wrap+d.hi)*.5];
     const inset=poly.map(([y,z])=>[mid[0]+(y-mid[0])*.57,mid[1]+(z-mid[1])*.82]);
@@ -2038,10 +2045,11 @@ function coachTrim(v,d,edges,sections,index){
     if(passengerCabin[id]){
       // Cap the whole door card, including the space below the window seal.
       const rail=(u,v,Y)=>[s*u,Y,v];
-      const left=d.lo+.003,right=d.hi-.003,top=d.h+.004;
+      const left=d.lo+.003,right=d.hi-.003,top=cardTop+.004;
+      const outer=id==='gp_compact'?Math.min(d.w-.026,.61):d.w-.026;
       const A=rail(d.inner-.01,left,top),B=rail(d.inner-.01,right,top),
-       C=rail(d.w-.026,right,top),D=rail(d.w-.026,left,top);
-      const low=p=>[p[0],d.h-.015,p[2]];
+       C=rail(outer,right,top),D=rail(outer,left,top);
+      const low=p=>[p[0],cardTop-.015,p[2]];
       skin.quad(seal,A,B,C,D);
       for(const [a,b] of [[A,B],[B,C],[C,D],[D,A]])skin.quad(black,a,b,low(b),low(a));
       for(const [a,b,isGlass] of edges){
@@ -2069,7 +2077,7 @@ function coachTrim(v,d,edges,sections,index){
       B(alloy,.011,.009,l*.764,x-s*.003,d.h-.049,z);
       D(black,Math.min(.066,h*.123),.016,x-s*.01,y-h*.26,z+l*.299,0,0,Math.PI/2);
       D(slate,Math.min(.048,h*.093),.017,x-s*.015,y-h*.26,z+l*.299,0,0,Math.PI/2);
-      B(black,.038,.026,l-.029,x+s*.027,d.h-.011,z);
+      B(black,.038,.026,l-.029,x+s*.027,cardTop-.011,z);
     });
     return {moving:combineTrim(skin.geo(),furniture),fixed:body.geo()};
   }
