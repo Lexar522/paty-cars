@@ -783,6 +783,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   <div class="big">+<span id="eGain">0</span><span class="coin"></span></div>
   <div class="rows" id="eRows"></div>
   <button class="btn alt hide" id="eReplay">🎬 Повтор найкращого KO</button>
+  <p id="eReady" role="status" aria-live="polite" hidden></p>
   <button class="btn" id="eAgain">Ще раз</button>
   <button class="btn alt" id="eMenu">Меню</button>
 </div></div>
@@ -805,7 +806,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.55',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.56',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -11924,13 +11925,19 @@ var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w
     pass(bright,rt,a);for(let i=0;i<2;i++){blur.uniforms.dir.value.set((i+1)/(w>>2),0);pass(blur,a,b);blur.uniforms.dir.value.set(0,(i+1)/(h>>2));pass(blur,b,a)}
     quad.material=comp;comp.uniforms.tD.value=rt.texture;comp.uniforms.tB.value=a.texture;renderer.setRenderTarget(null);renderer.render(qs,qc)}}})();
 let fxOff=false;
-// adaptive quality: lower the resolution (then bloom) when the game can't hold 60 fps, never climb back to a level that failed
-const perf={n:0,t:0,fps:60,good:0};
-function perfTick(dt){perf.n++;perf.t+=dt;if(perf.t<1.2)return;perf.fps=perf.n/perf.t;perf.n=0;perf.t=0;
+// Adapt to the selected frame-rate target, not a fixed 60 FPS.
+const perf={n:0,t:0,fps:60,good:0,bad:0,cap:null};
+function perfTick(dt){const cap=save.cap===1?30:60;
+  if(perf.cap!==cap||document.hidden){perf.cap=cap;perf.n=perf.t=perf.good=perf.bad=0;if(document.hidden)return}
+  if(!(dt>0))return;perf.n++;perf.t+=dt;if(perf.t<1.2)return;perf.fps=perf.n/perf.t;perf.n=0;perf.t=0;
   if(save.fps)$('fps').textContent=Math.round(perf.fps)+' FPS · '+PR.toFixed(2)+'x'+(fxOff?' · без bloom':'');
-  if(!G||G.state!=='play'||document.hidden)return;
-  if(save.res)return;if(perf.fps<53){perf.good=0;const lo=HI()?1:.85;if(PR>lo+.01){PRfail=Math.min(PRfail,PR);PR=Math.max(lo,PR-.25);renderer.setPixelRatio(PR);resize()}else if(HI()&&!fxOff&&perf.fps<45)fxOff=true}
-  else if(perf.fps>58.5&&++perf.good>=4&&PR+.25<PRfail&&PR<PRcap()){perf.good=0;PR=Math.min(PRcap(),PR+.25);renderer.setPixelRatio(PR);resize()}}
+  if(!G||G.state!=='play'||save.res){perf.good=perf.bad=0;return}
+  if(perf.fps<cap*(53/60)){perf.good=0;if(++perf.bad<2)return;perf.bad=0;
+    const lo=Math.min(PRcap(),HI()?1:.85);if(PR>lo+.01){PRfail=Math.min(PRfail,PR);PR=Math.max(lo,PR-.25);renderer.setPixelRatio(PR);resize()}
+    else if(HI()&&!fxOff&&perf.fps<cap*.75)fxOff=true;return}
+  perf.bad=0;
+  if(perf.fps>cap*.975){if(++perf.good>=4&&PR+.25<PRfail&&PR<PRcap()){perf.good=0;PR=Math.min(PRcap(),PR+.25);renderer.setPixelRatio(PR);resize()}}
+  else perf.good=0}
 // the baked sun draws only the static decor (layer 5). three r128 tests shadow casters against the camera's layers, so the bake gets its own layer-5 camera;
 // before this, cars standing anywhere at bake time were frozen into the map as dark blobs
 const bakeCam=new THREE.Camera();bakeCam.layers.set(5);
@@ -12154,6 +12161,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .acc{--acc-line:#36526a;background:#132235;border:1px solid var(--acc-line);border-radius:16px;padding:12px;text-align:left;margin:8px 0 12px;color:#e5f1fb;line-height:1.35;overflow:hidden}
 .acc-head{display:flex;align-items:center;gap:10px}.acc-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;color:#ffc95f;background:#2c3542;border:1px solid #816839;font:20px "Russo One",sans-serif}.acc-name{flex:1;overflow:hidden}.acc-name>b{display:block;font-size:15px;overflow-wrap:anywhere}.acc small{display:block;color:#a6bbce;font-size:11px;line-height:1.35;overflow-wrap:anywhere}.acc-kind{font-size:10px;font-weight:700;letter-spacing:.3px;color:#8ce4ff;background:#18384b;border:1px solid #427b91;border-radius:6px;padding:3px 6px;flex:none}.acc-stats{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 10px}.acc-stats>span{display:flex;align-items:center;gap:4px;padding:4px 7px;font-size:11px;font-weight:700;background:#0b1828;border-radius:7px;white-space:nowrap}.acc-stats .coin{width:12px;height:12px}.acc-sync{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--acc-line);padding-top:9px;font-size:12px}.acc-sync>i{width:8px;height:8px;border-radius:50%;background:#a6bbce;flex:none;margin-top:4px}.acc-sync.ok>i{background:#45d5ad}.acc-sync.wait>i{background:#80dafa}.acc-sync.warn>i{background:#ffc95f}.acc-sync b{display:block;margin-bottom:3px;font-size:12px}.acc-action,.acc-choice button{display:block;width:100%;margin-top:8px;min-height:36px;border:1px solid #3b7289;background:#183448;color:#a3eaff;border-radius:9px;font:700 12px Rubik,sans-serif;padding:5px 8px}.acc-choice{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.acc-choice button{min-height:44px;background:#302d27;border-color:#967137;color:#ffce6d}.acc-action:active,.acc-choice button:active{filter:brightness(.85)}
 #mSettings #sNick{border-color:#3a5369!important;background:#132235!important}#mOnline #oModeTxt{font-size:12px;color:#b8cddd;margin:12px 0 3px;text-align:left}#mOnline #oModeTxt b{color:#f7d58d}#mOnline .onlineHint{font-size:11px;color:#a6bbce;margin:10px 0 0;text-align:left;line-height:1.45}#mOnline .ojoin input{background:#0b1828;border-color:#3a5369;letter-spacing:4px;font-size:21px}#mOnline .olist div{border-color:#36526a}#mOnline .olist .bot{color:#a6bbce}#mOnline #oStatus:empty{display:none}#mOnline #oStatus{font-size:12px;color:#ffce6d}#mOnline #oQuick[disabled],#mOnline #oCreate[disabled],#mOnline #oJoin[disabled]{opacity:.5;cursor:default}#mOnline .oModeRow{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;margin:12px 0 4px}#mOnline .oModeRow>span{font-size:12px;color:#b8cddd}#mOnline #oModeSelect{appearance:auto;border:1px solid #3a5369;background:#172a3d;color:#e5f1fb;font:700 12px Rubik,sans-serif;padding:8px;min-height:38px;border-radius:9px;min-width:0;max-width:65%}#mOnline #oCode{min-width:75px}#mOnline #oCopy{background:#183448;color:#a3eaff;min-height:34px;border:1px solid #427b91;border-radius:8px;font-size:12px;font-weight:700;padding:5px 11px;margin:5px 0}#mOnline #oProfile{background:none;color:#a3eaff;font:700 12px Rubik,sans-serif;border:0;text-decoration:underline;padding:6px;min-height:35px}#mRank .rk.next{color:#9fe9ff}#mRank .rk.passed{opacity:.72}#mRank #rkList .rk{align-items:center}#mRank .rk span{width:auto;min-width:22px}#mRank .rk i{font-style:normal;font-size:12px;white-space:nowrap}#mRank #rkProfile{min-height:40px}
+#eReady:not([hidden]){display:block;color:#a6e5f8;background:#132a3c;border:1px solid #3f6277;border-radius:10px;padding:8px;margin:9px 0 4px;font-size:12px;line-height:1.35}
+#mEnd #eAgain[aria-pressed=true]{background:#263b49;color:#e3f6ff;border-color:#528299;box-shadow:none}
 .olist{text-align:left;margin:10px 0 2px}
 .olist div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #2e2150;font-weight:700}
 .olist div small{font-weight:500}
@@ -12244,7 +12253,7 @@ function dial(peer,id){return new Promise((res,rej)=>{let done=false;
   c.on('open',()=>fin(true,c));c.on('error',e=>fin(false,e));setTimeout(()=>fin(false,{type:'dial'}),16000)})}
 // say hello to a host; resolves with its first answer: {t:'lobby'} or {t:'no'}
 function hello(c){return new Promise((res,rej)=>{let done=false;const h=d=>{if(done||!d||(d.t!=='lobby'&&d.t!=='no'))return;done=true;c.off('data',h);res(d)};
-  c.on('data',h);c.send({t:'hi',v:NET_V,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)});setTimeout(()=>{if(!done){done=true;c.off('data',h);rej({type:'timeout'})}},8000)})}
+  c.on('data',h);c.send({t:'hi',v:NET_V,rv:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)});setTimeout(()=>{if(!done){done=true;c.off('data',h);rej({type:'timeout'})}},8000)})}
 function netErr(e){const t=e&&e.type;return t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':t==='dial'?'Кімнату знайдено, але мережа не пускає пряме з\'єднання. Спробуйте обидва через Wi‑Fi або ще раз за хвилину.':
   t==='network'||t==='server-error'||t==='socket-error'||t==='timeout'?'Немає зв\'язку з сервером гри. Спробуй ще раз.':t==='browser-incompatible'?'Цей браузер не підтримує онлайн-гру.':'Помилка з\'єднання. Спробуй ще раз.'}
 const noTxt={full:'Кімната заповнена',started:'Гра вже йде, спробуй пізніше',version:'У друга інша версія гри. Оновіть гру обидва.'};
@@ -12301,31 +12310,48 @@ function hostMsg(c,d){if(!d||NET.role!=='host')return;
   if(d.t==='hi'){if(p)return;
     const no=why=>{try{c.send({t:'no',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500)};
     if(d.v!==NET_V)return no('version');if(NET.phase!=='lobby')return no('started');if(NET.players.length>=NET.cap)return no('full');
-    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,x:0,z:0,d:0,a:0,dash:false,ab:false});
+    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,rv:d.rv===1,x:0,z:0,d:0,a:0,dash:false,ab:false});
     SFX.coin();hostBroadcastLobby();return}
   if(!p)return;
-  if(d.t==='in'){p.x=clamp(+d.x||0,-1.5,1.5);p.z=clamp(+d.z||0,-1.5,1.5);if(d.d>p.d){p.d=d.d;p.dash=true}if(d.a>p.a){p.a=d.a;p.ab=true}}
+  if(d.t==='ready'){if(NET.phase!=='end'||d.r!==NET.round||!p.rv||typeof d.on!=='boolean')return;
+    p.ready=d.on;hostRematch();return}
+  if(d.t==='in'){if(NET.phase!=='match'||(p.rv&&d.r!==NET.round))return;p.x=clamp(+d.x||0,-1.5,1.5);p.z=clamp(+d.z||0,-1.5,1.5);if(d.d>p.d){p.d=d.d;p.dash=true}if(d.a>p.a){p.a=d.a;p.ab=true}}
   else if(d.t==='p')c.send({t:'P',c:d.c});
   else if(d.t==='bye')hostDrop(c)}
 function hostDrop(c){if(NET.role!=='host')return;const i=NET.players.findIndex(q=>q.conn===c);if(i<0)return;const p=NET.players[i];
   NET.players.splice(i,1);try{c.close()}catch(e){}
   if(p.car_&&G&&NET.phase==='match'){p.car_.net=null;feed(`${p.nick} вийшов, замість нього бот`)}
-  hostBroadcastLobby()}
+  if(NET.phase==='end')hostRematch();else hostBroadcastLobby()}
 
-function hostStart(){if(NET.role!=='host'||NET.phase==='match')return;
+function rematchView(q){const msg=$('eReady'),b=$('eAgain');msg.hidden=false;b.removeAttribute('aria-pressed');
+  if(!q||!q.ok){msg.textContent=q&&q.n===1?'Суперник вийшов. Можна повернутися до кімнати.':'Реванш недоступний у цій кімнаті. Можна повернутися до лобі.';b.textContent='У кімнату';return}
+  b.setAttribute('aria-pressed',String(!!q.me));b.textContent=q.me?'Скасувати готовність':'Ще раз';
+  msg.textContent=q.me?`Чекаємо на інших · готові ${q.ready}/${q.n}`:`Реванш у цій кімнаті · готові ${q.ready}/${q.n}`}
+function hostRematch(){if(NET.role!=='host'||NET.phase!=='end')return;
+  const P=NET.players,n=P.length,ok=n>1&&P.slice(1).every(p=>p.rv&&p.conn.open),ready=P.filter(p=>p.ready).length;
+  const q={t:'readyState',r:NET.round,n,ok,ready};NET.readyState={...q,me:!!P[0].ready};
+  for(const p of P.slice(1))if(p.conn.open)try{p.conn.send({...q,me:!!p.ready})}catch(_){}
+  rematchView(NET.readyState);
+  if(ok&&ready===n)hostStart(true)}
+function toggleRematch(){const q=NET.readyState;if(NET.phase!=='end'||!q?.ok){close('mEnd');backToRoom();return}
+  if(NET.role==='host'){const p=NET.players[0];p.ready=!p.ready;hostRematch();return}
+  if(NET.conn?.open){const prev=q.me;q.me=!prev;
+    try{NET.conn.send({t:'ready',r:NET.round,on:q.me});const local={...q,ready:Math.max(0,Math.min(q.n,q.ready+(q.me?1:-1)))};NET.readyState=local;rematchView(local)}catch(_){q.me=prev;hostGone()}}else hostGone()}
+function hostStart(again=false){if(NET.role!=='host'||(again?NET.phase!=='end':NET.phase!=='lobby'))return;
   const mk=NET.mk,soccer=mk==='soccer',n=soccer?Math.max(2,NET.cap):Math.max(NET.cap,NET.players.length),half=n/2;
   // seats: host is seat 0; in football humans alternate between the teams
   const seat=[];NET.players.forEach((p,i)=>{seat.push(soccer?(i%2?half+(i>>1):(i>>1)):i)});
   const roster=Array(n).fill(null);NET.players.forEach((p,i)=>{if(i>0)roster[seat[i]]={nick:p.nick,car:p.car,col:p.col}});
   const NETMAPS=MAPKEYS.filter(k=>k!=='ztown'&&k!=='parking'&&k!=='office'&&k!=='lab'&&k!=='kitchen'&&k!=='garage'&&k!=='market'&&k!=='build'&&k!=='moon'&&!MAPS[k].hens); // collapse and glass state are not sent to clients yet
-  const map=mk==='soccer'||mk==='bomb'?null:(save.map==='random'||!NETMAPS.includes(save.map)?pick(NETMAPS):save.map);
-  close('mOnline');NET.phase='match';NET.qT=null;NET.ended=false;NET.over=false;NET.elimN=0;NET.ev=[];NET.lastSnap=0;
+  const map=again&&NET.roundMap!=null?NET.roundMap:mk==='soccer'||mk==='bomb'?null:(save.map==='random'||!NETMAPS.includes(save.map)?pick(NETMAPS):save.map);
+  NET.roundMap=map;NET.round=(NET.round||0)+1;NET.readyState=null;resetControls();
+  close('mOnline');close('mEnd');NET.phase='match';NET.qT=null;NET.ended=false;NET.over=false;NET.elimN=0;NET.ev=[];NET.lastSnap=0;
   netBuild({mk,map,n,roster},0);
   G.cars[0].name=save.nick||'Гравець';
-  NET.players.forEach((p,i)=>{if(i>0){const c=G.cars[seat[i]];c.net=p;p.car_=c;p.dash=p.ab=false}});
+  NET.players.forEach((p,i)=>{p.ready=false;p.x=p.z=p.d=p.a=0;p.dash=p.ab=false;if(i>0){const c=G.cars[seat[i]];c.net=p;p.car_=c}});
   const full=G.cars.map(c=>({nick:c.name,car:c.id,col:c.col}));
   const ph=MP?MP.fires.map(f=>r2(f.ph)):[];
-  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',mk,map,n,roster:full,me:seat[i],ph})});
+  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph})});
   showBadge()}
 // build a match from a roster; seat myIdx is this device's car
 function netBuild(cfg,myIdx){
@@ -12349,7 +12375,7 @@ function hostAfter(){const g=G;
   if(!NET.over&&netOver()){NET.over=true;const g0=g;setTimeout(()=>{if(G===g0)hostEnd()},g.mode==='soccer'||g.resp?0:900)}
   const now=performance.now();if(now-NET.lastSnap>=50){NET.lastSnap=now;const s=snapshot();for(const p of NET.players)if(p.conn&&p.conn.open)try{p.conn.send(s)}catch(e){}}}
 function snapshot(){const g=G,ci=c=>c?g.cars.indexOf(c):-1;
-  const s={t:'s',ts:performance.now(),T:r2(g.T),st:g.state,cd:r2(g.cd),R:r2(g.R),Rw:r2(g.Rw),el:g.elim.map(ci),
+  const s={t:'s',r:NET.round,ts:performance.now(),T:r2(g.T),st:g.state,cd:r2(g.cd),R:r2(g.R),Rw:r2(g.Rw),el:g.elim.map(ci),
     c:g.cars.map(c=>[r2(c.x),r2(c.z),r2(c.a),r2(c.y),r2(c.vx),r2(c.vz),r2(c.w),
       (c.alive?1:0)|(c.falling?2:0)|(c.boom?4:0)|(c.air?8:0)|(c.giant?16:0)|(c.dashT>0?32:0)|(c.magT>0?64:0),
       Math.round(c.hp),r2(c.hs||0),c.kos|0,c.goals|0,r2(Math.max(0,c.shieldT||0)),r2(Math.max(0,c.boostT)),r2(Math.max(0,c.burnT)),r2(Math.max(0,c.abCd)),r2(c.slip),
@@ -12370,17 +12396,19 @@ function snapshot(){const g=G,ci=c=>c?g.cars.indexOf(c):-1;
   s.e=NET.ev.splice(0,80);return s}
 function hostEnd(){if(NET.role!=='host'||NET.ended||!G)return;NET.ended=true;NET.phase='end';const g=G;
   const win=g.mode!=='soccer'&&!g.resp?g.cars.find(c=>c.alive&&!c.falling):null;
-  const res={t:'end',el:g.elim.map(c=>g.cars.indexOf(c)),w:win?g.cars.indexOf(win):-1,sc:g.score||null,c:g.cars.map(c=>[r2(c.hs||0),c.kos|0,c.goals|0,c.surv|0])};
+  const res={t:'end',r:NET.round,el:g.elim.map(c=>g.cars.indexOf(c)),w:win?g.cars.indexOf(win):-1,sc:g.score||null,c:g.cars.map(c=>[r2(c.hs||0),c.kos|0,c.goals|0,c.surv|0])};
   const s=snapshot();for(const p of NET.players)if(p.conn&&p.conn.open)try{p.conn.send(s);p.conn.send(res)}catch(e){}
-  localEnd(res)}
+  localEnd(res);hostRematch()}
 // both sides: show this device's result through the normal finish()
 function localEnd(res){const g=G;if(!g||g.state==='end')return;
   g.elim=res.el.map(i=>g.cars[i]).filter(Boolean);res.c.forEach((a,i)=>{const c=g.cars[i];if(c){c.hs=a[0];c.kos=a[1];c.goals=a[2];c.surv=a[3]}});
   const me=g.player;g.survived=me.surv|0;if(res.w!==g.cars.indexOf(me)&&!g.elim.includes(me))g.elim.push(me);if(g.mode==='soccer'&&res.sc){g.score=res.sc.slice();if(me.team===1)g.score.reverse()}
   if(g.state==='won'||g.state==='goal')g.state='play';
   NET.final=true;try{finish(res.w===g.cars.indexOf(me))}finally{NET.final=false}
-  $('eAgain').textContent=NET.role==='host'?'Ще раз (кімната)':'В кімнату'}
-function backToRoom(){if(NET.role==='host'){NET.phase='lobby';NET.ended=false;NET.players.forEach(p=>p.car_=null);ui('home');hostBroadcastLobby();openOnline()}
+  if(!NET.round)rematchView(null);
+  else if(NET.role==='client'){$('eReady').hidden=false;$('eReady').textContent='Перевіряю готовність кімнати…';$('eAgain').disabled=true}}
+
+function backToRoom(){if(NET.role==='host'){NET.phase='lobby';NET.ended=false;NET.players.forEach(p=>{p.car_=null;p.ready=false});ui('home');hostBroadcastLobby();openOnline()}
   else if(NET.role==='client'){NET.phase='lobby';ui('home');openOnline()}
   else ui('home')}
 
@@ -12392,14 +12420,15 @@ function startClient(peer,conn,lobby){
   NET.tick=setInterval(()=>{if(NET.role==='client'&&NET.conn.open)NET.conn.send({t:'p',c:performance.now()})},2000);
   renderOnline();open('mOnline')}
 function hostGone(){if(NET.role!=='client'||NET.hostGone)return;NET.hostGone=true;const inMatch=NET.phase==='match'&&G&&G.state!=='end';
-  netReset();if(inMatch){ui('home');toast('Господар вийшов, матч завершено')}else{renderOnline();oStatus('Господар закрив кімнату')}}
+  netReset();if(inMatch){ui('home');toast('Господар вийшов, матч завершено')}else if(G?.state==='end'&&!$('mEnd').classList.contains('hide')){$('eReady').hidden=false;$('eReady').textContent='Господар закрив кімнату.';$('eAgain').disabled=false;$('eAgain').removeAttribute('aria-pressed');$('eAgain').textContent='Грати офлайн'}else{renderOnline();oStatus('Господар закрив кімнату')}}
 function clientMsg(d){if(!d||NET.role!=='client')return;
   if(d.t==='lobby'){if(!validLobby(d))return;NET.lobby=d;if(NET.phase==='end'&&G&&G.state==='end'){}else if(NET.phase!=='match')NET.phase='lobby';if(!$('mOnline').classList.contains('hide'))renderOnline()}
-  else if(d.t==='start')clientStart(d);
-  else if(d.t==='s'){if(NET.phase==='match'&&G)onSnap(d)}
-  else if(d.t==='end'){if(G&&NET.phase==='match'){NET.phase='end';localEnd(d)}}
+  else if(d.t==='start'){if(Number.isInteger(d.r)&&d.r<=(NET.round||0))return;clientStart(d)}
+  else if(d.t==='readyState'){if(NET.phase!=='end'||d.r!==NET.round||!Number.isInteger(d.n)||d.n<1||d.n>8||!Number.isInteger(d.ready)||d.ready<0||d.ready>d.n||typeof d.ok!=='boolean'||typeof d.me!=='boolean')return;NET.readyState=d;$('eAgain').disabled=false;rematchView(d)}
+  else if(d.t==='s'){if(NET.phase==='match'&&G&&(!NET.round||d.r===NET.round))onSnap(d)}
+  else if(d.t==='end'){if(G&&NET.phase==='match'&&(!NET.round||d.r===NET.round)){NET.phase='end';localEnd(d)}}
   else if(d.t==='P')NET.rtt=NET.rtt*.7+(performance.now()-d.c)*.3}
-function clientStart(d){close('mOnline');close('mEnd');NET.phase='match';NET.buf=[];NET.off=null;NET.me=d.me;NET.last=null;
+function clientStart(d){close('mOnline');close('mEnd');NET.phase='match';NET.buf=[];NET.off=null;NET.me=d.me;NET.last=null;NET.round=d.r||0;NET.readyState=null;NET.dn=NET.an=NET.lastIn=0;NET.inKey='';resetControls();
   netBuild(d,d.me);if(MP&&d.ph)MP.fires.forEach((f,i)=>{if(d.ph[i]!=null)f.ph=d.ph[i]});
   if(MP)MP.pickT=1e9;showBadge()}
 
@@ -12463,7 +12492,7 @@ function netClientStep(dt){const g=G;if(!g||!NET.last)return;const me=g.player,l
   if(inp.dash){NET.dn++}if(inp.abil){NET.an++;if(me.ab&&me.abCd<=0)me.abCd=me.spec.abCd||6}
   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),kz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   const ix=clamp(inp.x+kx,-1.5,1.5),iz=clamp(inp.z+kz,-1.5,1.5),now=performance.now(),key=r2(ix)+','+r2(iz)+','+NET.dn+','+NET.an;
-  if(NET.conn.open&&(key!==NET.inKey&&now-NET.lastIn>33||now-NET.lastIn>200)){NET.inKey=key;NET.lastIn=now;NET.conn.send({t:'in',x:r2(ix),z:r2(iz),d:NET.dn,a:NET.an})}
+  if(NET.conn.open&&(key!==NET.inKey&&now-NET.lastIn>33||now-NET.lastIn>200)){NET.inKey=key;NET.lastIn=now;NET.conn.send({t:'in',r:NET.round,x:r2(ix),z:r2(iz),d:NET.dn,a:NET.an})}
   // interpolation pair
   const rt=now-NET.off-110,B=NET.buf;let a=B[0],b=B[0],u=0;
   if(rt>=B[B.length-1].ts)a=b=B[B.length-1];
@@ -12517,12 +12546,12 @@ function netDrive(c,dt){const p=c.net;drive(c,p.x,p.z,p.dash,dt);p.dash=false;if
 {const raw=pause;pause=function(){if(G&&G.online){if(G.state!=='end'){resetControls();inputBlocked=true;open('mPause')}return}return raw()}}
 {const r=$('pResume').onclick;$('pResume').onclick=()=>{if(G&&G.online){resetControls();close('mPause');return}r()}}
 {const r=$('pExit').onclick;$('pExit').onclick=()=>{if(G&&G.online){close('mPause');netLeave();ui('home');return}r()}}
-{const r=$('eAgain').onclick;$('eAgain').onclick=()=>{if(G&&G.online&&NET.role){SFX.click();close('mEnd');backToRoom();return}r()}}
+{const r=$('eAgain').onclick;$('eAgain').onclick=()=>{if(G&&G.online&&NET.role){SFX.click();toggleRematch();return}r()}}
 {const r=$('eMenu').onclick;$('eMenu').onclick=()=>{if(G&&G.online&&NET.role)netLeave();r()}}
 {const r=renderSettings;renderSettings=function(){r();renderAccountCards()}}
 {const r=$('sNick').oninput,b=$('sNick').onblur;const sync=()=>{renderAccountCards();$('hNick').textContent=save.nick||'Гравець'};$('sNick').oninput=e=>{r(e);sync()};$('sNick').onblur=e=>{b(e);sync()}}
 
-{const r=ui;ui=function(s){r(s);if(s!=='hud')$('netBadge').classList.add('hide');$('eAgain').textContent='Ще раз'}}
+{const r=ui;ui=function(s){r(s);if(s!=='hud')$('netBadge').classList.add('hide');const b=$('eAgain');b.textContent='Ще раз';b.disabled=false;b.removeAttribute('aria-pressed');$('eReady').hidden=true}}
 addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'bye'})}catch(e){}});
 // opened from an invite: t.me/<bot>?startapp=rCODE or ...?room=CODE
 {const sp=String((TG&&TG.initDataUnsafe&&TG.initDataUnsafe.start_param)||QS.get('room')||'').toUpperCase().replace(/^R(?=[A-Z0-9]{4}$)/,'');
