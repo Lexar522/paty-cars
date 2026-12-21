@@ -137,6 +137,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .maps button.mapc.on{border-color:var(--y);box-shadow:0 0 0 2px rgba(255,210,63,.35),0 3px 0 #120a22,inset 0 -18px 18px rgba(0,0,0,.25);transform:translateY(-1px)}
 .maps button.mapc .mnew{position:absolute;top:2px;right:2px;font:800 8px Rubik,sans-serif;font-style:normal;background:#ff3b5c;border-radius:5px;padding:1px 4px}
 body.map-crater{background:radial-gradient(circle at 50% 70%,#ff6a1a 0%,#8a1e12 35%,#2a0c10 75%)}
+/* Map-specific horizons: no arcade-purple background in the ruined city. */
+body.map-ztown{background:linear-gradient(180deg,#657168 0%,#7c8476 44%,#a09a80 100%)}
+body.map-grave{background:linear-gradient(180deg,#253449 0%,#53647b 58%,#7f8d9f 100%)}
+body.map-zyard{background:linear-gradient(180deg,#5b5146 0%,#8d7a60 58%,#b4a083 100%)}
 body.map-parking{background:linear-gradient(#2a2c34 0%,#1a1c22 100%)}
 body.map-office{background:linear-gradient(#0a1024 0%,#1a2240 100%)}
 body.map-moon{background:radial-gradient(1px 1px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 70% 35%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#dde,transparent),radial-gradient(1px 1px at 85% 75%,#fff,transparent),radial-gradient(circle at 50% 50%,#10121c,#000 80%)}
@@ -485,6 +489,120 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 #gOrbit{position:absolute;touch-action:none;cursor:grab;-webkit-touch-callout:none}
 #gOrbit:active{cursor:grabbing}
 #gCenter{position:absolute;top:8px;right:12px;min-width:68px;height:36px;border-radius:20px;border:1px solid #8cd6ff70;background:#0d2136e6;color:#bef1ff;font:600 14px system-ui;touch-action:manipulation}
+/* Paty Cars — coherent pit-lane UI. Visual only; no control geometry or game rules. */
+:root{
+ --ink:#101c2a;--ink2:#1b2c40;--line:#354c61;
+ --y:#ffc44f;--r:#f04d61;
+ --surface:#18283b;--surface-low:#0c1725;--stroke:#354c61;
+ --text-soft:#a8bed0;--accent:#94e4fb;
+}
+body{background:linear-gradient(180deg,#0b1522,#263e52)}
+small,.muted{color:var(--text-soft)}
+button{-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#home .btn.play::after{display:none}
+#home .logo{animation:none}
+#home .rb i{animation:none}
+#home .mode,#home .maps .mapc{box-shadow:none}
+#home .mode.on{box-shadow:inset 0 2px var(--y)}
+#home .mode:not(.on) b{color:#eef5fb}
+#home .maps .mapc span{text-shadow:none}
+#home .maps .mapc:not(.on){color:#c5d5e4}
+#home .hcar small{color:var(--text-soft)}
+#home .ver{font-size:10px;font-variant-numeric:tabular-nums}
+#garage .carc,#garage .tabs button{box-shadow:none;border-width:1px}
+#garage .tabs button.on,#garage .carc.on{box-shadow:inset 0 1px var(--y)}
+#garage .tag{background:#283e52;color:#c4d6e5}
+#garage .stats div{color:var(--text-soft)}
+#garage .stats i{background:#273b50;height:7px}
+#garage .stats i::after,.pbar i{background:linear-gradient(90deg,#ff9829,#ffca5a)}
+#garage #gUp h3,#garage #gStyle h3,#garage #gTune h3{margin-top:20px;padding-top:12px;border-top:1px solid var(--stroke);color:#eaf3fa}
+#garage .uprow,#garage .ci:not(.r1):not(.r2):not(.r3){background:var(--surface);border:1px solid var(--stroke);box-shadow:none}
+#garage .ci.on:not(.r1):not(.r2):not(.r3){background:#39372e;border-color:var(--y)}
+#garage #gTune .ci.on{box-shadow:inset 0 0 0 1px var(--y)}
+#garage .ci.prev{outline:2px dashed var(--accent);outline-offset:-3px}
+#garage .pips i,.pbar,.quest .qb{background:#0b1522}
+#garage .paintLine b{color:#ecf3f9}
+#garage #gAct:disabled{filter:saturate(.55);opacity:.75}
+
+/* Consistent menu surfaces and typography, including seasonal and online panels. */
+.modal{background:rgba(5,11,19,.78);padding-inline:max(14px,var(--sa-left),var(--sa-right))}
+.modal .card{background:linear-gradient(155deg,#1b2b3e,#0f1b2a 64%);border:1px solid #3a526a;border-radius:20px;box-shadow:0 12px 36px #0008,inset 0 1px #ffffff0b;padding:20px;scrollbar-width:thin;scrollbar-color:#466278 transparent}
+.modal .card h2{color:#f3f7fa;text-shadow:none;font-size:clamp(22px,6.1vw,27px);line-height:1.16;letter-spacing:-.3px;margin:0 0 12px}
+.modal .card p{color:#c2d2df;font-size:14px;line-height:1.45}
+.modal .card .big{color:var(--y);font-variant-numeric:tabular-nums}
+.modal:not(.hide) .card{animation:pitCardIn .18s ease-out both}
+@keyframes pitCardIn{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.modal .btn,#rpBtns .btn{border-radius:11px;min-height:47px;font-size:16px;background:linear-gradient(#ffce70,#ffb638);color:#14202b;box-shadow:0 2px 0 #aa7018,inset 0 1px #fff6;text-shadow:none}
+.modal .btn.alt,#rpBtns .btn.alt{background:#21364b;color:#e3edf6;border:1px solid #405b72;box-shadow:0 2px 0 #0b1522}
+.modal .btn.red{background:#9e3748;border:1px solid #d56470;color:#fff4f4;box-shadow:0 2px 0 #541d2a}
+.modal .btn:disabled{opacity:.55;filter:saturate(.6)}
+.modal .btn:active:not(:disabled),#rpBtns .btn:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.modal .rows div{border-bottom-color:#32465b}
+.modal .quest,.modal .ptier,.modal .dday,.modal .uprow{background:#1a2c40;border:1px solid #324a60;box-shadow:none}
+.modal .quest.done,.modal .ptier.got{opacity:.66}
+.modal .dday.now{background:#37362b;border-color:#ffc44f;box-shadow:none}
+.modal .dday.past{opacity:.58}
+.modal .quest button,.modal .ptier button{border-radius:8px;color:#15212c}
+.modal .quest .qr,.modal .ptier .pr{color:#d9e7f2}
+.modal .pbar{height:8px}
+.modal .rk:nth-child(odd){background:#192c40}
+.modal .rk.me{background:#314354!important;color:#ffcd6a}
+.modal .rk span{color:var(--text-soft)}
+.modal .fav{background:#263e51}
+.modal .seg{gap:4px;padding:2px;background:#0d1927;border-radius:11px}
+.modal .seg button{border:1px solid transparent;color:#bfd0de;background:transparent;font-size:13px;border-radius:8px}
+.modal .seg button.on{background:#284352;color:#a6ecff;border-color:#5f9fb7;box-shadow:none}
+.modal .sh{border-top:1px solid #32485c;padding-top:12px;color:#ffd079;font-size:11px;opacity:1}
+#mSettings .card{padding:0 16px}
+#mSettings .card h2{background:#142336;border-bottom:1px solid #32495d;padding:14px 0 10px;margin:0 -16px 7px;font-size:24px}
+#mSettings .set>small{color:#c4d4e0;opacity:1}
+#mSettings .seg button{min-height:38px;line-height:1.2;padding-inline:1px}
+#mSettings .set .seg:has(button:nth-child(3)){flex-basis:60%}
+#mSettings .seg:has(button:nth-child(3)) button{font-size:12px;overflow-wrap:anywhere}
+#mSettings #sNick{background:#0b1725!important;border:1px solid #476078!important;color:#eff8ff!important}
+#mSettings #sClose{border-radius:0 0 18px 18px;box-shadow:0 -4px 18px #09111c66}
+#mSettings #sReset{border-color:#96505d;color:#ffbcc3;background:#372530}
+#mSettings .acc,#mOnline .acc{background:#0d1928;border:1px solid #354d63;border-radius:12px}
+#mOnline .olist div{border-bottom-color:#344b61}
+#mOnline .olist .bot{color:#9cb0c1}
+#mOnline #oCode{border:1px solid #48627b;background:#0b1725;border-radius:11px;min-height:47px;color:#edf6fd}
+#mOnline #oCode::placeholder{color:#8095a8}
+#mOnline #oStatus{color:#ffce76;font-size:13px}
+#mOnline .ocode{color:#ffcd68;font-variant-numeric:tabular-nums}
+#toast{background:#152637;color:#edf6ff;border:1px solid #55738a;box-shadow:0 6px 20px #0006;border-radius:12px}
+#load{color:#ffc44f;background:#0b1522}
+#carPreviewStatus{border-color:#405b72}
+
+/* Match HUD: keep large controls and health readable, but remove ornamental noise. */
+#hInfo,#hTime,#pauseBtn,#ghostBtn{background:#101d2cee;border-color:#50687e;box-shadow:0 2px 6px #0005}
+#hpWrap{box-shadow:0 0 0 1px #a8c1d58f,0 2px 5px #0004}
+#hpFill{background:linear-gradient(90deg,#39b78c,#82dfb2)}
+#anomaly{background:#192b3aee;border-color:#827baf;color:#f0e9fb}
+#anomaly.warn{border-color:#ffbf40;color:#ffe4a0}
+#anomaly::after{background:#ad9ce1}
+#feed{color:#f0f7fc}
+#mapHint{background:#122335e8;border:1px solid #476279;backdrop-filter:none;-webkit-backdrop-filter:none}
+#mapHint i{background:#ffffff13;color:#cbe1ef}
+#banner,#rpCap{text-shadow:0 2px 2px #0a1623,0 3px 12px #0008;color:#ffc44f}
+#comm{background:#172a3ce8;border:1px solid #c17e48;color:#fff2dc;border-radius:10px;box-shadow:0 3px 10px #0005}
+#comm.big{background:#ffc44f;color:#17212c;border-color:#ffc44f}
+#dash:not(.cd){animation:none;background:radial-gradient(circle at 42% 28%,#ed6f78,#d7384e 65%,#a62235);box-shadow:0 4px 0 #772231,0 7px 16px #0005}
+#dash #cdc{stroke:#ffc44f}
+#abil:not(.cd){background:radial-gradient(circle at 40% 30%,#4397ae,#256579 62%,#143c50);box-shadow:0 3px 0 #123a4a,0 7px 16px #0005}
+#abil #abc{stroke:#94e4fb}
+#emoBtn,#emoBar{background:#132437dd;border:1px solid #7593ab88}
+#emoBar button{background:#ffffff10}
+#fps,#netBadge{background:#112132df;color:#d4e2eb;border:1px solid #52708666;font-variant-numeric:tabular-nums}
+#hint{color:#ecf4fa}
+@media (max-width:360px){.modal .card{padding:16px}.modal .card h2{font-size:22px}.modal .card p{font-size:13px}}
+@media (orientation:landscape) and (max-height:500px){
+ .modal{padding-top:max(8px,var(--sa-top));padding-bottom:max(8px,var(--sa-bottom))}
+ .modal .card{padding-top:16px;padding-bottom:16px}
+ #mSettings .card{padding-top:0;padding-bottom:0}
+}
+@media(prefers-reduced-motion:reduce){.modal:not(.hide) .card{animation:none}}
+
 </style>
 </head>
 <body>
@@ -643,8 +761,8 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 </div></div>
 <div class="modal hide" id="mRank"><div class="card">
   <h2>🏆 Ліга</h2><div id="rkHead"></div>
-  <small style="opacity:.7">Кубки даються за місце в матчі. Поки рейтинг рахується на цьому пристрої, онлайн-таблиця з'явиться разом з акаунтом.</small>
-  <div id="rkList" style="margin-top:10px"></div>
+  <small style="opacity:.7">Кубки даються за місце в матчі. Це твій особистий рейтинг; глобальної таблиці гравців поки немає.</small>
+  <div id="rkList" aria-label="Рівні ліг" style="margin-top:10px"></div><button class="btn alt" id="rkProfile">Мій профіль</button>
   <button class="btn alt" id="rkClose">Закрити</button>
 </div></div>
 <div class="modal hide" id="mAch"><div class="card">
@@ -683,13 +801,13 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.50',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.51',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
 if(TG){
   try{TG.ready();TG.expand()}catch(e){}
-  if(tgv('6.1'))try{TG.setHeaderColor('#1a0f2e');TG.setBackgroundColor('#1a0f2e')}catch(e){}
+  if(tgv('6.1'))try{TG.setHeaderColor('#101c2a');TG.setBackgroundColor('#101c2a')}catch(e){}
   if(tgv('7.7'))try{TG.disableVerticalSwipes()}catch(e){}
   if(tgv('8.0')&&/^(android|ios)$/.test(TG.platform))try{TG.requestFullscreen()}catch(e){}
 }
@@ -800,11 +918,17 @@ const NAMES=['Рубі','Блю','Мята','Апельсин','Бузок','С�
 const specOf=id=>Object.assign({},CLASSES[CAR[id].cls],CAR[id].t||{});
 
 // ================= SAVE =================
-const SAVE_KEY='pc_alpha_v1';
+const LEGACY_SAVE_KEY='pc_alpha_v1';
+const SAVE_UID=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user&&String(TG.initDataUnsafe.user.id||'');
+const SAVE_KEY=SAVE_UID&&/^\d+$/.test(SAVE_UID)?LEGACY_SAVE_KEY+'_tg_'+SAVE_UID:LEGACY_SAVE_KEY;
+function localSaveRaw(){const raw=localStorage.getItem(SAVE_KEY);if(raw||SAVE_KEY===LEGACY_SAVE_KEY)return raw;
+  const marker=LEGACY_SAVE_KEY+'_tg_migrated',previous=localStorage.getItem(marker);if(previous&&previous!==SAVE_UID)return null;
+  const legacy=localStorage.getItem(LEGACY_SAVE_KEY);try{if(legacy){localStorage.setItem(SAVE_KEY,legacy);localStorage.setItem(marker,SAVE_UID)}else if(!previous)localStorage.setItem(marker,SAVE_UID)}catch(e){}return legacy}
+let saveTracker=null;
 const DEF={fps:0,music:1,nick:'Гравець',map:'random',coins:500,owned:['bolt'],sel:'bolt',paint:{},modes:['derby'],mode:'derby',bots:5,team:2,diff:1,sound:1,gfx:1,sh:2,fx:1,res:0,cap:0,det:1};
 let save;
-try{const raw=localStorage.getItem(SAVE_KEY);save=Object.assign({},DEF,raw?JSON.parse(raw):{});
-  if(!raw){const old=+localStorage.getItem('pc_coins')||0;save.coins+=old}}catch(e){save=Object.assign({},DEF)}
+try{const raw=localSaveRaw();save=Object.assign({},DEF,raw?JSON.parse(raw):{});
+  if(!raw&&(SAVE_KEY===LEGACY_SAVE_KEY||localStorage.getItem(LEGACY_SAVE_KEY+'_tg_migrated')===SAVE_UID)){const old=+localStorage.getItem('pc_coins')||0;save.coins+=old}}catch(e){save=Object.assign({},DEF)}
 if(TG&&!save.tgNick){const u=TG.initDataUnsafe&&TG.initDataUnsafe.user;const n=u&&((u.first_name||'').trim()||u.username);if(n){if(!save.nick||save.nick==='Гравець')save.nick=n.slice(0,12);save.tgNick=1}}
 if(save.tut==null&&(save.hintSeen||save.coins!==500||save.owned.length>1))save.tut=1;
 // Retired cars are no longer selectable or spawned. Keep their old purchase
@@ -818,7 +942,7 @@ function migrateRetiredCars(){
   if(!Object.hasOwn(CAR,save.sel)||!save.owned.includes(save.sel))
     save.sel=save.owned.find(id=>id!=='bolt')||'bolt';
 }
-const persist=()=>{migrateRetiredCars();try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
+const persist=()=>{migrateRetiredCars();if(saveTracker)saveTracker();try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
 persist();
 const paintOf=id=>save.paint[id]!=null?save.paint[id]:CAR[id].col;
 
@@ -10682,14 +10806,10 @@ function claimTier(i){ensurePass();if(save.pass.got.includes(i)||i>=passTier())r
 // ---- league (local; an online leaderboard comes with accounts) ----
 const LEAGUES=[['Бронза',0,'🥉'],['Срібло',300,'🥈'],['Золото',700,'🥇'],['Платина',1200,'💠'],['Діамант',2000,'💎'],['Легенда',3000,'👑']];
 const leagueOf=c=>{let L=LEAGUES[0];for(const l of LEAGUES)if(c>=l[1])L=l;return L};
-function renderRank(){const c=save.cups||0,L=leagueOf(c),i=LEAGUES.indexOf(L),nx=LEAGUES[i+1];
+function renderRank(){const c=Math.max(0,Number(save.cups)||0),L=leagueOf(c),i=LEAGUES.indexOf(L),nx=LEAGUES[i+1];
   $('rkHead').innerHTML=`<div class="lg">${L[2]}</div><b>${L[0]}</b><div>🏆 ${c} кубків${nx?` · до ліги «${nx[0]}» ще ${nx[1]-c}`:''}</div>`;
-  let seed=[...today()].reduce((a,ch)=>a*31+ch.charCodeAt(0),11)>>>0;const r2=()=>((seed=(seed*1103515245+12345)>>>0)%1e4)/1e4;
-  const extra=['Дрифтер','Бамер','Колесо','Рикша','Фара','Ковбой','Клаксон','Педаль','Гонщик','Тюнінг'],pool=[...NAMES,...extra],rows=[];
-  for(let k=pool.length-1;k>0;k--){const j=Math.floor(r2()*(k+1));[pool[k],pool[j]]=[pool[j],pool[k]]}
-  for(let k=0;k<14;k++)rows.push({n:pool[k],c:Math.max(0,Math.round(c+(r2()-.42)*900*(1+k*.05)))});
-  rows.push({n:save.nick||'Гравець',c,me:1});rows.sort((a,b)=>b.c-a.c);
-  $('rkList').innerHTML=rows.map((r,k)=>`<div class="rk ${r.me?'me':''}"><span>${k+1}</span><b>${leagueOf(r.c)[2]} ${r.n}</b><i>${r.c}</i></div>`).join('')}
+  $('rkList').innerHTML=LEAGUES.map(([name,need,icon],k)=>`<div class="rk ${k===i?'me':k===i+1?'next':k<i?'passed':''}"><span>${icon}</span><b>${name}${k===i?' · твоя ліга':''}</b><i>${k<i?'✓':k===i?c+' 🏆':need+' 🏆'}</i></div>`).join('')}
+
 
 // ---- daily reward: 7-day streak ----
 const DAILY=[50,80,120,160,200,260,{c:400,cos:'gl_gold'}];
@@ -10913,7 +11033,7 @@ function engineTick(){const p=G&&G.player,on=save.sound&&save.eng&&p&&!G.auto&&G
   ENG.f.frequency.setTargetAtTime(380+sp*40,n,.08);ENG.g.gain.setTargetAtTime(.018+Math.min(.03,sp*.0016),n,.08)}
 $('hPass').onclick=()=>{SFX.click();renderPass();open('mPass')};
 $('toDaily').onclick=()=>{SFX.click();renderDaily();open('mDaily')};
-$('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').onclick=()=>{SFX.click();close('mRank')};
+$('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').onclick=()=>{SFX.click();close('mRank')};$('rkProfile').onclick=()=>{SFX.click();close('mRank');renderSettings();open('mSettings')};
 $('toPass').onclick=()=>{SFX.click();renderPass();open('mPass')};$('psClose').onclick=()=>{SFX.click();close('mPass')};
 $('psList').onclick=e=>{const b=e.target.closest('button');if(b)claimTier(+b.dataset.i)};
 $('sTg').onclick=e=>{if(TG&&TG.openTelegramLink){e.preventDefault();try{TG.openTelegramLink('https://t.me/Lexar_ko')}catch(_){location.href='https://t.me/Lexar_ko'}}};
@@ -11521,42 +11641,144 @@ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 
 /* ---------- account + cloud save (Telegram CloudStorage) ---------- */
 const TGU=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||null;
-const CS=TG&&tgv('6.9')&&TG.CloudStorage?TG.CloudStorage:null;
-const LOCAL_ONLY=['gfx','fps','sound','cts','sh','fx','res','cap','det'];
-const cloud={state:CS?'load':'off',last:null,busy:false,again:false};
-function cloudBody(){const o={};for(const k in save)if(!LOCAL_ONLY.includes(k))o[k]=save[k];return JSON.stringify(o)}
-const csGet=keys=>new Promise((res,rej)=>{try{CS.getItems(keys,(e,v)=>e?rej(e):res(v||{}))}catch(e){rej(e)}});
-const csSet=(k,v)=>new Promise((res,rej)=>{try{CS.setItem(k,v,e=>e?rej(e):res())}catch(e){rej(e)}});
+// CloudStorage is per Telegram user. A plain browser or an unsupported Telegram
+// client must never report that its local progress has been backed up.
+const CS=TGU&&tgv('6.9')&&TG.CloudStorage&&typeof TG.CloudStorage.getItems==='function'&&typeof TG.CloudStorage.setItem==='function'?TG.CloudStorage:null;
+const LOCAL_ONLY=['gfx','fps','sound','cts','sh','fx','res','cap','det','ctl','joyFix','vib','eng','cloudKnown','cloudOwner'];
+const cloud={state:CS?'load':'off',last:null,busy:false,loaded:false,remote:null,conflict:null,retryAt:0,lastSync:0,initialBody:null};
+function cloudBody(o=save){const out={};for(const k of Object.keys(o).sort())if(!LOCAL_ONLY.includes(k)&&!['__proto__','constructor','prototype'].includes(k))out[k]=o[k];return JSON.stringify(out)}
+// Timeout also covers older clients that never call their callback.
+function csCall(call){return new Promise((res,rej)=>{const timeout=setTimeout(()=>rej(Error('CloudStorage timeout')),9000);try{call((e,v)=>{clearTimeout(timeout);e?rej(e):res(v)})}catch(e){clearTimeout(timeout);rej(e)}})}
+const csGet=async keys=>(await csCall(cb=>CS.getItems(keys,cb)))||{};
+const csSet=(k,v)=>csCall(cb=>CS.setItem(k,v,cb));
+function cloudHash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(16)}
+const CLOUD_LIMIT=100;
+function cloudKeys(m){return Array.from({length:m.n},(_,i)=>m.gen?'pc2_'+m.gen+'_'+i:'pc'+i)}
+function cloudSafeN(n){return Number.isInteger(n)&&n>=1&&n<=CLOUD_LIMIT}
+async function cloudMeta(){
+  const m=await csGet(['pc2m','pcn','pct']);let newer=null,legacy=null;
+  if(m.pcn){const n=Number(m.pcn),t=Number(m.pct||0);if(!cloudSafeN(n)||!Number.isFinite(t)||t<0)throw Error('Invalid legacy metadata');legacy={n,t,tag:'legacy:'+n+':'+t}}
+  if(m.pc2m){const v=JSON.parse(m.pc2m);if(!v||!cloudSafeN(v.n)||!Number.isSafeInteger(v.t)||v.t<1||!/^[a-z0-9]+$/.test(v.gen)||!/^[a-f0-9]{1,8}$/.test(v.hash))throw Error('Invalid cloud metadata');newer={...v,tag:'v2:'+v.gen+':'+v.t}}
+  return newer&&(!legacy||newer.t>=legacy.t)?newer:legacy;
+}
+function cloudValidate(c){
+  if(!c||typeof c!=='object'||Array.isArray(c)||!Array.isArray(c.owned)||!Array.isArray(c.modes)||!Number.isFinite(c.coins)||c.coins<0)throw Error('Invalid cloud save');
+  // Old saves may predate optional fields. Fill missing nested defaults while
+  // preserving all present valid values, including the string race-track ID.
+  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),arr=v=>Array.isArray(v);
+  for(const k of ['paint','up','cos','pass','ach','q','daily','tune'])if(c[k]!=null&&!obj(c[k]))throw Error('Invalid cloud field: '+k);
+  if(c.nick!=null&&typeof c.nick!=='string')throw Error('Invalid nickname');
+  if(c.retiredOwned!=null&&!arr(c.retiredOwned))throw Error('Invalid retired cars');
+  if(c.cos){if(c.cos.own==null)c.cos.own=[];else if(!arr(c.cos.own))throw Error('Invalid cosmetics')}
+  if(c.pass){if(c.pass.got==null)c.pass.got=[];else if(!arr(c.pass.got))throw Error('Invalid season rewards');if(c.pass.xp==null)c.pass.xp=0;else if(!Number.isFinite(c.pass.xp))throw Error('Invalid season XP')}
+  if(c.ach){for(const k of ['got','mw'])if(c.ach[k]==null)c.ach[k]=[];else if(!arr(c.ach[k]))throw Error('Invalid achievements');if(c.ach.st==null)c.ach.st={};else if(!obj(c.ach.st))throw Error('Invalid achievement stats')}
+  if(c.q){if(c.q.list==null){delete c.q.day;c.q.list=[]}else if(!arr(c.q.list)||c.q.list.some(q=>!obj(q)))throw Error('Invalid quests')}
+  if(c.tune){if(c.tune.own==null)c.tune.own=[];else if(!arr(c.tune.own))throw Error('Invalid tuning purchases');if(c.tune.car==null)c.tune.car={};else if(!obj(c.tune.car))throw Error('Invalid car tuning')}
+  return c;
+}
+async function cloudRead(meta){if(!meta)return null;const keys=cloudKeys(meta),parts=await csGet(keys);if(keys.some(k=>typeof parts[k]!=='string'||!parts[k]))throw Error('Incomplete cloud save');const body=keys.map(k=>parts[k]).join('');if(meta.hash&&cloudHash(body)!==meta.hash)throw Error('Cloud save checksum mismatch');return cloudValidate(JSON.parse(body))}
+const cloudTag=m=>m?m.tag:null;
+function cloudSetState(state){cloud.state=state;renderAccountCards()}
+function cloudApply(c,meta){
+  // The chosen snapshot owns balances and currencies: never take max(coins)
+  // (spending coins lowers them). Preserve old local car/mode unlock records.
+  const keep={};for(const k of LOCAL_ONLY)if(save[k]!==undefined)keep[k]=save[k];
+  const union=k=>[...new Set([...(Array.isArray(c[k])?c[k]:[]),...(Array.isArray(save[k])?save[k]:[])])];
+  const incoming=JSON.parse(cloudBody(c));
+  save=Object.assign({},DEF,incoming,keep,{owned:union('owned'),retiredOwned:union('retiredOwned'),modes:union('modes'),cts:meta.t,cloudKnown:meta.tag});
+  cloudTrackBody=cloudBody();persist();showCoins();
+  if(screen==='home'&&!G)renderHome();if(screen==='garage'&&!G)renderGarage();if(!$('mSettings').classList.contains('hide')&&document.activeElement!==$('sNick'))renderSettings();
+  cloudTrackBody=cloudBody();persist();
+}
+let cloudTrackBody=null;
+function cloudTrack(){if(!TGU||cloudTrackBody===null)return;const b=cloudBody();if(b!==cloudTrackBody){cloudTrackBody=b;save.cts=Math.max(Date.now(),(+save.cts||0)+1)} }
+function cloudEqual(c,b){return !!c&&cloudBody(c)===b}
+function cloudPause(meta,c){cloud.conflict={meta,save:c};cloudSetState('conflict')}
 async function cloudLoad(){
-  try{const m=await csGet(['pcn','pct']);const n=+m.pcn||0;
-    if(n>0){const keys=[...Array(n)].map((_,i)=>'pc'+i),parts=await csGet(keys),c=JSON.parse(keys.map(k=>parts[k]||'').join(''));
-      if((+m.pct||0)>(save.cts||0)){const keep={};for(const k of LOCAL_ONLY)keep[k]=save[k];
-        const uni=k=>[...new Set([...(c[k]||[]),...(save[k]||[])])];
-        save=Object.assign({},DEF,c,keep,{owned:uni('owned'),retiredOwned:uni('retiredOwned'),modes:uni('modes'),cts:+m.pct});persist();showCoins();
-        if(screen==='home'&&!G)renderHome();if(screen==='garage'&&!G)renderGarage();toast('☁ Прогрес завантажено з Telegram')}}
-    cloud.last=n>0&&(+m.pct||0)>=(save.cts||0)?cloudBody():null;cloud.state='ok';cloudTick()}
-  catch(e){cloud.state='err';console.warn('cloud load',e)}}
+  if(!CS||cloud.busy)return;cloud.busy=true;const start=cloudBody();if(cloud.initialBody===null)cloud.initialBody=start;cloudSetState('load');
+  try{const meta=await cloudMeta(),c=await cloudRead(meta);const current=cloudBody();
+    // Legacy/new installation: use previous latest-save semantics when no
+    // revision is known. After a successful sync, divergent revisions require
+    // an explicit choice rather than overwriting either side automatically.
+    const known=save.cloudKnown||null,knownT=known?Number(known.split(':').pop())||0:0,dirtyDuring=current!==start||(!cloud.loaded&&cloud.initialBody!==current);
+    if(!c&&save.cloudKnown){cloudPause(meta,c);return}
+    if(c&&!cloudEqual(c,current)){
+      const sameKnown=known===cloudTag(meta);
+      if(dirtyDuring||(known&&!sameKnown&&(+save.cts||0)>knownT)){cloudPause(meta,c);return}
+      if(!sameKnown&&(known||meta.t>(+save.cts||0)||(!known&&!(+save.cts||0)))){
+        if(G){cloudPause(meta,c);return}
+        try{localStorage.setItem(SAVE_KEY+'_cloudprevious',JSON.stringify(save))}catch(e){cloudPause(meta,c);return}
+        cloudApply(c,meta);toast('Прогрес завантажено з Telegram');
+      }
+    }
+    cloud.remote=meta;cloud.loaded=true;cloud.last=meta&&c?cloudBody(c):null;cloud.lastSync=meta?meta.t:0;
+    save.cloudKnown=cloudTag(meta)||'';if(c&&cloudEqual(c,cloudBody()))save.cts=meta.t;cloudTrackBody=cloudBody();persist();cloudSetState('ok');
+  }catch(e){cloud.retryAt=Date.now()+12000;cloudSetState('err');console.warn('cloud load',e)}
+  finally{cloud.busy=false;renderAccountCards()}
+}
+async function cloudRemove(keys){if(keys.length&&typeof CS.removeItems==='function')try{await csCall(cb=>CS.removeItems(keys,cb))}catch(e){console.warn('cloud cleanup',e)}}
 async function cloudPush(body){
-  if(cloud.busy){cloud.again=true;return}cloud.busy=true;
-  try{const N=3500,n=Math.max(1,Math.ceil(body.length/N));
-    for(let i=0;i<n;i++)await csSet('pc'+i,body.slice(i*N,i*N+N));
-    await csSet('pcn',String(n));await csSet('pct',String(save.cts));cloud.state='ok'}
-  catch(e){cloud.state='err';cloud.last=null;console.warn('cloud save',e)}
-  cloud.busy=false;if(cloud.again){cloud.again=false;cloudTick()}}
-function cloudTick(){if(!CS||cloud.state==='load'||cloud.state==='off')return;const b=cloudBody();if(b===cloud.last)return;
-  cloud.last=b;save.cts=Date.now();persist();cloudPush(b)}
-if(CS){cloudLoad();setInterval(cloudTick,2500);document.addEventListener('visibilitychange',()=>{if(document.hidden)cloudTick()})}
+  if(cloud.busy||!cloud.loaded)return;cloud.busy=true;cloudSetState('saving');let draft=null,committed=false,attemptCommit=false;
+  try{
+    const remote=await cloudMeta();if(cloudTag(remote)!==cloudTag(cloud.remote)){const c=await cloudRead(remote);if(c&&cloudEqual(c,body)){cloud.remote=remote;cloud.last=body;cloud.lastSync=remote.t;save.cloudKnown=remote.tag;persist();cloudSetState('ok');return}cloudPause(remote,c);return}
+    // Each upload has unique chunk keys. Publish its small manifest LAST. A
+    // failed/aborted chunk write cannot corrupt the last committed save.
+    const parts=[];for(let i=0;i<body.length;){let j=Math.min(i+3500,body.length);if(j<body.length&&/[\uD800-\uDBFF]/.test(body[j-1])&&/[\uDC00-\uDFFF]/.test(body[j]))j--;parts.push(body.slice(i,j));i=j}const n=parts.length;if(!cloudSafeN(n))throw Error('Cloud save too large');
+    const t=Math.max(Date.now(),+save.cts||0,(remote?remote.t:0)+1),gen=t.toString(36)+Math.random().toString(36).slice(2,12);
+    draft={n,t,gen,hash:cloudHash(body),tag:'v2:'+gen+':'+t};const keys=cloudKeys(draft);
+    for(let i=0;i<n;i++)await csSet(keys[i],parts[i]);
+    const latest=await cloudMeta();if(cloudTag(latest)!==cloudTag(remote)){cloudPause(latest,await cloudRead(latest));return}
+    attemptCommit=true;await csSet('pc2m',JSON.stringify({n,t,gen,hash:draft.hash}));committed=true;
+    cloud.remote=draft;cloud.last=body;cloud.lastSync=t;save.cloudKnown=draft.tag;save.cts=Math.max(+save.cts||0,t);persist();cloudSetState('ok');
+    // Keep legacy pc* data untouched. Only prune the previously committed v2
+    // generation after its replacement was confirmed and is still current.
+    if(remote&&remote.gen)try{if(cloudTag(await cloudMeta())===draft.tag)await cloudRemove(cloudKeys(remote))}catch(e){console.warn('cloud cleanup check',e)};
+  }catch(e){cloud.retryAt=Date.now()+12000;cloudSetState('err');console.warn('cloud save',e)}
+  finally{if(draft&&!committed&&!attemptCommit)await cloudRemove(cloudKeys(draft));cloud.busy=false;renderAccountCards()}
+}
+function cloudTick(force=false){if(!CS||cloud.busy||cloud.state==='conflict'||(!force&&Date.now()<cloud.retryAt))return;
+  // An unsuccessful read is not an empty cloud. Re-read before any write.
+  if(!cloud.loaded||cloud.state==='err'){cloudLoad();return}
+  const b=cloudBody();if(b!==cloud.last){cloudPush(b);return}if(force)cloudLoad();
+}
+async function cloudResolve(useRemote){const pending=cloud.conflict;if(!pending||G||cloud.busy)return;cloud.busy=true;
+  try{const latest=await cloudMeta();if(cloudTag(latest)!==cloudTag(pending.meta)){cloudPause(latest,await cloudRead(latest));return}
+    // The chosen cloud revision is still current. Preserve a local snapshot
+    // before replacing it. No change if the backup cannot be stored.
+    if(useRemote&&pending.save){try{localStorage.setItem(SAVE_KEY+'_cloudprevious',JSON.stringify(save))}catch(e){toast('Не вдалося створити резервну копію. Спробуй ще раз');return}cloudApply(pending.save,pending.meta)}
+    cloud.remote=pending.meta;cloud.last=pending.save?cloudBody(pending.save):null;cloud.lastSync=pending.meta?pending.meta.t:0;cloud.loaded=true;cloud.conflict=null;save.cloudKnown=cloudTag(cloud.remote)||'';cloudTrackBody=cloudBody();persist();cloudSetState('ok');
+  }catch(e){toast('Не вдалося перевірити хмару. Спробуй ще раз');console.warn('cloud conflict',e)}
+  finally{cloud.busy=false;renderAccountCards()}
+  if(!cloud.conflict)cloudTick(true)
+}
 function accountHTML(){
-  if(TGU){const nm=esc([TGU.first_name,TGU.last_name].filter(Boolean).join(' ')||'Гравець')+(TGU.username?` <small>@${esc(TGU.username)}</small>`:'');
-    const st=!CS?'Хмара недоступна: онови Telegram':cloud.state==='ok'?'☁ Прогрес зберігається в Telegram':cloud.state==='load'?'☁ Завантаження…':'☁ Немає зв\'язку з хмарою, збережено на пристрої';
-    return `<b>✈ ${nm}</b><br><small>${st}</small>`}
-  return `<b>👤 Гість</b><br><small>Прогрес лише на цьому пристрої. Відкрий гру в Telegram (@${BOT_NAME}), щоб він зберігався в хмарі.</small>`}
+  const rawNick=String(save.nick||'Гравець'),nick=esc(rawNick),initial=esc((rawNick.trim()||'Гравець').slice(0,1).toUpperCase()),c=Math.max(0,Number(save.cups)||0),L=leagueOf(c);
+  const name=TGU?esc([TGU.first_name,TGU.last_name].filter(Boolean).join(' ')||'Telegram'):'Гостьовий профіль';
+  const sub=TGU?name+(TGU.username?' · @'+esc(TGU.username):''):'Можна грати онлайн без Telegram';
+  let status='Лише на цьому пристрої',detail='Відкрий гру в Telegram, щоб зберігати прогрес у хмарі.',tone='local',action='';
+  if(TGU&&!CS){status='Хмара недоступна';detail='Онови Telegram. Прогрес зберігається на пристрої.';tone='warn'}
+  if(CS){if(cloud.state==='load'){status='Завантаження хмари…';detail='Перевіряємо збережений прогрес.';tone='wait'}
+    else if(cloud.state==='saving'){status='Синхронізація…';detail='Зберігаємо зміни в Telegram.';tone='wait'}
+    else if(cloud.state==='conflict'){status='Знайдено інше збереження';detail='Обери, який прогрес залишити. До вибору хмара не перезаписується.';tone='warn';const r=cloud.conflict&&cloud.conflict.save;action=`<div class="acc-choice"><button type="button" data-cloud="local">Цей пристрій · ${esc(save.coins)} монет</button>${r?`<button type="button" data-cloud="remote">Telegram · ${r.coins} монет</button>`:''}</div>`}
+    else if(cloud.state==='err'){status='Зʼєднання з хмарою втрачено';detail='Прогрес збережено локально. Синхронізацію повторимо після перевірки хмари.';tone='warn';action='<button type="button" class="acc-action" data-cloud="retry">Повторити</button>'}
+    else{status=cloud.last===cloudBody()?'Синхронізовано':'Локально · очікує синхронізації';detail=cloud.lastSync?'Остання синхронізація: '+new Date(cloud.lastSync).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}):'Перший запис у хмару ще не завершено.';tone=cloud.last===cloudBody()?'ok':'wait';action='<button type="button" class="acc-action" data-cloud="retry">Перевірити</button>'}}
+  if(!TGU)action=`<button type="button" class="acc-action" data-cloud="telegram">Відкрити в Telegram ↗</button>`;
+  return `<div class="acc-head"><span class="acc-avatar" aria-hidden="true">${initial}</span><div class="acc-name"><b>${nick}</b><small>${sub}</small></div><span class="acc-kind">${TGU?'TELEGRAM':'ГІСТЬ'}</span></div><div class="acc-stats"><span>${L[2]} ${L[0]} · ${c}</span><span>${save.owned.length} авто</span><span><span class="coin"></span>${esc(save.coins)}</span></div><div class="acc-sync ${tone}" role="status"><i aria-hidden="true"></i><div><b>${status}</b><small>${detail}</small></div></div>${action}`;
+}
+function renderAccountCards(){for(const id of ['sAcc','oAcc']){const el=$(id);if(!el)continue;const html=accountHTML();if(el.dataset.html!==html){el.dataset.html=html;el.innerHTML=html}}}
+function accountAction(e){const a=e.target.closest('[data-cloud]');if(!a)return;SFX.click();const k=a.dataset.cloud;if(k==='retry'){cloud.retryAt=0;cloudTick(true)}else if(k==='telegram'){const link='https://t.me/'+BOT_NAME;window.open(link,'_blank','noopener')}else if(!G){const local=k==='local';if(window.confirm(local?'Залишити прогрес цього пристрою та синхронізувати його з Telegram?':'Відновити прогрес із Telegram? Поточне збереження буде залишено в резервній копії на цьому пристрої.'))cloudResolve(!local)}}
+// Start after the initial UI has created any default save fields. Mutations
+// made while a cloud request is pending are marked newer before persisting.
+if(TGU)setTimeout(()=>{cloudTrackBody=cloudBody();saveTracker=cloudTrack;if(CS){cloudLoad();setInterval(()=>{cloudTick();renderAccountCards()},2500);document.addEventListener('visibilitychange',()=>cloudTick(!document.hidden))}},0);
 
 /* ---------- UI (injected, so the original HTML stays untouched) ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
 #toOnline{background:linear-gradient(#7ff0f0,#3ee0e0);color:var(--ink);box-shadow:0 5px 0 #1d8c8c;font-size:19px}
 #toOnline:active{box-shadow:0 2px 0 #1d8c8c}
-.acc{background:#140b26;border-radius:14px;padding:10px 12px;text-align:left;margin:6px 0 4px;line-height:1.35}
+/* account-only styling; shared card and button theme remains inherited */
+.acc{--acc-line:#36526a;background:#132235;border:1px solid var(--acc-line);border-radius:16px;padding:12px;text-align:left;margin:8px 0 12px;color:#e5f1fb;line-height:1.35;overflow:hidden}
+.acc-head{display:flex;align-items:center;gap:10px}.acc-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;color:#ffc95f;background:#2c3542;border:1px solid #816839;font:20px "Russo One",sans-serif}.acc-name{flex:1;overflow:hidden}.acc-name>b{display:block;font-size:15px;overflow-wrap:anywhere}.acc small{display:block;color:#a6bbce;font-size:11px;line-height:1.35;overflow-wrap:anywhere}.acc-kind{font-size:10px;font-weight:700;letter-spacing:.3px;color:#8ce4ff;background:#18384b;border:1px solid #427b91;border-radius:6px;padding:3px 6px;flex:none}.acc-stats{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 10px}.acc-stats>span{display:flex;align-items:center;gap:4px;padding:4px 7px;font-size:11px;font-weight:700;background:#0b1828;border-radius:7px;white-space:nowrap}.acc-stats .coin{width:12px;height:12px}.acc-sync{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--acc-line);padding-top:9px;font-size:12px}.acc-sync>i{width:8px;height:8px;border-radius:50%;background:#a6bbce;flex:none;margin-top:4px}.acc-sync.ok>i{background:#45d5ad}.acc-sync.wait>i{background:#80dafa}.acc-sync.warn>i{background:#ffc95f}.acc-sync b{display:block;margin-bottom:3px;font-size:12px}.acc-action,.acc-choice button{display:block;width:100%;margin-top:8px;min-height:36px;border:1px solid #3b7289;background:#183448;color:#a3eaff;border-radius:9px;font:700 12px Rubik,sans-serif;padding:5px 8px}.acc-choice{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.acc-choice button{min-height:44px;background:#302d27;border-color:#967137;color:#ffce6d}.acc-action:active,.acc-choice button:active{filter:brightness(.85)}
+#mSettings #sNick{border-color:#3a5369!important;background:#132235!important}#mOnline #oModeTxt{font-size:12px;color:#b8cddd;margin:12px 0 3px;text-align:left}#mOnline #oModeTxt b{color:#f7d58d}#mOnline .onlineHint{font-size:11px;color:#a6bbce;margin:10px 0 0;text-align:left;line-height:1.45}#mOnline .ojoin input{background:#0b1828;border-color:#3a5369;letter-spacing:4px;font-size:21px}#mOnline .olist div{border-color:#36526a}#mOnline .olist .bot{color:#a6bbce}#mOnline #oStatus:empty{display:none}#mOnline #oStatus{font-size:12px;color:#ffce6d}#mOnline #oQuick[disabled],#mOnline #oCreate[disabled],#mOnline #oJoin[disabled]{opacity:.5;cursor:default}#mOnline .oModeRow{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;margin:12px 0 4px}#mOnline .oModeRow>span{font-size:12px;color:#b8cddd}#mOnline #oModeSelect{appearance:auto;border:1px solid #3a5369;background:#172a3d;color:#e5f1fb;font:700 12px Rubik,sans-serif;padding:8px;min-height:38px;border-radius:9px;min-width:0;max-width:65%}#mOnline #oCode{min-width:75px}#mOnline #oCopy{background:#183448;color:#a3eaff;min-height:34px;border:1px solid #427b91;border-radius:8px;font-size:12px;font-weight:700;padding:5px 11px;margin:5px 0}#mOnline #oProfile{background:none;color:#a3eaff;font:700 12px Rubik,sans-serif;border:0;text-decoration:underline;padding:6px;min-height:35px}#mRank .rk.next{color:#9fe9ff}#mRank .rk.passed{opacity:.72}#mRank #rkList .rk{align-items:center}#mRank .rk span{width:auto;min-width:22px}#mRank .rk i{font-style:normal;font-size:12px;white-space:nowrap}#mRank #rkProfile{min-height:40px}
 .olist{text-align:left;margin:10px 0 2px}
 .olist div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #2e2150;font-weight:700}
 .olist div small{font-weight:500}
@@ -11570,10 +11792,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 $('play').insertAdjacentHTML('afterend','<button class="btn" id="toOnline">🌐 ОНЛАЙН</button>');
 document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnline"><div class="card">
   <div id="oMenu"><h2>Онлайн</h2><div class="acc" id="oAcc"></div>
-    <p id="oModeTxt"></p>
+    <div class="oModeRow"><span>Режим онлайн</span><select id="oModeSelect" aria-label="Режим онлайн"></select></div><p id="oModeTxt"></p>
     <button class="btn" id="oQuick">⚡ Швидка гра</button>
     <button class="btn alt" id="oCreate">➕ Кімната для друзів</button>
-    <div class="ojoin"><input id="oCode" maxlength="4" placeholder="КОД" autocomplete="off" autocapitalize="characters"><button class="btn alt" id="oJoin">Увійти</button></div>
+    <div class="ojoin"><input id="oCode" maxlength="4" placeholder="КОД" aria-label="Код кімнати" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="btn alt" id="oJoin">Увійти</button></div><p class="onlineHint">Створи приватну кімнату для друзів або знайди швидку гру. Вільні місця займуть боти.</p><button type="button" id="oProfile">Редагувати профіль</button>
   </div>
   <div id="oLobby" class="hide"><h2 id="oTitle"></h2><div id="oCodeBox"></div><p id="oSub"></p><div class="olist" id="oList"></div>
     <button class="btn" id="oStart">Почати</button>
@@ -11588,12 +11810,14 @@ function oStatus(t){$('oStatus').textContent=t||''}
 function openOnline(){renderOnline();open('mOnline')}
 function renderOnline(){
   const inRoom=NET.role&&NET.phase;$('oMenu').classList.toggle('hide',!!inRoom);$('oLobby').classList.toggle('hide',!inRoom);
-  $('oClose').textContent=inRoom?'Вийти з кімнати':'Закрити';
-  if(!inRoom){$('oAcc').innerHTML=accountHTML();const m=MODES[selMode()];
-    $('oModeTxt').innerHTML=`Швидка гра: <b>${m.em} ${m.n}</b>. Вільні місця займуть боти.`;return}
+  $('oClose').textContent=inRoom?'Вийти з кімнати':busy?'Скасувати пошук':'Закрити';
+  if(!inRoom){renderAccountCards();const k=selMode(),m=MODES[k],sel=$('oModeSelect');
+    const options=Object.keys(MODES).filter(id=>save.modes.includes(id)&&onlineModeOK(id));
+    const html=options.map(id=>`<option value="${id}">${MODES[id].em} ${MODES[id].n}</option>`).join('');if(sel.innerHTML!==html)sel.innerHTML=html;sel.value=k;
+    $('oModeTxt').innerHTML=`Швидка гра: <b>${m.em} ${m.n}</b>. Кімнати за кодом можуть мати інший режим.`;return}
   const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L)return;const m=MODES[L.mk];
   $('oTitle').textContent=L.quick?'Швидка гра':'Кімната';
-  $('oCodeBox').innerHTML=L.quick?'':`<div class="ocode">${esc(L.code)}</div><small>Скажи цей код другові або надішли запрошення</small>`;
+  $('oCodeBox').innerHTML=L.quick?'':`<div class="ocode">${esc(L.code)}</div><small>Поділись кодом із другом</small><button type="button" id="oCopy">Копіювати код</button>`;
   $('oSub').innerHTML=`${m.em} <b>${m.n}</b> · гравців ${L.players.length} з ${L.cap}`+(L.cd>0?` · старт через ${L.cd} с`:'');
   let rows=L.players.map((p,i)=>`<div class="${i===L.me?'me':''}"><span>${i===0?'👑 ':''}${esc(p.nick)}${i===L.me?' (ти)':''}</span><small>${esc(CAR[p.car]?CAR[p.car].n:'')}</small></div>`);
   for(let i=L.players.length;i<L.cap;i++)rows.push('<div class="bot"><span>🤖 бот</span><small>вільне місце</small></div>');
@@ -11603,11 +11827,16 @@ function renderOnline(){
   $('oInvite').classList.toggle('hide',!!L.quick);
   if(!host)oStatus(NET.phase!=='lobby'?'':L.quick?'Гра почнеться автоматично':'Чекаємо, поки 👑 почне гру…')}
 $('toOnline').onclick=()=>{SFX.click();oStatus('');openOnline()};
-$('oClose').onclick=()=>{SFX.click();if(NET.role)netLeave();close('mOnline')};
+$('oClose').onclick=()=>{SFX.click();cancelBusy();if(NET.role)netLeave();close('mOnline')};
+$('oProfile').onclick=()=>{if(busy)return;SFX.click();close('mOnline');renderSettings();open('mSettings')};
+$('oModeSelect').onchange=e=>{if(onlineModeOK(e.target.value)&&save.modes.includes(e.target.value)){onlineMode=e.target.value;renderOnline();SFX.click()}};
+for(const id of ['sAcc','oAcc'])$(id).addEventListener('click',accountAction);
+$('oCodeBox').addEventListener('click',async e=>{if(e.target.id!=='oCopy')return;const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L||!L.code)return;try{await navigator.clipboard.writeText(L.code);toast('Код скопійовано')}catch(_){toast('Код кімнати: '+L.code)}});
+
 $('oQuick').onclick=()=>{SFX.click();quickMatch()};
 $('oCreate').onclick=()=>{SFX.click();createRoom()};
 $('oJoin').onclick=()=>{SFX.click();const c=$('oCode').value.trim().toUpperCase();if(c.length!==4){oStatus('Код має 4 символи');return}joinRoom(c)};
-$('oCode').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};
+$('oCode').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};$('oCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('oJoin').click()}};
 $('oStart').onclick=()=>{SFX.click();if(NET.role==='host')hostStart()};
 $('oInvite').onclick=()=>{SFX.click();invite()};
 function invite(){const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L)return;
@@ -11616,7 +11845,7 @@ function invite(){const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L)return;
   if(TG){const link=`https://t.me/${BOT_NAME}?startapp=r${L.code}`;try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt));return}catch(e){}}
   const link=location.origin+location.pathname+'?room='+L.code;
   if(navigator.share){navigator.share({title:'Paty Cars',text:txt,url:link}).catch(()=>{});return}
-  try{navigator.clipboard.writeText(txt+' '+link);toast('Посилання скопійовано')}catch(e){toast('Код кімнати: '+L.code)}}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt+' '+link).then(()=>toast('Посилання скопійовано')).catch(()=>toast('Код кімнати: '+L.code));else toast('Код кімнати: '+L.code)}
 
 /* ---------- PeerJS transport ---------- */
 let peerLib=null;
@@ -11641,31 +11870,37 @@ function dial(peer,id){return new Promise((res,rej)=>{let done=false;
 // say hello to a host; resolves with its first answer: {t:'lobby'} or {t:'no'}
 function hello(c){return new Promise((res,rej)=>{let done=false;const h=d=>{if(done||!d||(d.t!=='lobby'&&d.t!=='no'))return;done=true;c.off('data',h);res(d)};
   c.on('data',h);c.send({t:'hi',v:NET_V,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)});setTimeout(()=>{if(!done){done=true;c.off('data',h);rej({type:'timeout'})}},8000)})}
-function netErr(e){const t=e&&e.type;return t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':t==='dial'?'Кімнату знайдено, але мережа не пускає пряме з\'єднання. Спробуйте обидва через Wi‑Fi або ще раз за хвилину.':
+function netErr(e){const t=e&&e.type;return t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':t==='dial'?'Кімнату знайдено, але мережа не пускає пряме з\'єднання. Спробуйте обидва через Wi‑Fi або ще раз за хвилину.':
   t==='network'||t==='server-error'||t==='socket-error'||t==='timeout'?'Немає зв\'язку з сервером гри. Спробуй ще раз.':t==='browser-incompatible'?'Цей браузер не підтримує онлайн-гру.':'Помилка з\'єднання. Спробуй ще раз.'}
 const noTxt={full:'Кімната заповнена',started:'Гра вже йде, спробуй пізніше',version:'У друга інша версія гри. Оновіть гру обидва.'};
-let busy=false;
-async function withBusy(msg,fn){if(busy)return;busy=true;oStatus(msg);try{await fn()}catch(e){console.warn(e);oStatus(netErr(e));netReset()}busy=false}
+let busy=false,onlineMode=null,activeOp=null;
+function busyUI(on){busy=on;for(const id of ['oQuick','oCreate','oJoin','oModeSelect','oCode','oProfile'])$(id).disabled=on;$('oClose').textContent=on?'Скасувати пошук':NET.role?'Вийти з кімнати':'Закрити'}
+function cancelBusy(){const op=activeOp;if(!op)return;activeOp=null;for(const p of op.peers)try{p.destroy()}catch(_){}busyUI(false);oStatus('')}
+async function withBusy(msg,fn){if(busy||NET.role)return;const op={peers:new Set(),check(){if(activeOp!==this)throw {type:'cancelled'}},async peer(id){const p=await newPeer(id);if(activeOp!==this){try{p.destroy()}catch(_){}throw {type:'cancelled'}}this.peers.add(p);return p}};activeOp=op;busyUI(true);oStatus(msg);
+  try{await fn(op)}catch(e){if(activeOp===op){console.warn(e);oStatus(netErr(e));netReset()}}finally{for(const p of op.peers)if(p!==NET.peer)try{p.destroy()}catch(_){}if(activeOp===op){activeOp=null;busyUI(false)}}}
+
 
 /* ---------- rooms ---------- */
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const roomCap=()=>save.mode==='soccer'?save.team*2:save.bots+1;
-function selMode(){return save.modes.includes(save.mode)&&!['race','flag','zombie'].includes(save.mode)?save.mode:'derby'}
-function createRoom(){withBusy('Створюємо кімнату…',async()=>{await loadPeer();
+function onlineModeOK(id){return Object.hasOwn(MODES,id)&&!['race','flag','zombie'].includes(id)}
+function selMode(){const id=onlineMode||save.mode;return save.modes.includes(id)&&onlineModeOK(id)?id:'derby'}
+function createRoom(){withBusy('Створюємо кімнату…',async op=>{await loadPeer();op.check();const mk=selMode();
   for(let k=0;k<5;k++){const code=[...Array(4)].map(()=>pick([...CODE_CH])).join('');
-    try{const p=await newPeer(NET_PFX+'r-'+code);startHost(p,code,false);oStatus('');return}catch(e){if(e.type!=='unavailable-id')throw e}}
+    try{const p=await op.peer(NET_PFX+'r-'+code);op.check();startHost(p,code,false,mk);oStatus('');return}catch(e){if(e.type!=='unavailable-id')throw e}}
   throw {type:'network'}})}
-function joinRoom(code){withBusy('Підключаємось…',async()=>{await loadPeer();const me=await newPeer();
-  let c;try{c=await dial(me,NET_PFX+'r-'+code)}catch(e){me.destroy();throw e}
-  const r=await hello(c);if(r.t==='no'){me.destroy();oStatus(noTxt[r.why]||'Не вдалося увійти');return}
+function joinRoom(code){withBusy('Підключаємось…',async op=>{await loadPeer();op.check();const me=await op.peer();
+  const c=await dial(me,NET_PFX+'r-'+code);op.check();const r=await hello(c);op.check();
+  if(r.t==='no'){oStatus(noTxt[r.why]||'Не вдалося увійти');return}if(!validLobby(r))throw {type:'version'};
   startClient(me,c,r);oStatus('')})}
-function quickMatch(){const mk=selMode();withBusy('Шукаємо гру…',async()=>{await loadPeer();const me=await newPeer();
-  for(let n=1,tries=0;n<=8&&tries<14;n++,tries++){const id=NET_PFX+'q-'+mk+'-'+n;
-    try{const c=await dial(me,id);const r=await hello(c);if(r.t==='lobby'){startClient(me,c,r);oStatus('');return}try{c.close()}catch(_){}}
-    catch(e){if(e.type!=='unavailable')continue;
-      try{const hp=await newPeer(id);me.destroy();startHost(hp,null,true,mk);oStatus('');return}
+function quickMatch(){const mk=selMode();withBusy('Шукаємо гру…',async op=>{await loadPeer();op.check();const me=await op.peer();
+  for(let n=1,tries=0;n<=8&&tries<14;n++,tries++){const id=NET_PFX+'q-'+mk+'-'+n;let c;
+    try{c=await dial(me,id);op.check();const r=await hello(c);op.check();if(r.t==='lobby'&&validLobby(r)){startClient(me,c,r);oStatus('');return}try{c.close()}catch(_){}}
+    catch(e){if(c)try{c.close()}catch(_){}op.check();if(e.type!=='unavailable')continue;
+      try{const hp=await op.peer(id);op.check();startHost(hp,null,true,mk);oStatus('');return}
       catch(e2){if(e2.type==='unavailable-id'){n--;continue}throw e2}}}
-  me.destroy();throw {type:'network'}})}
+  throw {type:'network'}})}
+function validLobby(d){return d&&d.t==='lobby'&&onlineModeOK(d.mk)&&Number.isInteger(d.cap)&&d.cap>=2&&d.cap<=8&&Array.isArray(d.players)&&d.players.length>0&&d.players.length<=d.cap&&d.players.every(p=>p&&typeof p.nick==='string')};
 
 function netReset(){try{NET.peer&&NET.peer.destroy()}catch(e){}clearInterval(NET.tick);NET={role:null,phase:null};$('netBadge').classList.add('hide');$('pRestart').classList.remove('hide')}
 function netLeave(){if(NET.role==='client'){try{NET.conn.send({t:'bye'})}catch(e){}}netReset();renderOnline()}
@@ -11691,7 +11926,7 @@ function hostMsg(c,d){if(!d||NET.role!=='host')return;
   if(d.t==='hi'){if(p)return;
     const no=why=>{try{c.send({t:'no',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500)};
     if(d.v!==NET_V)return no('version');if(NET.phase!=='lobby')return no('started');if(NET.players.length>=NET.cap)return no('full');
-    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:CAR[d.car]?d.car:'bolt',col:+d.col||0xffd23f,x:0,z:0,d:0,a:0,dash:false,ab:false});
+    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,x:0,z:0,d:0,a:0,dash:false,ab:false});
     SFX.coin();hostBroadcastLobby();return}
   if(!p)return;
   if(d.t==='in'){p.x=clamp(+d.x||0,-1.5,1.5);p.z=clamp(+d.z||0,-1.5,1.5);if(d.d>p.d){p.d=d.d;p.dash=true}if(d.a>p.a){p.a=d.a;p.ab=true}}
@@ -11784,7 +12019,7 @@ function startClient(peer,conn,lobby){
 function hostGone(){if(NET.role!=='client'||NET.hostGone)return;NET.hostGone=true;const inMatch=NET.phase==='match'&&G&&G.state!=='end';
   netReset();if(inMatch){ui('home');toast('Господар вийшов, матч завершено')}else{renderOnline();oStatus('Господар закрив кімнату')}}
 function clientMsg(d){if(!d||NET.role!=='client')return;
-  if(d.t==='lobby'){NET.lobby=d;if(NET.phase==='end'&&G&&G.state==='end'){}else if(NET.phase!=='match')NET.phase='lobby';if(!$('mOnline').classList.contains('hide'))renderOnline()}
+  if(d.t==='lobby'){if(!validLobby(d))return;NET.lobby=d;if(NET.phase==='end'&&G&&G.state==='end'){}else if(NET.phase!=='match')NET.phase='lobby';if(!$('mOnline').classList.contains('hide'))renderOnline()}
   else if(d.t==='start')clientStart(d);
   else if(d.t==='s'){if(NET.phase==='match'&&G)onSnap(d)}
   else if(d.t==='end'){if(G&&NET.phase==='match'){NET.phase='end';localEnd(d)}}
@@ -11909,7 +12144,9 @@ function netDrive(c,dt){const p=c.net;drive(c,p.x,p.z,p.dash,dt);p.dash=false;if
 {const r=$('pExit').onclick;$('pExit').onclick=()=>{if(G&&G.online){close('mPause');netLeave();ui('home');return}r()}}
 {const r=$('eAgain').onclick;$('eAgain').onclick=()=>{if(G&&G.online&&NET.role){SFX.click();close('mEnd');backToRoom();return}r()}}
 {const r=$('eMenu').onclick;$('eMenu').onclick=()=>{if(G&&G.online&&NET.role)netLeave();r()}}
-{const r=renderSettings;renderSettings=function(){r();$('sAcc').innerHTML=accountHTML()}}
+{const r=renderSettings;renderSettings=function(){r();renderAccountCards()}}
+{const r=$('sNick').oninput,b=$('sNick').onblur;const sync=()=>{renderAccountCards();$('hNick').textContent=save.nick||'Гравець'};$('sNick').oninput=e=>{r(e);sync()};$('sNick').onblur=e=>{b(e);sync()}}
+
 {const r=ui;ui=function(s){r(s);if(s!=='hud')$('netBadge').classList.add('hide');$('eAgain').textContent='Ще раз'}}
 addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'bye'})}catch(e){}});
 // opened from an invite: t.me/<bot>?startapp=rCODE or ...?room=CODE
@@ -12635,7 +12872,46 @@ for(const key of ZKEYS){if(key==='grave')continue;const g=new THREE.Group();scen
     x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=5;for(let i=0;i<25;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,30+Math.random()*60,a,a+1.2);x.stroke()}});
   arenaSurfaces.set(key,tex);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(ZH*2,ZH*2),new THREE.MeshStandardMaterial({map:tex,roughness:.92}));top.rotation.x=-Math.PI/2;top.receiveShadow=true;top.userData.keep=true;g.add(top);
-  const under=new THREE.Mesh(box(ZH*2+40,2,ZH*2+40),std(town?0x1c1f1c:0x3e3830,{roughness:1}));under.position.y=-1.2;g.add(under);
+  // The ruined city continues visually into a fogged, non-playable terrain.
+  // This underlay has no collision; the existing road barrier and arena bounds remain intact.
+  const underSize=town?340:ZH*2+40;
+  const under=new THREE.Mesh(box(underSize,2,underSize),std(town?0x393e36:0x3e3830,{roughness:1}));under.position.y=-1.2;g.add(under);
+  if(town){
+    // Low-detail distant blocks complete the city beyond the existing perimeter.
+    // Two instanced draws, no physics or shadows; keep the waterfront horizon low.
+    const R=surfaceSeed('town:distant-blocks'),slots=[],q=new THREE.Object3D();
+    for(let k=0;k<4;k++)for(let i=-5;i<=5;i++){
+      const a=k*Math.PI/2,x=i*15+(R()-.5)*3,z=k===0?90:78+R()*5;
+      const h=k===0?2.3+R()*2.2:3.3+R()*7.2;
+      slots.push({x:x*Math.cos(a)+z*Math.sin(a),z:z*Math.cos(a)-x*Math.sin(a),h,w:8+R()*4,d:7+R()*4,a});
+    }
+    const wallTex=canvasTex(128,128,c=>{
+      c.fillStyle='#cec9b6';c.fillRect(0,0,128,128);
+      for(let y=0;y<4;y++)for(let x=0;x<5;x++){
+        c.fillStyle='#6b6d61';c.fillRect(x*25+5,y*32+6,15,20);
+        c.fillStyle='#474c43';c.fillRect(x*25+7,y*32+8,11,16);
+        c.strokeStyle='#acaa93';c.lineWidth=1.5;c.beginPath();c.moveTo(x*25+7,y*32+24);c.lineTo(x*25+18,y*32+8);c.stroke();
+      }
+      texNoise(c,128,128,1800,.13);
+    });
+    const farRoof=canvasTex(128,128,c=>{
+      c.fillStyle='#b8b8a5';c.fillRect(0,0,128,128);
+      c.strokeStyle='#777b70';c.lineWidth=2;for(let i=8;i<128;i+=16){c.beginPath();c.moveTo(i,0);c.lineTo(i,128);c.stroke()}
+      c.strokeStyle='#ded9c7';c.lineWidth=4;c.strokeRect(4,4,120,120);
+      c.fillStyle='#70746a';c.fillRect(20,19,30,12);c.fillRect(77,83,27,19);
+      texNoise(c,128,128,1600,.18);
+    });
+    const shells=new THREE.InstancedMesh(box(1,1,1),std(0xffffff,{roughness:1,map:wallTex}),slots.length);
+    const roofs=new THREE.InstancedMesh(box(1,1,1),std(0xffffff,{roughness:1,map:farRoof}),slots.length);
+    slots.forEach((v,i)=>{
+      q.rotation.set(0,v.a,0);q.position.set(v.x,v.h/2-.2,v.z);q.scale.set(v.w,v.h,v.d);q.updateMatrix();shells.setMatrixAt(i,q.matrix);
+      shells.setColorAt(i,new THREE.Color([0x989481,0x858b79,0x908679,0xa49b85][i%4]));
+      q.position.y=v.h-.14;q.scale.set(v.w+.25,.13,v.d+.25);q.updateMatrix();roofs.setMatrixAt(i,q.matrix);
+      roofs.setColorAt(i,new THREE.Color([0x838579,0x7d7a6e,0x8c8a77][i%3]));
+    });
+    shells.instanceMatrix.needsUpdate=roofs.instanceMatrix.needsUpdate=true;
+    g.add(shells,roofs);
+  }
   // building / container / warehouse materials (textures shared)
   const winTex=canvasTex(128,256,(x,w,h)=>{x.fillStyle=town?'#625d51':'#7a7166';x.fillRect(0,0,w,h);texNoise(x,w,h,3000,.12);
     for(let r=0;r<8;r++)for(let c=0;c<4;c++){const lit=Math.random()<(town?.04:.18),br=Math.random()<(town?.7:.25);x.fillStyle=lit?'#ffd98a':br?'#171a18':'#2a3340';x.fillRect(c*32+6,r*32+6,20,20);
