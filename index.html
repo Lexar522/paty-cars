@@ -683,7 +683,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.43',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.44',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1225,9 +1225,77 @@ GLBM.Optic=std(0x688ab3,{roughness:.08,metalness:.38,transparent:true,opacity:.3
 GLBM.PanelGap=new THREE.MeshBasicMaterial({color:0x100e0b,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
 const glbMat=(n,paint)=>{if(n==='Paint')return paint;if(GLBM[n])return GLBM[n];const [c,mt,r]=GLBC[n]||[0x808080,0,.6];
   return GLBM[n]=std(c,{metalness:mt,roughness:r,flatShading:false,envMapIntensity:mt>.5?.95:.6})};
-function parseCarGlb(sc){sc.updateMatrixWorld(true);let spec=null;const parts=[],glows=[];
+// Rebuild the GT500 body meshes once after Draco decoding. The source splits
+// vertices at panel seams; averaging by index alone leaves sharp reflections.
+function finishStormShell(g){
+ const p=g.attributes.position,idx=g.index;
+ if(!idx||!p||g.attributes.uv)return g;
+ const points=[],byPosition=new Map(),remap=new Uint32Array(p.count);
+ for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=x+','+y+','+z;
+   if(!byPosition.has(k)){
+     byPosition.set(k,points.length);points.push({x,y,z,groups:[]})
+   }
+   remap[i]=byPosition.get(k)
+ }
+ const bins=new Map(),radius=.115,cell=(x,y,z)=>x+64*y+4096*z;
+ const nodes=[],indices=[];
+ for(let i=0;i<idx.count;i+=3){
+   const a=points[remap[idx.getX(i)]],b=points[remap[idx.getX(i+1)]],c=points[remap[idx.getX(i+2)]];
+   const u=b.x-a.x,v=b.y-a.y,w=b.z-a.z,l=c.x-a.x,m=c.y-a.y,n=c.z-a.z;
+   let x=v*n-w*m,y=w*l-u*n,z=u*m-v*l;
+   const area=Math.sqrt(x*x+y*y+z*z);
+   if(area<1e-10)continue;
+   x/=area;y/=area;z/=area;
+   // Split returns and true creases. Coincident smooth corners now share an index.
+   for(const q of [a,b,c]){
+     let group=q.groups.find(h=>x*h.x+y*h.y+z*h.z>.765);
+     if(!group){
+       group={x,y,z,q,k:nodes.length,sx:0,sy:0,sz:0};nodes.push(group);q.groups.push(group)
+     }
+     const weight=Math.sqrt(area);
+     group.sx+=x*weight;group.sy+=y*weight;group.sz+=z*weight;
+     indices.push(group.k)
+   }
+   // Sample at uniform surface density so narrow triangles and trim do not
+   // dominate broad panels. A spatial hash bounds the local filtering work.
+   const steps=Math.min(14,Math.max(1,Math.ceil(Math.sqrt(Math.max(u*u+v*v+w*w,l*l+m*m+n*n,(l-u)**2+(m-v)**2+(n-w)**2))/.046)));
+   const mass=area/(steps*steps);
+   for(let j=0;j<steps;j++)for(let k=0;k<steps-j;k++)for(let side=1;side<=(j+k+1<steps?2:1);side++){
+     const t=(j+side/3)/steps,r=(k+side/3)/steps;
+     const X=a.x+t*u+r*l,Y=a.y+t*v+r*m,Z=a.z+t*w+r*n;
+     const key=cell(Math.floor(X/radius),Math.floor(Y/radius),Math.floor(Z/radius));
+     let bucket=bins.get(key);if(!bucket){bucket=[];bins.set(key,bucket)}
+     bucket.push(X,Y,Z,x,y,z,mass)
+   }
+ }
+ const pos=[],nor=[];
+ for(const h of nodes){
+   const {x,y,z}=h.q,L=Math.hypot(h.sx,h.sy,h.sz)||1,nx=h.sx/L,ny=h.sy/L,nz=h.sz/L;
+   const base=cell(Math.floor(x/radius),Math.floor(y/radius),Math.floor(z/radius));
+   let X=nx*.00017,Y=ny*.00017,Z=nz*.00017;
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
+     const bin=bins.get(base+cell(i,j,k));if(!bin)continue;
+     for(let q=0;q<bin.length;q+=7){
+       const dx=bin[q]-x,dy=bin[q+1]-y,dz=bin[q+2]-z;
+       const d=1-(dx*dx+dy*dy+dz*dz)/(radius*radius);if(d<=0)continue;
+       const a=bin[q+3],b=bin[q+4],c=bin[q+5],dot=a*nx+b*ny+c*nz;
+       if(dot<.69)continue;
+       const plane=dx*a+dy*b+dz*c;
+       const weight=bin[q+6]*d*d*Math.min(1,(dot-.69)*6)/(1+plane*plane*4800);
+       X+=weight*a;Y+=weight*b;Z+=weight*c
+     }
+   }
+   const len=Math.hypot(X,Y,Z)||1;
+   pos.push(x,y,z);nor.push(X/len,Y/len,Z/len)
+ }
+ const out=new THREE.BufferGeometry();
+ out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));out.setIndex(indices);return out
+}
+function parseCarGlb(sc,id){sc.updateMatrixWorld(true);let spec=null;const parts=[],glows=[];
   sc.traverse(o=>{if(o.userData&&o.userData.paty)spec=JSON.parse(o.userData.paty);
-    if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);parts.push({geo:g,mat:o.material.name})}
+    if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);parts.push({geo:id==='storm'&&['Paint','Gloss','Swing'].includes(o.material.name)?finishStormShell(g):g,mat:o.material.name})}
     else if(o.name.startsWith('glow_'))glows.push({kind:o.name.split('_')[1],pos:new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)})});
   if(!spec||!parts.length)throw new Error('car model has no body or spec');return {spec,parts,glows}}
 function loadCarModels(){
@@ -1242,7 +1310,7 @@ function loadCarModels(){
     const fail=e=>{clearTimeout(timeout);carModelUnavailable.add(id);console.warn('car model '+id+' not loaded; fallback remains available in matches',e);refresh(id)};
     ld.load(`models/${id}.glb?v=${id==='storm'?39:id==='bolt'?27:['gt','spring','hatch','storm','cube','magnet','dozer','monster'].includes(id)?24:22}`,g=>{
       clearTimeout(timeout);
-      try{GLB[id]=parseCarGlb(g.scene)}catch(e){fail(e);return}
+      try{GLB[id]=parseCarGlb(g.scene,id)}catch(e){fail(e);return}
       carModelUnavailable.delete(id);
       refresh(id);
     },undefined,fail);
@@ -8359,19 +8427,32 @@ function dent(c,px,pz,imp){if(!c||!c.v||!c.maxHp||c.shieldT>0||G.mode!=='derby'|
   const a=c.a,dx=px-c.x,dz=pz-c.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a),ll=Math.hypot(lx,lz)||1,nx=-lx/ll,nz=-lz/ll;  // inward push direction (body frame)
   const str=Math.min(.2,(imp-7)*.02),Rr=.5+Math.min(.25,imp*.012);
   for(const o of c.v.body.children){if(!o.visible||!o.isMesh||o.userData.nodent||!o.geometry.attributes.position)continue;
-    if(!o.userData.dent){o.geometry=o.geometry.clone();o.userData.dent=1;o.userData.orig=o.geometry.attributes.position.array.slice();(c.dents||(c.dents=[])).push(o)}
+    if(!o.userData.dent){o.geometry=o.geometry.clone();o.userData.dent=1;o.userData.orig=o.geometry.attributes.position.array.slice();
+      if(c.v.id==='storm'&&o.geometry.attributes.normal)o.userData.stockNormals=o.geometry.attributes.normal.array.slice();
+      (c.dents||(c.dents=[])).push(o)}
     o.updateMatrix();_dm.copy(o.matrix).invert();const P=o.geometry.attributes.position,A=P.array,O=o.userData.orig;
     // contact point and push direction in the mesh's own space
     _dv.set(lx,0,lz).applyMatrix4(_dm);const cx=_dv.x,cz=_dv.z;_dv.set(nx,0,nz).transformDirection(_dm);const ux=_dv.x,uz=_dv.z;let ch=false;
     for(let i=0;i<A.length;i+=3){if(A[i+1]<.12)continue;const d=Math.hypot(A[i]-cx,A[i+2]-cz);if(d>=Rr)continue;const f=(1-d/Rr),k=f*f*str;
-      let x=A[i]+ux*k,z=A[i+2]+uz*k;const ox=x-O[i],oz=z-O[i+2],od=Math.hypot(ox,oz);if(od>.3){x=O[i]+ox/od*.3;z=O[i+2]+oz/od*.3}A[i]=x;A[i+2]=z;A[i+1]-=k*.25;ch=true}
-    if(ch){P.needsUpdate=true;o.geometry.computeVertexNormals()}}
+      let x=A[i]+ux*k,z=A[i+2]+uz*k;const ox=x-O[i],oz=z-O[i+2],od=Math.hypot(ox,oz);if(od>.3){x=O[i]+ox/od*.3;z=O[i+2]+oz/od*.3}A[i]=x;A[i+2]=z;A[i+1]-=k*.25;ch=true;
+      // Inverse transpose of the local dent deformation. Keep the shading on
+      // untouched panels instead of rebuilding normals on the entire car.
+      if(o.userData.stockNormals&&d>1e-6&&od<=.3){
+        const N=o.geometry.attributes.normal.array,gain=-2*f*str/(Rr*d),gx=(A[i]-ux*k-cx)*gain,gz=(A[i+2]-uz*k-cz)*gain;
+        const t=(ux*N[i]-.25*N[i+1]+uz*N[i+2])/Math.max(.15,1+ux*gx+uz*gz);
+        const a=N[i]-gx*t,b=N[i+1],e=N[i+2]-gz*t,len=Math.hypot(a,b,e)||1;
+        N[i]=a/len;N[i+1]=b/len;N[i+2]=e/len
+      }
+    }
+    if(ch){P.needsUpdate=true;if(o.userData.stockNormals)o.geometry.attributes.normal.needsUpdate=true;else o.geometry.computeVertexNormals()}}
   // Paint chips at health milestones. Major panels detach at the contact point.
   const lvl=c.hp<c.maxHp*.35?2:c.hp<c.maxHp*.65?1:0;if(lvl>(c.brk||0)){c.brk=lvl;const bx=c.x+(px-c.x)*.7,bz=c.z+(pz-c.z)*.7;
     for(let i=0;i<5;i++)spawn(pGeo.cube,c.v.paint,bx,.6,bz,c.vx*.3+rnd(-4,4)-nx*2,rnd(4,8),c.vz*.3+rnd(-4,4)-nz*2,rnd(1,1.6),{g:-22});
     if(c.player||Math.hypot(c.x-G.player.x,c.z-G.player.z)<14)SFX.crash&&SFX.crash(10)}}
 window.__dent=(...a)=>dent(...a);
-function undent(c){restoreCoach(c);c.dentT=0;if(c.dents)for(const o of c.dents){const P=o.geometry.attributes.position;P.array.set(o.userData.orig);P.needsUpdate=true;o.geometry.computeVertexNormals()}c.brk=0}
+function undent(c){restoreCoach(c);c.dentT=0;if(c.dents)for(const o of c.dents){const P=o.geometry.attributes.position;P.array.set(o.userData.orig);P.needsUpdate=true;
+    if(o.userData.stockNormals){const n=o.geometry.attributes.normal;n.array.set(o.userData.stockNormals);n.needsUpdate=true}
+    else o.geometry.computeVertexNormals()}c.brk=0}
 function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=G.T>140?3:2;c.hp-=amt;
   if(src&&src!==c&&src.name){c.hitBy=src;c.hitAt=G.T}
   if(c.player&&amt>3){hurtT=.35}
