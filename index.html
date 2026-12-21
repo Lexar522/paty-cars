@@ -683,7 +683,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.39',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.40',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -731,10 +731,24 @@ const passengerCars=[
 ];
 for(const [n,cls,col,acc,turn,d] of passengerCars)CARS.push({id:'gp_'+n.toLowerCase(),n,cls,col,t:{acc,turn},d,price:0,builtIn:true,passenger:true,fresh:true});
 const passengerCache=new Map();
+// passenger-v1 only: half-open triangle ranges of the baked window-height
+// shelf, dummy seats and wheel, replaced by the full-depth cockpit.
+const cabinProxyFaces={
+compact:[3896, 4030, 4240, 4250, 4268, 4269, 4275, 4276, 4283, 4284, 4288, 4290, 4296, 4310, 4337, 4348, 4366, 4367, 4373, 4374, 4381, 4382, 4386, 4388, 4394, 4408, 4627, 4631],
+coupe:[1497, 1516, 1540, 1543, 3042, 3061, 3085, 3088, 3420, 3536],
+hatchback:[3346, 3480, 3658, 3667, 3682, 3684, 3689, 3691, 3698, 3701, 3706, 3707, 3714, 3716, 3720, 3723, 3755, 3764, 3779, 3781, 3786, 3788, 3795, 3798, 3803, 3804, 3811, 3813, 3817, 3820],
+minivan:[3860, 3994, 4018, 4036, 4120, 4141, 4225, 4246],
+offroad:[3222, 3356, 3934, 3936, 3942, 3944, 3961, 3962, 3963, 3965, 3972, 3973, 3977, 3982, 3997, 4010, 4016, 4018, 4035, 4036, 4037, 4039, 4046, 4047, 4051, 4056, 4071, 4082],
+pickup:[3821, 3838, 3854, 3856, 3908, 3925, 3941, 3943, 3962, 4096],
+sedan:[3666, 3669, 3670, 3676, 3679, 3680, 3705, 3816, 3856, 3859, 3860, 3866, 3869, 3870, 3895, 3920, 4310, 4316],
+sport:[2538, 2541, 2545, 2556, 2576, 2579, 2583, 2594, 3220, 3300],
+suv:[4212, 4243, 4275, 4276, 4338, 4369, 4401, 4402, 4403, 4537],
+wagon:[3620, 3754, 3900, 3914, 3931, 3933, 3938, 3940, 3948, 3951, 3985, 3999, 4016, 4018, 4023, 4025, 4033, 4036],
+};
 function passengerMesh(key){
  if(passengerCache.has(key))return passengerCache.get(key);
  const src=window.PASSENGER[key],bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
- const geo=src.parts.map(({v,i})=>{
+ const geo=src.parts.map(({v,i},part)=>{
   const data=new DataView(bytes(v).buffer),count=data.byteLength/13,g=new THREE.BufferGeometry();
   const p=new Float32Array(count*3),n=new Float32Array(count*3),uv=new Float32Array(count*2);
   for(let j=0;j<count;j++){
@@ -743,7 +757,13 @@ function passengerMesh(key){
    for(let a=0;a<2;a++)uv[j*2+a]=data.getUint16(off+9+a*2,true)/65535
   }
   g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));
-  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(i).buffer),1));return g
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));let indices=new Uint16Array(bytes(i).buffer);
+  if(part===0){
+    const mask=cabinProxyFaces[key],keep=new Uint8Array(indices.length/3).fill(1);
+    for(let n=0;n<mask.length;n+=2)keep.fill(0,mask[n],mask[n+1]);
+    indices=indices.filter((_,k)=>keep[Math.floor(k/3)])
+  }
+  g.setIndex(new THREE.BufferAttribute(indices,1));return g
  });
  const texture=data=>{
   const t=new THREE.TextureLoader().load('data:image/webp;base64,'+data,undefined,undefined,()=>{t.gpFailed=true});
@@ -1306,16 +1326,16 @@ const stormDoorCut=stormDoorEdge.map(([z,y],i)=>{
 // Body-space sill, belt, half width, roofline, door seams, rear arch relief,
 // then hinge Z, nose Z, hood widths, pivot Y, cut floor, engine and bay rim.
 const passengerPanels={
- compact:[.22,.911,.69,1.37,[-.85,.72],.13,[1.22,1.66,.47,.36,.95,.635,'I4',.664]],
+ compact:[.22,.967,.69,1.37,[-.85,.72],.13,[1.22,1.66,.47,.36,.95,.635,'I4',.664]],
  coupe:[.23,.89,.84,1.34,[-.71,.89],0,[.91,2.14,.63,.54,.945,.81,'I6',.828]],
- hatchback:[.25,1.02,.824,1.44,[-1.28,-.19,.89],.31,[1.21,2.04,.59,.46,1.079,.795,'I4',.816]],
- minivan:[.285,1.11,.819,1.64,[-1.21,.035,1.08],.23,[1.59,2.19,.58,.47,1.16,.889,'V6',.92]],
+ hatchback:[.25,1.04,.824,1.44,[-1.28,-.391,.89],.31,[1.21,2.04,.59,.46,1.079,.795,'I4',.816]],
+ minivan:[.285,1.143,.819,1.64,[-1.12,.18,1.08],.23,[1.59,2.19,.58,.47,1.16,.889,'V6',.92]],
  offroad:[.432,1.165,.8,1.58,[-.71,.602],.06,[.67,1.88,.512,.487,1.18,1.027,'I6',1.056]],
  pickup:[.36,1.014,.745,1.44,[-.525,1.097],0,[1.27,2.17,.54,.48,1.077,.938,'V8',.971]],
- sedan:[.21,.953,.85,1.37,[-1.27,-.206,.94],.322,[1.105,2.136,.604,.493,.975,.786,'V6',.819]],
- sport:[.15,.713,.822,1.05,[-.588,.815],0,[1.16,1.94,.459,.37,.796,.531,'',.562]],
- suv:[.36,1.137,.835,1.635,[-1.217,-.128,.946],.311,[1.119,2.19,.651,.571,1.254,1.036,'V8',1.066]],
- wagon:[.21,.953,.85,1.37,[-1.27,-.206,.94],.322,[1.105,2.136,.604,.493,.975,.786,'V6',.819]]
+ sedan:[.21,.953,.85,1.37,[-1.27,-.319,.94],.322,[1.105,2.136,.604,.493,.975,.786,'V6',.819]],
+ sport:[.15,.745,.822,1.05,[-.588,.815],0,[1.16,1.94,.459,.37,.796,.531,'',.562]],
+ suv:[.36,1.15,.835,1.635,[-1.16,-.19,.946],.311,[1.119,2.19,.651,.571,1.254,1.036,'V8',1.066]],
+ wagon:[.21,.953,.85,1.37,[-1.27,-.319,.94],.322,[1.105,2.136,.604,.493,.975,.786,'V6',.819]]
 };
 const passengerCabin={};
 for(const [key,[sill,belt,w,cap,edges,wrap,hood]] of Object.entries(passengerPanels)){
@@ -1409,6 +1429,42 @@ function mirrorSlots(id,plan,at,count){
 }
 // Clip a surface in body space. The same intersection point belongs to both
 // edges, even across a sloping window or a long piece of trim.
+// The FBX has separate window islands. A geometric test on each triangle
+// can leave part of a curved pane fixed, or move a bit of windshield.
+function passengerSlots(id,plan,at,count,glass){
+ const parent=Array.from({length:count/3},(_,i)=>i),joints=new Map(),groups=new Map(),slots=new Map();
+ function find(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+ for(let i=0;i<count;i++){
+   const p=at(i),key=p[0]+','+p[1]+','+p[2],f=Math.floor(i/3);
+   if(joints.has(key))parent[find(f)]=find(joints.get(key));else joints.set(key,f)
+ }
+ for(let i=0;i<count;i+=3){
+   const f=find(i/3);
+   if(!groups.has(f))groups.set(f,{faces:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]});
+   const g=groups.get(f);g.faces.push(i);
+   for(let j=i;j<i+3;j++){const v=at(j);for(let n=0;n<3;n++){g.min[n]=Math.min(g.min[n],v[n]);g.max[n]=Math.max(g.max[n],v[n])}}
+ }
+ for(const {faces,min,max} of groups.values()){
+   const side=Math.sign(min[0]+max[0]),z=(min[2]+max[2])*.5;
+   const door=plan.find(d=>d.side===side&&d.front);
+   let slot=0;
+   if(glass){
+     if(door&&min[0]*max[0]>0&&min[1]>door.h-.08&&max[1]>door.h+.11){
+       const rear=plan.find(d=>d.side===side&&!d.front);
+       const seam={gp_hatchback:-.39,gp_sedan:-.32,gp_wagon:-.32,gp_minivan:.18,gp_suv:-.19}[id];
+       const target=rear&&z<seam?rear:door;
+       if((id==='gp_sedan'||z>=target.lo-.025)&&z<=target.hi+.025)slot=1+plan.indexOf(target)
+     }
+   }else{
+     // Detached mirrors and their stalks must move as one, never get sliced by the belt.
+     if(!door||min[0]*max[0]<=0||Math.max(Math.abs(min[0]),Math.abs(max[0]))<door.w-.018||
+       min[1]<door.h-.115||max[1]>door.h+.32||max[2]-min[2]>.42||z<door.hi-.61||z>door.hi+.09)continue;
+     slot=1+plan.indexOf(door)
+   }
+   for(const i of faces)slots.set(i,slot)
+ }
+ return slots
+}
 function coachSplit(geo,plan,painted,glass,id){
   const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv,idx=geo.index;
   let cutAway=false;
@@ -1489,7 +1545,7 @@ function coachSplit(geo,plan,painted,glass,id){
   }
   const vertices=Array.from({length:p.count},(_,i)=>vertex(i));
   const at=k=>vertices[idx?idx.getX(k):k];
-  const count=idx?idx.count:p.count,slots=mirrorSlots(id,plan,at,count);
+  const count=idx?idx.count:p.count,slots=passengerCabin[id]?passengerSlots(id,plan,at,count,glass):mirrorSlots(id,plan,at,count);
   for(let i=0;i<count;i+=3){
     const tri=[at(i),at(i+1),at(i+2)],slot=slots?.get(i);
     if(slot!=null)emit(tri,slot);
@@ -1657,6 +1713,22 @@ function cabinFrame(v){
     // The carpet meets the thresholds on both sides. A higher cab floor
     // and an intermediate boarding step sit over the Samba front axle.
     B(vinyl,inner*2+.046,step+.026,nose-back+.044,0,y+step*.5-.013,(nose+back)*.5);
+    if(passengerCabin[id]){
+      // Replace the ends of the old shelf with a firewall and rear bulkhead.
+      const rear={gp_sedan:-1.45,gp_wagon:-1.98,gp_compact:-1.47,gp_coupe:-1.48,gp_minivan:-1.91,gp_suv:-1.96,gp_hatchback:-1.82,gp_offroad:-1.49}[id]??back-.055;
+      const front=lidPlans[id][0][0]-.028;
+      const deep=back-rear;
+      if(deep>0){
+        B(vinyl,inner*2,.056,deep,0,h-.061,back-deep*.5);
+        for(const sign of [-1,1])B(vinyl,.07,h-sill,deep,sign*(inner-.025),(h+sill)/2,back-deep*.5)
+      }
+      B(rubber,inner*2,.046,front-nose+.25,0,h-.046,(nose+front-.25)*.5);
+      B(vinyl,inner*2,h-sill,.058,0,(sill+h)*.5,nose+.014);
+      for(const d of doors){
+        if(!d.wrap)continue;
+        B(vinyl,.081,h-sill,d.wrap,d.side*(inner-.034),(sill+h)*.5,d.lo+d.wrap*.5);
+      }
+    }
     for(const d of doors){
       const s=d.side,lo=d.lo+d.wrap,hi=d.hi,l=hi-lo,z=(lo+hi)*.5;
       const foot=Math.max(sill,d.y+.028);
@@ -1665,6 +1737,10 @@ function cabinFrame(v){
       B(0x17181c,.013,.012,l*.76,s*(inner+.063),foot+.006,z);
 
       if(d.post!==null){
+        if(passengerCabin[id]){
+          const top=d.cap-.018;
+          H(0x191d24,.036,[[s*(w-.045),h-.042,d.post],[s*(w-.089),h+(top-h)*.51,d.post-.026],[s*(w-.182),top,d.post-.052]])
+        }
         const dz=d.post;
         B(vinyl,.131,h-y,.061,s*(inner+.021),(h+y)/2,dz);
 
@@ -1713,6 +1789,21 @@ function coachTrim(v,d,edges,sections,index){
         skin.quad(black,a,b,rim(b),rim(a));
         skin.quad(black,A,B,rim(B),rim(A));
         skin.quad(slate,rim(A),rim(B),rim(b),rim(a));
+      }
+    }
+    if(passengerCabin[id]){
+      // Cap the whole door card, including the space below the window seal.
+      const rail=(u,v,Y)=>[s*u,Y,v];
+      const left=d.lo+.003,right=d.hi-.003,top=d.h+.026;
+      const A=rail(d.inner-.01,left,top),B=rail(d.inner-.01,right,top),
+       C=rail(d.w-.026,right,top),D=rail(d.w-.026,left,top);
+      const low=p=>[p[0],d.h-.015,p[2]];
+      skin.quad(seal,A,B,C,D);
+      for(const [a,b] of [[A,B],[B,C],[C,D],[D,A]])skin.quad(black,a,b,low(b),low(a));
+      for(const [a,b,isGlass] of edges){
+        if(!isGlass||Math.max(a[1],b[1])>d.h+.088)continue;
+        const foot=p=>[p[0]-s*.021,top-.004,p[2]];
+        skin.quad(black,a,b,foot(b),foot(a))
       }
     }
     const l=d.hi-d.lo-d.wrap,z=mid[1],y=mid[0];
@@ -1829,7 +1920,7 @@ function cutCoach(v){
       for(let k=0;k<g.index.count;k+=3){
         for(let l=0;l<3;l++){
           const a=point(g.index.getX(k+l)),b=point(g.index.getX(k+(l+1)%3));
-          if(Math.min(a[1],b[1])<d.h-.055||Math.min(Math.abs(a[0]),Math.abs(b[0]))>d.w-.01)continue;
+          if(!passengerCabin[v.id]&&(Math.min(a[1],b[1])<d.h-.055||Math.min(Math.abs(a[0]),Math.abs(b[0]))>d.w-.01))continue;
           const A=key(a),B=key(b),pair=A<B?A+';'+B:B+';'+A;
           if(!rim.delete(pair)&&A!==B)rim.set(pair,[a,b,true]);
         }
@@ -1843,7 +1934,7 @@ function cutCoach(v){
   const cell=cabinFrame(v),liner=trimBatch();
   if(cell)for(const src of v.skin){
     if(src.glass||src.o.material.transparent)continue;
-    const g=src.geo,p=g.attributes.position,idx=g.index;
+    const g=passengerCabin[v.id]?(sections.find(q=>v.skin[q.i]===src)?.meshes[0]||src.geo):src.geo,p=g.attributes.position,idx=g.index;
     const point=(i,q)=>q.fromBufferAttribute(p,idx?idx.getX(i):i).applyMatrix4(src.matrix);
     const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
     const d=plan[0],back=passengerCabin[v.id]?.[2]??GLB[v.id]?.spec.cabin[2]??-1.36,front=passengerCabin[v.id]?.[3]??GLB[v.id]?.spec.cabin[3]??.9;
