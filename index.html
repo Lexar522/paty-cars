@@ -683,7 +683,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.42',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.43',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -9714,6 +9714,19 @@ function gpDetails(id){
   kit_rally:'Додаткові фари на даху та задні бризковики'
  }
 }
+// Front and rear lower bumper sections in mm, sampled on the original FBX shell.
+const gpContours={
+ gp_compact:[[0,1830,52,1827,104,1824,156,1821,208,1818,260,1812,311,1804,361,1790,410,1772,454,1744,495,1712,532,1675,568,1637,599,1595,628,1552,657,1509,686,1466,715,1422],[0,1807,48,1806,95,1805,143,1803,191,1801,238,1800,286,1798,334,1796,381,1795,429,1792,476,1785,523,1776,569,1761,613,1745,644,1709,665,1666,685,1623,705,1580]],
+ gp_coupe:[[0,2277,69,2274,137,2271,205,2266,274,2259,342,2251,408,2233,474,2215,540,2197,606,2177,665,2142,710,2091,745,2033,759,1965,771,1898,784,1831,797,1763,809,1696],[0,2325,72,2323,143,2320,215,2318,286,2315,357,2306,428,2293,497,2276,566,2256,634,2232,695,2196,746,2146,782,2084,802,2016,817,1946,822,1874,825,1802,828,1731]],
+ gp_hatchback:[[0,2189,62,2184,125,2178,187,2172,249,2164,310,2153,371,2137,430,2118,490,2098,547,2073,597,2035,642,1992,684,1946,727,1900,769,1854,809,1806,848,1757,891,1714],[0,2220,63,2217,127,2214,190,2211,253,2208,316,2205,380,2200,442,2191,505,2179,565,2159,624,2136,681,2110,732,2072,769,2021,800,1966,830,1910,860,1855,892,1801]],
+ gp_minivan:[[0,2315,62,2312,124,2310,187,2306,249,2302,311,2296,373,2290,435,2282,496,2269,555,2251,613,2227,670,2202,722,2168,761,2120,784,2062,798,2001,807,1940,819,1879],[0,2322,72,2317,143,2313,215,2308,286,2303,358,2297,430,2291,501,2282,570,2264,639,2245,706,2220,756,2170,772,2100,783,2030,793,1958,802,1887,811,1816,820,1745]],
+ gp_offroad:[[0,2090,64,2090,128,2090,193,2090,257,2090,321,2087,385,2079,447,2065,509,2048,569,2026,629,2001,688,1976,747,1951,805,1925,863,1897,917,1863,937,1803,937,1739],[0,1894,63,1894,126,1894,189,1894,252,1894,315,1894,378,1894,441,1888,502,1872,563,1856,624,1840,685,1824,746,1808,806,1790,866,1769,915,1732,931,1672,931,1609]],
+ gp_pickup:[[0,2305,57,2303,113,2302,170,2300,227,2298,283,2296,340,2294,396,2288,451,2275,505,2258,559,2240,613,2222,662,2195,699,2153,725,2103,747,2050,764,1996,773,1941],[0,2325,71,2325,143,2325,214,2325,286,2323,357,2319,428,2311,499,2302,569,2293,638,2274,682,2223,695,2153,704,2082,713,2011,721,1940,730,1869,738,1798,747,1727]],
+ gp_sedan:[[0,2322,64,2318,129,2311,193,2305,257,2295,321,2285,383,2270,441,2241,498,2211,556,2181,613,2151,670,2121,722,2085,759,2032,794,1978,818,1918,842,1858,870,1800],[0,2325,71,2325,142,2324,213,2322,283,2318,354,2315,425,2311,495,2303,563,2282,630,2258,693,2226,737,2172,763,2106,786,2039,809,1972,831,1905,853,1838,878,1772]],
+ gp_sport:[[0,2189,69,2180,138,2171,207,2160,275,2146,343,2131,411,2115,479,2099,547,2082,613,2063,676,2032,738,2001,795,1961,840,1907,867,1844,884,1776,895,1708,907,1640],[0,2148,56,2147,113,2146,169,2145,226,2144,282,2143,338,2141,395,2139,451,2136,507,2132,564,2128,620,2124,675,2114,728,2093,775,2062,819,2028,852,1982,885,1937]],
+ gp_suv:[[0,2294,64,2291,128,2289,191,2287,255,2285,319,2283,383,2280,446,2276,508,2260,569,2241,629,2220,689,2199,745,2169,785,2120,813,2063,837,2003,856,1943,861,1880],[0,2289,71,2286,142,2284,213,2281,283,2277,354,2269,424,2259,494,2248,564,2236,634,2222,702,2203,757,2163,781,2096,794,2027,804,1956,813,1886,822,1816,828,1745]],
+ gp_wagon:[[0,2322,63,2317,126,2311,190,2304,252,2295,315,2284,375,2264,433,2239,491,2211,547,2182,604,2153,660,2124,709,2087,746,2035,780,1982,804,1923,828,1864,856,1807],[0,2309,69,2308,139,2307,208,2306,278,2305,347,2304,417,2303,486,2299,551,2273,614,2245,675,2211,722,2160,755,2100,778,2034,798,1967,816,1901,835,1834,856,1767]],
+};
 function gpKit(id,zone,wide,race,sweep,block,parts){
  const [w,sill,nose,fy,tail,ry,bend,mount,kind]=gpFit[id],stock=passengerMesh(id.slice(3));
  const classic=id==='gp_sedan'||id==='gp_coupe',vip=id==='gp_minivan',gt=id==='gp_sport',hot=id==='gp_hatchback',suv=id==='gp_suv',avant=id==='gp_wagon',mini=id==='gp_compact';
@@ -9725,15 +9738,15 @@ function gpKit(id,zone,wide,race,sweep,block,parts){
    parts[m].push([cyl(r,r,length,12),mat])
  };
  if(zone==='sides'){
-   const start=rear[1]+rear[2]+.086,end=front[1]-front[2]-.086;
+   const start=rear[1]+rear[2]+.05,end=front[1]-front[2]-.05;
    for(const s of [-1,1]){
-     const width=w+(wide?.112:utility?.093:race?.069:.035);
+     const width=w+(wide?.07:utility?.066:race?.032:.019);
      const y=Math.max(.067,sill-(street?.036:.069));
      sweep(utility?1:0,row(14,t=>{
-       const z=start+t*(end-start),lift=(2*t-1)**6,x=width+.021*lift;
+       const z=start+t*(end-start),lift=(2*t-1)**6,x=width+.006*lift;
        return [[w-.126,y+.037],[w-.097,sill+.105],[w+.006,sill+.084],[x,y+.05+.085*lift],[x-.01,y]].map(([X,Y])=>[s*X,Y,z])
      }));
-     block(street?2:1,.048,.03,end-start+.018,s*width,y+.012,(start+end)/2);
+     block(street?2:1,.048,.03,end-start+.018,s*(width-.014),y+.012,(start+end)/2);
      if(race){
        const mid=(start+end)/2,run=end-start;
        if(utility){
@@ -9750,18 +9763,20 @@ function gpKit(id,zone,wide,race,sweep,block,parts){
      }
      if(utility)for(let k=1;k<11;k++)block(2,.084,.013,.024,s*(width-.04),y+.086,start+(end-start)*k/11);
      if(wide)for(const [x,z,r,tw] of stock.w){
-       const outer=Math.max(w+.111,x+tw*.5+.105);
-       const arch=(delta,depth)=>row(34,t=>{
-         const a=-.11+t*(Math.PI+.22);
-         return [[w-.194,.022],[outer-.029,.009],[outer,.029],[outer-.012,.079],[w-.172,.108]].map(([l,b])=>[s*(l+depth),r+(r+b+delta)*Math.sin(a),z+(r+b+delta)*Math.cos(a)])
+       const outer=Math.max(w+.078,x+tw*.5+.073);
+       const low=Math.max(.083,sill-.022),stop=Math.asin(clamp((low-r)/(r+.058),-.65,.07));
+       const angle=t=>stop+t*(Math.PI-2*stop);
+       const arch=delta=>row(34,t=>{
+         const a=angle(t);
+         return [[w-.138,.022],[outer-.029,.009],[outer,.029],[outer-.013,.066],[w-.086,.112]].map(([l,b])=>[s*l,r+(r+b+delta)*Math.sin(a),z+(r+b+delta)*Math.cos(a)])
        });
-       sweep(utility?1:0,arch(.04,0));
+       sweep(utility?1:0,arch(.04));
        sweep(1,row(34,t=>{
-         const a=-.11+t*(Math.PI+.22);
+         const a=angle(t);
          return [[outer-.08,.048],[outer-.019,.048],[outer-.019,.066],[outer-.08,.066]].map(([l,b])=>[s*l,r+(r+b)*Math.sin(a),z+(r+b)*Math.cos(a)])
        }));
        for(let j=1;j<=7;j++){
-         const a=Math.PI*j/8,Y=r+(r+.091)*Math.sin(a),Z=z+(r+.091)*Math.cos(a);
+         const a=angle(j/8),Y=r+(r+.091)*Math.sin(a),Z=z+(r+.091)*Math.cos(a);
          tube(2,.011,[s*(outer-.022),Y,Z],[s*(outer+.002),Y,Z])
        }
      }
@@ -9769,22 +9784,38 @@ function gpKit(id,zone,wide,race,sweep,block,parts){
    return
  }
  const face=zone==='front',dir=face?1:-1,z0=face?nose:tail,y=Math.max(.065,(face?fy:ry)-(street?.045:.073));
- const span=w+(wide?.098:race?.048:.013),edge=t=>z0-bend*(.35*t*t+.65*t**6);
- const profile=(m,points)=>sweep(m,row(28,k=>{
-   const t=k*2-1;
-   return points.map(([dz,h])=>[span*t,y+h+.031*t**4,dir*(edge(t)+dz)])
+ const path=gpContours[id][face?0:1],span=path[34]*.001;
+ // Walk around both corners. Taper the blade into a vertical return at the wheel opening.
+ const edge=t=>{
+   const X=Math.abs(t)*span*1000;
+   for(let j=2;j<path.length;j+=2)if(X<=path[j]){
+     const f=(X-path[j-2])/Math.max(1,path[j]-path[j-2]);
+     return (path[j-1]+f*(path[j+1]-path[j-1]))*.001
+   }
+   return path[35]*.001
+ };
+ const profile=(m,points)=>sweep(m,row(34,k=>{
+   const j=Math.round(k*34)-17,i=Math.abs(j)*2,a=Math.max(0,i-2),b=Math.min(34,i+2);
+   const x=path[i]*.001,z=path[i+1]*.001,dx=path[b]-path[a],dz=path[a+1]-path[b+1];
+   const corner=Math.max(0,(i-20)/14),angle=i===0?0:Math.atan2(dz,dx)*(1-corner**4)+Math.PI/2*corner**4;
+   const u=Math.sin(angle),v=Math.cos(angle);
+   const flare=wide?corner**2*(Math.max(w+.078,Math.abs((face?front:rear)[0])+(face?front:rear)[3]*.5+.073)-span-.019):0;
+   return points.map(([offset,h])=>{
+     const d=offset>0?offset*(1-.68*corner):Math.max(-.112,offset)*(1-.39*corner);
+     return [Math.sign(j)*(x+u*d+flare),y+h+.012*corner,dir*(z+v*d)]
+   })
  }));
- profile(utility?1:0,[[-.27,.034],[-.20,.16],[-.018,.135],[.044,.078],[.046,.026],[-.05,.014]]);
- const reach=race?(utility?.06:classic||vip||suv?.079:gt?.205:mini?.093:.143):wide?.126:.073;
- profile(1,[[-.17,0],[reach-.022,0],[reach,.019],[reach-.016,.036],[-.16,.045]]);
+ profile(utility?1:0,[[-.102,.021],[-.094,.171],[-.008,.141],[.031,.076],[.032,.024],[-.038,.014]]);
+ const reach=race?(utility?.051:classic||vip||suv?.063:gt?.137:mini?.079:.099):wide?.081:.058;
+ profile(1,[[-.094,0],[reach-.012,0],[reach,.012],[reach-.009,.03],[-.082,.041]]);
  if(race){
-   if(classic||vip)profile(0,[[.012,.03],[.059,.028],[.072,.125],[.01,.188],[-.046,.164]]);
+   if(classic||vip)profile(0,[[-.018,.03],[.041,.028],[.043,.11],[-.004,.166],[-.054,.14]]);
    if(hot||vip||gt||classic)profile(hot?4:vip?2:1,[[reach-.026,.025],[reach+.004,.025],[reach+.002,vip?.064:.043],[reach-.022,vip?.064:.043]]);
    if(face&&(classic||mini||suv||hot||avant)){
-     const half=classic?.42:suv?.565:.47;
-     block(1,half*2,.128,.045,0,y+.144,z0+.062);
-     for(const h of [.11,.151,.193])block(classic?1:2,half*1.9,.009,.014,0,y+h,z0+.086);
-     if(hot)block(4,1.08,.023,.021,0,y+.214,z0+.081)
+     const half=classic?.37:suv?.46:.39;
+     block(1,half*2,.128,.045,0,y+.144,edge(0)+.024);
+     for(const h of [.11,.151,.193])block(classic?1:2,half*1.9,.009,.014,0,y+h,edge(0)+.046);
+     if(hot)block(4,.78,.023,.021,0,y+.204,edge(0)+.032)
    }
    if(utility){
      block(1,w*1.77,.16,.199,0,y+.128,dir*(z0+.027));
@@ -9800,26 +9831,26 @@ function gpKit(id,zone,wide,race,sweep,block,parts){
        block(1,.088,.039,.096,X,y+.143,dir*(z0+.121))
      }else if(vip){
        const band=row(18,t=>{
-         const x=.29+t*.485,h=.065+.212*t**4;
+         const x=.29+t*.397,h=.065+.212*t**4;
          return [[.061,0],[.098,.004],[.099,.048],[.047,.048]].map(([u,b])=>[s*x,y+h+b,dir*(edge(x/span)+u)])
        });
        sweep(2,band);
-       if(face)for(let k=0;k<3;k++)block(3,.042,.022,.038,s*(.555+k*.055),y+.176+k*.028,edge(.74)+.087)
+       if(face)for(let k=0;k<3;k++)block(3,.042,.022,.038,s*(.535+k*.055),y+.164+k*.028,edge((.535+k*.055)/span)+.069)
      }else if(face&&(hot||avant||suv||classic||mini)){
-       const x=span*.765,Z=edge(.765)+.057;
-       block(1,.232,.145,.085,s*x,y+.16,Z,0,s*.27);
-       if(classic)block(3,.145,.053,.041,s*x,y+.164,Z+.049,0,s*.27);
-       else for(let j=0;j<3;j++)block(avant?2:1,.192,.019,.063,s*x,y+.111+j*.044,Z+.046,-.2,s*.27)
+       const x=span*.719,Z=edge(.719)+.026;
+       const yaw=s*Math.atan2(edge(.719-.09/span)-edge(.719+.09/span),.18);
+       block(1,.193,.111,.078,s*x,y+.134,Z,0,yaw);
+       if(classic)block(3,.134,.048,.027,s*x+.042*Math.sin(yaw),y+.134,Z+.042*Math.cos(yaw),0,yaw);
+       else for(let j=0;j<3;j++)block(avant?2:1,.175,.015,.033,s*x+.04*Math.sin(yaw),y+.101+j*.033,Z+.04*Math.cos(yaw),-.2,yaw)
      }
    }
  }
- if(street)profile(2,[[.036,.051],[.051,.051],[.051,.067],[.036,.067]]);
+ if(street)profile(2,[[.016,.051],[.036,.051],[.036,.067],[.016,.067]]);
  for(const s of [-1,1]){
-   if(!street&&!(race&&(vip||utility||classic||suv)))block(1,.027,.114,.235,s*(span-.008),y+.075,dir*(edge(1)+.018),-.16*dir);
    if(face&&race&&gt){
      const x=span*.53;
-     tube(2,.011,[s*x,y+.032,z0+.127],[s*(x-.051),y+.246,z0-.035]);
-     for(let j=0;j<2;j++)block(1,.155,.018,.193,s*(span-.107),y+.158+.076*j,edge(.86)+.003,-.18,.24*s,.19*s)
+     tube(2,.011,[s*x,y+.032,edge(.53)+.103],[s*(x-.051),y+.196,edge(.48)-.026]);
+     for(let j=0;j<2;j++)block(1,.155,.018,.193,s*(span-.128),y+.135+.062*j,edge(.86)-.031,-.18,.68*s,.19*s)
    }
    if(!face&&race&&avant){
      const x=s*span*.651;
@@ -9829,11 +9860,11 @@ function gpKit(id,zone,wide,race,sweep,block,parts){
    }else if(!face&&!(race&&(utility||vip||gt))){
      const x=span*.66;
      for(const delta of (race&&(suv||classic)?[-.057,.057]:[0])){
-       const X=s*(x+delta),Z=-edge(X/span)-.105;
+       const X=s*(x+delta),Z=-edge(X/span)-.099;
        tube(suv&&race?1:2,mini&&race?.074:.051,[X,y+.097,Z+.245],[X,y+.097,Z]);
        tube(1,mini&&race?.06:.041,[X,y+.097,Z+.006],[X,y+.097,Z-.003])
      }
-     if(!street&&!classic)for(const f of [.12,.29,.45])block(1,.023,.105,.28,span*f*s,y+.03,-edge(f)-.04,.21)
+     if(!street&&!classic&&!gt&&!avant)for(const f of [.12,.29,.45])block(1,.023,.081,.194,span*f*s,y+.035,-edge(f)+.029,.13)
    }
  }
  if(face&&utility){
@@ -9841,7 +9872,7 @@ function gpKit(id,zone,wide,race,sweep,block,parts){
    tube(street?2:1,.034,[-.38,y+.41,z0+.104],[.38,y+.41,z0+.104]);
    if(!street)for(let i=-2;i<=2;i++)block(3,.095,.043,.055,i*.117,y+.35,z0+.103)
  }
- if(!face&&race&&(gt||avant))for(const f of [-.56,-.34,-.12,.12,.34,.56])block(1,.027,.112,.32,f,y+.043,-edge(f/span)-.036,.14);
+ if(!face&&race&&(gt||avant))for(const f of [-.56,-.34,-.12,.12,.34,.56])block(1,.027,.092,.218,f,y+.043,-edge(f/span)+.031,.12);
  if(face||kind==='super'||kind==='trail')return;
  if(kind==='truck'){
    for(const s of [-1,1]){
@@ -9872,7 +9903,7 @@ function gpKit(id,zone,wide,race,sweep,block,parts){
  const h=base+(race?(kind==='roof'?.146:.274):wide?.108:.059);
  const half=kind==='roof'?w*.83:w*(race?1.012:.903);
  for(const s of [-1,1]){
-   block(1,.043,h-base+.084,.136,s*X,(base+h-.06)/2,mount);
+   block(1,.043,h-base+.062,.105,s*X,(base+h-.072)/2,mount);
    if(race)block(1,.024,.145,.283,s*half,h+.015,mount-.073,-.1)
  }
  sweep(race?1:0,row(22,t=>{
