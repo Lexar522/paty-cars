@@ -683,7 +683,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.40',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.41',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1992,6 +1992,7 @@ function poseCoach(v,mask,amount=0){
     if(v.deckWing.parent!==parent)parent.add(v.deckWing)
   }
   rig.frame.visible=on;
+  if(v.closedCabin)v.closedCabin.visible=!on;
   for(const o of rig.original)o.visible=!on;
   if(!on)return;
   rig.leaves.forEach(({hinge,d,bay},i)=>{
@@ -2262,10 +2263,13 @@ function buildCar(id,color){
   if(CAR[id].passenger){
     const s=passengerMesh(id.slice(3));for(const w of s.w)W(...w);
     hw=s.hw;hl=s.hl;top=s.top;
+    // From inside the cabin the opposite body shell must still occlude the road.
+    paint.side=THREE.DoubleSide;
     paint.map=s.tex.gpFailed?null:s.tex;
     const base=paint.onBeforeCompile,dark=id==='gp_suv';
     paint.onBeforeCompile=sh=>{
       base(sh);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>', 'if(!gl_FrontFacing)gl_FragColor.rgb=vec3(.014,.019,.027);\n#include <tonemapping_fragment>');
       if(!paint.map)return;
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
         vec4 gpTex=texture2D(map,vUv);
@@ -2274,7 +2278,7 @@ function buildCar(id,color){
         diffuseColor.rgb=mix(mapTexelToLinear(gpTex).rgb,diffuseColor.rgb*(${dark?'0.85':'0.18'}+gpHi*gpHi*.94),gpMask);
       `)
     };
-    paint.customProgramCacheKey=()=>!paint.map?'rimL':dark?'gpDark1':'gpColor1';
+    paint.customProgramCacheKey=()=>!paint.map?'gpBare41':dark?'gpDark41':'gpColor41';
     for(let i=0;i<3;i++){
       const o=P(s.geo[i],[paint,s.lamps,MAT.glass][i]);o.userData.keep=true;
       o.userData.passengerSkin=i!==1;o.userData.shell=i===0;
@@ -2770,7 +2774,18 @@ function buildCar(id,color){
        for(let i=0;i<P.count;i++){const v=acc.get(P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3)),l=Math.hypot(v[0],v[1],v[2])||1;N.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}}const ol=new THREE.Mesh(og,OUTLINEM);ol.renderOrder=-.5;outline=ol;body.add(ol)}}}}
   let roof=CAR[id].passenger?{y:top,z:-.18}:isW210(id)?{y:top,z:-.24}:G&&G.spec.roof?{y:G.spec.roof.y,z:G.spec.roof.z}:null;if(!roof&&!G&&LST){let best=-1;for(let j=0;j<LST.length-1;j++){if(LST[j][7])continue;const m=Math.min(LST[j][5],LST[j+1][5]);if(m>best+.005){best=m;roof={y:m,z:(LST[j][0]+LST[j+1][0])/2}}}}
   const popup=id==='gt'&&G?.parts.some(p=>p.mat==='PopupPaint')?fitPopups(body,G.parts,paint):null;
-  return {id,root,body,wheels,hw,hl,top,paint,driver,roof,skin,plan,outline,popup};
+  // The articulated frame disappears at zero opening. Batch the same interior
+  // into one cached mesh for intact cars, including the first garage frame.
+  let closedCabin=null;
+  if(passengerCabin[id]){
+    const interior=cg('closed-cabin:'+id,()=>{
+      const v={id,plan};
+      return combineTrim(cabinFrame(v),...plan.filter(d=>d.side).map(d=>coachTrim(v,d,[],[],0).moving))
+    });
+    closedCabin=P(interior,vcMat('cell',{roughness:.72,side:THREE.DoubleSide}));
+    closedCabin.name='closedCabin';closedCabin.castShadow=false;closedCabin.userData.nodent=true
+  }
+  return {id,root,body,wheels,hw,hl,top,paint,driver,roof,skin,plan,outline,popup,closedCabin};
 }
 
 // ================= ARENAS =================
