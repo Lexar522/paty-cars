@@ -801,7 +801,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.53',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.54',VER_D='21.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -5387,7 +5387,7 @@ function officeUpdate(S,dt){
 const LX=34,LZ=26;
 const LPITS=[{x:0,z:0,hw:8,hd:5,big:1},{x:-26,z:0,hw:4,hd:4.5},{x:26,z:0,hw:4,hd:4.5},{x:26,z:-18,hw:3,hd:3},{x:-26,z:18,hw:3,hd:3}];
 const LBLK=[[0,-22.5,16,3.5],[0,22.5,16,3.5]];
-const LBR={on:1,hw:1.7};
+const LBR={on:1,hw:2.2};
 const LDOORS=[[-16,0,1],[16,0,1],[-8,-12,0],[8,-12,0],[-8,12,0],[8,12,0],[-16,-15.5,1],[16,-15.5,1],[-16,15.5,1],[16,15.5,1],[-25,-9,0],[25,-9,0],[-25,9,0],[25,9,0]];
 const LDW=2.3;
 const LWL=[[-16,-26,-16,26],[16,-26,16,26],[-16,-12,16,-12],[-16,12,16,12],[-16,-19,16,-19],[-16,19,16,19],[-34,-9,-16,-9],[16,-9,34,-9],[-34,9,-16,9],[16,9,34,9]];
@@ -5462,6 +5462,12 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
     for(const s of [-1,1]){const z0=s<0?-19:12,z1=s<0?-12:19;x.fillStyle='#3e4a58';x.fillRect(...RR(-16,z0,16,z1));x.setLineDash([30,24]);x.strokeStyle='rgba(240,240,230,.5)';x.lineWidth=4;x.beginPath();x.moveTo(P(-16),Q(s*15.5));x.lineTo(P(16),Q(s*15.5));x.stroke();x.setLineDash([]);
       x.strokeStyle='rgba(242,200,40,.8)';x.lineWidth=5;for(const zz of [z0+.4,z1-.4]){x.beginPath();x.moveTo(P(-16),Q(zz));x.lineTo(P(16),Q(zz));x.stroke()}}
     blotch(x,w,h,90,['rgba(0,0,0,.1)','rgba(255,255,255,.04)','rgba(60,90,40,.07)'],20,120);texNoise(x,w,h,140000,.06);
+    // Route to the central service bridge. End the paint before the grate begins.
+    x.strokeStyle='rgba(185,235,239,.63)';x.lineWidth=4.5;
+    for(const s of [-1,1]){
+      for(const zz of [-1.65,1.65]){x.beginPath();x.moveTo(P(s*9.15),Q(zz));x.lineTo(P(s*14.4),Q(zz));x.stroke()}
+      for(const xx of [10.25,12.25,14.25]){x.beginPath();x.moveTo(P(s*(xx+.36)),Q(-.46));x.lineTo(P(s*(xx-.36)),Q(0));x.lineTo(P(s*(xx+.36)),Q(.46));x.stroke()}
+    }
     // basins: glow halo + hazard band
     for(const p of LPITS){const cx=P(p.x),cz=Q(p.z),R=Math.max(p.hw,p.hd)+4;const gr=x.createRadialGradient(cx,cz,Math.min(p.hw,p.hd)*U,cx,cz,R*U);gr.addColorStop(0,'rgba(120,255,70,.4)');gr.addColorStop(1,'rgba(90,220,60,0)');x.fillStyle=gr;x.fillRect(cx-R*U,cz-R*U,R*2*U,R*2*U);
       x.save();x.beginPath();x.rect(...RR(p.x-p.hw-.9,p.z-p.hd-.9,p.x+p.hw+.9,p.z+p.hd+.9));x.rect(...RR(p.x-p.hw,p.z-p.hd,p.x+p.hw,p.z+p.hd));x.clip('evenodd');x.fillStyle='#f2c22e';x.fillRect(...RR(p.x-p.hw-1,p.z-p.hd-1,p.x+p.hw+1,p.z+p.hd+1));
@@ -6684,8 +6690,13 @@ function tubeBreak(S,t,by,vx,vz){if(t.dead)return;t.dead=true;t.w.on=false;t.liq
   if(by&&by.player)flash('☣ Колба розбита! Отрута розливається',1,true)}
 function labUpdate(S,dt){const t=G.T,live=G.state==='play',der=G.mode==='derby'&&!G.resp;
   // doors: open when anything drives up, stay open while someone is in the doorway
-  for(const d of S.doors){let near=false,inside=false;const chk=(x,z)=>{const u=d.ax?z-d.z:x-d.x,v=d.ax?x-d.x:z-d.z;if(Math.abs(u)<LDW+1&&Math.abs(v)<5.2)near=true;if(Math.abs(u)<LDW+.6&&Math.abs(v)<1.6)inside=true};
-    for(const c of G.cars)if(c.alive&&!c.falling)chk(c.x,c.z);if(S.props)for(const p of S.props)if(!p.dead&&!p.fall&&Math.hypot(p.vx||0,p.vz||0)>1)chk(p.x,p.z);
+  for(const d of S.doors){let near=false,inside=false;const chk=(x,z,vx=0,vz=0,a=0,hl=0)=>{const u=d.ax?z-d.z:x-d.x,v=d.ax?x-d.x:z-d.z,du=d.ax?vz:vx,dv=d.ax?vx:vz;
+      const nose=hl*Math.abs(d.ax?Math.sin(a):Math.cos(a));const closing=-Math.sign(v)*dv;
+      const lead=closing>0?clamp(.24*closing+nose+.5,5.2,15):5.2;
+      const tu=closing>0&&Math.abs(v)>5.2?u+du*(Math.abs(v)/closing):u;
+      if(Math.abs(tu)<LDW+1&&Math.abs(v)<lead)near=true;
+      if(Math.abs(u)<LDW+.6&&Math.abs(v)<1.6+nose)inside=true};
+    for(const c of G.cars)if(c.alive&&!c.falling)chk(c.x,c.z,c.vx,c.vz,c.a,c.hl);if(S.props)for(const p of S.props)if(!p.dead&&!p.fall&&Math.hypot(p.vx||0,p.vz||0)>1)chk(p.x,p.z);
     const want=near||inside?1:0;if(want&&!d.want&&G.player&&Math.hypot(G.player.x-d.x,G.player.z-d.z)<12)SFXL.door(Math.hypot(G.player.x-d.x,G.player.z-d.z)>6);d.want=want;
     d.open=clamp(d.open+(want?dt*3.2:-(inside?0:dt*1.6)),0,1);d.w.on=d.open<.55;const o=d.open*d.open*(3-2*d.open);d.pans[0].position.x=-(LDW/2+o*LDW*.95);d.pans[1].position.x=LDW/2+o*LDW*.95;
     d.lamp.material=d.open>.5?cg('labDoorG',()=>0):cg('labDoorR',()=>0)}
@@ -8000,11 +8011,11 @@ function startGrid(S,cars){
 // Keep through routes clear while leaving side pockets for breakable cover.
 const throughRoutes={
   grave:[[0,-35,0,35],[-34,0,34,0],[-21,-23,-15,-9],[21,23,15,9]],
-  office:[[-22,0,-5,0],[5,0,22,0]],
+  office:[[-22,0,-5.3,0],[5.3,0,22,0],[-5.3,-4.65,-5.3,4.65],[5.3,-4.65,5.3,4.65],[-5.3,-4.65,5.3,-4.65],[-5.3,4.65,5.3,4.65]],
   garage:[[-19,4,19,4],[-7,-11,-7,2]],
   market:[[-22,-3.75,22,-3.75],[-22,7.5,22,7.5],[0,6,0,17]],
   build:[[-13,-4.7,13,-4.7],[-2,5,3,5]],
-  lab:[[-11,0,11,0],[-7,-15.5,7,-15.5],[-7,15.5,7,15.5]],
+  lab:[[-21,0,21,0],[-19.5,-15.5,19.5,-15.5],[-19.5,15.5,19.5,15.5],...[-1,1].flatMap(s=>[[s*8,-15.5,s*8,-7.2],[s*8,7.2,s*8,15.5],[s*11,-7.2,s*11,7.2],[s*21,-9,s*21,9]])],
   parking:[[PKCUT,-2,13,-2],[PKCUT,2,13,2],[-10,-11.25,21,-11.25],[-10,11.25,21,11.25],[1.75,-16,1.75,16],[17,-15,17,15],[-11,-15,-11,15]],
   farm:[[-8,-5.7,8,-5.7],[-8,5.7,8,5.7]],
   mill:MBR.map(b=>[mrx(b.z)-MRW-4,b.z,mrx(b.z)+MRW+4,b.z]),
@@ -8052,7 +8063,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
     for(let i=0;i<n;i++){let ox,oz;if(g[0]==='line'){const t=(i-(n-1)/2)*d;ox=ux*t;oz=uz*t}else if(g[0]==='grid'){const c=i%2,r=i>>1,t=(c-.5)*d,v=r*d;ox=ux*t+gx/gl*v;oz=uz*t+gz/gl*v}else{const a=i/n*Math.PI*2+rnd(0,1),r=i?d*.62:0;ox=Math.sin(a)*r;oz=Math.cos(a)*r}pts.push([p[0]+ox+rnd(-.06,.06),p[1]+oz+rnd(-.06,.06)])}
     ok.from=out.length;let k=0;for(const [x,z] of pts)if(ok(x,z,rr,2)){out.push([x,z,kind,rr+.25,g[0]==='line'||kind==='crate'?a0+rnd(-.15,.15):undefined]);k++}ok.from=null;return k};
   const spot=rr=>{const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='moon'?26:key==='toys'?PLAY_X:key==='kitchen'?32:key==='lab'?32:key==='parking'?PKX:key==='office'||key==='garage'||key==='market'||key==='build'?22:key==='farm'||key==='mill'||key==='vine'?16:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
-  const N=key==='office'?0:key==='kitchen'?ri(5,7):key==='lab'?ri(24,30):zm?ri(22,28):mode==='soccer'?ri(6,8):mode==='bomb'?ri(7,9):key==='toys'?ri(17,21):ri(10,13);
+  const N=key==='office'?0:key==='kitchen'?ri(5,7):key==='lab'?ri(16,21):zm?ri(22,28):mode==='soccer'?ri(6,8):mode==='bomb'?ri(7,9):key==='toys'?ri(17,21):ri(10,13);
   if(key==='kitchen'&&mode==='derby')for(const [x,z,r,type] of FEAT.kitchen.obst){
     if(type==='fc')continue;
     const fixed=type==='mw'||type==='kt'||type==='ts';
