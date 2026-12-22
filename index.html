@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.66',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.67',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -7764,8 +7764,17 @@ function mapStart(map,mode){
    const fresh=mapAnim.slice(anim0),all=[];root.traverse(o=>{if(o!==root)all.push(o)});const sn=o=>o.position.toArray().concat(o.quaternion.toArray(),o.scale.toArray(),[+o.visible]).map(v=>v.toFixed(4)).join();
    const s0=new Map(all.map(o=>[o,sn(o)]));for(const t of [1.3,4.7,9.1])for(const f of fresh)try{f(t,.016)}catch(e){}for(const o of all)if(sn(o)!==s0.get(o))o.userData.keep=true;
    mergeDeep(root);colorMerge(root)}
+  // Match-owned callbacks capture meshes, materials and props. Keep their exact
+  // identities separate from static arena animations so repeated matches do
+  // not retain detached scenes or execute invisible effects indefinitely.
+  S.matchAnimations=mapAnim.slice(anim0);
   return S}
-function mapClear(){if(!MP)return;scene.remove(MP.root);for(const p of MP.picks)scene.remove(p.g);MP=null}
+function mapClear(){if(!MP)return;
+  if(MP.matchAnimations?.length){const owned=new Set(MP.matchAnimations);
+    for(let i=mapAnim.length-1;i>=0;i--)if(owned.has(mapAnim[i]))mapAnim.splice(i,1);
+    MP.matchAnimations.length=0
+  }
+  scene.remove(MP.root);for(const p of MP.picks)scene.remove(p.g);MP=null}
 
 const mpos=(o,k)=>MP.f.sc?[o.bx*k,o.bz*k]:[o.bx,o.bz];
 // Use the replicated table radius as the clock. Pausing, spectating or
@@ -12201,7 +12210,7 @@ $('pRestart').onclick=()=>{
 $('pExit').onclick=()=>{close('mPause');musicDuck(false);ui('home')};
 $('eAgain').onclick=()=>{SFX.click();if(G?.tut?.first&&!G.online){playSelectedMatch();return}startMatch(G?G.mk:save.mode)};
 $('eMenu').onclick=()=>{SFX.click();close('mEnd');ui('home')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&['play','count','goal'].includes(G.state))pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&['play','count','goal'].includes(G.state))pause();last=performance.now();perf.n=perf.t=perf.good=perf.bad=perf.slow=0});
 
 // ================= RENDER =================
 let hurtT=0,shake=0,layoutDirty=true,freeRect=null,freezeSpin=false;
@@ -12566,7 +12575,7 @@ let last=performance.now(),acc=0;const H=1/120;
 function frame(now){
   requestAnimationFrame(frame);
   if(save.cap===1&&now-last<31)return;
-  const dt=Math.min(.1,(now-last)/1000);last=now;
+  const elapsed=(now-last)/1000,dt=Math.min(.1,elapsed);last=now;
   if(G?.state==='pause'){
     if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
     return
@@ -12590,7 +12599,7 @@ function frame(now){
   hillVisual(now/1000);
   camera(dt,now);
   rpRec(dt);rpApply(dt);
-  renderFX();perfTick(dt);engineTick();
+  renderFX();perfTick(elapsed);engineTick();
 }
 
 // ---------- post: bloom + colour grading (only on high graphics) ----------
@@ -12614,12 +12623,21 @@ var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w
     quad.material=comp;comp.uniforms.tD.value=rt.texture;comp.uniforms.tB.value=a.texture;renderer.setRenderTarget(null);renderer.render(qs,qc)}}})();
 let fxOff=false;
 // Adapt to the selected frame-rate target, not a fixed 60 FPS.
-const perf={n:0,t:0,fps:60,good:0,bad:0,cap:null};
+const perf={n:0,t:0,fps:60,good:0,bad:0,cap:null,playing:false,slow:0};
 function perfTick(dt){const cap=save.cap===1?30:60;
-  if(perf.cap!==cap||document.hidden){perf.cap=cap;perf.n=perf.t=perf.good=perf.bad=0;if(document.hidden)return}
-  if(!(dt>0))return;perf.n++;perf.t+=dt;if(perf.t<1.2)return;perf.fps=perf.n/perf.t;perf.n=0;perf.t=0;
-  if(save.fps)$('fps').textContent=Math.round(perf.fps)+' FPS · '+PR.toFixed(2)+'x'+(fxOff?' · без bloom':'');
-  if(!G||G.state!=='play'||save.res){perf.good=perf.bad=0;return}
+  const playing=!!G&&G.state==='play';
+  if(perf.cap!==cap||document.hidden||perf.playing!==playing){
+    perf.cap=cap;perf.playing=playing;perf.n=perf.t=perf.good=perf.bad=perf.slow=0;
+    if(document.hidden)return
+  }
+  // Simulation still clamps dt for stability; diagnostics use actual wall
+  // time per rendered frame, so a long stall cannot masquerade as smooth FPS.
+  if(!(dt>0)||!Number.isFinite(dt))return;
+  perf.n++;perf.t+=dt;if(dt>2/cap)perf.slow++;
+  if(perf.t<1.2)return;perf.fps=perf.n/perf.t;
+  const slow=perf.slow;perf.n=perf.t=perf.slow=0;
+  if(save.fps)$('fps').textContent=Math.round(perf.fps)+' FPS · '+PR.toFixed(2)+'x'+(fxOff?' · без bloom':'')+(slow?' · '+slow+' ↘':'');
+  if(!playing||save.res){perf.good=perf.bad=0;return}
   if(perf.fps<cap*(53/60)){perf.good=0;if(++perf.bad<2)return;perf.bad=0;
     const lo=Math.min(PRcap(),HI()?1:.85);if(PR>lo+.01){PRfail=Math.min(PRfail,PR);PR=Math.max(lo,PR-.25);renderer.setPixelRatio(PR);resize()}
     else if(HI()&&!fxOff&&perf.fps<cap*.75)fxOff=true;return}
