@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.63',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.64',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -3900,16 +3900,25 @@ function setArena(m,map){groundShade.count=0;if(m)finishSurface(m==='derby'?map:
 // ---- skid marks: a ring buffer of dark quads on the ground
 const SKN=700,skidIM=new THREE.InstancedMesh(new THREE.PlaneGeometry(.22,1).rotateX(-Math.PI/2),
   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),SKN);
-skidIM.count=0;skidIM.renderOrder=-2;scene.add(skidIM);
+skidIM.count=0;skidIM.renderOrder=-2;skidIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(skidIM);
 const skidPos=new Float32Array(SKN*2),skM=new THREE.Matrix4(),skQ=new THREE.Quaternion(),skV=new THREE.Vector3(),skS=new THREE.Vector3(1,1,1),skY=new THREE.Vector3(0,1,0);let skidI=0;
-function clearSkids(){skidIM.count=0;skidI=0;skidIM.instanceMatrix.needsUpdate=true}
+// A culled strip is invisible until overwritten by the circular queue. Keep
+// its slot, but skip rewriting it on future arena-shrink checks.
+const skidGone=new Uint8Array(SKN);
+function skidDirty(i){
+  const a=skidIM.instanceMatrix,r=a.updateRange,lo=i*16,hi=lo+16;
+  if(r.count>0){const end=Math.max(hi,r.offset+r.count);r.offset=Math.min(lo,r.offset);r.count=end-r.offset}
+  else {r.offset=lo;r.count=16}
+  a.needsUpdate=true
+}
+function clearSkids(){skidIM.count=0;skidI=0;skidGone.fill(0)}
 // continuous tyre tracks: each wheel lays a strip from where its last piece ended
 function skidW(w,x,z){const now=G?G.T:0;if(w.t!=null&&now-w.t<.12){const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);if(d<.3)return;
     if(d<1.6){skS.set(1,1,d);skid((x+w.x)/2,(z+w.z)/2,Math.atan2(dx,dz));skS.set(1,1,1)}}
   w.x=x;w.z=z;w.t=now}
 function skid(x,z,a){if(!HI()||save.det===0)return;skQ.setFromAxisAngle(skY,a);skV.set(x,.03,z);skM.compose(skV,skQ,skS);skidIM.setMatrixAt(skidI,skM);
-  skidPos[skidI*2]=x;skidPos[skidI*2+1]=z;skidI=(skidI+1)%SKN;skidIM.count=Math.min(SKN,skidIM.count+1);skidIM.instanceMatrix.needsUpdate=true}
-function cullSkids(R){skS.set(0,0,0);for(let i=0;i<skidIM.count;i++){if(Math.hypot(skidPos[i*2],skidPos[i*2+1])>R){skM.compose(skV.set(0,-50,0),skQ,skS);skidIM.setMatrixAt(i,skM)}}skS.set(1,1,1);skidIM.instanceMatrix.needsUpdate=true}
+  skidPos[skidI*2]=x;skidPos[skidI*2+1]=z;skidGone[skidI]=0;skidDirty(skidI);skidI=(skidI+1)%SKN;skidIM.count=Math.min(SKN,skidIM.count+1)}
+function cullSkids(R){skS.set(0,0,0);for(let i=0;i<skidIM.count;i++){if(!skidGone[i]&&Math.hypot(skidPos[i*2],skidPos[i*2+1])>R){skM.compose(skV.set(0,-50,0),skQ,skS);skidIM.setMatrixAt(i,skM);skidGone[i]=1;skidDirty(i)}}skS.set(1,1,1)}
 
 // ================= PARTICLES =================
 // Impact state is authoritative on the host. One bit per physical panel lets
