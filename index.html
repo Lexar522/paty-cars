@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.65',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.66',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -8889,7 +8889,7 @@ function startMatch(mode,auto,forceMap){
   clearMatch();slowMo=0;slowC=null;
   const mk=mode;if(XMODES.includes(mode))mode='derby';
   G={mode,mk,chk:mk==='hens',hill:mk==='hill',stars:mk==='stars',race:mk==='race',flag:mk==='flag',zom:mk==='zombie',resp:RESPM.includes(mk),lava:mk==='lava',wk:mk==='weekly'?WK.id:null,cars:[],T:0,state:'count',cd:3.2,R:R0,Rw:RB,shrinkMsg:false,elim:[],auto:!!auto,survived:0};
-  if(tutNext&&!auto){G.tut={step:0};tutNext=false}
+  if(tutNext&&!auto){G.tut={step:0,first:!save.tut};tutNext=false}
   {const pt=upOf(save.sel).reduce((a,b)=>a+b,0);botLv=()=>randLv(G.tut?0:pt+rnd(-2,2))}
   if(mk==='weekly'&&WK.id==='lowg')forceMap='moon';
   if(mk==='hens'&&!HENMAPS.includes(forceMap))forceMap=HENMAPS.includes(save.hmap)?save.hmap:pick(HENMAPS);
@@ -10642,7 +10642,9 @@ function finish(won){
   setTimeout(()=>won?SFX.win():SFX.lose(),250);
   save.coins+=gain;achAfter(won,gain);persist();showCoins();
   rows.push(['Разом монет',save.coins]);
-  $('eTitle').textContent=title;$('eSub').textContent=sub;$('eGain').textContent=gain;
+  const firstLesson=!!G.tut?.first&&!G.online;
+  $('eAgain').textContent=firstLesson?'Перший матч':'Ще раз';
+  $('eTitle').textContent=title;$('eSub').textContent=sub+(firstLesson?' · Далі: '+selectedMatchLabel()+'. Нагороди вже зараховано.':'');$('eGain').textContent=gain;
   $('eRows').innerHTML=rows.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
   $('eReplay').classList.toggle('hide',!RP.best);open('mEnd');if(gain>0)SFX.coin();
 }
@@ -10684,7 +10686,18 @@ $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const k=b.
   if(save.modes.includes(k)||!m.price){save.mode=k;persist();renderHome();return}
   if(save.coins<m.price){toast(`Потрібно ${m.price} монет. Вигравай у дербі!`);return}
   confirmBox(`Режим «${m.n}»`,`${m.d}. Купити за ${m.price} монет?`,'Купити',()=>{save.coins-=m.price;save.modes.push(k);save.mode=k;persist();SFX.coin();renderHome()})};
-function playSelectedMatch(){if(!save.modes.includes(save.mode)&&!(MODES[save.mode]&&!MODES[save.mode].price))save.mode='derby';startMatch(save.mode)}
+// The tutorial never replaces the player's chosen mode or arena. The result
+// screen offers the same regular game the main menu would start.
+function selectedMatchMode(){const k=save.mode;return MODES[k]&&(RACE_ENABLED||k!=='race')&&(save.modes.includes(k)||!MODES[k].price)?k:'derby'}
+function selectedMatchLabel(){
+  const k=selectedMatchMode(),m=MODES[k],maps=k==='zombie'?ZMAPS:MAPS;
+  let id=k==='hens'?save.hmap:k==='zombie'?save.zmap:k==='race'?save.track:save.map;
+  if(k==='weekly'&&WK.id==='lowg')id='moon';
+  else if(k==='hens'&&!HENMAPS.includes(id)||k!=='race'&&raceTracks.includes(id)&&k!=='zombie'||k==='race'&&!raceTracks.includes(id))id='random';
+  const mapped=['derby','hens','hill','stars','lava','weekly','race','flag','zombie'].includes(k);
+  return m.n+(mapped?' · '+(maps[id]?.n||'випадкова карта'):'')
+}
+function playSelectedMatch(){save.mode=selectedMatchMode();startMatch(save.mode)}
 $('play').onclick=()=>{SFX.click();if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}playSelectedMatch()};
 $('skipIntro').onclick=()=>{if(save.tut)return;SFX.click();save.tut=1;tutNext=false;persist();playSelectedMatch()};
 $('toGarage').onclick=()=>{SFX.click();gSel=save.sel;gTab=CAR[save.sel].cls;ui('garage')};
@@ -10834,6 +10847,37 @@ function rimFinish(w,id){
     return m
   })
 }
+// Roof accessories are mounted to the actual painted shell, not its maximum height.
+// Sample in body space so a tuned suspension or rotated preview does not move the mount.
+function roofMounts(v,t,id){
+  const parts=[];
+  v.body.traverse(o=>{if(o.isMesh&&o.material===v.paint&&o.visible&&o.geometry?.attributes?.position)parts.push(o)});
+  if(!parts.length)return;
+  v.root.updateMatrixWorld(true);
+  const ray=new THREE.Raycaster(),p=new THREE.Vector3(),q=new THREE.Vector3(),d=new THREE.Vector3();
+  const nominal=t.position.y+.01;
+  function sample(x,z){
+    p.set(x,nominal+.55,z);q.set(x,nominal-.55,z);
+    v.body.localToWorld(p);v.body.localToWorld(q);d.copy(q).sub(p).normalize();ray.set(p,d);
+    for(const h of ray.intersectObjects(parts,false)){
+      const y=v.body.worldToLocal(h.point.clone()).y;
+      // Do not attach to the dashboard or a lower body panel on an open car.
+      if(y>=nominal-.36&&y<=nominal+.35)return y;
+    }
+    return null
+  }
+  if(id==='top_horns'&&t.children.length===6){
+    for(let i=0;i<2;i++){
+      const side=i?1:-1,y=sample(side*.29,t.position.z+.1);
+      if(y===null)continue;
+      const offset=y-.008-t.position.y;
+      for(const o of t.children.slice(i*3,i*3+3))o.position.y+=offset
+    }
+  }else{
+    const y=sample(t.position.x,t.position.z);
+    if(y!==null)t.position.y=y-.008
+  }
+}
 function dressCar(v,cos){if(!cos)return;
   for(const w of v.wheels)rimFinish(w,cos.wheel);
   if(v.cosTop){v.body.remove(v.cosTop);v.cosTop=null}if(v.cosGlow){v.root.remove(v.cosGlow);v.cosGlow=null}
@@ -10845,7 +10889,7 @@ function dressCar(v,cos){if(!cos)return;
       sp.position.y=.3;sp.scale.y=ny-.3+.02;d.g.add(sp);d.spring=sp}else d.neck.position.y=.36}
   if(cos.top){const t=topper(cos.top);if(v.roof)t.position.set(0,v.roof.y-.01,v.roof.z);else if(v.id==='bug'&&GLB.bug)t.position.set(0,1.426,-.65);
     else t.position.set(0,v.top-.03,cos.top==='top_ant'?0:-.15);
-    if(cos.top==='top_ant')t.position.z-=.16;v.body.add(t);v.cosTop=t}
+    if(cos.top==='top_ant')t.position.z-=.16;roofMounts(v,t,cos.top);v.body.add(t);v.cosTop=t}
   if(GLOWC[cos.glow])underlight(v,cos.glow)}
 
 // ================= TUNING: per-car spoilers, rims, body kits, paint finish, liveries, window tint, headlight colour =================
@@ -12155,7 +12199,7 @@ $('pRestart').onclick=()=>{
   close('mPause');musicDuck(false);tutNext=!!tut;startMatch(mk,false,map)
 };
 $('pExit').onclick=()=>{close('mPause');musicDuck(false);ui('home')};
-$('eAgain').onclick=()=>{SFX.click();startMatch(G?G.mk:save.mode)};
+$('eAgain').onclick=()=>{SFX.click();if(G?.tut?.first&&!G.online){playSelectedMatch();return}startMatch(G?G.mk:save.mode)};
 $('eMenu').onclick=()=>{SFX.click();close('mEnd');ui('home')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&['play','count','goal'].includes(G.state))pause()});
 
