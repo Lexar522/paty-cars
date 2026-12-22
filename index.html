@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.61',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.62',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -11622,6 +11622,13 @@ $('kitBuy').onclick=()=>{
   if(total)confirmBox(missing.map(k=>kitNames(d.id)[k]).join(' + '),'Купити й установити за '+total+' монет?','Купити',install);
   else install();
 };
+// Keep the contrasting livery ink synchronized with the effective body paint.
+function liveryContrast(P){
+  const L=P?.userData?.L;
+  if(!L||!L.uLiv.value)return;
+  const c=P.color,lum=c.r*.3+c.g*.59+c.b*.11;
+  L.uLc.value.setHex(lum>.55?0x16181c:0xf4f4f0);
+}
 function applyTune(v,t){
   // Ignore retired standalone wings without deleting purchase records.
   if(t?.sp){t={...t};delete t.sp}
@@ -11721,7 +11728,7 @@ function applyTune(v,t){
     else if(f==='fin_pearl'){set('metalness',.35);set('roughness',.12);set('clearcoat',1);set('envMapIntensity',1.25);if(P.userData.rimU)P.userData.rimU.value=.55}
     else if(f==='fin_chrome'){v.chromeBase=true;set('metalness',1);set('roughness',.05);set('envMapIntensity',1.7);P.color.lerp(new THREE.Color(0xe8eef4),.6)}P.needsUpdate=true}
   if(v.kitPaint)for(const k of ['roughness','metalness','envMapIntensity'])v.kitPaint[k]=P[k];
-  if(!plainBody(v.id)&&t.liv&&P.userData.L){const L=P.userData.L,c=P.color;L.uLiv.value=LIVN[t.liv]||0;L.uB.value.set(y0,y1,hl,hw);const lum=c.r*.3+c.g*.59+c.b*.11;L.uLc.value.setHex(lum>.55?0x16181c:0xf4f4f0)}
+  if(!plainBody(v.id)&&t.liv&&P.userData.L){const L=P.userData.L;L.uLiv.value=LIVN[t.liv]||0;L.uB.value.set(y0,y1,hl,hw);liveryContrast(P)}
   if(t.tint){const tm=cg('tTint_'+t.tint,()=>t.tint==='tint_dark'?new THREE.MeshStandardMaterial({color:0x0c1016,transparent:true,opacity:.9,roughness:.05,metalness:.6,envMapIntensity:1.2})
       :new THREE.MeshStandardMaterial({color:0x7a8ea8,roughness:.02,metalness:1,envMapIntensity:1.8}));v.body.traverse(o=>{if(o.isMesh&&o.material===MAT.glass)o.material=tm})}
   if(t.led){v.beamColor=LEDC[t.led];const col=LEDC[t.led],hm=cg('tLed'+t.led,()=>new THREE.MeshBasicMaterial({color:col})),gm=cg('tLedG'+t.led,()=>glowMat(col));
@@ -12051,6 +12058,7 @@ function applyPaint(commit){
   if(showCar&&showId===gSel){
     showCol=c;showCar.paint.color.setHex(c);
     if(showCar.chromeBase)showCar.paint.color.lerp(new THREE.Color(0xe8eef4),.6);
+    liveryContrast(showCar.paint);
   }
   if(commit&&save.owned.includes(gSel)){save.paint[gSel]=c;persist()}
 }
