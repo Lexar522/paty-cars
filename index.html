@@ -590,6 +590,10 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #banner,#rpCap{text-shadow:0 2px 2px #0a1623,0 3px 12px #0008;color:#ffc44f}
 #comm{background:#172a3ce8;border:1px solid #c17e48;color:#fff2dc;border-radius:10px;box-shadow:0 3px 10px #0005}
 #comm.big{background:#ffc44f;color:#17212c;border-color:#ffc44f}
+@media (orientation:portrait){
+ #comm:not(.big){font-size:clamp(11px,3.2vw,13px);padding:4px 10px;max-width:76vw}
+}
+#hurt{box-shadow:inset 0 0 80px 15px rgba(255,30,40,.64)}
 #dash:not(.cd){animation:none;background:radial-gradient(circle at 42% 28%,#ed6f78,#d7384e 65%,#a62235);box-shadow:0 4px 0 #772231,0 7px 16px #0005}
 #dash #cdc{stroke:#ffc44f}
 #abil:not(.cd){background:radial-gradient(circle at 40% 30%,#4397ae,#256579 62%,#143c50);box-shadow:0 3px 0 #123a4a,0 7px 16px #0005}
@@ -806,7 +810,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.58',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.59',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -3731,12 +3735,19 @@ const groundShade=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-
 groundShade.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 groundShade.count=0;groundShade.frustumCulled=false;groundShade.renderOrder=-3;scene.add(groundShade);
 const shadePose=new THREE.Object3D();
+// Static props stay still for most frames. Retain the last exact pose at each
+// packed shadow index, including hidden slots, and only upload changed ranges.
+const shadeCache=new Float64Array(512*5).fill(NaN);
 function groundShadows(S){
- let n=0;
+ let n=0,first=512,last=-1;
  function imprint(x,z,w,d,a){
   if(n>=512)return;
+  const i=n++,k=i*5;
+  if(shadeCache[k]===x&&shadeCache[k+1]===z&&shadeCache[k+2]===w&&shadeCache[k+3]===d&&shadeCache[k+4]===a)return;
+  shadeCache[k]=x;shadeCache[k+1]=z;shadeCache[k+2]=w;shadeCache[k+3]=d;shadeCache[k+4]=a;
   shadePose.position.set(x,.016,z);shadePose.rotation.y=a;shadePose.scale.set(w,1,d);
-  shadePose.updateMatrix();groundShade.setMatrixAt(n++,shadePose.matrix)
+  shadePose.updateMatrix();groundShade.setMatrixAt(i,shadePose.matrix);
+  first=Math.min(first,i);last=Math.max(last,i)
  }
  if(S){
   for(const p of S.props||[]){
@@ -3750,7 +3761,16 @@ function groundShadows(S){
    imprint(o.x,o.z,r,r,0)
   }
  }
- groundShade.count=n;if(n)groundShade.instanceMatrix.needsUpdate=true
+ groundShade.count=n;
+ if(last>=first){
+  const attr=groundShade.instanceMatrix,range=attr.updateRange;
+  // Three r128 clears updateRange.count after bufferSubData. Merge any
+  // pending range if another update occurs before rendering the mesh.
+  const lo=first*16,hi=(last+1)*16;
+  if(range.count>0){const end=Math.max(hi,range.offset+range.count);range.offset=Math.min(lo,range.offset);range.count=end-range.offset}
+  else {range.offset=lo;range.count=hi-lo}
+  attr.needsUpdate=true
+ }
 }
 // Keep repeated foliage to one submission per species and arena.
 function groupForest(group){
@@ -10243,8 +10263,21 @@ function bombTouch(A,B){const h=G.holder;if(!h||G.state!=='play')return;
   h.bombBoost=1;to.bombBoost=1.12;to.ai.target=null;
   if(to.player||h.player)SFX.pass();if(to.player){flash('Бомба в тебе!',.8,true);buzz(40)}
 }
+// Offline Bomb uses a fair draw between rounds, never a repeated automatic
+// assignment while another live car is available. Passes during play do not
+// affect the draw, and the fuse still counts down normally.
+function bombDraw(live){
+  if(G.online||(typeof NET!=='undefined'&&NET.role))return pick(live);
+  const counts=G.bombDrawCounts||(G.bombDrawCounts=new Map());
+  const candidates=live.filter(c=>c!==G.bombDrawLast);
+  const pool=candidates.length?candidates:live;
+  const fewest=Math.min(...pool.map(c=>counts.get(c)||0));
+  const c=pick(pool.filter(c=>(counts.get(c)||0)===fewest));
+  counts.set(c,(counts.get(c)||0)+1);G.bombDrawLast=c;
+  return c
+}
 function giveBomb(){const live=G.cars.filter(c=>c.alive&&!c.falling);if(live.length<2)return;
-  const c=pick(live);G.holder=c;c.bombBoost=1.12;G.bombT=rnd(13,18)*(live.length<=2?.75:1);G.tick=0;
+  const c=bombDraw(live);G.holder=c;c.bombBoost=1.12;G.bombT=rnd(13,18)*(live.length<=2?.75:1);G.tick=0;
   c.v.body.add(G.bomb);G.bomb.position.set(0,c.v.top+.45,0);c.ai.target=null;feed(`Бомба в ${c.player?'тебе':c.name}!`);
   if(c.player)flash('Бомба в тебе!',.9,true)}
 function boom(){const h=G.holder;G.holder=null;h.bombBoost=1;G.bomb.parent&&G.bomb.parent.remove(G.bomb);
@@ -12242,6 +12275,17 @@ function updateCarVisual(c,dt){
   if(c.arrow)c.arrow.position.y=c.v.top+1.2+Math.sin(performance.now()/200)*.2;
 }
 
+// Long indoor lanes need a view based on actual motion, not the joystick or
+// heading (during a skid/reverse the destination is along the velocity).
+function routeCamActive(g,p){
+  return !!(g&&p&&p.alive&&!p.falling&&!p.air&&p.y<.6&&!g.race&&!g.auto&&
+    g.mode==='derby'&&['parking','office','garage','market','build'].includes(g.map));
+}
+function routeCamTarget(p,portrait){
+  const speed=Math.hypot(p.vx,p.vz),look=clamp((speed-1)*.23,0,portrait?3.5:4.2);
+  const ahead=look/Math.max(1,speed);
+  return [p.x+p.vx*ahead,p.z+p.vz*ahead];
+}
 function camera(dt,now){
   if(RP.play)return; // replay owns its lens, view and shadow focus
   const w=innerWidth,h=innerHeight,t25=Math.tan(25*Math.PI/180);
@@ -12287,6 +12331,7 @@ function camera(dt,now){
   const portrait=cam.aspect<1,p=G.player,pAlive=p.alive&&!p.falling;let tx=0,tz=0,span;
   if(G.mode==='soccer'){const b=G.ball;tx=clamp(p.x*.55+b.x*.45,-8,8);tz=clamp(p.z*.55+b.z*.45,-F.L+13,F.L-13);span=portrait?14:18}
   else{const zb=G.race||(G.map&&isZ(G.map)),parking=G.map==='parking',lab=G.map==='lab',f=pAlive?(zb?1:lab?.96:parking?.92:portrait?.8:.55):0;tx=p.x*f+(pAlive?clamp(p.vx*.1,-1.8,1.8):0);tz=p.z*f+(pAlive?clamp(p.vz*.1,-1.8,1.8):0);span=(portrait?12:16)+(zb?2.5:parking?1.2:lab?1.7:0);
+    if(routeCamActive(G,p)){[tx,tz]=routeCamTarget(p,portrait)}
     if(lab&&pAlive){const wx=LX-(portrait?9:13),wz=LZ-(portrait?13:9);tx=clamp(tx,-wx,wx);tz=clamp(tz,-wz,wz)}}
   if(MP?.pin){
     const overview=G.state==='count'?clamp(((G.cd||0)-.4)/1.8,0,1):0;
@@ -12311,7 +12356,8 @@ function camera(dt,now){
     const near=Math.max(.8,G.mode==='soccer'?Math.min(20,dist*.34,(hgt-(G.xm?.snow?.visible?23:17))/1.20):dist*.42);
     if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   }
-  shake=Math.max(0,shake-dt);const sh=shake*2;
+  // Keep the impact readable without displacing the road on a phone.
+  shake=Math.max(0,shake-dt);const sh=shake*(portrait?1.18:1.55);
   const lift=G.map==='ztown'&&pAlive?clamp(p.y,0,8)*.72:0;
   const pulse=G.parkingHit;
   let kick=0;
@@ -12374,7 +12420,7 @@ function hud(dt=1/60){
   if(G.mode==='derby'&&!h&&(G.hudHp!==p.hp||G.hudMax!==p.maxHp)){
     G.hudHp=p.hp;G.hudMax=p.maxHp;
     const f=clamp(p.hp/p.maxHp,0,1);$('hpFill').style.width=(f*100)+'%';$('hpFill').style.background=f>.6?'linear-gradient(90deg,#34d399,#7ef0b8)':f>.3?'linear-gradient(90deg,#ffb020,#ffd23f)':'linear-gradient(90deg,#ff2a3a,#ff6a7a)';const hp=Math.max(0,Math.ceil(p.hp))+' / '+p.maxHp;if($('hpTxt').textContent!==hp)$('hpTxt').textContent=hp}
-  hurtT=Math.max(0,hurtT-dt);$('hurt').style.opacity=Math.min(1,hurtT*2.5);
+  hurtT=Math.max(0,hurtT-dt);$('hurt').style.opacity=Math.min(.76,hurtT*1.9);
   showCooldown('dash','cdc',h?h.cd:p.dashCd,h?2.4:p.spec.cd,339.3);
   const tag=$('bombTag'),holder=G.mode==='bomb'&&G.holder;
   if(holder&&G.state==='play'){v3.set(holder.x,holder.v.top+1.6,holder.z).project(cam);tag.style.left=((v3.x+1)/2*innerWidth)+'px';tag.style.top=((1-v3.y)/2*innerHeight)+'px';
@@ -12525,6 +12571,7 @@ function weatherStep(dt){
 // (Telegram identity + Telegram CloudStorage save). Everything online lives in this block: the original game
 // functions are wrapped by reassignment at the end of it, not edited.
 var NET={role:null,phase:null};
+const NET_INPUT_LEASE=750,NET_SNAPSHOT_GAP=750;
 const NET_V=1,NET_PFX='patycars-v'+NET_V+'-',BOT_NAME='PartyCarBot';
 const QS=new URLSearchParams(location.search);
 const r2=v=>Math.round((+v||0)*100)/100;
@@ -12824,7 +12871,7 @@ function hostMsg(c,d){if(!d||NET.role!=='host')return;
   if(!p)return;
   if(d.t==='ready'){if(NET.phase!=='end'||d.r!==NET.round||!p.rv||typeof d.on!=='boolean')return;
     p.ready=d.on;hostRematch();return}
-  if(d.t==='in'){if(NET.phase!=='match'||(p.rv&&d.r!==NET.round))return;p.x=clamp(+d.x||0,-1.5,1.5);p.z=clamp(+d.z||0,-1.5,1.5);if(d.d>p.d){p.d=d.d;p.dash=true}if(d.a>p.a){p.a=d.a;p.ab=true}}
+  if(d.t==='in'){if(NET.phase!=='match'||(p.rv&&d.r!==NET.round))return;p.inputAt=performance.now();p.x=clamp(+d.x||0,-1.5,1.5);p.z=clamp(+d.z||0,-1.5,1.5);if(d.d>p.d){p.d=d.d;p.dash=true}if(d.a>p.a){p.a=d.a;p.ab=true}}
   else if(d.t==='p')c.send({t:'P',c:d.c});
   else if(d.t==='bye')hostDrop(c)}
 function hostDrop(c){if(NET.role!=='host')return;const i=NET.players.findIndex(q=>q.conn===c);if(i<0)return;const p=NET.players[i];
@@ -12857,7 +12904,7 @@ function hostStart(again=false){if(NET.role!=='host'||(again?NET.phase!=='end':N
   close('mOnline');close('mEnd');NET.phase='match';NET.qT=null;NET.ended=false;NET.over=false;NET.elimN=0;NET.ev=[];NET.lastSnap=0;
   netBuild({mk,map,n,roster},0);
   G.cars[0].name=save.nick||'Гравець';
-  NET.players.forEach((p,i)=>{p.ready=false;p.x=p.z=p.d=p.a=0;p.dash=p.ab=false;if(i>0){const c=G.cars[seat[i]];c.net=p;p.car_=c}});
+  NET.players.forEach((p,i)=>{p.ready=false;p.x=p.z=p.d=p.a=0;p.dash=p.ab=false;p.inputAt=performance.now();if(i>0){const c=G.cars[seat[i]];c.net=p;p.car_=c}});
   const full=G.cars.map(c=>({nick:c.name,car:c.id,col:c.col}));
   const ph=MP?MP.fires.map(f=>r2(f.ph)):[];
   NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph})});
@@ -12926,7 +12973,7 @@ function startClient(peer,conn,lobby){
   netReset();NET={role:'client',phase:'lobby',peer,conn,lobby,buf:[],off:null,rtt:120,dn:0,an:0,lastIn:0,inKey:'',hostGone:false};
   conn.on('data',clientMsg);conn.on('close',hostGone);conn.on('error',hostGone);
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  NET.tick=setInterval(()=>{if(NET.role==='client'&&NET.conn.open)NET.conn.send({t:'p',c:performance.now()})},2000);
+  NET.tick=setInterval(()=>{if(NET.role==='client'&&NET.conn.open)try{NET.conn.send({t:'p',c:performance.now()})}catch(_){}},2000);
   renderOnline();open('mOnline')}
 function hostGone(){if(NET.role!=='client'||NET.hostGone)return;NET.hostGone=true;const inMatch=NET.phase==='match'&&G&&G.state!=='end';
   netReset();if(inMatch){ui('home');toast('Господар вийшов, матч завершено')}else if(G?.state==='end'&&!$('mEnd').classList.contains('hide')){$('eReady').hidden=false;$('eReady').textContent='Господар закрив кімнату.';$('eAgain').disabled=false;$('eAgain').removeAttribute('aria-pressed');$('eAgain').textContent='Грати офлайн'}else{renderOnline();oStatus('Господар закрив кімнату')}}
@@ -12937,11 +12984,16 @@ function clientMsg(d){if(!d||NET.role!=='client')return;
   else if(d.t==='s'){if(NET.phase==='match'&&G&&(!NET.round||d.r===NET.round))onSnap(d)}
   else if(d.t==='end'){if(G&&NET.phase==='match'&&(!NET.round||d.r===NET.round)){NET.phase='end';localEnd(d)}}
   else if(d.t==='P')NET.rtt=NET.rtt*.7+(performance.now()-d.c)*.3}
-function clientStart(d){close('mOnline');close('mEnd');NET.phase='match';NET.buf=[];NET.off=null;NET.me=d.me;NET.last=null;NET.round=d.r||0;NET.readyState=null;NET.dn=NET.an=NET.lastIn=0;NET.inKey='';resetControls();
+function clientStart(d){close('mOnline');close('mEnd');NET.phase='match';NET.buf=[];NET.off=null;NET.me=d.me;NET.last=null;NET.snapAt=performance.now();NET.stalled=false;NET.round=d.r||0;NET.readyState=null;NET.dn=NET.an=NET.lastIn=0;NET.inKey='';resetControls();
   netBuild(d,d.me);if(MP&&d.ph)MP.fires.forEach((f,i)=>{if(d.ph[i]!=null)f.ph=d.ph[i]});
   if(MP)MP.pickT=1e9;showBadge()}
 
-function onSnap(s){const now=performance.now(),off=now-s.ts;NET.off=NET.off==null||off<NET.off?off:NET.off+(off-NET.off)*.02;
+function onSnap(s){const now=performance.now(),off=now-s.ts;
+  // Old snapshots cannot steer a resumed match backwards. Reset interpolation
+  // across a delivery gap; keep game time and score authoritative on the host.
+  if(NET.last&&s.ts<=NET.last.ts)return;
+  if(NET.stalled||now-NET.snapAt>NET_SNAPSHOT_GAP){NET.buf=[];NET.off=null;const blocked=inputBlocked;resetControls();inputBlocked=blocked;NET.stalled=false;showBadge()}
+  NET.snapAt=now;NET.off=NET.off==null||off<NET.off?off:NET.off+(off-NET.off)*.02;
   NET.buf.push(s);if(NET.buf.length>40)NET.buf.shift();const g=G,prev=NET.last;NET.last=s;
   // global state
   if(g.state!=='end'){if(g.state==='count'&&s.st==='play')flash('Вперед!',.7);g.state=s.st==='end'?'play':s.st}
@@ -12996,12 +13048,24 @@ function makePick(nid,kind,x,z){const g=new THREE.Group();g.position.set(x,0,z);
 
 // client: one fixed step (120 Hz). Others are interpolated ~110 ms in the past, our own car is predicted.
 const lerpA=(a,b,u)=>a+wrap(b-a)*u;
-function netClientStep(dt){const g=G;if(!g||!NET.last)return;const me=g.player,live=g.state==='play';
+function netClientStep(dt){const g=G;if(!g)return;
+  const stamp=performance.now();
+  // A signaling socket may reconnect while the data channel is still open.
+  // Stop predicting during a missing-snapshot gap rather than pretending the
+  // connection is healthy. Do not retry inputs pressed during that gap.
+  if(stamp-NET.snapAt>NET_SNAPSHOT_GAP){
+    if(!NET.stalled){NET.stalled=true;const blocked=inputBlocked;resetControls();inputBlocked=blocked;
+      $('netBadge').textContent='⚠ Затримка · чекаємо дані';NET.inKey='';NET.lastIn=-Infinity}
+    inp.dash=inp.abil=false;inp.buffer=0;
+    if(NET.conn?.open&&stamp-NET.lastIn>200){NET.lastIn=stamp;try{NET.conn.send({t:'in',r:NET.round,x:0,z:0,d:NET.dn,a:NET.an})}catch(_){}}
+    return
+  }
+  if(!NET.last)return;const me=g.player,live=g.state==='play';
   // input
   if(inp.dash){NET.dn++}if(inp.abil){NET.an++;if(me.ab&&me.abCd<=0)me.abCd=me.spec.abCd||6}
   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),kz=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   const ix=clamp(inp.x+kx,-1.5,1.5),iz=clamp(inp.z+kz,-1.5,1.5),now=performance.now(),key=r2(ix)+','+r2(iz)+','+NET.dn+','+NET.an;
-  if(NET.conn.open&&(key!==NET.inKey&&now-NET.lastIn>33||now-NET.lastIn>200)){NET.inKey=key;NET.lastIn=now;NET.conn.send({t:'in',r:NET.round,x:r2(ix),z:r2(iz),d:NET.dn,a:NET.an})}
+  if(NET.conn.open&&(key!==NET.inKey&&now-NET.lastIn>33||now-NET.lastIn>200)){NET.inKey=key;NET.lastIn=now;try{NET.conn.send({t:'in',r:NET.round,x:r2(ix),z:r2(iz),d:NET.dn,a:NET.an})}catch(_){}}
   // interpolation pair
   const rt=now-NET.off-110,B=NET.buf;let a=B[0],b=B[0],u=0;
   if(rt>=B[B.length-1].ts)a=b=B[B.length-1];
@@ -13035,7 +13099,11 @@ confetti=function(x,z,col){confettiRaw(x,z,col);if(NET.role==='host'&&NET.phase=
 sparks=function(x,z,n){sparksRaw(x,z,n);if(NET.role==='host'&&NET.phase==='match'&&n>=4)NET.ev.push(['k',r2(x),r2(z),n])};
 {const raw=carCar;carCar=function(A,B){if(NET.role!=='host'||!(A.net||B.net))return raw(A,B);const ax=A.vx,az=A.vz,bx=B.vx,bz=B.vz;raw(A,B);
   for(const [C,x,z] of [[A,ax,az],[B,bx,bz]])if(C.net&&G){const d=Math.hypot(C.vx-x,C.vz-z);if(d>4&&(C.hitEv||-9)<G.T-.15){C.hitEv=G.T;NET.ev.push(['h',G.cars.indexOf(C),r2(d)])}}}}
-function netDrive(c,dt){const p=c.net;drive(c,p.x,p.z,p.dash,dt);p.dash=false;if(p.ab){p.ab=false;useAbility(c)}}
+function netDrive(c,dt){const p=c.net;
+  // Release the last held joystick if packets stop. A delayed ability or dash
+  // is never queued for later execution solely because the client was silent.
+  if(performance.now()-p.inputAt>NET_INPUT_LEASE){p.x=p.z=0;p.dash=p.ab=false}
+  drive(c,p.x,p.z,p.dash,dt);p.dash=false;if(p.ab){p.ab=false;useAbility(c)}}
 {const d=thinkDerby,s=thinkSoccer,b=thinkBomb,ab=botAbility;
   thinkDerby=function(c,dt){if(c.net)return netDrive(c,dt);return d(c,dt)};
   thinkSoccer=function(c,dt){if(c.net)return netDrive(c,dt);return s(c,dt)};
