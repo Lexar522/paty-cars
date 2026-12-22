@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.62',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.63',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -12902,15 +12902,23 @@ function quickMatch(){const mk=selMode();withBusy('Шукаємо гру…',asy
   throw {type:'network'}})}
 function validLobby(d){return d&&d.t==='lobby'&&onlineModeOK(d.mk)&&Number.isInteger(d.cap)&&d.cap>=2&&d.cap<=8&&Array.isArray(d.players)&&d.players.length>0&&d.players.length<=d.cap&&d.players.every(p=>p&&typeof p.nick==='string')};
 
-function netReset(){try{NET.peer&&NET.peer.destroy()}catch(e){}clearInterval(NET.tick);NET={role:null,phase:null};$('netBadge').classList.add('hide');$('pRestart').classList.remove('hide')}
+function netReset(){
+  // Retire the session before destroying its transport; destroy can emit close
+  // synchronously and a late callback must never tear down a later room.
+  const old=NET;NET={role:null,phase:null};clearInterval(old.tick);
+  try{old.peer&&old.peer.destroy()}catch(e){}
+  $('netBadge').classList.add('hide');$('pRestart').classList.remove('hide')}
 function netLeave(){if(NET.role==='client'){try{NET.conn.send({t:'bye'})}catch(e){}}netReset();renderOnline()}
 
 // host
 function startHost(peer,code,quick,mk){
   netReset();NET={role:'host',phase:'lobby',peer,code,quick,mk:mk||selMode(),players:[{nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)}],ev:[],pid:0,t0:performance.now(),qT:null};
   NET.cap=Math.min(8,NET.mk==='soccer'?save.team*2:save.bots+1);
-  peer.on('connection',c=>{c.on('data',d=>hostMsg(c,d));c.on('close',()=>hostDrop(c));c.on('error',()=>hostDrop(c))});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  const room=NET;
+  peer.on('connection',c=>{if(NET!==room){try{c.close()}catch(_){}return}
+    c.on('data',d=>{if(NET===room)hostMsg(c,d)});
+    c.on('close',()=>{if(NET===room)hostDrop(c)});c.on('error',()=>{if(NET===room)hostDrop(c)})});
+  peer.on('disconnected',()=>{if(NET===room)try{peer.reconnect()}catch(e){}});
   NET.tick=setInterval(hostLobbyTick,500);renderOnline();open('mOnline')}
 function lobbyMsg(me){return {t:'lobby',mk:NET.mk,cap:NET.cap,code:NET.code,quick:NET.quick,me:me||0,cd:NET.qT?Math.max(0,Math.ceil((NET.qT-performance.now())/1000)):0,
   players:NET.players.map(p=>({nick:p.nick,car:p.car}))}}
@@ -13031,12 +13039,23 @@ function backToRoom(){if(NET.role==='host'){NET.phase='lobby';NET.ended=false;NE
 // client
 function startClient(peer,conn,lobby){
   netReset();NET={role:'client',phase:'lobby',peer,conn,lobby,buf:[],off:null,rtt:120,dn:0,an:0,lastIn:0,inKey:'',hostGone:false};
-  conn.on('data',clientMsg);conn.on('close',hostGone);conn.on('error',hostGone);
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  const room=NET;
+  conn.on('data',d=>{if(NET===room)clientMsg(d)});
+  conn.on('close',()=>{if(NET===room)hostGone()});conn.on('error',()=>{if(NET===room)hostGone()});
+  peer.on('disconnected',()=>{if(NET===room)try{peer.reconnect()}catch(e){}});
   NET.tick=setInterval(()=>{if(NET.role==='client'&&NET.conn.open)try{NET.conn.send({t:'p',c:performance.now()})}catch(_){}},2000);
   renderOnline();open('mOnline')}
-function hostGone(){if(NET.role!=='client'||NET.hostGone)return;NET.hostGone=true;const inMatch=NET.phase==='match'&&G&&G.state!=='end';
-  netReset();if(inMatch){ui('home');toast('Господар вийшов, матч завершено')}else if(G?.state==='end'&&!$('mEnd').classList.contains('hide')){$('eReady').hidden=false;$('eReady').textContent='Господар закрив кімнату.';$('eAgain').disabled=false;$('eAgain').removeAttribute('aria-pressed');$('eAgain').textContent='Грати офлайн'}else{renderOnline();oStatus('Господар закрив кімнату')}}
+function hostGone(){if(NET.role!=='client'||NET.hostGone)return;NET.hostGone=true;
+  const inMatch=NET.phase==='match'&&G&&G.state!=='end';
+  const code=NET.lobby&&!NET.lobby.quick&&/^[A-Z0-9]{4}$/.test(NET.lobby.code||'')?NET.lobby.code:'';
+  const resultShown=G?.state==='end'&&!$('mEnd').classList.contains('hide');
+  netReset();resetControls();
+  // A hard channel close cannot resume an in-progress round. Keep the room
+  // code in the online form for a manual retry if the host reopens the lobby.
+  if(code)$('oCode').value=code;else $('oCode').value='';
+  if(resultShown){$('eReady').hidden=false;$('eReady').textContent='Зв’язок із кімнатою втрачено.'+(code?' Код '+code+' збережено в меню онлайн.':'');$('eAgain').disabled=false;$('eAgain').removeAttribute('aria-pressed');$('eAgain').textContent='Грати офлайн';return}
+  if(inMatch){closeAll();confirmFn=null;ui('home')}
+  openOnline();oStatus((inMatch?'Зв’язок втрачено. Матч перервано. ':'Зв’язок із кімнатою втрачено. ')+(code?'Код збережено. Спробуй увійти, коли лобі відкриється.':'Можна почати новий пошук.'))}
 function clientMsg(d){if(!d||NET.role!=='client')return;
   if(d.t==='lobby'){if(!validLobby(d))return;NET.lobby=d;if(NET.phase==='end'&&G&&G.state==='end'){}else if(NET.phase!=='match')NET.phase='lobby';if(!$('mOnline').classList.contains('hide'))renderOnline()}
   else if(d.t==='start'){if(Number.isInteger(d.r)&&d.r<=(NET.round||0))return;clientStart(d)}
