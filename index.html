@@ -348,6 +348,10 @@ body{background:radial-gradient(120% 80% at 50% 0%,#3d1a78 0%,#2a1058 35%,#5b258
 #henRules button.on{background:#302c28;color:#ffda8b;border-color:#ffc45a}
 #home #play,#home #toOnline,#garage #gAct{color:#111b26;min-height:60px;border-radius:14px;background:linear-gradient(#ffd366,#ffac21);box-shadow:0 3px #be7211,inset 0 1px #fff8;text-shadow:none}
 #home #play{font-size:24px;letter-spacing:.5px}
+#skipIntro{display:block;width:100%;margin:3px 0 0;padding:7px 12px;border:0;background:transparent;color:#c3d6e5;font:600 13px Rubik,sans-serif;text-align:center;pointer-events:auto;text-decoration:underline}
+#skipIntro.hide{display:none}
+#home #play.intro{font-size:clamp(17px,5vw,24px)}
+#tutStep{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#69768a;margin-bottom:4px}
 #home #play small{font-size:11px;letter-spacing:0;color:#53380d}
 #home #toOnline{background:linear-gradient(#244459,#183246);box-shadow:inset 0 0 0 1px #6dd9ef77,0 3px #09111d;color:#98e6ff;font-size:14px}
 #home .playrow button:active{transform:translateY(2px)}
@@ -644,6 +648,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     <div class="maps" id="maps"></div>
     <div id="henRules" hidden role="group" aria-label="Формат Курячого переполоху"><button type="button" data-hr="classic">Класика · 90 с</button><button type="button" data-hr="blitz">Бліц · 45 с</button></div>
     <div class="playrow"><button class="btn play" id="play">ГРАТИ</button></div>
+    <button type="button" class="hide" id="skipIntro">Грати без навчання</button>
     <small class="ver"><span class="vno"></span></small>
   </div>
 </div>
@@ -699,7 +704,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   <div id="joyG"><i></i></div>
   <div id="hint">Тягни пальцем у лівій половині, і машинка поїде туди. Ривок справа сам наводиться на суперника.</div>
   <div id="fps"></div>
-  <div id="tut" class="hide"><div id="tutTxt"></div><button id="tutSkip">Пропустити навчання</button></div>
+  <div id="tut" class="hide"><div id="tutStep"></div><div id="tutTxt"></div><button id="tutSkip">Пропустити навчання</button></div>
   <div id="joy"><div id="knob"></div></div>
   <button id="abil" class="hide" aria-label="Здібність"><svg viewBox="0 0 82 82"><circle id="abc" cx="41" cy="41" r="38" fill="none" stroke="#3ee0e0" stroke-width="5" stroke-dasharray="239" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="abTxt"></span></button>
   <button id="dash" aria-label="Ривок"><svg viewBox="0 0 116 116"><circle id="cdc" cx="58" cy="58" r="54" fill="none" stroke="#ffd23f" stroke-width="6" stroke-dasharray="339.3" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="dashTxt">ТАРАН</span></button>
@@ -810,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.60',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.61',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -10642,7 +10647,9 @@ function renderHome(){if(!RACE_ENABLED&&save.mode==='race')save.mode='derby';req
     return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}">${k==='weekly'?`<span class="wkb">${save.wkDone===WK.key?'✓ виконано':'+300'}</span>`:''}<span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
 const hasMaps=()=>['derby','hens','hill','stars','lava','weekly','race','flag','zombie'].includes(save.mode);
 const chosenMap=()=>save.mode==='hens'?(HENMAPS.includes(save.hmap)?save.hmap:'random'):save.mode==='zombie'?save.zmap||'random':save.mode==='race'?save.track||'random':save.map;
-function playLabel(){const m=MODES[save.mode]||MODES.derby,mp=hasMaps(),maps=save.mode==='zombie'?ZMAPS:MAPS,id=chosenMap();$('play').innerHTML=`ГРАТИ<small>${m.em} ${m.n}${mp?' · '+(!maps[id]?'випадкова карта':maps[id].n):''}</small>`}
+function playLabel(){const first=!save.tut;const btn=$('play');btn.classList.toggle('intro',first);$('skipIntro').classList.toggle('hide',!first);
+  if(first){btn.innerHTML='НАВЧАННЯ<small>Дербі · Кратер · 2 суперники</small>';return}
+  const m=MODES[save.mode]||MODES.derby,mp=hasMaps(),maps=save.mode==='zombie'?ZMAPS:MAPS,id=chosenMap();$('play').innerHTML=`ГРАТИ<small>${m.em} ${m.n}${mp?' · '+(!maps[id]?'випадкова карта':maps[id].n):''}</small>`}
 function renderMaps(){playLabel();const el=$('maps'),rules=$('henRules');rules.hidden=save.mode!=='hens';
   for(const b of rules.querySelectorAll('button')){const on=(save.hrule==='blitz'?'blitz':'classic')===b.dataset.hr;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}el.classList.toggle('hide',!hasMaps());
   el.innerHTML=[['random','🎲','Випадкова'],...(save.mode==='zombie'?ZKEYS:save.mode==='race'?raceTracks:save.mode==='hens'?HENMAPS:MAPKEYS).map(k=>[k,(MAPS[k]||ZMAPS[k]).em,{bridge:'Міст',toys:'Дитяча',city:'Дах міста'}[k]||(MAPS[k]||ZMAPS[k]).n])].map(([k,e,n])=>{const c=MAPC[k]||MAPC.random;return `<button data-k="${k}" class="mapc ${chosenMap()===k?'on':''}" style="--a:${c[0]};--b:${c[1]}">${k==='grave'?'<i class="mnew">НОВА</i>':''}<b>${e}</b><span>${n}</span></button>`}).join('');
@@ -10655,7 +10662,9 @@ $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const k=b.
   if(save.modes.includes(k)||!m.price){save.mode=k;persist();renderHome();return}
   if(save.coins<m.price){toast(`Потрібно ${m.price} монет. Вигравай у дербі!`);return}
   confirmBox(`Режим «${m.n}»`,`${m.d}. Купити за ${m.price} монет?`,'Купити',()=>{save.coins-=m.price;save.modes.push(k);save.mode=k;persist();SFX.coin();renderHome()})};
-$('play').onclick=()=>{SFX.click();if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}if(!save.modes.includes(save.mode)&&!(MODES[save.mode]&&!MODES[save.mode].price))save.mode='derby';startMatch(save.mode)};
+function playSelectedMatch(){if(!save.modes.includes(save.mode)&&!(MODES[save.mode]&&!MODES[save.mode].price))save.mode='derby';startMatch(save.mode)}
+$('play').onclick=()=>{SFX.click();if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}playSelectedMatch()};
+$('skipIntro').onclick=()=>{if(save.tut)return;SFX.click();save.tut=1;tutNext=false;persist();playSelectedMatch()};
 $('toGarage').onclick=()=>{SFX.click();gSel=save.sel;gTab=CAR[save.sel].cls;ui('garage')};
 // ---------- daily quests ----------
 const QUESTS=[{k:'win',n:'Виграй {g} матчі',g:2,r:80},{k:'kos',n:'Скинь {g} суперників',g:8,r:70},{k:'top3',n:'Потрап у трійку {g} рази',g:3,r:60},
@@ -11873,7 +11882,8 @@ $('gStyle').onclick=e=>{const b=e.target.closest('.ci');if(!b)return;ensureCos()
 // ---- first-launch tutorial ----
 let tutNext=false;
 const TUT=['👈 Тягни пальцем у лівій частині екрана, щоб їхати','💥 Тепер натисни ТАРАН: це ривок уперед','🏁 Виштовхни обох суперників за край арени!'];
-function tutShow(){const t=G&&G.tut;$('tut').classList.toggle('hide',!t||t.step>2||t.hide);if(t)$('tutTxt').textContent=TUT[Math.min(2,t.step)]}
+const TUT_KEYS=['Їдь із WASD або стрілками','Натисни пробіл, щоб зробити ривок уперед',TUT[2]];
+function tutShow(){const t=G&&G.tut;$('tut').classList.toggle('hide',!t||t.step>2||t.hide);if(t){const step=Math.min(2,t.step);$('tutStep').textContent='Крок '+(step+1)+' із 3';$('tutTxt').textContent=(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0?TUT:TUT_KEYS)[step]}}
 function tutTick(dt){const t=G&&G.tut;if(!t||G.state!=='play')return;const p=G.player;
   if(t.step===0&&Math.hypot(p.x-t.x0,p.z-t.z0)>6){t.step=1;SFX.reward();tutShow()}
   else if(t.step===1&&p.dashT>0){t.step=2;SFX.reward();tutShow();t.hideT=6}
