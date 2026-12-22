@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.64',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.65',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -961,21 +961,34 @@ persist();
 const paintOf=id=>save.paint[id]!=null?save.paint[id]:CAR[id].col;
 
 // ================= AUDIO =================
-let AC=null;
+let AC=null,FXM=null;
+// Give overlapping one-shot sounds their own gentle peak compression. Music
+// stays on its existing independent bus; the engine retains its own envelope.
+function fxOut(a){
+  if(FXM&&FXM.context===a)return FXM;
+  const c=a.createDynamicsCompressor();c.threshold.value=-12;c.knee.value=12;
+  c.ratio.value=5;c.attack.value=.003;c.release.value=.13;c.connect(a.destination);
+  FXM=c;return c;
+}
 function ac(force){if(!save.sound&&!force)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
 function tone(f,t,type,vol,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;
   o.type=type||'square';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+t);
-  g.gain.setValueAtTime(vol||.1,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(a.destination);o.start(n);o.stop(n+t)}
+  g.gain.setValueAtTime(vol||.1,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(fxOut(a));o.start(n);o.stop(n+t)}
 let noiseBuf=null;
 function noise(t,vol,freq){const a=ac();if(!a)return;if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),n=a.currentTime;s.buffer=noiseBuf;f.type='lowpass';f.frequency.setValueAtTime(freq,n);f.frequency.exponentialRampToValueAtTime(60,n+t);
-  g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(f).connect(g).connect(a.destination);s.start(n);s.stop(n+t)}
+  g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+t);s.connect(f).connect(g).connect(fxOut(a));s.start(n);s.stop(n+t)}
+const hitAudio={ctx:null,at:-Infinity,v:0};
 const SFX={
-  hit:v=>noise(.14,Math.min(.55,v*.035),1200),
+  hit:v=>{const a=ac();if(!a)return;
+    // Rapid wall contacts can emit one hit every physics tick. Allow a new,
+    // distinctly harder impact through, but do not pile up identical scrapes.
+    const n=a.currentTime;if(hitAudio.ctx===a&&n-hitAudio.at<.065&&v<hitAudio.v*1.35)return;
+    hitAudio.ctx=a;hitAudio.at=n;hitAudio.v=v;noise(.14,Math.min(.55,v*.035),1200)},
   crash:(v,far)=>{const k=far?.4:1;noise(.12+Math.min(.18,v*.008),Math.min(.6,v*.038)*k,900+Math.min(1600,v*70));tone(150-Math.min(90,v*3),.16+Math.min(.12,v*.006),'triangle',Math.min(.3,v*.018)*k,45);
     if(v>13&&!far)setTimeout(()=>tone(rnd(900,1300),.09,'square',.035,rnd(500,700)),25)},
   skid:v=>{const a=ac();if(!a)return;if(!noiseBuf)noise(.01,.001,100);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),n=a.currentTime;s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=1700+Math.random()*500;f.Q.value=4;
-    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.03);g.gain.linearRampToValueAtTime(0,n+.14);s.connect(f).connect(g).connect(a.destination);s.start(n,Math.random()*.5);s.stop(n+.15)},
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.03);g.gain.linearRampToValueAtTime(0,n+.14);s.connect(f).connect(g).connect(fxOut(a));s.start(n,Math.random()*.5);s.stop(n+.15)},
   dash:()=>tone(180,.18,'sawtooth',.05,420),
   boom:()=>{noise(.9,.8,500);tone(90,.7,'sine',.35,30)},
   goal:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.28,'triangle',.14),i*90)),
@@ -11999,7 +12012,14 @@ document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidd
 // player's engine: pitch follows speed
 const ENG={o:null};
 function engineTick(){const p=G&&G.player,on=save.sound&&save.eng&&p&&!G.auto&&G.state==='play'&&p.alive&&!p.falling;
-  if(!on){if(ENG.o){const n=AC.currentTime;ENG.g.gain.setTargetAtTime(0,n,.05);const o=ENG;setTimeout(()=>{try{o.o.stop();o.o2.stop()}catch(e){}},300);ENG.o=null}return}
+  if(!on){if(ENG.o){
+    // Schedule teardown against the captured voice on the audio clock. A
+    // resumed match must not stop its newly-created oscillators by mistake.
+    const n=AC.currentTime,{o,o2,f,g}=ENG;ENG.o=ENG.o2=ENG.f=ENG.g=null;
+    g.gain.cancelScheduledValues(n);g.gain.setTargetAtTime(0,n,.05);
+    o.onended=()=>{try{o.disconnect();o2.disconnect();f.disconnect();g.disconnect()}catch(e){}};
+    o.stop(n+.3);o2.stop(n+.3)
+  }return}
   const a=ac();if(!a)return;if(!ENG.o){ENG.o=a.createOscillator();ENG.o2=a.createOscillator();ENG.f=a.createBiquadFilter();ENG.g=a.createGain();ENG.o.type='sawtooth';ENG.o2.type='square';ENG.o2.detune.value=-1200;
     ENG.f.type='lowpass';ENG.f.frequency.value=500;ENG.g.gain.value=0;ENG.o.connect(ENG.f);ENG.o2.connect(ENG.f);ENG.f.connect(ENG.g).connect(a.destination);ENG.o.start();ENG.o2.start()}
   const sp=Math.hypot(p.vx,p.vz),n=a.currentTime,f=48+sp*4.2+(p.dashT>0?35:0);ENG.o.frequency.setTargetAtTime(f,n,.06);ENG.o2.frequency.setTargetAtTime(f,n,.06);
