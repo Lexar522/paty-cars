@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.68',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.69',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1461,6 +1461,37 @@ function parseCarGlb(sc,id){sc.updateMatrixWorld(true);let spec=null;const parts
   if(!spec||!parts.length)throw new Error('car model has no body or spec');return {spec,parts,glows}}
 // Download the selected car first. Leave room for Telegram and the map on mobile.
 const carQueue=[],activeCars=new Set(),waitingCars=new Map();
+// No speculative model work while driving or while the WebView is hidden.
+// One background download leaves the other slot available for the visible car.
+const carMenuWaiters=new Set(),carDecodeQueue=[];
+let carDecoding=false;
+const carMenuOpen=()=>screen!=='hud'&&!document.hidden;
+const carPriority=()=>showId||save.sel;
+async function carMenuGate(){
+  while(!carMenuOpen())await new Promise(resolve=>carMenuWaiters.add(resolve))
+}
+function wakeCarWork(){
+  if(!carMenuOpen())return;
+  for(const resolve of carMenuWaiters)resolve();
+  carMenuWaiters.clear();pumpCarDecode();pumpCars()
+}
+function carDecode(id,run){
+  return new Promise((resolve,reject)=>{carDecodeQueue.push({id,run,resolve,reject});pumpCarDecode()})
+}
+function pumpCarDecode(){
+  if(carDecoding||!carMenuOpen()||!carDecodeQueue.length)return;
+  const i=carDecodeQueue.findIndex(e=>e.id===carPriority());
+  const task=carDecodeQueue.splice(i<0?0:i,1)[0];carDecoding=true;
+  // The promise holds the single decode slot through postprocessing too.
+  Promise.resolve().then(async()=>{await carMenuGate();return task.run()})
+    .then(task.resolve,task.reject).finally(()=>{carDecoding=false;pumpCarDecode()})
+}
+async function carDeadline(run,onTimeout){
+  let timer;
+  try{return await Promise.race([Promise.resolve().then(run),new Promise((_,reject)=>{
+    timer=setTimeout(()=>{onTimeout&&onTimeout();reject(Error('timeout'))},22000)
+  })])}finally{clearTimeout(timer)}
+}
 let modelLibraries=null,dracoCar=null;
 function modelScripts(){
   if(THREE.GLTFLoader&&THREE.DRACOLoader)return Promise.resolve();
@@ -1476,15 +1507,27 @@ function modelScripts(){
   return modelLibraries
 }
 function showLoadedCar(id){
-  if(screen!=='hud'&&showId===id)setShowCar(id,showCol)
+  if(carMenuOpen()&&showId===id)setShowCar(id,showCol)
 }
 async function loadBody({id,attempt}){
   const abort=new AbortController();
-  let deadline;
-  const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>{abort.abort();reject(Error('timeout'))},22000)});
   try{
-    const job=async()=>{
-      if(!THREE.GLTFLoader||(id==='storm'&&!THREE.DRACOLoader))await modelScripts();
+    await carMenuGate();
+    if(!THREE.GLTFLoader||(id==='storm'&&!THREE.DRACOLoader))await carDeadline(modelScripts);
+    await carMenuGate();
+    const ver=id==='storm'?39:id==='bolt'?27:['gt','spring','hatch','cube','magnet','dozer','monster'].includes(id)?24:22;
+    const path='models/'+id+'.glb?v='+ver;
+    const url=attempt?new URL(path+'&retry='+Date.now(),'https://lexar522.github.io/paty-cars/').href:path;
+    const data=await carDeadline(async()=>{
+      // A fetch already in flight may finish, but no new parse starts in HUD.
+      const res=await fetch(url,{signal:abort.signal,cache:attempt?'no-store':'default'});
+      if(!res.ok)throw Error('HTTP '+res.status);
+      const data=await res.arrayBuffer();
+      if(data.byteLength<20||new DataView(data).getUint32(0,true)!==0x46546c67)throw Error('invalid glb');
+      return data
+    },()=>abort.abort());
+    GLB[id]=await carDecode(id,async()=>{
+      await carMenuGate();
       const ld=new THREE.GLTFLoader();
       if(id==='storm'){
         if(!dracoCar){
@@ -1494,34 +1537,32 @@ async function loadBody({id,attempt}){
         }
         ld.setDRACOLoader(dracoCar)
       }
-      const ver=id==='storm'?39:id==='bolt'?27:['gt','spring','hatch','cube','magnet','dozer','monster'].includes(id)?24:22;
-      const path='models/'+id+'.glb?v='+ver;
-      const url=attempt?new URL(path+'&retry='+Date.now(),'https://lexar522.github.io/paty-cars/').href:path;
-      const res=await fetch(url,{signal:abort.signal,cache:attempt?'no-store':'default'});
-      if(!res.ok)throw Error('HTTP '+res.status);
-      const data=await res.arrayBuffer();
-      if(data.byteLength<20||new DataView(data).getUint32(0,true)!==0x46546c67)throw Error('invalid glb');
-      const g=await new Promise((ok,fail)=>ld.parse(data,'',ok,fail));
+      const g=await carDeadline(()=>new Promise((ok,fail)=>ld.parse(data,'',ok,fail)),()=>abort.abort());
+      // Draco may have finished while playing. Defer the synchronous shell work.
+      await carMenuGate();
       if(abort.signal.aborted)throw Error('cancelled');
       return parseCarGlb(g.scene,id)
-    };
-    GLB[id]=await Promise.race([job(),timeout]);
+    });
     carModelUnavailable.delete(id)
   }catch(e){
     if(id==='storm'&&dracoCar){dracoCar.dispose();dracoCar=null}
     if(attempt<2){
       waitingCars.set(id,setTimeout(()=>{
-        waitingCars.delete(id);carQueue[showId===id?'unshift':'push']({id,attempt:attempt+1});pumpCars()
+        waitingCars.delete(id);carQueue[carPriority()===id?'unshift':'push']({id,attempt:attempt+1});pumpCars()
       },attempt?2500:650))
     }else{carModelUnavailable.add(id);console.warn('Car unavailable',id,e)}
   }finally{
-    clearTimeout(deadline);activeCars.delete(id);pumpCars()
+    activeCars.delete(id);pumpCars()
   }
   showLoadedCar(id)
 }
 function pumpCars(){
-  while(activeCars.size<3&&carQueue.length){
-    const item=carQueue.shift();
+  if(!carMenuOpen())return;
+  while(activeCars.size<2&&carQueue.length){
+    const preferred=carPriority(),i=carQueue.findIndex(e=>e.id===preferred);
+    // Keep at most one speculative job, and reserve the second slot for demand.
+    if(i<0&&[...activeCars].some(id=>id!==preferred))return;
+    const item=carQueue.splice(i<0?0:i,1)[0];
     if(GLB[item.id]||activeCars.has(item.id))continue;
     activeCars.add(item.id);loadBody(item)
   }
@@ -1534,11 +1575,14 @@ function retryBody(id){
 }
 function loadCarModels(){
   const cars=CARS.filter(c=>!c.builtIn).sort((a,b)=>Number(b.id===save.sel)-Number(a.id===save.sel));
-  for(const {id} of cars)carQueue.push({id,attempt:0});
+  for(const {id} of cars)if(!activeCars.has(id)&&!GLB[id]&&!carQueue.some(q=>q.id===id))carQueue.push({id,attempt:0});
   pumpCars();
   $('carPreviewStatus').onclick=()=>{if(carModelUnavailable.has(showId))retryBody(showId)};
   window.addEventListener('online',()=>{
     for(const id of new Set([...carModelUnavailable,...waitingCars.keys()]))retryBody(id)
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(carMenuOpen()){wakeCarWork();if(showId)showLoadedCar(showId)}
   })
 }
 // ---------- arenas modelled in Blender (models/map_<key>.glb): <key>_top shrinks with the arena, <key>_room stays; obst_*/wall_* nodes become colliders ----------
@@ -3638,7 +3682,7 @@ function setShowCar(id,col){
     spinV=0;
     spinT=performance.now();
   }
-  showId=id;showCol=col;showCos=ck;
+  showId=id;showCol=col;showCos=ck;pumpCarDecode();pumpCars();
   // Do not display a different, procedural body while the real showroom model loads.
   showCar=null;
   if(hasBody){showCar=applyTune(buildCar(id,col),tn);dressCar(showCar,sc);showSpin.add(showCar.root)}
@@ -10712,7 +10756,7 @@ let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacit
 let screen='home';
 function ui(s){if(s!==screen&&(screen==='garage'||s==='garage'))resetOrbit();if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s==='hud')$('carPreviewStatus').classList.add('hide');if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
-  if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud')playMusic('menu');layoutDirty=true}
+  if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud'){playMusic('menu');wakeCarWork()}layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
 function closeAll(){for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
 let confirmFn=null;function confirmBox(t,txt,yes,fn){$('cTitle').textContent=t;$('cText').textContent=txt;$('cYes').textContent=yes;confirmFn=fn;open('mConfirm')}
@@ -10754,9 +10798,15 @@ function selectedMatchLabel(){
   const mapped=['derby','hens','hill','stars','lava','weekly','race','flag','zombie'].includes(k);
   return m.n+(mapped?' · '+(maps[id]?.n||'випадкова карта'):'')
 }
-function playSelectedMatch(){save.mode=selectedMatchMode();startMatch(save.mode)}
-$('play').onclick=()=>{SFX.click();if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}playSelectedMatch()};
-$('skipIntro').onclick=()=>{if(save.tut)return;SFX.click();save.tut=1;tutNext=false;persist();playSelectedMatch()};
+function localCarReady(){
+  if(readyCar(save.sel))return true;
+  if(carModelUnavailable.has(save.sel))retryBody(save.sel);
+  toast('Завантажується 3D-модель авто. Спробуй ще раз за мить.');
+  return false
+}
+function playSelectedMatch(){if(!G&&!localCarReady())return;save.mode=selectedMatchMode();startMatch(save.mode)}
+$('play').onclick=()=>{SFX.click();if(!localCarReady())return;if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}playSelectedMatch()};
+$('skipIntro').onclick=()=>{if(save.tut||!localCarReady())return;SFX.click();save.tut=1;tutNext=false;persist();playSelectedMatch()};
 $('toGarage').onclick=()=>{SFX.click();gSel=save.sel;gTab=CAR[save.sel].cls;ui('garage')};
 // ---------- daily quests ----------
 const QUESTS=[{k:'win',n:'Виграй {g} матчі',g:2,r:80},{k:'kos',n:'Скинь {g} суперників',g:8,r:70},{k:'top3',n:'Потрап у трійку {g} рази',g:3,r:60},
@@ -12131,7 +12181,7 @@ $('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').on
 $('toPass').onclick=()=>{SFX.click();renderPass();open('mPass')};$('psClose').onclick=()=>{SFX.click();close('mPass')};
 $('psList').onclick=e=>{const b=e.target.closest('button');if(b)claimTier(+b.dataset.i)};
 $('sTg').onclick=e=>{if(TG&&TG.openTelegramLink){e.preventDefault();try{TG.openTelegramLink('https://t.me/Lexar_ko')}catch(_){location.href='https://t.me/Lexar_ko'}}};
-$('sTut').onclick=()=>{SFX.click();close('mSettings');tutNext=true;startMatch('derby',false,'crater')};
+$('sTut').onclick=()=>{SFX.click();if(!G&&!localCarReady())return;close('mSettings');tutNext=true;startMatch('derby',false,'crater')};
 $('toSettings').onclick=()=>{SFX.click();renderSettings();open('mSettings')};
 
 let gSel='bolt',gTab='light';
