@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.67',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.68',VER_D='22.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -3631,7 +3631,7 @@ function setShowCar(id,col){
     if(status.textContent!==label)status.textContent=label;
     status.classList.remove('hide');
   }
-  ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev,kitDraft&&id===kitDraft.id?kitConfig(kitDraft.compare?['','','']:kitDraft.parts):{}),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,sc.head,tn]);if(showCar&&showId===id&&showCol===col&&showCos===ck)return;resetInspection();if(showCar)showSpin.remove(showCar.root);
+  ensureCos();const sc=showCosOf(),tn=Object.assign({},save.owned.includes(id)?tuneFor(id):{},tunePrev,kitDraft&&id===kitDraft.id?kitConfig(kitDraft.compare?['','','']:kitDraft.parts):{}),ck=JSON.stringify([sc.top,sc.glow,sc.wheel,sc.head,tn]);if(showCar&&showId===id&&showCol===col&&showCos===ck)return;resetInspection();if(showCar){const before=gpuResources([showCar.root]);showSpin.remove(showCar.root);gpuRelease(before)}
   if(showId!==id){
     if(screen==='garage')resetOrbit();
     showSpin.rotation.y=.927;
@@ -8882,7 +8882,55 @@ function newCar(id,col,name,isP,team,ci){
 }
 function place(c,x,z,a){c.roof=null;c.ride=null;c.throttle=c.slopePitch=c.slopeRoll=c.sq=0;c.landing=0;c.onRamp=null;c.leaf=0;c.air=false;c.rampFlight=false;c.x=x;c.z=z;c.a=a==null?Math.atan2(-x,-z):a;c.vx=c.vz=c.w=0;c.y=0;c.vy=0}
 
-function clearMatch(){resetControls();hurtT=shake=flashT=0;
+// Collect only GPU objects (not vertex arrays or scene parent references).
+// A shared cache or any still-attached scene object protects its resources.
+function gpuResources(roots){
+  const found={geo:new Set(),mat:new Set(),tex:new Set(),inst:new Set()};
+  const seen=new Set();
+  function visit(o){
+    if(!o||typeof o!=='object'||seen.has(o)||ArrayBuffer.isView(o)||o instanceof ArrayBuffer)return;
+    seen.add(o);
+    if(o.isTexture){found.tex.add(o);return}
+    if(o.isBufferGeometry||o.isGeometry){found.geo.add(o);return}
+    if(o.isMaterial){found.mat.add(o);
+      for(const v of Object.values(o))if(v?.isTexture)visit(v);
+      if(o.uniforms)visit(o.uniforms);if(o.userData)visit(o.userData);
+      return
+    }
+    if(o.isObject3D){o.traverse(n=>{
+      // Three sprites share a library-owned geometry.
+      if(n.isInstancedMesh)found.inst.add(n);
+      if(!n.isSprite&&n.geometry)visit(n.geometry);
+      if(n.material)visit(n.material);
+    });if(o.isScene){visit(o.environment);visit(o.background)}return}
+    if(o instanceof Map||o instanceof Set){for(const v of o.values())visit(v);return}
+    if(Array.isArray(o)||Object.prototype.toString.call(o)==='[object Object]')
+      for(const v of Object.values(o))visit(v)
+  }
+  for(const root of roots)visit(root);
+  return found
+}
+function gpuShared(){
+  // Model assets, reusable mesh/material caches and persistent particle parts.
+  return [scene,GC,VCM,CANON,GLB,GLBM,MAPGLB,passengerCache,panelCache,arenaSurfaces,
+    MAT,GLOW,PM,FK,WHM,wreckPalette,SHADOWM,OUTLINEM,pGeo,pMat,dustM,smokeM,darkSmokeM,
+    smokeTex,blobTex,ringGeo,heartSprM,confGeo,trailM,arenaEnv,studioEnv]
+}
+function gpuRelease(before){
+  if(!before)return;
+  const keep=gpuResources(gpuShared());
+  for(const kind of ['inst','geo','mat','tex'])for(const resource of before[kind]){
+    if(keep[kind].has(resource))continue;
+    // The disposable GPU allocation is separate from cached source data.
+    try{resource.dispose()}catch(e){}
+  }
+}
+function clearMatch(){
+  const before=G||MP?gpuResources([scene]):null;
+  clearMatchState();
+  gpuRelease(before)
+}
+function clearMatchState(){resetControls();hurtT=shake=flashT=0;
   $('banner').textContent='';$('hurt').style.opacity=0;$('mapHint').classList.remove('on');
   xmasClear();if(G&&G.birds){for(const b of G.birds.all)scene.remove(b.g);G.birds=null}$('comm').classList.remove('on');$('cream').classList.remove('on');if(G&&G.hens){for(const h of G.hens)scene.remove(h.g);G.hens=null}if(G&&G.ev&&!G.ev.done&&G.ev.end)try{G.ev.end()}catch(e){}if(G&&G.ghost){scene.remove(G.ghost.g);G.ghost=null}$('ghostBtn').classList.add('hide');document.body.classList.remove('mir');mapClear();for(const b of bubbles)b.t=99;for(const b of emos)b.t=99;$('emoBar').classList.add('hide');if(typeof xClear==='function')xClear();if(!G)return;if(G.starL)for(const s of G.starL)scene.remove(s.g);for(const c of G.cars)scene.remove(c.g);if(G.ball)scene.remove(G.ball.m);if(G.bomb)G.bomb.parent&&G.bomb.parent.remove(G.bomb);
   for(const p of parts){scene.remove(p.m)}parts.length=0;for(const f of flyers)scene.remove(f.g);flyers.length=0;G=null}
