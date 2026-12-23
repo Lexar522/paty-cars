@@ -957,7 +957,7 @@ $('dyGo').onclick=()=>{const n=dailyNext();if(!n)return;const r=DAILY[n-1];save.
   if(typeof r==='number'){save.coins+=r;msg=`+${r} монет`}else{save.coins+=r.c;msg=`+${r.c} монет і ${giveCos(r.cos)}`}
   persist();showCoins();SFX.reward();toast(msg);close('mDaily');renderDots()};
 $('dyClose').onclick=()=>{SFX.click();close('mDaily')};
-function renderDots(){$('dDot').classList.toggle('hide',!dailyNext());$('pDot').classList.toggle('hide',!passReady());$('aDot').classList.toggle('hide',!achReady())}
+function renderDots(){$('dDot').classList.toggle('hide',!dailyNext());$('pDot').classList.toggle('hide',!passReady());$('aDot').classList.toggle('hide',!achReady());homeRewardDot96()}
 
 // match rewards: league cups and season xp (called from finish)
 function progressAfter(won,place,total,kos,draw=false){ensurePass();

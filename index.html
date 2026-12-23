@@ -743,6 +743,91 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
  body:has(#hud:not(.hide)) #netBadge{left:auto;right:calc(var(--matchR95) + 58px);top:var(--matchT95);max-width:calc(var(--matchWing95) - 48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  body:has(#hud:not(.hide)) #toast{left:var(--matchL95);top:auto;bottom:calc(var(--matchB95) + 38px);max-width:calc(var(--matchWing95) + 30px);transform:none;line-height:1.15;font-size:12px;padding:5px 8px;text-align:left}
 }
+
+/* Home .96: stage-first layout. The visible dock is short in portrait & narrow in landscape. */
+#home.home96{background:linear-gradient(180deg,#071019c9,transparent 17%,transparent 77%,#071019bd);padding:max(9px,var(--sa-top)) max(12px,var(--sa-right)) max(6px,var(--sa-bottom)) max(12px,var(--sa-left));display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+#home.home96.hide{display:none!important}
+#home.home96>.bar{width:100%;max-width:none;min-height:44px;margin:0;gap:7px;flex-wrap:nowrap;align-self:stretch}
+#home.home96>.bar .logo{margin-left:3px;font-size:clamp(18px,5.1vw,25px);flex:none}
+#home.home96 .topR{display:flex;align-items:center;margin-left:auto;gap:6px;flex:0 1 auto}
+#home.home96 .prof{max-width:145px;min-height:40px;padding:4px 7px}
+#home.home96 .prof b{max-width:86px;font-size:12px}
+#home.home96 .prof small{display:block;font-size:10px;overflow:hidden;text-overflow:ellipsis;max-width:95px;white-space:nowrap}
+#home.home96 .topR>.pill{min-height:36px;font-size:12px;padding:5px 8px;line-height:1}
+#home.home96 #toSettings{width:40px;min-width:40px;flex:0 0 40px;height:40px;padding:4px;gap:0;border-radius:11px}
+#home.home96 #toSettings small{font-size:9px}
+#home.home96 #toSettings svg{width:18px;height:18px}
+#home.home96 .homeMid{display:block!important;flex:1 1 auto!important;max-width:none!important;width:100%!important;height:auto!important;margin:0}
+#home.home96>.homeDock96{position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;max-height:none;overflow:visible;padding:9px max(13px,var(--sa-right)) calc(max(7px,var(--sa-bottom)) + 3px) max(13px,var(--sa-left));margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;background:linear-gradient(135deg,#102235f5,#0b1524fa);border:1px solid #33495f;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -4px 16px #0005;text-align:left;touch-action:manipulation}
+#home.home96 .homeCar96{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.2}
+#home.home96 .homeCar96>div{display:flex;align-items:baseline;gap:8px;min-width:0}
+#home.home96 .homeCar96 b{color:#eaf3fb;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home.home96 .homeCar96 small{color:#8ea5bb;font-size:10px;white-space:nowrap}
+#home.home96 .homeCar96 .ver{margin:0;font-size:9px}
+#home.home96 .homePick96{display:flex;justify-content:space-between;align-items:center;min-height:39px;padding:5px 10px;gap:6px;width:100%;border:1px solid #52657b;border-radius:10px;background:#1a2a3c;color:#f0f7ff;text-align:left;font:700 14px Rubik,sans-serif;cursor:pointer}
+#home.home96 .homePick96>span{display:flex;flex-direction:column;gap:2px;max-width:calc(100% - 20px)}
+#home.home96 .homePick96 small{font-size:9px;font-weight:700;color:#9eb5c9;letter-spacing:1px}
+#home.home96 .homePick96 b{font-size:13px;font-weight:700;line-height:1.15;white-space:normal;overflow-wrap:break-word}
+#home.home96 .homePick96 i{color:#ffcb63;font:22px Rubik,sans-serif}
+#home.home96 .playrow{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:8px;margin:0}
+#home.home96 #play,#home.home96 #toOnline{min-height:46px;height:46px;font-size:19px;border-radius:10px;padding:6px 8px;margin:0}
+#home.home96 #play:not(.intro) small{display:none}
+#home.home96 #play.intro{font-size:14px}
+#home.home96 #play.intro small{font-size:8px}
+#home.home96 #toOnline{font-size:12px}
+#home.home96 #skipIntro{font-size:11px;padding:2px 6px;margin:0}
+#home.home96 .homeActions96{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#home.home96 .homeActions96 .rb{flex:1;width:100%;height:34px;min-height:34px;border:1px solid #344d63;border-radius:9px;display:flex;flex-direction:row;gap:7px;justify-content:center;align-items:center;background:#132437;box-shadow:none;padding:3px 8px}
+#home.home96 .homeActions96 .rb span{display:grid;place-items:center;font-size:20px;line-height:1}
+#home.home96 .homeActions96 .rb svg{width:18px;height:18px}
+#home.home96 .homeActions96 .rb small{font-size:12px;color:#cbdde9}
+#homeDot96{position:absolute;right:8px;top:5px;width:8px;height:8px;border-radius:50%;background:#ffcb57;box-shadow:0 0 0 2px #172638}
+.homeSheet96 .card{width:min(540px,100%);display:flex;flex-direction:column;max-height:100%;overflow:hidden;padding:13px;gap:10px;text-align:left}
+.homeSheet96 .card>*{flex-shrink:0}
+.homeSheetHead96{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.homeSheetHead96 small{color:#92b0c6;font-size:10px;font-weight:700;letter-spacing:1.3px}
+.homeSheet96 .homeSheetHead96 h2{margin:1px 0 0;font-size:22px}
+.homeSheetHead96 button{width:38px;height:38px;border:1px solid #45617a;border-radius:10px;background:#1b2c40;color:#eff8ff;font-size:18px}
+.homeTabs96{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.homeTabs96 button{font:700 14px Rubik,sans-serif;color:#c5d6e4;border:1px solid #385169;border-radius:9px;background:#142437;padding:8px;min-height:36px}
+.homeTabs96 button[aria-pressed="true"]{color:#ffcf74;border-color:#ffc85f;background:#343129}
+.homeTabs96 button:disabled{opacity:.42}
+.homeSheet96 .homeSheetScroll96{flex:1 1 auto;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.homeSheet96 [hidden]{display:none!important}
+.homeSheet96 .modes,.homeSheet96 .maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:auto;max-height:none;gap:7px;overflow:visible;padding:2px;scroll-snap-type:none;touch-action:pan-y;margin:0}
+.homeSheet96 .mode{min-height:88px;padding:9px 10px;border:1px solid #395169;border-radius:10px;background:#1a2b3f;color:#eaf3fb;text-align:left;box-shadow:none;filter:none}
+.homeSheet96 .mode.on,.homeSheet96 .mapc.on{border-color:#ffc859;background:#30302b;box-shadow:inset 0 0 0 1px #ffc859}
+.homeSheet96 .mode .em{display:block;font-size:20px;margin-bottom:3px}
+.homeSheet96 .mode b{font-size:14px;display:block}
+.homeSheet96 .mode small{display:block;font-size:11px;line-height:1.25;color:#a8bdd0;margin:3px 0}
+.homeSheet96 .mode.lock{opacity:.75}
+.homeSheet96 .mode .price{font-size:12px;color:#ffd082}
+.homeSheet96 .mapc{width:100%;height:auto;min-height:42px;border-radius:9px;padding:6px 8px;background:linear-gradient(135deg,var(--a),var(--b));border:1px solid #53677d;gap:6px}
+.homeSheet96 .mapc.on{background:linear-gradient(135deg,var(--a),var(--b))}
+.homeSheet96 .mapc b{font-size:18px}
+.homeSheet96 .mapc span{font-size:12px;text-align:left;white-space:normal}
+.homeSheet96 #henRules{margin-top:8px}
+.homeSheet96 .card>.btn{min-height:39px;font-size:15px;margin:0}
+.homeProgressGrid96{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.homeProgressGrid96 .rb{width:100%;height:75px;border-radius:11px;border:1px solid #45617b;background:linear-gradient(135deg,#23374d,#172638);color:#e7f2fd;box-shadow:none}
+.homeProgressGrid96 .rb small{color:#d8e8f6;font-size:12px}
+.homeProgressGrid96 .rb svg{width:24px;height:24px;stroke:#e6f4ff;fill:none;stroke-width:1.8}
+.homeSheet96 .hpass{margin:10px 0 4px;padding:10px;border:1px solid #38516a;border-radius:10px;width:100%;text-align:left;background:#132538;cursor:pointer}
+.homeSheet96 .hpass small{color:#ffcc74;font-size:12px}
+.homeSheet96 .hpass .pbar{height:6px;margin-top:8px;background:#34506a}
+@media (orientation:landscape) and (min-width:560px){
+ #home.home96>.homeDock96{position:absolute;left:auto;right:max(8px,var(--sa-right));bottom:max(8px,var(--sa-bottom));width:clamp(214px,28vw,250px);border:1px solid #33495f;border-radius:16px;padding:10px;max-height:calc(100% - 66px);overflow-y:auto;justify-content:normal;align-items:stretch;gap:7px}
+ #home.home96>.bar{width:100%;max-width:none}
+ #home.home96 .homeMid{display:block!important}
+ #home.home96 .homeCar96>div{flex-direction:column;gap:2px}
+ #home.home96 .homeCar96 small{font-size:10px}
+ #home.home96 #play,#home.home96 #toOnline{font-size:15px;min-height:44px;height:44px}
+ #home.home96 .playrow{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+ #home.home96 #toOnline{font-size:11px;white-space:nowrap;padding-inline:4px}
+ .homeSheet96 .card{width:min(600px,100%);max-height:100%;padding:10px;gap:7px}
+ .homeSheet96 .modes,.homeSheet96 .maps{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:350px){#home.home96 .prof b{max-width:55px}#home.home96 .prof small{max-width:64px}#home.home96 .topR{gap:4px}}
 </style>
 <style id="settings90Styles">
 /* Settings90 — dark racing cockpit, scoped to the existing settings modal. */
@@ -897,37 +982,38 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 <button type="button" id="carPreviewStatus" class="hide" aria-live="polite" disabled></button>
 
 <!-- HOME -->
-<div id="home" class="screen hide">
+<div id="home" class="screen hide home96">
   <header class="bar">
     <div class="logo">PATY<span>CARS</span></div>
     <div class="topR">
       <button class="prof" id="toRank" aria-label="Ліга"><span class="plg" id="hLg">🥉</span><span class="pnm"><b id="hNick">Гравець</b><small id="hCups">🏆 0</small></span></button>
       <span class="pill"><span class="coin"></span><b class="coins">0</b></span>
     </div>
-    <nav class="pitNav" aria-label="Меню">
-    <div class="rail rl">
-      <button class="rb" id="toDaily"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C1 8 6 -2 12 8C18 -2 23 8 12 8"/></svg></span><small>Бонус</small><i id="dDot" class="hide"></i></button>
-      <button class="rb" id="toQuests"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 14l3 3 5-6"/></svg></span><small>Завдання</small><i id="qDot" class="hide"></i></button>
-      <button class="rb" id="toPass"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v3m0 3v2m0 3v3 M7 10h4m-4 4h3"/></svg></span><small>Сезон</small><i id="pDot" class="hide"></i></button>
-    </div>
-    <div class="rail rr">
-      <button class="rb" id="toGarage"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-11l9-6 9 6v11 M7 20v-9h10v9 M7 14h10 M7 17h10"/></svg></span><small>Гараж</small></button>
-      <button class="rb" id="toAch"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5c0 9-10 9-10 0z M7 5H3q0 7 5 7 M17 5h4q0 7-5 7 M12 15v4 M7 21h10 M9 19h6"/></svg></span><small>Нагороди</small><i id="aDot" class="hide"></i></button>
-      <button class="rb" id="toSettings"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11 M3 17h10m4 0h4 M8 4a3 3 0 1 0 .01 0 M15 14a3 3 0 1 0 .01 0"/></svg></span><small>Опції</small></button>
-    </div>
-    </nav>
-  </header>
+    <button class="rb" id="toSettings"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11 M3 17h10m4 0h4 M8 4a3 3 0 1 0 .01 0 M15 14a3 3 0 1 0 .01 0"/></svg></span><small>Опції</small></button></header>
   <div class="spacer homeMid"></div>
-  <div class="panel">
-    <div class="hcar"><div><b id="hCar"></b><small id="hCls"></small></div><div class="hpass" id="hPass"><small id="hPassT"></small><div class="pbar"><i id="hPassB"></i></div></div></div>
-    <div class="modes" id="modes"></div>
-    <div class="maps" id="maps"></div>
-    <div id="henRules" hidden role="group" aria-label="Формат Курячого переполоху"><button type="button" data-hr="classic">Класика · 90 с</button><button type="button" data-hr="blitz">Бліц · 45 с</button></div>
+  <div class="panel homeDock96">
+    <div class="homeCar96"><div><b id="hCar"></b><small id="hCls"></small></div><small class="ver"><span class="vno"></span></small></div>
+    <button id="homeMatchOpen96" type="button" class="homePick96" aria-haspopup="dialog" aria-controls="mHomeMatch96" aria-expanded="false"><span><small>РЕЖИМ · КАРТА</small><b id="homeMode96">Дербі</b></span><i>›</i></button>
     <div class="playrow"><button class="btn play" id="play">ГРАТИ</button></div>
     <button type="button" class="hide" id="skipIntro">Грати без навчання</button>
-    <small class="ver"><span class="vno"></span></small>
+    <nav class="homeActions96" aria-label="Головне меню"><button class="rb" id="toGarage"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-11l9-6 9 6v11 M7 20v-9h10v9 M7 14h10 M7 17h10"/></svg></span><small>Гараж</small></button>
+      <button id="homeProgressOpen96" type="button" class="rb" aria-haspopup="dialog" aria-controls="mHomeProgress96" aria-expanded="false"><span>◇</span><small>Прогрес</small><i id="homeDot96" class="hide"></i></button>
+    </nav>
   </div>
 </div>
+
+<!-- Optional home sheets: original mode/map and reward controls retain IDs and handlers -->
+<div class="modal hide homeSheet96" id="mHomeMatch96" role="dialog" aria-modal="true" aria-labelledby="homeMatchTitle96"><div class="card">
+  <header class="homeSheetHead96"><div><small>ПІДГОТОВКА ДО МАТЧУ</small><h2 id="homeMatchTitle96">Обери гру</h2></div><button id="homeMatchClose96" type="button" aria-label="Закрити вибір гри">✕</button></header>
+  <div class="homeTabs96" role="group" aria-label="Вибір режиму або карти"><button type="button" data-home-tab96="modes" aria-pressed="true">Режими</button><button type="button" data-home-tab96="maps" aria-pressed="false">Карти</button></div>
+  <div class="homeSheetScroll96"><section data-home-pane96="modes"><div class="modes" id="modes"></div></section><section data-home-pane96="maps" hidden><div class="maps" id="maps"></div><div id="henRules" hidden role="group" aria-label="Формат Курячого переполоху"><button type="button" data-hr="classic">Класика · 90 с</button><button type="button" data-hr="blitz">Бліц · 45 с</button></div></section></div>
+  <button class="btn" type="button" id="homeMatchDone96">Готово</button>
+</div></div>
+<div class="modal hide homeSheet96" id="mHomeProgress96" role="dialog" aria-modal="true" aria-labelledby="homeProgressTitle96"><div class="card">
+  <header class="homeSheetHead96"><div><small>ТВОЯ КАРʼЄРА</small><h2 id="homeProgressTitle96">Прогрес</h2></div><button id="homeProgressClose96" type="button" aria-label="Закрити прогрес">✕</button></header>
+  <div class="homeSheetScroll96"><div class="homeProgressGrid96"><button class="rb" id="toDaily"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C1 8 6 -2 12 8C18 -2 23 8 12 8"/></svg></span><small>Бонус</small><i id="dDot" class="hide"></i></button><button class="rb" id="toQuests"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 14l3 3 5-6"/></svg></span><small>Завдання</small><i id="qDot" class="hide"></i></button><button class="rb" id="toPass"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v3m0 3v2m0 3v3 M7 10h4m-4 4h3"/></svg></span><small>Сезон</small><i id="pDot" class="hide"></i></button><button class="rb" id="toAch"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5c0 9-10 9-10 0z M7 5H3q0 7 5 7 M17 5h4q0 7-5 7 M12 15v4 M7 21h10 M9 19h6"/></svg></span><small>Нагороди</small><i id="aDot" class="hide"></i></button></div><button type="button" aria-label="Відкрити сезон" class="hpass" id="hPass"><small id="hPassT"></small><div class="pbar"><i id="hPassB"></i></div></button></div>
+  <button class="btn alt" type="button" id="homeProgressDone96">Назад</button>
+</div></div>
 
 <!-- GARAGE -->
 <div id="garage" class="screen hide">
@@ -1150,7 +1236,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.95',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.96',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -4379,6 +4465,138 @@ const show=new THREE.Group();scene.add(show);
   rim.position.set(1,4,-6);show.add(rim);
 }
 const showSpin=new THREE.Group();show.add(showSpin);
+// Home-only derby paddock showcase, a quiet evening before the next match.
+// Actual selected showroom vehicle is untouched; no stunt cars or explosions.
+const homeCinema96=(()=>{
+ const bay=show.children.filter(c=>c!==showSpin),rim=bay.find(c=>c.isDirectionalLight),rimColor=rim?.color.clone(),rimPower=rim?.intensity;
+ let root=null,owned=[],dust=null,flags=[],oldBg=null,clock=0,prev=0;
+ const own=o=>{owned.push(o);return o},C=c=>new THREE.Color(c).convertSRGBToLinear(),skyColor=new THREE.Color(0x263953);
+ function create(){
+  root=new THREE.Group();root.name='home96:derby-paddock';show.add(root);oldBg=scene.background;scene.background=skyColor;
+  for(const c of bay)c.visible=!!c.isLight;
+  if(rim){rim.color.setHex(0xffc18c);rim.intensity=.93}
+  // Dusk skyline seen through a real open pit portal, rather than a flat wall.
+  const sky=own(canvasTex(768,320,(c,w,h)=>{
+   const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#1b2b48');g.addColorStop(.38,'#53677f');g.addColorStop(.66,'#cc9c85');g.addColorStop(1,'#e7b073');c.fillStyle=g;c.fillRect(0,0,w,h);
+   const sg=c.createRadialGradient(w*.30,h*.69,3,w*.30,h*.69,h*.42);sg.addColorStop(0,'rgba(255,230,174,.85)');sg.addColorStop(.21,'rgba(255,185,112,.38)');sg.addColorStop(1,'rgba(255,171,93,0)');c.fillStyle=sg;c.fillRect(0,0,w,h);
+   let R=6183;const rn=()=>((R=Math.imul(R,1664525)+1013904223>>>0)/4294967296);
+   // Gentle layered cloud strokes, soft edge alpha, restrained horizon.
+   for(let j=0;j<21;j++){const x=rn()*w,y=h*(.23+rn()*.51),rx=50+rn()*120,ry=3+rn()*10,g=c.createRadialGradient(x,y,0,x,y,rx);g.addColorStop(0,j%2?'rgba(234,177,150,.13)':'rgba(72,81,106,.16)');g.addColorStop(1,'rgba(0,0,0,0)');c.save();c.translate(x,y);c.scale(1,ry/rx);c.fillStyle=g;c.translate(-x,-y);c.fillRect(x-rx,y-rx,2*rx,2*rx);c.restore()}
+   for(let k=0;k<2;k++){c.fillStyle=k?'#343e50':'#586576';c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=14)c.lineTo(x,h*(.78+k*.10)+6*Math.sin(x*.027+k)+rn()*4);c.lineTo(w,h);c.fill()}
+  }));
+  const skyMesh=new THREE.Mesh(own(new THREE.PlaneGeometry(96,32)),own(new THREE.MeshBasicMaterial({map:sky})));skyMesh.position.set(0,8.5,-36);root.add(skyMesh);
+  // Worn real asphalt, restrained safety lines, long golden/blue reflections
+  // painted as light pools to avoid expensive real-time planar reflection.
+  const ground=own(canvasTex(1024,1024,(c,w,h)=>{
+   c.fillStyle='#353c43';c.fillRect(0,0,w,h);let R=7612;const rn=()=>((R=Math.imul(R,1664525)+1013904223>>>0)/4294967296);
+   for(let i=0;i<24000;i++){c.fillStyle=i%2?'#ffffff0d':'#0000001b';c.fillRect(rn()*w,rn()*h,1+rn()*3,1+rn()*2)}
+   function pool(x,y,rx,ry,col){c.save();c.translate(x,y);c.scale(1,ry/rx);const g=c.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,col);g.addColorStop(.48,col.replace(/,\.[0-9]+\)/,',.15)'));g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(-rx,-rx,2*rx,2*rx);c.restore()}
+   pool(w*.38,h*.64,w*.23,h*.22,'rgba(255,147,55,.89)');pool(w*.67,h*.64,w*.25,h*.27,'rgba(61,149,239,.76)');pool(w*.52,h*.60,w*.15,h*.21,'rgba(192,213,225,.19)');
+   // Long yellow pit-lane margins and short white start queue ticks.
+   for(const x of [389,635]){c.fillStyle='#a79876a8';c.fillRect(x-2,0,4,h);c.fillStyle='#262b2f99';for(let y=0;y<h;y+=71)c.fillRect(x-1,y,2,7)}
+   for(const x of [421,603])for(let y=240;y<860;y+=154){c.fillStyle='#b9b8ad42';c.fillRect(x,y,3,33)}
+   c.strokeStyle='#131b2165';c.lineWidth=3.0;c.beginPath();c.moveTo(w*.27,h*.67);c.bezierCurveTo(w*.36,h*.45,w*.66,h*.37,w*.77,h*.68);c.stroke();
+   c.beginPath();c.moveTo(w*.28,h*.69);c.bezierCurveTo(w*.38,h*.46,w*.65,h*.40,w*.76,h*.70);c.stroke();
+   for(let i=0;i<18;i++){let x=rn()*w,y=rn()*h;c.strokeStyle='#13171c65';c.lineWidth=.9;c.beginPath();c.moveTo(x,y);for(let j=0;j<5;j++){x+=rn()*27-12;y+=rn()*23-7;c.lineTo(x,y)}c.stroke()}
+  }));ground.anisotropy=4;
+  const floor=new THREE.Mesh(own(new THREE.PlaneGeometry(34,40).rotateX(-Math.PI/2)),own(std(0xc0c6cb,{map:ground,roughness:.69,metalness:.16,envMapIntensity:.25})));
+  floor.position.set(0,-.045,-7.2);floor.receiveShadow=true;root.add(floor);
+  const apron=new THREE.Mesh(own(new THREE.PlaneGeometry(90,86).rotateX(-Math.PI/2)),own(std(0x42494e,{roughness:.86})));apron.position.set(0,-.062,-12);root.add(apron);
+  const solid=[],bright=[],P=(a,g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>a.push([g,C(c),M4(x,y,z,rx,ry,rz)]);
+  const B=(a,c,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>P(a,box(w,h,d),c,x,y,z,rx,ry,rz);
+  const navy=0x263645,coal=0x14202b,steel=0x526576,conc=0x5d6265,amber=0xf5b451,ice=0x92d6fa;
+  // Industrial gateway, open leading onto the distant track. Architectural
+  // silhouette is deliberately asymmetric: warm pit office vs cool service bay.
+  for(const s of [-1,1]){
+   B(solid,navy,15.2,4.35,.35,s*10.86,2.18,-7.6);
+   B(solid,coal,15.0,1.30,.42,s*10.86,.66,-7.47);
+   B(solid,conc,15.2,.35,.50,s*10.86,.19,-7.38);
+   B(solid,steel,.48,4.42,.84,s*3.48,2.21,-7.33);
+   B(solid,coal,.32,4.36,.18,s*3.48,2.18,-6.84);
+   B(bright,s<0?amber:ice,.042,3.55,.055,s*3.27,2.30,-6.79);
+   for(let j=0;j<7;j++)B(solid,j%2?0x9a6d35:coal,.37,.11,.08,s*3.48,.13+j*.165,-6.72,0,0,s*.27);
+   B(solid,steel,4.15,3.1,.10,s*6.13,1.94,-7.28);
+   B(solid,coal,3.92,2.90,.13,s*6.13,1.93,-7.17);
+   for(let j=0;j<19;j++)B(solid,j%2?0x394b59:0x31414f,3.84,.105,.07,s*6.13,.53+j*.145,-7.06);
+   B(bright,s<0?0xffce84:0xa7ddff,3.44,.075,.09,s*6.13,3.5,-7.00);
+   // Real pit walk borders, red/cream concrete barrier strip beyond hero.
+   B(solid,conc,.30,.15,9.0,s*4.05,.075,-2.30);
+   for(let j=0;j<7;j++)B(solid,j%2?0x8e643a:0x4d565d,.21,.03,.64,s*4.05,.16,-6.4+j*.91);
+   B(solid,0x354651,.12,3.47,12.5,s*3.72,1.76,-13.93);
+   for(let z=-9;z>-19;z-=3.25){
+    B(solid,steel,.18,3.52,.25,s*3.53,1.76,z);
+    B(bright,s<0?0xc68a4c:0x5189ab,.09,.13,1.50,s*3.61,.62,z+.6);
+   }
+  }
+  B(solid,navy,38,.82,1.50,0,4.55,-7.62);
+  B(solid,coal,38,.20,1.56,0,4.04,-7.60);
+  B(solid,steel,7.48,.22,.46,0,3.99,-7.14);
+  B(bright,0xffd69a,6.42,.048,.22,0,3.87,-7.19);
+  B(solid,0x344351,7.42,.24,10.75,0,4.08,-12.65);
+  for(let z=-9.2;z>=-16.5;z-=3.4){B(solid,steel,7.34,.16,.30,0,3.80,z);B(bright,z>-11?0xb5deff:0xf7c37a,5.88,.055,.10,0,3.67,z)}
+  // Pit entry depth, distant fencing and arena floodlight silhouette.
+  for(const s of [-1,1]){B(solid,0x3e4650,8.3,.80,.62,s*7.08,.40,-21.6);B(solid,0x414f5d,.20,5.35,.23,s*5.14,2.65,-22.2);
+   B(solid,0x45535e,2.4,.17,.22,s*5.14,5.26,-22.2);for(let j=0;j<4;j++)B(bright,0xffd6a1,.39,.27,.11,s*5.14+(j-1.5)*.51,5.14,-22.02);
+   for(let j=0;j<7;j++){B(solid,0x4c5860,.055,2.05,.06,s*(3.25+j*.80),1.25,-22.02);B(solid,0x4c5860,.82,.055,.05,s*(3.62+j*.80),1.93,-22.02)}
+  }
+  // The actual arena beyond the open pit entry, kept in depth and silhouette.
+  // Empty centre access lane, low crash barriers and stand structures frame it.
+  for(let i=-9;i<=9;i++){
+   const x=i*1.1;
+   B(solid,i%2?0xa35b45:0x9b9790,1.03,.44,.36,x,.22,-25.5);
+   B(solid,0x646d71,1.03,.09,.38,x,.48,-25.5);
+   if(i%2===0)B(solid,0x454e56,.08,1.5,.08,x,.96,-25.75);
+   B(solid,0x4c555c,1.08,.035,.04,x,1.44,-25.75);
+  }
+  for(const s of [-1,1]){
+   const x=s*5.5;
+   for(let j=0;j<4;j++){B(solid,0x4b565f,7.6,.24,1.12,x,.25+j*.28,-27.8-j*.8);B(solid,j%2?0x616d77:0x5c514e,7.45,.12,.20,x,.43+j*.28,-27.41-j*.8)}
+   for(let j=0;j<5;j++)B(solid,0x515e69,.10,2.4,.11,x-3.4+j*1.7,1.30,-30.05);
+   B(solid,0x394857,7.6,.12,2.45,x,2.63,-29.65);
+   B(solid,0x4a5967,7.6,.10,.18,x,2.52,-28.52);
+   B(solid,0x414d56,.12,4.3,.14,s*2.85,2.16,-25.75);
+   B(solid,0x53616b,1.10,.14,.14,s*2.85,4.24,-25.65);
+   for(let j=0;j<3;j++)B(bright,0xffd5a2,.28,.20,.08,s*2.85+(j-1)*.35,4.17,-25.51);
+  }
+  // Realistically scaled derby workshop props kept to sides.
+  const tyreGeo=cg('home96:pitTyre',()=>new THREE.TorusGeometry(.36,.14,9,24));
+  for(const s of [-1,1]){
+   B(solid,coal,1.30,.14,.77,s*4.82,.16,-5.90);B(solid,steel,.065,1.61,.075,s*5.48,.85,-5.94);
+   B(solid,steel,.065,1.61,.075,s*4.18,.85,-5.94);B(solid,steel,1.35,.06,.08,s*4.82,1.58,-5.48);
+   for(let j=0;j<3;j++)P(solid,tyreGeo,0x171d24,s*4.82,.39+j*.28,-5.94,Math.PI/2);
+   B(solid,0x6a7074,1.16,.19,.61,s*4.82,1.51,-5.94);
+   B(solid,0x4b5963,1.08,.87,.70,s*5.45,.49,-3.95);B(solid,0x66727a,1.12,.06,.75,s*5.45,.96,-3.95);
+   for(let j=0;j<4;j++){B(solid,s<0?0x91603b:0x405463,.97,.135,.05,s*5.45,.23+j*.17,-3.56);B(solid,0x9aabc0,.83,.022,.035,s*5.45,.27+j*.17,-3.525)}
+   // Small actual game-style cone by the bay, understated.
+   P(solid,cyl(.05,.27,.72,14),0xc86f37,s*4.07,.40,-3.45);P(solid,cyl(.13,.19,.14,14),0xe0d4b8,s*4.07,.42,-3.45);B(solid,0xc86f37,.60,.06,.60,s*4.07,.03,-3.45)
+  }
+  root.add(new THREE.Mesh(own(vcMerge(solid)),own(std(0xffffff,{vertexColors:true,roughness:.81,metalness:.19}))),new THREE.Mesh(own(vcMerge(bright)),own(new THREE.MeshBasicMaterial({vertexColors:true}))));
+  // The branding is part of the industrial portal, not an extra UI overlay.
+  const sign=own(canvasTex(768,120,(c,w,h)=>{c.fillStyle='#182331';c.fillRect(0,0,w,h);c.fillStyle='#dba54c';for(let j=0;j<3;j++){c.save();c.translate(55+j*31,22);c.transform(1,0,-.23,1,15,0);c.fillRect(0,0,19,75);c.restore()}c.font='italic 900 68px sans-serif';c.fillStyle='#e6eef4';c.fillText('PATY CARS',148,70);c.font='bold 20px sans-serif';c.fillStyle='#a0b2bd';c.fillText('DERBY ARENA  /  PIT ENTRY',155,99)}));
+  const sg=new THREE.Mesh(own(new THREE.PlaneGeometry(5.2,.82)),own(new THREE.MeshBasicMaterial({map:sign})));sg.position.set(0,4.47,-6.84);root.add(sg);
+  // Soft, narrow haze at the distant opening; subtle sparse dust motes.
+  const haze=own(canvasTex(128,96,(c,w,h)=>{const a=c.createRadialGradient(w/2,h/2,0,w/2,h/2,h*.50);a.addColorStop(0,'rgba(255,255,255,.32)');a.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=a;c.fillRect(0,0,w,h)}));
+  for(const [x,y,z,col,opacity] of [[-2.18,1.75,-13.4,0xffbd82,.22],[2.12,1.55,-12.1,0x9cd4ff,.19]]){const o=new THREE.Sprite(own(new THREE.SpriteMaterial({map:haze,color:col,opacity,transparent:true,depthWrite:false})));o.position.set(x,y,z);o.scale.set(6.6,4.4,1);root.add(o)}
+  const geo=own(new THREE.BufferGeometry()),arr=new Float32Array(24*3);
+  geo.setAttribute('position',new THREE.BufferAttribute(arr,3).setUsage(THREE.DynamicDrawUsage));
+  dust=new THREE.Points(geo,own(new THREE.PointsMaterial({color:0xe9c69a,map:haze,size:.065,transparent:true,opacity:.38,depthWrite:false,blending:THREE.AdditiveBlending})));dust.frustumCulled=false;root.add(dust);
+  clock=0;prev=0;
+ }
+ function leave(){if(!root)return;show.remove(root);for(const r of owned)try{r.dispose()}catch(e){}scene.background=oldBg;oldBg=null;root=null;owned=[];dust=null;flags=[];for(const c of bay)c.visible=true;if(rim){rim.color.copy(rimColor);rim.intensity=rimPower}}
+ function tick(dt,now){
+  if(screen!=='home'||G||!show.visible){leave();return false}
+  if(!root)create();
+  // Evening warm key, cool steel fill; the hero keeps its normal studio env.
+  hemi.color.setHex(0xc3d7ee);hemi.groundColor.setHex(0x7d695b);hemi.intensity=.56;sun.color.setHex(0xffd7b1);sun.intensity=.98;sunS.color.setHex(0xa6cfff);sunS.intensity=.48;
+  const calm=save.gfx===0||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(!calm)clock=(clock+dt*.22)%1000;
+  if(prev&&now-prev<65)return true;prev=now;
+  if(dust){dust.visible=!calm&&save.fx!==0;if(dust.visible){const a=dust.geometry.attributes.position.array;for(let i=0;i<24;i++){const ph=i*2.39996;a.set([Math.sin(ph+clock*.33)*3.2, .40+((i*37)%23)*.119+.16*Math.sin(clock*.61+ph), -2.7-((i*19)%17)*.72+.28*Math.cos(clock*.39+ph)],i*3)}dust.geometry.attributes.position.needsUpdate=true}}
+  return true
+ }
+ return {tick,leave,get active(){return !!root},get clock(){return clock},get stats(){return {active:!!root,cars:0,smoke:0,chaos:0,paddock:!!root,dust:!!dust?.visible}}};
+})();
+
 let showCar=null,showId=null,showCol=null;
 let showCos=null,tunePrev={};
 let cosPrev={};const showCosOf=()=>Object.assign({},save.cos,cosPrev);
@@ -4708,7 +4926,7 @@ function henGrade94(map){
  u.sat.value=1.025;u.con.value=.19;u.ex.value=.98;u.bloom.value=.16;
  u.tSh.value.set(...GRADE[map][0]);u.tHi.value.set(...GRADE[map][1])
 }
-function setArena(m,map){henGrade94(null);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
+function setArena(m,map){if(m)homeCinema96.leave();henGrade94(null);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
   const L=m==='derby'?LIGHTS[map]:null;hemi.color.setHex(L?L[0]:0xfff0dd);hemi.groundColor.setHex(L?L[1]:0x5a3a7a);hemi.intensity=L?L[2]:.6;sun.color.setHex(L?L[3]:0xfff2e0);const SI=L?L[4]:1.15;sun.intensity=SI*(1-SUNK);sunS.color.copy(sun.color);sunS.intensity=SI*SUNK;
   setStudioLighting(!m);
   const toyLight=m==='derby'&&map==='toys';
@@ -13421,25 +13639,25 @@ function finish(won){
 function showCoins(){document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2}
 let screen='home';
-function ui(s){if(s!==screen&&(screen==='garage'||s==='garage'))resetOrbit();if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s==='hud')$('carPreviewStatus').classList.add('hide');if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
+function ui(s){if(s!=='home')homeClose96(false);if(s!=='home')homeCinema96.leave();if(s!==screen&&(screen==='garage'||s==='garage'))resetOrbit();if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s==='hud')$('carPreviewStatus').classList.add('hide');if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
   if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud'){playMusic('menu');wakeCarWork()}layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
-function closeAll(){for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
+function closeAll(){homeClose96(false);for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
 let confirmFn=null;function confirmBox(t,txt,yes,fn){$('cTitle').textContent=t;$('cText').textContent=txt;$('cYes').textContent=yes;confirmFn=fn;open('mConfirm')}
 $('cYes').onclick=()=>{close('mConfirm');const f=confirmFn;confirmFn=null;f&&f()};$('cNo').onclick=()=>close('mConfirm');
 
 const coinHTML='<span class="coin"></span>';
 function renderHome(){if(!RACE_ENABLED&&save.mode==='race')save.mode='derby';requestAnimationFrame(()=>{const m=document.querySelector('#modes .mode.on');if(m){const row=m.parentNode;row.scrollLeft=Math.max(0,m.offsetLeft-row.offsetLeft-12);row.scrollTop=Math.max(0,m.offsetTop-row.offsetTop-8)}const c=document.querySelector('#maps .on');if(c)c.parentNode.scrollLeft=Math.max(0,c.offsetLeft-c.parentNode.offsetLeft-12)});showCoins();renderQDot();renderDots();ensurePass();{const c=save.cups||0,L=leagueOf(c);$('hLg').textContent=L[2];ensureCos();$('hLg').className='plg '+(save.cos.frame||'');$('hNick').textContent=save.nick||'Гравець';$('hCups').textContent='🏆 '+c+' · '+L[0];
     const t=passTier();$('hPassT').textContent=`🎫 Сезон · рівень ${t}`;$('hPassB').style.width=(t>=PASS.length?100:(save.pass.xp%XPT)/XPT*100)+'%'}
-  if(!dailyShown&&save.tut&&dailyNext()){dailyShown=true;setTimeout(()=>{if(screen==='home'&&!document.querySelector('.modal:not(.hide)')){renderDaily();open('mDaily')}},500)}
+  if(!dailyShown&&save.tut&&dailyNext())dailyShown=true; // Daily reward is accessible under Progress; don't cover the home scene.
   const c=CAR[save.sel];$('hCar').textContent=c.n;$('hCls').textContent=CLASSES[c.cls].n+' клас';
   setShowCar(save.sel,paintOf(save.sel));
   $('modes').innerHTML=Object.entries(MODES).filter(([k])=>RACE_ENABLED||k!=='race').map(([k,m])=>{const own=save.modes.includes(k)||!m.price;
     return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}">${k==='weekly'?`<span class="wkb">${save.wkDone===WK.key?'✓ виконано':'+300'}</span>`:''}<span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
 const hasMaps=()=>['derby','hens','hill','stars','lava','weekly','race','flag','zombie'].includes(save.mode);
 const chosenMap=()=>save.mode==='hens'?(HENMAPS.includes(save.hmap)?save.hmap:'random'):save.mode==='zombie'?save.zmap||'random':save.mode==='race'?save.track||'random':save.map;
-function playLabel(){const first=!save.tut;const btn=$('play');btn.classList.toggle('intro',first);$('skipIntro').classList.toggle('hide',!first);
+function playLabel(){const pick96=$('homeMode96'),m96=MODES[save.mode]||MODES.derby,mp96=hasMaps(),maps96=save.mode==='zombie'?ZMAPS:MAPS,id96=chosenMap();pick96.textContent=m96.em+' '+m96.n+(mp96?' · '+(maps96[id96]?.n||'Випадкова'):'');homeSyncTabs96();const first=!save.tut;const btn=$('play');btn.classList.toggle('intro',first);$('skipIntro').classList.toggle('hide',!first);
   if(first){btn.innerHTML='НАВЧАННЯ<small>Дербі · Кратер · 2 суперники</small>';return}
   const m=MODES[save.mode]||MODES.derby,mp=hasMaps(),maps=save.mode==='zombie'?ZMAPS:MAPS,id=chosenMap();$('play').innerHTML=`ГРАТИ<small>${m.em} ${m.n}${mp?' · '+(!maps[id]?'випадкова карта':maps[id].n):''}</small>`}
 function renderMaps(){playLabel();const el=$('maps'),rules=$('henRules');rules.hidden=save.mode!=='hens';
@@ -13491,7 +13709,7 @@ function questProgress(won){ensureQuests();const p=G.player,mk=G.mk,place=progre
   if(mk==='soccer')add.win=G.score[0]>G.score[1]?1:0;
   let done=0;for(const q of save.q.list){const d=qDef(q.k);if(!d||q.p>=d.g)continue;q.p=Math.min(d.g,q.p+(add[q.k]||0));if(q.p>=d.g)done++}
   persist();if(done)setTimeout(()=>toast('📋 Завдання виконано! Забери нагороду в меню'),600);renderQDot()}
-function renderQDot(){ensureQuests();$('qDot').classList.toggle('hide',!save.q.list.some(q=>{const d=qDef(q.k);return d&&q.p>=d.g&&!q.c}))}
+function renderQDot(){ensureQuests();$('qDot').classList.toggle('hide',!save.q.list.some(q=>{const d=qDef(q.k);return d&&q.p>=d.g&&!q.c}));homeRewardDot96()}
 function renderQuests(){ensureQuests();$('qSub').textContent='Оновлюються щодня. Виконуй і забирай монети!';
   $('qList').innerHTML=save.q.list.map((q,i)=>{const d=qDef(q.k);if(!d)return'';const f=Math.min(1,q.p/d.g);
     return `<div class="quest ${q.c?'done':''}"><b>${d.n.replace('{g}',d.g)}</b><div class="qb"><i style="width:${f*100}%"></i></div><div class="qr"><span>${q.p} / ${d.g} · ${d.r}${coinHTML}</span>${q.c?'<span>✔ Отримано</span>':f>=1?`<button data-i="${i}">Забрати</button>`:''}</div></div>`}).join('')}
@@ -14624,7 +14842,7 @@ $('dyGo').onclick=()=>{const n=dailyNext();if(!n)return;const r=DAILY[n-1];save.
   if(typeof r==='number'){save.coins+=r;msg=`+${r} монет`}else{save.coins+=r.c;msg=`+${r.c} монет і ${giveCos(r.cos)}`}
   persist();showCoins();SFX.reward();toast(msg);close('mDaily');renderDots()};
 $('dyClose').onclick=()=>{SFX.click();close('mDaily')};
-function renderDots(){$('dDot').classList.toggle('hide',!dailyNext());$('pDot').classList.toggle('hide',!passReady());$('aDot').classList.toggle('hide',!achReady())}
+function renderDots(){$('dDot').classList.toggle('hide',!dailyNext());$('pDot').classList.toggle('hide',!passReady());$('aDot').classList.toggle('hide',!achReady());homeRewardDot96()}
 
 // match rewards: league cups and season xp (called from finish)
 function progressAfter(won,place,total,kos,draw=false){ensurePass();
@@ -14737,7 +14955,7 @@ function tutTick(dt){const t=G&&G.tut;if(!t||G.state!=='play')return;const p=G.p
 $('tutSkip').onclick=e=>{e.stopPropagation();if(G&&G.tut){G.tut.step=2;G.tut.hide=true;tutShow()}save.tut=1;persist();SFX.click()};
 // ================= MUSIC (generated, one mood per location) + engine sound =================
 const TRACKS={
-  menu:{bpm:136},
+  menu:{bpm:142},
   crater:{bpm:128,root:45,sc:[0,3,5,7,10],prog:[0,0,8,7],bass:'sawtooth',arp:'square',lead:'sawtooth',dr:1,cut:1400},
   beach:{bpm:112,root:55,sc:[0,2,4,7,9],prog:[0,5,7,5],bass:'triangle',arp:'triangle',lead:'square',dr:.8,cut:2600},
   city:{bpm:118,root:50,sc:[0,3,5,7,10],prog:[0,8,3,10],bass:'sawtooth',arp:'sawtooth',lead:'square',dr:1,cut:1600},
@@ -14767,43 +14985,63 @@ function musDrum(a,dest,k,t,v){if(k==='kick'){const o=a.createOscillator(),g=a.c
   if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noiseBuf;f.type=k==='hat'?'highpass':'bandpass';f.frequency.value=k==='hat'?7000:1800;
   const d=k==='hat'?.04:.14;g.gain.setValueAtTime((k==='hat'?.18:.45)*v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
-// Night Shift — 16 bars, E minor. Each row is a call or answer in sixteenths.
-const menuHooks=[
-  [[0,7,3],[3,12,2],[6,14,2],[10,15,3],[14,14,2]],
-  [[0,12,4],[6,7,2],[9,10,2],[12,7,3]],
-  [[0,3,3],[3,7,2],[6,12,3],[10,14,2],[12,15,3]],
-  [[0,14,5],[6,10,2],[10,7,2],[13,5,2]],
-  [[0,12,2],[3,19,3],[7,15,2],[10,14,3],[14,12,2]],
-  [[0,15,4],[6,12,2],[9,7,3],[13,10,2]],
-  [[0,10,3],[4,7,2],[7,10,2],[10,15,2],[12,19,3]],
-  [[0,17,4],[5,14,3],[9,10,2],[12,7,2],[14,5,2]]
+// COLLISION COURSE — original 32-bar E-minor electro/breakbeat score.
+// Synthesized in Web Audio; no audio downloads, no gameplay music changes.
+const menuRoots96=[40,40,36,38,40,40,43,38,40,36,43,38,40,36,43,38,36,38,40,38,36,38,40,38,40,40,36,38,40,43,36,38];
+const menuBass96=[
+ [[0,0,2.7],[3,0,1.3],[6,0,1.7],[8,12,1.6],[10,0,2.3],[14,7,1.5]],
+ [[0,0,3.8],[5,0,1.6],[7,12,1.0],[9,0,2.5],[13,7,1.0],[15,10,.75]],
+ [[0,0,2.6],[3,0,1.5],[6,7,1.1],[8,0,3.2],[12,12,1.5],[14,0,1.4]],
+ [[0,0,2.8],[4,0,1.7],[7,5,1.0],[9,0,2.4],[12,7,1.6],[14,10,.65],[15,7,.65]]
 ];
+const menuLead96=[
+ [[0,7,3],[6,12,2],[9,14,2],[12,15,3]],
+ [[0,14,4],[6,10,2],[10,7,2],[14,5,2]],
+ [[0,3,3],[5,7,2],[8,12,3],[13,7,2]],
+ [[0,10,3],[5,12,2],[9,14,2],[12,7,3]]
+];
+function menuVoice96(a,dest,n,t,d,type,vol,cut,attack=.014){
+  const o=a.createOscillator(),g=a.createGain(),f=cut?a.createBiquadFilter():null;
+  o.type=type;o.frequency.value=mf(n);
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+Math.min(attack,d*.3));
+  g.gain.exponentialRampToValueAtTime(Math.max(.001,vol*.60),t+d*.68);
+  g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  if(f){f.type='lowpass';f.Q.value=.72;f.frequency.setValueAtTime(cut*1.25,t);f.frequency.exponentialRampToValueAtTime(Math.max(80,cut*.72),t+d);o.connect(f);f.connect(g)}else o.connect(g);
+  g.connect(dest);o.onended=()=>{o.disconnect();if(f)f.disconnect();g.disconnect()};o.start(t);o.stop(t+d+.016);
+}
 function menuBeat(a,out,step,t,sp){
-  const b=step%16,bar=(step>>4)%16,breakdown=bar>=8&&bar<10,fill=bar%4===3;
-  const root=40+[0,-4,3,-2,0,-4,3,-2,-4,-2,0,-2,0,-4,3,-2][bar];
-  const note=(n,d,type,vol,hz)=>musNote(a,out,n,t,d*sp,type,vol,hz);
-  if(b===0||(!breakdown&&(b%4===0||b===10&&bar%2)))musDrum(a,out,'kick',t,.91);
-  if(b===12||b===4&&!breakdown)musDrum(a,out,'snare',t,.86);
-  if(fill&&b>=14)musDrum(a,out,'snare',t,b===14?.37:.56);
-  if(b%2===0||fill&&b>12)musDrum(a,out,'hat',t,b%4===2?.86:.41);
-  if(breakdown){
-    if(b===0||b===10)for(const n of [0,7,12])note(root+12+n,6,'triangle',.11,1500)
-  }else{
-    if([0,3,6,8,10,14].includes(b)){
-      const n=root+(b===14||b===6&&bar%2?12:0);
-      note(n,2.4,'sawtooth',.16,520);note(n,2.7,'sine',.21,0)
-    }
-    if(b===2||b===6||b===11||b===14){
-      note(root+12,1.8,'sawtooth',.075,1250);
-      note(root+19,1.6,'square',.041,1450)
+  const b=step%16,bar=(step>>4)%32,root=menuRoots96[bar],drop=bar>=4&&bar<16||bar>=24,breakdown=bar>=16&&bar<20,build=bar>=20&&bar<24,fill=bar%4===3;
+  const n=(pitch,d,type,v,hz,att)=>menuVoice96(a,out,pitch,t,d*sp,type,v,hz,att);
+  // Kick and snare anchor a syncopated chase rhythm; the final build doubles.
+  if(b===0||(!breakdown&&([6,8,11].includes(b)||(bar%2&&b===14))))musDrum(a,out,'kick',t,drop?.96:.78);
+  if(b===4||b===12)musDrum(a,out,'snare',t,breakdown?.48:.93);
+  if((fill||build)&&b>=13&&(!breakdown||b===15))musDrum(a,out,'snare',t,.28+(b-13)*.11);
+  if(b%2===0||((drop||build)&&[7,13,15].includes(b)))musDrum(a,out,'hat',t,b%4===2?.76:b%2?.28:.40);
+  // Real sub is paired with an upper harmonic voice so bass remains audible
+  // on phone speakers. Leave a small release between offbeat notes.
+  const riff=menuBass96[bar%4];
+  for(const [at,iv,d] of riff)if(at===b&&(!breakdown||b===0||b===8)){
+    const p=root+iv,amp=drop?1:breakdown?.60:.80;
+    n(p,d,'sine',.235*amp,0,.012);
+    n(p+12,d*.91,'sawtooth',.152*amp,drop?560:390,.012);
+    if(drop&&[0,6,8,14].includes(b))n(p+12.055,d*.73,'triangle',.064,1250,.009);
+  }
+  // Dark trailer-style power chords and evolving offbeat synth stabs,
+  // rather than a constant high-pitched arpeggio.
+  if((drop&&[2,7,10,14].includes(b))||(!drop&&[0,8].includes(b))){
+    for(const iv of [0,7,12])n(root+24+iv,drop?1.45:5.8,'sawtooth',drop?.026:.034,drop?1400:760,.027);
+  }
+  if(drop||build||bar<4){
+    for(const [at,iv,d] of menuLead96[bar%4])if(at===b){
+      const p=64+iv,amp=drop?.083:.057;
+      n(p,d,'triangle',amp,2200,.018);
+      n(p+.048,d*.84,'sawtooth',amp*.42,1800,.015);
+      if(d>=3)menuVoice96(a,out,p,t+sp*2.7,sp*1.8,'triangle',.017,1400,.018);
     }
   }
-  for(const [at,n,d] of menuHooks[bar%8])if(at===b){
-    const pitch=64+n-(breakdown?12:0);
-    note(pitch,d,'triangle',.147,3300);
-    if(!breakdown)note(pitch+.065,d*.91,'sawtooth',.046,2400);
-    if(d>=3)musNote(a,out,pitch,t+sp*3,sp*2,'triangle',.036,1750)
-  }
+  if(breakdown&&b===0)for(const iv of [0,7,12,15])n(root+24+iv,13.2,'triangle',.034,1750,.18);
+  if(build&&b%4===0)n(root+12,1.4,'square',.045,850+(bar-20)*420+b*38,.01);
 }
 function musTick(){const a=AC;if(!a||!MUS.tr)return;const T=MUS.tr,sp=60/T.bpm/4;
   if(MUS.t<a.currentTime-.15)MUS.t=a.currentTime+.02;
@@ -15270,6 +15508,7 @@ function camera(dt,now){
       status.style.top=(fr.y+fr.h/2)+'px';
     }
     const garageView=screen==='garage';
+    const cinema=homeCinema96.tick(dt,now);
     if(garageView&&orbit.rect!==fr){
       orbit.rect=fr;
       Object.assign(orbit.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
@@ -15281,12 +15520,12 @@ function camera(dt,now){
     const width=showCar?Math.hypot(showCar.hl*2,showCar.hw*2):5;
     const need=(width+.42+opening*.75);
     const vertical=showCar?showCar.top+1.68+opening*1.12+Math.max(0,showCar.top-1.6)*.73:3.3;
-    const el=window.__el||clamp(orbitBase()+(garageView?view3.pitch:0),.065,1.42),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
+    const el=window.__el||clamp(orbitBase()+(garageView?view3.pitch:0)+(cinema?-.075:0),.065,1.42),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
     // Keep the near wheels within the free area even in landscape.
     const r=width*.5+.1,sin=Math.sin(el),cos=Math.cos(el);
     const ground=(focus*cos+r*sin)*h/(t25*fr.h)*1.055+r*cos-focus*sin;
     const d=Math.max(ground,vertical*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w),5.65+opening*.8);
-    const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1):12;
+    const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1)*(cinema?1.07:1):12;
     cam.position.set(0,Math.sin(el)*dz+focus,Math.cos(el)*dz);cam.lookAt(0,focus,0);
     if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!(garageView&&view3.manual)&&!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:garageView?8:2.2))}}
     {const tr=showCosOf().trail;if(tr&&!inspectCar&&!opening&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}
@@ -18494,6 +18733,31 @@ $('gpuContinue93').onclick=()=>{
  perf.n=perf.t=perf.good=perf.bad=perf.slow=0;resetTiming93();$('gpuRecovery93').hidden=true
 };
 $('gpuReload93').onclick=()=>{persist();location.reload()};
+
+// Home .96 navigation, deliberately shares the original render/selection/purchase handlers.
+function homeRewardDot96(){if(!$('homeDot96'))return;$('homeDot96').classList.toggle('hide',!['dDot','qDot','pDot','aDot'].some(k=>!$(k).classList.contains('hide')))}
+function homeTab96(tab){
+ if(tab==='maps'&&!hasMaps())tab='modes';
+ for(const b of document.querySelectorAll('[data-home-tab96]'))b.setAttribute('aria-pressed',String(b.dataset.homeTab96===tab));
+ for(const p of document.querySelectorAll('[data-home-pane96]'))p.hidden=p.dataset.homePane96!==tab;
+ requestAnimationFrame(()=>{const on=document.querySelector('#'+tab+' .on');if(on&&on.offsetParent)on.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})})
+}
+function homeSyncTabs96(){const b=document.querySelector('[data-home-tab96="maps"]');b.disabled=!hasMaps();if(b.disabled&&b.getAttribute('aria-pressed')==='true')homeTab96('modes')}
+function homeClose96(focus=true){
+ $('home').inert=false;
+ for(const [id,trigger] of [['mHomeMatch96','homeMatchOpen96'],['mHomeProgress96','homeProgressOpen96']]){
+  const el=$(id),b=$(trigger);if(el&&!el.classList.contains('hide')){el.classList.add('hide');b.setAttribute('aria-expanded','false');if(focus)b.focus({preventScroll:true})}
+ }
+}
+function homeOpen96(id,trigger){homeClose96(false);open(id);$('home').inert=true;$(trigger).setAttribute('aria-expanded','true');if(id==='mHomeMatch96'){homeSyncTabs96();homeTab96('modes')}requestAnimationFrame(()=>$(id).querySelector('.homeSheetHead96 button').focus({preventScroll:true}));SFX.click()}
+$('homeMatchOpen96').onclick=()=>homeOpen96('mHomeMatch96','homeMatchOpen96');
+$('homeProgressOpen96').onclick=()=>homeOpen96('mHomeProgress96','homeProgressOpen96');
+for(const id of ['homeMatchClose96','homeMatchDone96','homeProgressClose96','homeProgressDone96'])$(id).onclick=()=>{SFX.click();homeClose96()};
+for(const b of document.querySelectorAll('[data-home-tab96]'))b.onclick=()=>{if(!b.disabled){SFX.click();homeTab96(b.dataset.homeTab96)}};
+for(const id of ['toDaily','toQuests','toPass','toAch','hPass'])$(id).addEventListener('click',()=>homeClose96(false),{capture:true});
+for(const id of ['mHomeMatch96','mHomeProgress96'])$(id).addEventListener('click',e=>{if(e.target===$(id))homeClose96()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&['mHomeMatch96','mHomeProgress96'].some(k=>!$(k).classList.contains('hide'))&&$('mConfirm').classList.contains('hide')){e.preventDefault();homeClose96()}});
+
 requestAnimationFrame(frame);
 })();
 </script>

@@ -56,25 +56,25 @@ function finish(won){
 function showCoins(){document.querySelectorAll('.coins').forEach(e=>e.textContent=save.coins)}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;toastT=2}
 let screen='home';
-function ui(s){if(s!==screen&&(screen==='garage'||s==='garage'))resetOrbit();if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s==='hud')$('carPreviewStatus').classList.add('hide');if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
+function ui(s){if(s!=='home')homeClose96(false);if(s!=='home')homeCinema96.leave();if(s!==screen&&(screen==='garage'||s==='garage'))resetOrbit();if(s!=='garage'){closeKit();leaveRide();resetInspection()}screen=s;if(s==='hud')$('carPreviewStatus').classList.add('hide');if(s!=='garage'){cosPrev={};tunePrev={};showCos=null}for(const id of ['home','garage','hud'])$(id).classList.toggle('hide',id!==s);
   if(s!=='hud'){clearMatch();setArena(null)}
   if(s==='home')renderHome();if(s==='garage')renderGarage();if(s!=='hud'){playMusic('menu');wakeCarWork()}layoutDirty=true}
 const open=id=>$(id).classList.remove('hide'),close=id=>$(id).classList.add('hide');
-function closeAll(){for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
+function closeAll(){homeClose96(false);for(const id of ['mSettings','mConfirm','mPause','mEnd','mQuests','mDaily','mPass','mRank'])close(id)}
 let confirmFn=null;function confirmBox(t,txt,yes,fn){$('cTitle').textContent=t;$('cText').textContent=txt;$('cYes').textContent=yes;confirmFn=fn;open('mConfirm')}
 $('cYes').onclick=()=>{close('mConfirm');const f=confirmFn;confirmFn=null;f&&f()};$('cNo').onclick=()=>close('mConfirm');
 
 const coinHTML='<span class="coin"></span>';
 function renderHome(){if(!RACE_ENABLED&&save.mode==='race')save.mode='derby';requestAnimationFrame(()=>{const m=document.querySelector('#modes .mode.on');if(m){const row=m.parentNode;row.scrollLeft=Math.max(0,m.offsetLeft-row.offsetLeft-12);row.scrollTop=Math.max(0,m.offsetTop-row.offsetTop-8)}const c=document.querySelector('#maps .on');if(c)c.parentNode.scrollLeft=Math.max(0,c.offsetLeft-c.parentNode.offsetLeft-12)});showCoins();renderQDot();renderDots();ensurePass();{const c=save.cups||0,L=leagueOf(c);$('hLg').textContent=L[2];ensureCos();$('hLg').className='plg '+(save.cos.frame||'');$('hNick').textContent=save.nick||'Гравець';$('hCups').textContent='🏆 '+c+' · '+L[0];
     const t=passTier();$('hPassT').textContent=`🎫 Сезон · рівень ${t}`;$('hPassB').style.width=(t>=PASS.length?100:(save.pass.xp%XPT)/XPT*100)+'%'}
-  if(!dailyShown&&save.tut&&dailyNext()){dailyShown=true;setTimeout(()=>{if(screen==='home'&&!document.querySelector('.modal:not(.hide)')){renderDaily();open('mDaily')}},500)}
+  if(!dailyShown&&save.tut&&dailyNext())dailyShown=true; // Daily reward is accessible under Progress; don't cover the home scene.
   const c=CAR[save.sel];$('hCar').textContent=c.n;$('hCls').textContent=CLASSES[c.cls].n+' клас';
   setShowCar(save.sel,paintOf(save.sel));
   $('modes').innerHTML=Object.entries(MODES).filter(([k])=>RACE_ENABLED||k!=='race').map(([k,m])=>{const own=save.modes.includes(k)||!m.price;
     return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}">${k==='weekly'?`<span class="wkb">${save.wkDone===WK.key?'✓ виконано':'+300'}</span>`:''}<span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
 const hasMaps=()=>['derby','hens','hill','stars','lava','weekly','race','flag','zombie'].includes(save.mode);
 const chosenMap=()=>save.mode==='hens'?(HENMAPS.includes(save.hmap)?save.hmap:'random'):save.mode==='zombie'?save.zmap||'random':save.mode==='race'?save.track||'random':save.map;
-function playLabel(){const first=!save.tut;const btn=$('play');btn.classList.toggle('intro',first);$('skipIntro').classList.toggle('hide',!first);
+function playLabel(){const pick96=$('homeMode96'),m96=MODES[save.mode]||MODES.derby,mp96=hasMaps(),maps96=save.mode==='zombie'?ZMAPS:MAPS,id96=chosenMap();pick96.textContent=m96.em+' '+m96.n+(mp96?' · '+(maps96[id96]?.n||'Випадкова'):'');homeSyncTabs96();const first=!save.tut;const btn=$('play');btn.classList.toggle('intro',first);$('skipIntro').classList.toggle('hide',!first);
   if(first){btn.innerHTML='НАВЧАННЯ<small>Дербі · Кратер · 2 суперники</small>';return}
   const m=MODES[save.mode]||MODES.derby,mp=hasMaps(),maps=save.mode==='zombie'?ZMAPS:MAPS,id=chosenMap();$('play').innerHTML=`ГРАТИ<small>${m.em} ${m.n}${mp?' · '+(!maps[id]?'випадкова карта':maps[id].n):''}</small>`}
 function renderMaps(){playLabel();const el=$('maps'),rules=$('henRules');rules.hidden=save.mode!=='hens';
@@ -126,7 +126,7 @@ function questProgress(won){ensureQuests();const p=G.player,mk=G.mk,place=progre
   if(mk==='soccer')add.win=G.score[0]>G.score[1]?1:0;
   let done=0;for(const q of save.q.list){const d=qDef(q.k);if(!d||q.p>=d.g)continue;q.p=Math.min(d.g,q.p+(add[q.k]||0));if(q.p>=d.g)done++}
   persist();if(done)setTimeout(()=>toast('📋 Завдання виконано! Забери нагороду в меню'),600);renderQDot()}
-function renderQDot(){ensureQuests();$('qDot').classList.toggle('hide',!save.q.list.some(q=>{const d=qDef(q.k);return d&&q.p>=d.g&&!q.c}))}
+function renderQDot(){ensureQuests();$('qDot').classList.toggle('hide',!save.q.list.some(q=>{const d=qDef(q.k);return d&&q.p>=d.g&&!q.c}));homeRewardDot96()}
 function renderQuests(){ensureQuests();$('qSub').textContent='Оновлюються щодня. Виконуй і забирай монети!';
   $('qList').innerHTML=save.q.list.map((q,i)=>{const d=qDef(q.k);if(!d)return'';const f=Math.min(1,q.p/d.g);
     return `<div class="quest ${q.c?'done':''}"><b>${d.n.replace('{g}',d.g)}</b><div class="qb"><i style="width:${f*100}%"></i></div><div class="qr"><span>${q.p} / ${d.g} · ${d.r}${coinHTML}</span>${q.c?'<span>✔ Отримано</span>':f>=1?`<button data-i="${i}">Забрати</button>`:''}</div></div>`}).join('')}

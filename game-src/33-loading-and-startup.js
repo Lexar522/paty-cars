@@ -107,5 +107,30 @@ $('gpuContinue93').onclick=()=>{
  perf.n=perf.t=perf.good=perf.bad=perf.slow=0;resetTiming93();$('gpuRecovery93').hidden=true
 };
 $('gpuReload93').onclick=()=>{persist();location.reload()};
+
+// Home .96 navigation, deliberately shares the original render/selection/purchase handlers.
+function homeRewardDot96(){if(!$('homeDot96'))return;$('homeDot96').classList.toggle('hide',!['dDot','qDot','pDot','aDot'].some(k=>!$(k).classList.contains('hide')))}
+function homeTab96(tab){
+ if(tab==='maps'&&!hasMaps())tab='modes';
+ for(const b of document.querySelectorAll('[data-home-tab96]'))b.setAttribute('aria-pressed',String(b.dataset.homeTab96===tab));
+ for(const p of document.querySelectorAll('[data-home-pane96]'))p.hidden=p.dataset.homePane96!==tab;
+ requestAnimationFrame(()=>{const on=document.querySelector('#'+tab+' .on');if(on&&on.offsetParent)on.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})})
+}
+function homeSyncTabs96(){const b=document.querySelector('[data-home-tab96="maps"]');b.disabled=!hasMaps();if(b.disabled&&b.getAttribute('aria-pressed')==='true')homeTab96('modes')}
+function homeClose96(focus=true){
+ $('home').inert=false;
+ for(const [id,trigger] of [['mHomeMatch96','homeMatchOpen96'],['mHomeProgress96','homeProgressOpen96']]){
+  const el=$(id),b=$(trigger);if(el&&!el.classList.contains('hide')){el.classList.add('hide');b.setAttribute('aria-expanded','false');if(focus)b.focus({preventScroll:true})}
+ }
+}
+function homeOpen96(id,trigger){homeClose96(false);open(id);$('home').inert=true;$(trigger).setAttribute('aria-expanded','true');if(id==='mHomeMatch96'){homeSyncTabs96();homeTab96('modes')}requestAnimationFrame(()=>$(id).querySelector('.homeSheetHead96 button').focus({preventScroll:true}));SFX.click()}
+$('homeMatchOpen96').onclick=()=>homeOpen96('mHomeMatch96','homeMatchOpen96');
+$('homeProgressOpen96').onclick=()=>homeOpen96('mHomeProgress96','homeProgressOpen96');
+for(const id of ['homeMatchClose96','homeMatchDone96','homeProgressClose96','homeProgressDone96'])$(id).onclick=()=>{SFX.click();homeClose96()};
+for(const b of document.querySelectorAll('[data-home-tab96]'))b.onclick=()=>{if(!b.disabled){SFX.click();homeTab96(b.dataset.homeTab96)}};
+for(const id of ['toDaily','toQuests','toPass','toAch','hPass'])$(id).addEventListener('click',()=>homeClose96(false),{capture:true});
+for(const id of ['mHomeMatch96','mHomeProgress96'])$(id).addEventListener('click',e=>{if(e.target===$(id))homeClose96()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&['mHomeMatch96','mHomeProgress96'].some(k=>!$(k).classList.contains('hide'))&&$('mConfirm').classList.contains('hide')){e.preventDefault();homeClose96()}});
+
 requestAnimationFrame(frame);
 })();

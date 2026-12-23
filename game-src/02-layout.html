@@ -64,37 +64,38 @@
 <button type="button" id="carPreviewStatus" class="hide" aria-live="polite" disabled></button>
 
 <!-- HOME -->
-<div id="home" class="screen hide">
+<div id="home" class="screen hide home96">
   <header class="bar">
     <div class="logo">PATY<span>CARS</span></div>
     <div class="topR">
       <button class="prof" id="toRank" aria-label="Ліга"><span class="plg" id="hLg">🥉</span><span class="pnm"><b id="hNick">Гравець</b><small id="hCups">🏆 0</small></span></button>
       <span class="pill"><span class="coin"></span><b class="coins">0</b></span>
     </div>
-    <nav class="pitNav" aria-label="Меню">
-    <div class="rail rl">
-      <button class="rb" id="toDaily"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C1 8 6 -2 12 8C18 -2 23 8 12 8"/></svg></span><small>Бонус</small><i id="dDot" class="hide"></i></button>
-      <button class="rb" id="toQuests"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 14l3 3 5-6"/></svg></span><small>Завдання</small><i id="qDot" class="hide"></i></button>
-      <button class="rb" id="toPass"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v3m0 3v2m0 3v3 M7 10h4m-4 4h3"/></svg></span><small>Сезон</small><i id="pDot" class="hide"></i></button>
-    </div>
-    <div class="rail rr">
-      <button class="rb" id="toGarage"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-11l9-6 9 6v11 M7 20v-9h10v9 M7 14h10 M7 17h10"/></svg></span><small>Гараж</small></button>
-      <button class="rb" id="toAch"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5c0 9-10 9-10 0z M7 5H3q0 7 5 7 M17 5h4q0 7-5 7 M12 15v4 M7 21h10 M9 19h6"/></svg></span><small>Нагороди</small><i id="aDot" class="hide"></i></button>
-      <button class="rb" id="toSettings"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11 M3 17h10m4 0h4 M8 4a3 3 0 1 0 .01 0 M15 14a3 3 0 1 0 .01 0"/></svg></span><small>Опції</small></button>
-    </div>
-    </nav>
-  </header>
+    <button class="rb" id="toSettings"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11 M3 17h10m4 0h4 M8 4a3 3 0 1 0 .01 0 M15 14a3 3 0 1 0 .01 0"/></svg></span><small>Опції</small></button></header>
   <div class="spacer homeMid"></div>
-  <div class="panel">
-    <div class="hcar"><div><b id="hCar"></b><small id="hCls"></small></div><div class="hpass" id="hPass"><small id="hPassT"></small><div class="pbar"><i id="hPassB"></i></div></div></div>
-    <div class="modes" id="modes"></div>
-    <div class="maps" id="maps"></div>
-    <div id="henRules" hidden role="group" aria-label="Формат Курячого переполоху"><button type="button" data-hr="classic">Класика · 90 с</button><button type="button" data-hr="blitz">Бліц · 45 с</button></div>
+  <div class="panel homeDock96">
+    <div class="homeCar96"><div><b id="hCar"></b><small id="hCls"></small></div><small class="ver"><span class="vno"></span></small></div>
+    <button id="homeMatchOpen96" type="button" class="homePick96" aria-haspopup="dialog" aria-controls="mHomeMatch96" aria-expanded="false"><span><small>РЕЖИМ · КАРТА</small><b id="homeMode96">Дербі</b></span><i>›</i></button>
     <div class="playrow"><button class="btn play" id="play">ГРАТИ</button></div>
     <button type="button" class="hide" id="skipIntro">Грати без навчання</button>
-    <small class="ver"><span class="vno"></span></small>
+    <nav class="homeActions96" aria-label="Головне меню"><button class="rb" id="toGarage"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-11l9-6 9 6v11 M7 20v-9h10v9 M7 14h10 M7 17h10"/></svg></span><small>Гараж</small></button>
+      <button id="homeProgressOpen96" type="button" class="rb" aria-haspopup="dialog" aria-controls="mHomeProgress96" aria-expanded="false"><span>◇</span><small>Прогрес</small><i id="homeDot96" class="hide"></i></button>
+    </nav>
   </div>
 </div>
+
+<!-- Optional home sheets: original mode/map and reward controls retain IDs and handlers -->
+<div class="modal hide homeSheet96" id="mHomeMatch96" role="dialog" aria-modal="true" aria-labelledby="homeMatchTitle96"><div class="card">
+  <header class="homeSheetHead96"><div><small>ПІДГОТОВКА ДО МАТЧУ</small><h2 id="homeMatchTitle96">Обери гру</h2></div><button id="homeMatchClose96" type="button" aria-label="Закрити вибір гри">✕</button></header>
+  <div class="homeTabs96" role="group" aria-label="Вибір режиму або карти"><button type="button" data-home-tab96="modes" aria-pressed="true">Режими</button><button type="button" data-home-tab96="maps" aria-pressed="false">Карти</button></div>
+  <div class="homeSheetScroll96"><section data-home-pane96="modes"><div class="modes" id="modes"></div></section><section data-home-pane96="maps" hidden><div class="maps" id="maps"></div><div id="henRules" hidden role="group" aria-label="Формат Курячого переполоху"><button type="button" data-hr="classic">Класика · 90 с</button><button type="button" data-hr="blitz">Бліц · 45 с</button></div></section></div>
+  <button class="btn" type="button" id="homeMatchDone96">Готово</button>
+</div></div>
+<div class="modal hide homeSheet96" id="mHomeProgress96" role="dialog" aria-modal="true" aria-labelledby="homeProgressTitle96"><div class="card">
+  <header class="homeSheetHead96"><div><small>ТВОЯ КАРʼЄРА</small><h2 id="homeProgressTitle96">Прогрес</h2></div><button id="homeProgressClose96" type="button" aria-label="Закрити прогрес">✕</button></header>
+  <div class="homeSheetScroll96"><div class="homeProgressGrid96"><button class="rb" id="toDaily"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C1 8 6 -2 12 8C18 -2 23 8 12 8"/></svg></span><small>Бонус</small><i id="dDot" class="hide"></i></button><button class="rb" id="toQuests"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 14l3 3 5-6"/></svg></span><small>Завдання</small><i id="qDot" class="hide"></i></button><button class="rb" id="toPass"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v3m0 3v2m0 3v3 M7 10h4m-4 4h3"/></svg></span><small>Сезон</small><i id="pDot" class="hide"></i></button><button class="rb" id="toAch"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5c0 9-10 9-10 0z M7 5H3q0 7 5 7 M17 5h4q0 7-5 7 M12 15v4 M7 21h10 M9 19h6"/></svg></span><small>Нагороди</small><i id="aDot" class="hide"></i></button></div><button type="button" aria-label="Відкрити сезон" class="hpass" id="hPass"><small id="hPassT"></small><div class="pbar"><i id="hPassB"></i></div></button></div>
+  <button class="btn alt" type="button" id="homeProgressDone96">Назад</button>
+</div></div>
 
 <!-- GARAGE -->
 <div id="garage" class="screen hide">

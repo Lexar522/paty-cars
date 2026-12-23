@@ -245,6 +245,7 @@ function camera(dt,now){
       status.style.top=(fr.y+fr.h/2)+'px';
     }
     const garageView=screen==='garage';
+    const cinema=homeCinema96.tick(dt,now);
     if(garageView&&orbit.rect!==fr){
       orbit.rect=fr;
       Object.assign(orbit.style,{left:fr.x+'px',top:fr.y+'px',width:fr.w+'px',height:fr.h+'px'});
@@ -256,12 +257,12 @@ function camera(dt,now){
     const width=showCar?Math.hypot(showCar.hl*2,showCar.hw*2):5;
     const need=(width+.42+opening*.75);
     const vertical=showCar?showCar.top+1.68+opening*1.12+Math.max(0,showCar.top-1.6)*.73:3.3;
-    const el=window.__el||clamp(orbitBase()+(garageView?view3.pitch:0),.065,1.42),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
+    const el=window.__el||clamp(orbitBase()+(garageView?view3.pitch:0)+(cinema?-.075:0),.065,1.42),focus=(showCar?Math.min(showCar.top*.53,.87+showCar.top*.06):.74)+opening*.155;
     // Keep the near wheels within the free area even in landscape.
     const r=width*.5+.1,sin=Math.sin(el),cos=Math.cos(el);
     const ground=(focus*cos+r*sin)*h/(t25*fr.h)*1.055+r*cos-focus*sin;
     const d=Math.max(ground,vertical*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w),5.65+opening*.8);
-    const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1):12;
+    const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1)*(cinema?1.07:1):12;
     cam.position.set(0,Math.sin(el)*dz+focus,Math.cos(el)*dz);cam.lookAt(0,focus,0);
     if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!(garageView&&view3.manual)&&!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:garageView?8:2.2))}}
     {const tr=showCosOf().trail;if(tr&&!inspectCar&&!opening&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}

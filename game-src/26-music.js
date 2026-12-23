@@ -1,6 +1,6 @@
 // ================= MUSIC (generated, one mood per location) + engine sound =================
 const TRACKS={
-  menu:{bpm:136},
+  menu:{bpm:142},
   crater:{bpm:128,root:45,sc:[0,3,5,7,10],prog:[0,0,8,7],bass:'sawtooth',arp:'square',lead:'sawtooth',dr:1,cut:1400},
   beach:{bpm:112,root:55,sc:[0,2,4,7,9],prog:[0,5,7,5],bass:'triangle',arp:'triangle',lead:'square',dr:.8,cut:2600},
   city:{bpm:118,root:50,sc:[0,3,5,7,10],prog:[0,8,3,10],bass:'sawtooth',arp:'sawtooth',lead:'square',dr:1,cut:1600},
@@ -30,43 +30,63 @@ function musDrum(a,dest,k,t,v){if(k==='kick'){const o=a.createOscillator(),g=a.c
   if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noiseBuf;f.type=k==='hat'?'highpass':'bandpass';f.frequency.value=k==='hat'?7000:1800;
   const d=k==='hat'?.04:.14;g.gain.setValueAtTime((k==='hat'?.18:.45)*v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(dest);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
-// Night Shift — 16 bars, E minor. Each row is a call or answer in sixteenths.
-const menuHooks=[
-  [[0,7,3],[3,12,2],[6,14,2],[10,15,3],[14,14,2]],
-  [[0,12,4],[6,7,2],[9,10,2],[12,7,3]],
-  [[0,3,3],[3,7,2],[6,12,3],[10,14,2],[12,15,3]],
-  [[0,14,5],[6,10,2],[10,7,2],[13,5,2]],
-  [[0,12,2],[3,19,3],[7,15,2],[10,14,3],[14,12,2]],
-  [[0,15,4],[6,12,2],[9,7,3],[13,10,2]],
-  [[0,10,3],[4,7,2],[7,10,2],[10,15,2],[12,19,3]],
-  [[0,17,4],[5,14,3],[9,10,2],[12,7,2],[14,5,2]]
+// COLLISION COURSE — original 32-bar E-minor electro/breakbeat score.
+// Synthesized in Web Audio; no audio downloads, no gameplay music changes.
+const menuRoots96=[40,40,36,38,40,40,43,38,40,36,43,38,40,36,43,38,36,38,40,38,36,38,40,38,40,40,36,38,40,43,36,38];
+const menuBass96=[
+ [[0,0,2.7],[3,0,1.3],[6,0,1.7],[8,12,1.6],[10,0,2.3],[14,7,1.5]],
+ [[0,0,3.8],[5,0,1.6],[7,12,1.0],[9,0,2.5],[13,7,1.0],[15,10,.75]],
+ [[0,0,2.6],[3,0,1.5],[6,7,1.1],[8,0,3.2],[12,12,1.5],[14,0,1.4]],
+ [[0,0,2.8],[4,0,1.7],[7,5,1.0],[9,0,2.4],[12,7,1.6],[14,10,.65],[15,7,.65]]
 ];
+const menuLead96=[
+ [[0,7,3],[6,12,2],[9,14,2],[12,15,3]],
+ [[0,14,4],[6,10,2],[10,7,2],[14,5,2]],
+ [[0,3,3],[5,7,2],[8,12,3],[13,7,2]],
+ [[0,10,3],[5,12,2],[9,14,2],[12,7,3]]
+];
+function menuVoice96(a,dest,n,t,d,type,vol,cut,attack=.014){
+  const o=a.createOscillator(),g=a.createGain(),f=cut?a.createBiquadFilter():null;
+  o.type=type;o.frequency.value=mf(n);
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+Math.min(attack,d*.3));
+  g.gain.exponentialRampToValueAtTime(Math.max(.001,vol*.60),t+d*.68);
+  g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  if(f){f.type='lowpass';f.Q.value=.72;f.frequency.setValueAtTime(cut*1.25,t);f.frequency.exponentialRampToValueAtTime(Math.max(80,cut*.72),t+d);o.connect(f);f.connect(g)}else o.connect(g);
+  g.connect(dest);o.onended=()=>{o.disconnect();if(f)f.disconnect();g.disconnect()};o.start(t);o.stop(t+d+.016);
+}
 function menuBeat(a,out,step,t,sp){
-  const b=step%16,bar=(step>>4)%16,breakdown=bar>=8&&bar<10,fill=bar%4===3;
-  const root=40+[0,-4,3,-2,0,-4,3,-2,-4,-2,0,-2,0,-4,3,-2][bar];
-  const note=(n,d,type,vol,hz)=>musNote(a,out,n,t,d*sp,type,vol,hz);
-  if(b===0||(!breakdown&&(b%4===0||b===10&&bar%2)))musDrum(a,out,'kick',t,.91);
-  if(b===12||b===4&&!breakdown)musDrum(a,out,'snare',t,.86);
-  if(fill&&b>=14)musDrum(a,out,'snare',t,b===14?.37:.56);
-  if(b%2===0||fill&&b>12)musDrum(a,out,'hat',t,b%4===2?.86:.41);
-  if(breakdown){
-    if(b===0||b===10)for(const n of [0,7,12])note(root+12+n,6,'triangle',.11,1500)
-  }else{
-    if([0,3,6,8,10,14].includes(b)){
-      const n=root+(b===14||b===6&&bar%2?12:0);
-      note(n,2.4,'sawtooth',.16,520);note(n,2.7,'sine',.21,0)
-    }
-    if(b===2||b===6||b===11||b===14){
-      note(root+12,1.8,'sawtooth',.075,1250);
-      note(root+19,1.6,'square',.041,1450)
+  const b=step%16,bar=(step>>4)%32,root=menuRoots96[bar],drop=bar>=4&&bar<16||bar>=24,breakdown=bar>=16&&bar<20,build=bar>=20&&bar<24,fill=bar%4===3;
+  const n=(pitch,d,type,v,hz,att)=>menuVoice96(a,out,pitch,t,d*sp,type,v,hz,att);
+  // Kick and snare anchor a syncopated chase rhythm; the final build doubles.
+  if(b===0||(!breakdown&&([6,8,11].includes(b)||(bar%2&&b===14))))musDrum(a,out,'kick',t,drop?.96:.78);
+  if(b===4||b===12)musDrum(a,out,'snare',t,breakdown?.48:.93);
+  if((fill||build)&&b>=13&&(!breakdown||b===15))musDrum(a,out,'snare',t,.28+(b-13)*.11);
+  if(b%2===0||((drop||build)&&[7,13,15].includes(b)))musDrum(a,out,'hat',t,b%4===2?.76:b%2?.28:.40);
+  // Real sub is paired with an upper harmonic voice so bass remains audible
+  // on phone speakers. Leave a small release between offbeat notes.
+  const riff=menuBass96[bar%4];
+  for(const [at,iv,d] of riff)if(at===b&&(!breakdown||b===0||b===8)){
+    const p=root+iv,amp=drop?1:breakdown?.60:.80;
+    n(p,d,'sine',.235*amp,0,.012);
+    n(p+12,d*.91,'sawtooth',.152*amp,drop?560:390,.012);
+    if(drop&&[0,6,8,14].includes(b))n(p+12.055,d*.73,'triangle',.064,1250,.009);
+  }
+  // Dark trailer-style power chords and evolving offbeat synth stabs,
+  // rather than a constant high-pitched arpeggio.
+  if((drop&&[2,7,10,14].includes(b))||(!drop&&[0,8].includes(b))){
+    for(const iv of [0,7,12])n(root+24+iv,drop?1.45:5.8,'sawtooth',drop?.026:.034,drop?1400:760,.027);
+  }
+  if(drop||build||bar<4){
+    for(const [at,iv,d] of menuLead96[bar%4])if(at===b){
+      const p=64+iv,amp=drop?.083:.057;
+      n(p,d,'triangle',amp,2200,.018);
+      n(p+.048,d*.84,'sawtooth',amp*.42,1800,.015);
+      if(d>=3)menuVoice96(a,out,p,t+sp*2.7,sp*1.8,'triangle',.017,1400,.018);
     }
   }
-  for(const [at,n,d] of menuHooks[bar%8])if(at===b){
-    const pitch=64+n-(breakdown?12:0);
-    note(pitch,d,'triangle',.147,3300);
-    if(!breakdown)note(pitch+.065,d*.91,'sawtooth',.046,2400);
-    if(d>=3)musNote(a,out,pitch,t+sp*3,sp*2,'triangle',.036,1750)
-  }
+  if(breakdown&&b===0)for(const iv of [0,7,12,15])n(root+24+iv,13.2,'triangle',.034,1750,.18);
+  if(build&&b%4===0)n(root+12,1.4,'square',.045,850+(bar-20)*420+b*38,.01);
 }
 function musTick(){const a=AC;if(!a||!MUS.tr)return;const T=MUS.tr,sp=60/T.bpm/4;
   if(MUS.t<a.currentTime-.15)MUS.t=a.currentTime+.02;

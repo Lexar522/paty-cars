@@ -732,6 +732,91 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
  body:has(#hud:not(.hide)) #netBadge{left:auto;right:calc(var(--matchR95) + 58px);top:var(--matchT95);max-width:calc(var(--matchWing95) - 48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  body:has(#hud:not(.hide)) #toast{left:var(--matchL95);top:auto;bottom:calc(var(--matchB95) + 38px);max-width:calc(var(--matchWing95) + 30px);transform:none;line-height:1.15;font-size:12px;padding:5px 8px;text-align:left}
 }
+
+/* Home .96: stage-first layout. The visible dock is short in portrait & narrow in landscape. */
+#home.home96{background:linear-gradient(180deg,#071019c9,transparent 17%,transparent 77%,#071019bd);padding:max(9px,var(--sa-top)) max(12px,var(--sa-right)) max(6px,var(--sa-bottom)) max(12px,var(--sa-left));display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+#home.home96.hide{display:none!important}
+#home.home96>.bar{width:100%;max-width:none;min-height:44px;margin:0;gap:7px;flex-wrap:nowrap;align-self:stretch}
+#home.home96>.bar .logo{margin-left:3px;font-size:clamp(18px,5.1vw,25px);flex:none}
+#home.home96 .topR{display:flex;align-items:center;margin-left:auto;gap:6px;flex:0 1 auto}
+#home.home96 .prof{max-width:145px;min-height:40px;padding:4px 7px}
+#home.home96 .prof b{max-width:86px;font-size:12px}
+#home.home96 .prof small{display:block;font-size:10px;overflow:hidden;text-overflow:ellipsis;max-width:95px;white-space:nowrap}
+#home.home96 .topR>.pill{min-height:36px;font-size:12px;padding:5px 8px;line-height:1}
+#home.home96 #toSettings{width:40px;min-width:40px;flex:0 0 40px;height:40px;padding:4px;gap:0;border-radius:11px}
+#home.home96 #toSettings small{font-size:9px}
+#home.home96 #toSettings svg{width:18px;height:18px}
+#home.home96 .homeMid{display:block!important;flex:1 1 auto!important;max-width:none!important;width:100%!important;height:auto!important;margin:0}
+#home.home96>.homeDock96{position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;max-height:none;overflow:visible;padding:9px max(13px,var(--sa-right)) calc(max(7px,var(--sa-bottom)) + 3px) max(13px,var(--sa-left));margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;background:linear-gradient(135deg,#102235f5,#0b1524fa);border:1px solid #33495f;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -4px 16px #0005;text-align:left;touch-action:manipulation}
+#home.home96 .homeCar96{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.2}
+#home.home96 .homeCar96>div{display:flex;align-items:baseline;gap:8px;min-width:0}
+#home.home96 .homeCar96 b{color:#eaf3fb;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#home.home96 .homeCar96 small{color:#8ea5bb;font-size:10px;white-space:nowrap}
+#home.home96 .homeCar96 .ver{margin:0;font-size:9px}
+#home.home96 .homePick96{display:flex;justify-content:space-between;align-items:center;min-height:39px;padding:5px 10px;gap:6px;width:100%;border:1px solid #52657b;border-radius:10px;background:#1a2a3c;color:#f0f7ff;text-align:left;font:700 14px Rubik,sans-serif;cursor:pointer}
+#home.home96 .homePick96>span{display:flex;flex-direction:column;gap:2px;max-width:calc(100% - 20px)}
+#home.home96 .homePick96 small{font-size:9px;font-weight:700;color:#9eb5c9;letter-spacing:1px}
+#home.home96 .homePick96 b{font-size:13px;font-weight:700;line-height:1.15;white-space:normal;overflow-wrap:break-word}
+#home.home96 .homePick96 i{color:#ffcb63;font:22px Rubik,sans-serif}
+#home.home96 .playrow{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:8px;margin:0}
+#home.home96 #play,#home.home96 #toOnline{min-height:46px;height:46px;font-size:19px;border-radius:10px;padding:6px 8px;margin:0}
+#home.home96 #play:not(.intro) small{display:none}
+#home.home96 #play.intro{font-size:14px}
+#home.home96 #play.intro small{font-size:8px}
+#home.home96 #toOnline{font-size:12px}
+#home.home96 #skipIntro{font-size:11px;padding:2px 6px;margin:0}
+#home.home96 .homeActions96{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#home.home96 .homeActions96 .rb{flex:1;width:100%;height:34px;min-height:34px;border:1px solid #344d63;border-radius:9px;display:flex;flex-direction:row;gap:7px;justify-content:center;align-items:center;background:#132437;box-shadow:none;padding:3px 8px}
+#home.home96 .homeActions96 .rb span{display:grid;place-items:center;font-size:20px;line-height:1}
+#home.home96 .homeActions96 .rb svg{width:18px;height:18px}
+#home.home96 .homeActions96 .rb small{font-size:12px;color:#cbdde9}
+#homeDot96{position:absolute;right:8px;top:5px;width:8px;height:8px;border-radius:50%;background:#ffcb57;box-shadow:0 0 0 2px #172638}
+.homeSheet96 .card{width:min(540px,100%);display:flex;flex-direction:column;max-height:100%;overflow:hidden;padding:13px;gap:10px;text-align:left}
+.homeSheet96 .card>*{flex-shrink:0}
+.homeSheetHead96{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.homeSheetHead96 small{color:#92b0c6;font-size:10px;font-weight:700;letter-spacing:1.3px}
+.homeSheet96 .homeSheetHead96 h2{margin:1px 0 0;font-size:22px}
+.homeSheetHead96 button{width:38px;height:38px;border:1px solid #45617a;border-radius:10px;background:#1b2c40;color:#eff8ff;font-size:18px}
+.homeTabs96{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.homeTabs96 button{font:700 14px Rubik,sans-serif;color:#c5d6e4;border:1px solid #385169;border-radius:9px;background:#142437;padding:8px;min-height:36px}
+.homeTabs96 button[aria-pressed="true"]{color:#ffcf74;border-color:#ffc85f;background:#343129}
+.homeTabs96 button:disabled{opacity:.42}
+.homeSheet96 .homeSheetScroll96{flex:1 1 auto;min-height:0;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.homeSheet96 [hidden]{display:none!important}
+.homeSheet96 .modes,.homeSheet96 .maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:auto;max-height:none;gap:7px;overflow:visible;padding:2px;scroll-snap-type:none;touch-action:pan-y;margin:0}
+.homeSheet96 .mode{min-height:88px;padding:9px 10px;border:1px solid #395169;border-radius:10px;background:#1a2b3f;color:#eaf3fb;text-align:left;box-shadow:none;filter:none}
+.homeSheet96 .mode.on,.homeSheet96 .mapc.on{border-color:#ffc859;background:#30302b;box-shadow:inset 0 0 0 1px #ffc859}
+.homeSheet96 .mode .em{display:block;font-size:20px;margin-bottom:3px}
+.homeSheet96 .mode b{font-size:14px;display:block}
+.homeSheet96 .mode small{display:block;font-size:11px;line-height:1.25;color:#a8bdd0;margin:3px 0}
+.homeSheet96 .mode.lock{opacity:.75}
+.homeSheet96 .mode .price{font-size:12px;color:#ffd082}
+.homeSheet96 .mapc{width:100%;height:auto;min-height:42px;border-radius:9px;padding:6px 8px;background:linear-gradient(135deg,var(--a),var(--b));border:1px solid #53677d;gap:6px}
+.homeSheet96 .mapc.on{background:linear-gradient(135deg,var(--a),var(--b))}
+.homeSheet96 .mapc b{font-size:18px}
+.homeSheet96 .mapc span{font-size:12px;text-align:left;white-space:normal}
+.homeSheet96 #henRules{margin-top:8px}
+.homeSheet96 .card>.btn{min-height:39px;font-size:15px;margin:0}
+.homeProgressGrid96{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.homeProgressGrid96 .rb{width:100%;height:75px;border-radius:11px;border:1px solid #45617b;background:linear-gradient(135deg,#23374d,#172638);color:#e7f2fd;box-shadow:none}
+.homeProgressGrid96 .rb small{color:#d8e8f6;font-size:12px}
+.homeProgressGrid96 .rb svg{width:24px;height:24px;stroke:#e6f4ff;fill:none;stroke-width:1.8}
+.homeSheet96 .hpass{margin:10px 0 4px;padding:10px;border:1px solid #38516a;border-radius:10px;width:100%;text-align:left;background:#132538;cursor:pointer}
+.homeSheet96 .hpass small{color:#ffcc74;font-size:12px}
+.homeSheet96 .hpass .pbar{height:6px;margin-top:8px;background:#34506a}
+@media (orientation:landscape) and (min-width:560px){
+ #home.home96>.homeDock96{position:absolute;left:auto;right:max(8px,var(--sa-right));bottom:max(8px,var(--sa-bottom));width:clamp(214px,28vw,250px);border:1px solid #33495f;border-radius:16px;padding:10px;max-height:calc(100% - 66px);overflow-y:auto;justify-content:normal;align-items:stretch;gap:7px}
+ #home.home96>.bar{width:100%;max-width:none}
+ #home.home96 .homeMid{display:block!important}
+ #home.home96 .homeCar96>div{flex-direction:column;gap:2px}
+ #home.home96 .homeCar96 small{font-size:10px}
+ #home.home96 #play,#home.home96 #toOnline{font-size:15px;min-height:44px;height:44px}
+ #home.home96 .playrow{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+ #home.home96 #toOnline{font-size:11px;white-space:nowrap;padding-inline:4px}
+ .homeSheet96 .card{width:min(600px,100%);max-height:100%;padding:10px;gap:7px}
+ .homeSheet96 .modes,.homeSheet96 .maps{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:350px){#home.home96 .prof b{max-width:55px}#home.home96 .prof small{max-width:64px}#home.home96 .topR{gap:4px}}
 </style>
 <style id="settings90Styles">
 /* Settings90 — dark racing cockpit, scoped to the existing settings modal. */
