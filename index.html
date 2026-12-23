@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.75',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.76',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1019,6 +1019,29 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
   float t=.55+.45*(1.-exp(-(m-.55)/.45));vec3 c=color*(t/m);return mix(c,vec3(t),smoothstep(1.2,3.5,m)*.5);}`);
 renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+// Merge visibility of the two depth maps for a single key light. Three r128
+// sorts shadowed directional lights first, in scene order. Only the playroom
+// uses three directional lights with the second light's intensity set to zero.
+(function toyInstallShadowShader76(){
+ const c=THREE.ShaderChunk;
+ const line='directLight.color *= all( bvec2( directLight.visible, receiveShadow ) ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+ if(!c.lights_fragment_begin.includes(line))return;
+ c.lights_fragment_begin=c.lights_fragment_begin.replace('DirectionalLightShadow directionalLightShadow;', 'DirectionalLightShadow directionalLightShadow; float toyVisibility76;').replace(line,`
+ toyVisibility76=all( bvec2( directLight.visible, receiveShadow ) ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;
+ #if NUM_DIR_LIGHTS == 3 && NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 0
+  if(receiveShadow && all(equal(directionalLights[1].color,vec3(0.0)))){
+   vec4 ts=vDirectionalShadowCoord[1];vec3 tc=ts.xyz/ts.w;tc.z+=directionalLightShadows[1].shadowBias;
+   if(tc.x>=0.0&&tc.x<=1.0&&tc.y>=0.0&&tc.y<=1.0&&tc.z>=0.0&&tc.z<=1.0){
+    vec2 h=vec2(2.4)/directionalLightShadows[1].shadowMapSize;
+    float baked=.25*(texture2DCompare(directionalShadowMap[1],tc.xy+vec2(-h.x,-h.y),tc.z)+texture2DCompare(directionalShadowMap[1],tc.xy+vec2(h.x,-h.y),tc.z)+texture2DCompare(directionalShadowMap[1],tc.xy+vec2(-h.x,h.y),tc.z)+texture2DCompare(directionalShadowMap[1],tc.xy+h,tc.z));
+    toyVisibility76=min(toyVisibility76,baked);
+   }
+  }
+ #endif
+ directLight.color *= toyVisibility76;
+ `);
+})();
+
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(50,1,0.8,400);
@@ -1079,10 +1102,24 @@ Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:
 scene.add(sun,sun.target);sun.shadow.radius=2.2;
 // baked shadows: a second sun with a fixed frustum over the whole arena renders static map geometry (layer 5) once per arena; the moving sun only draws cars, props and animated parts
 const sunS=new THREE.DirectionalLight(0xfff2e0,.7);sunS.castShadow=true;sunS.shadow.autoUpdate=false;sunS.shadow.mapSize.set(2048,2048);sunS.shadow.bias=-0.0008;sunS.shadow.normalBias=.2;sunS.shadow.radius=4.5;
-sunS.shadow.camera.layers.set(5);cam.layers.enable(5);scene.add(sunS,sunS.target);const SUNK=.50; // share of direct light that comes from the baked sun
+sunS.shadow.camera.layers.set(5);cam.layers.enable(5);scene.add(sunS,sunS.target);const toyFill76=new THREE.DirectionalLight(0xb7c9ed,.256);toyFill76.position.set(-17,21,9);toyFill76.visible=false;scene.add(toyFill76);
+cam.layers.enable(6);
+const SUNK=.50; // share of direct light that comes from the baked sun
 // maps whose decor reaches far out (city around, ground below): bake only the playing area so the shadow map keeps its detail
 const BAKER={ztown:[0,0,66],vine:[0,0,33],farm:[0,0,33],mill:[0,-1,34],moon:[0,0,30],build:[0,-1,30],market:[0,3,31],garage:[0,4,33]};
-function bakeShadows(){let g=Object.values(mapGroups).find(o=>o.visible);try{if(!g)g=[field,bombArena,show].find(o=>o&&o.visible)}catch(e){}let cx=0,cz=0,R=30;
+function bakeShadows(){let g=Object.values(mapGroups).find(o=>o.visible);
+  if(g===mapGroups.toys){
+   // Static room coordinates never scale with the arena. Only this light's
+   // layer-6 camera can render them; no tabletop/vehicle can enter its depth map.
+   bakeCam.layers.set(6);const cx=0,cy=-7,cz=-10,R=88;
+   sunS.target.position.set(cx,cy,cz);sunS.position.copy(sunS.target.position).addScaledVector(toySunDir74,125);
+   sunS.target.updateMatrixWorld();sunS.updateMatrixWorld();sunS.shadow.camera.layers.set(6);
+   Object.assign(sunS.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:1,far:285});
+   sunS.shadow.bias=-.00075;sunS.shadow.normalBias=.19;sunS.shadow.radius=2.4;
+   sunS.shadow.camera.updateProjectionMatrix();sunS.shadow.needsUpdate=true;return
+  }
+  bakeCam.layers.set(5);sunS.shadow.camera.layers.set(5);sunS.shadow.bias=-.0008;sunS.shadow.normalBias=.2;sunS.shadow.radius=4.5;
+try{if(!g)g=[field,bombArena,show].find(o=>o&&o.visible)}catch(e){}let cx=0,cz=0,R=30;
   const bk=g&&BAKER[Object.keys(mapGroups).find(k=>mapGroups[k]===g)];if(bk){[cx,cz,R]=bk}else if(g){const b=new THREE.Box3().setFromObject(g),lo=-48,hi=48;const x0=Math.max(lo,b.min.x),x1=Math.min(hi,b.max.x),z0=Math.max(lo,b.min.z),z1=Math.min(hi,b.max.z);if(x1>x0&&z1>z0){cx=(x0+x1)/2;cz=(z0+z1)/2;R=Math.max(12,Math.hypot(x1-x0,z1-z0)/2+2)}}
   const d=(show.visible?new THREE.Vector3(14,10,-16):new THREE.Vector3(-17,21,9)).normalize();sunS.position.set(cx+d.x*70,d.y*70,cz+d.z*70);sunS.target.position.set(cx,0,cz);sunS.target.updateMatrixWorld();sunS.updateMatrixWorld();
   Object.assign(sunS.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:5,far:140+R});sunS.shadow.camera.updateProjectionMatrix();sunS.shadow.needsUpdate=true}
@@ -3980,10 +4017,10 @@ function setArena(m,map){groundShade.count=0;if(m)finishSurface(m==='derby'?map:
   const L=m==='derby'?LIGHTS[map]:null;hemi.color.setHex(L?L[0]:0xfff0dd);hemi.groundColor.setHex(L?L[1]:0x5a3a7a);hemi.intensity=L?L[2]:.6;sun.color.setHex(L?L[3]:0xfff2e0);const SI=L?L[4]:1.15;sun.intensity=SI*(1-SUNK);sunS.color.copy(sun.color);sunS.intensity=SI*SUNK;
   setStudioLighting(!m);
   const toyLight=m==='derby'&&map==='toys';
-  sunS.castShadow=!toyLight;
+  sunS.castShadow=true;toyFill76.visible=toyLight;
   if(toyLight){
     hemi.color.setHex(0x9bb7e6);hemi.groundColor.setHex(0x79625a);hemi.intensity=.43;
-    sun.color.setHex(0xffb875);sun.intensity=1.28;sunS.color.setHex(0xb7c9ed);sunS.intensity=.20;
+    sun.color.setHex(0xffb875);sun.intensity=1.28;sunS.color.setHex(0xb7c9ed);sunS.intensity=0;toyFill76.intensity=.256;
     sun.shadow.bias=-.0014;sun.shadow.normalBias=.155;sun.shadow.radius=2.7;
   }
 
@@ -13187,6 +13224,15 @@ function perfTick(dt){const cap=save.cap===1?30:60;
 // the baked sun draws only the static decor (layer 5). three r128 tests shadow casters against the camera's layers, so the bake gets its own layer-5 camera;
 // before this, cars standing anywhere at bake time were frozen into the map as dark blobs
 const bakeCam=new THREE.Camera();bakeCam.layers.set(5);
+const nativeShadowRender76=renderer.shadowMap.render.bind(renderer.shadowMap);
+renderer.shadowMap.render=function(lights,world,view){
+ if(world!==scene||view===bakeCam||!mapGroups.toys.visible)return nativeShadowRender76(lights,world,view);
+ // Native renderBufferDirect requires the active WebGL render state. Bake
+ // here, during the renderer's actual shadow stage, not before renderer.render.
+ if(sunS.shadow.needsUpdate&&renderer.shadowMap.enabled)nativeShadowRender76([sunS],world,bakeCam);
+ const mask=view.layers.mask;view.layers.disable(6);
+ try{return nativeShadowRender76(lights,world,view)}finally{view.layers.mask=mask}
+};
 // Conservative camera bounds for whole car groups and transient emitters.
 // The fixed-size opponent tags and cosmetic attachments need extra room.
 // Keep actual shadows even if their source car is outside the main view.
@@ -13362,7 +13408,7 @@ function carLODRender(draw){
 }
 
 function renderFX(){return carCullRender(()=>carLODRender(renderSceneFX))}
-function renderSceneFX(){if(sunS.shadow.needsUpdate&&renderer.shadowMap.enabled&&sunS.castShadow){try{scene.updateMatrixWorld();renderer.shadowMap.render([sunS],scene,bakeCam)}catch(e){console.warn(e)}sunS.shadow.needsUpdate=false}
+function renderSceneFX(){if(!mapGroups.toys.visible&&sunS.shadow.needsUpdate&&renderer.shadowMap.enabled&&sunS.castShadow){try{scene.updateMatrixWorld();renderer.shadowMap.render([sunS],scene,bakeCam)}catch(e){console.warn(e)}sunS.shadow.needsUpdate=false}
 // The default framebuffer has native edge antialiasing. Keep arena grading out of the studio.
 if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}
 // ================= WEATHER: some derby matches get rain (slippery), fog or night with headlight beams =================
@@ -15583,7 +15629,25 @@ if(mapGroups.toys){bakeContact(mapGroups.toys,0);const bb=new THREE.Box3();mapGr
   const mark=o=>{for(const c of o.children){if(c.userData.keep||c.isSprite||c.isLight)continue;
     if(c.isMesh&&!c.isInstancedMesh&&!c.isSkinnedMesh&&!Array.isArray(c.material)&&!c.material.isShaderMaterial&&!c.material.isMeshBasicMaterial&&!c.material.transparent&&c.material.colorWrite!==false){c.castShadow=true;c.receiveShadow=true;c.layers.set(5)}
     mark(c)}};
-  groups.forEach((g,i)=>{mergeDeep(g,1);colorMerge(g,true);mark(g);if(g===mapGroups.ztown||g===mapGroups.grave)sectorizeDecor(g);g.visible=vis[i]})})();bakeShadows();
+  groups.forEach((g,i)=>{mergeDeep(g,1);colorMerge(g,true);mark(g);if(g===mapGroups.ztown||g===mapGroups.grave)sectorizeDecor(g);g.visible=vis[i]})})();
+(function toyStaticRoom76(){
+ const root=mapGroups.toys;
+ function visit(o,furniture=false){
+  if(o===toysTop||o===toysLegs||o===toysOld||o.userData.anim)return;
+  furniture=furniture||o.name.startsWith('toy72:')&&!o.name.startsWith('toy72:window')&&!o.name.startsWith('toy72:trim');
+  if(o.isMesh){
+   const mat=o.material,solid=mat&&!Array.isArray(mat)&&!mat.transparent&&!mat.isMeshBasicMaterial&&!mat.isShaderMaterial;
+   if(solid&&(furniture||(o.layers.mask&32))){
+    o.layers.set(6);o.receiveShadow=true;
+    // Back wall is decorative and has no physical window cutout. Treat it
+    // and floor as receivers, not opaque walls blocking the evening sun.
+    o.castShadow=furniture;
+   }
+  }
+  for(const c of o.children)visit(c,furniture)
+ }visit(root);
+})();
+bakeShadows();
 $('load').remove();
 ui('home');
 try{applyGfx()}catch(e){console.warn(e)}
