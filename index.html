@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.77',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.78',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1041,6 +1041,41 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
  directLight.color *= toyVisibility76;
  `);
 })();
+// Project the actual back-wall window along the golden-hour light ray.
+// The same mask illuminates paint, wheels, the printed mat and furniture;
+// it uses existing material lighting, not a floating floor decal or post-pass.
+(function toyWindowProjection78(){
+ const c=THREE.ShaderChunk;
+ c.common+='\n#if NUM_DIR_LIGHTS == 3\nvarying vec3 toyWorld78;\n#endif\n';
+ c.worldpos_vertex+=`
+ #if NUM_DIR_LIGHTS == 3
+  vec4 toyWp78=vec4(transformed,1.0);
+  #ifdef USE_INSTANCING
+   toyWp78=instanceMatrix*toyWp78;
+  #endif
+  toyWorld78=(modelMatrix*toyWp78).xyz;
+ #endif
+ `;
+ const line='directLight.color *= toyVisibility76;';
+ if(!c.lights_fragment_begin.includes(line))return;
+ const before='RE_Direct( directLight, geometry, material, reflectedLight );';
+ const p=c.lights_fragment_begin.indexOf(line),q=c.lights_fragment_begin.indexOf(before,p);
+ if(q<0)return;
+ c.lights_fragment_begin=c.lights_fragment_begin.slice(0,q)+`
+ #if NUM_DIR_LIGHTS == 3 && UNROLLED_LOOP_INDEX == 0
+  if(all(equal(directionalLights[1].color,vec3(0.0)))){
+   float rayT78=max(0.0,(toyWorld78.z+72.1)/36.0);
+   vec2 win78=vec2(toyWorld78.x-4.2*rayT78+7.0,toyWorld78.y+9.5*rayT78-14.7);
+   float wx78=1.0-smoothstep(12.1,14.7,abs(win78.x));
+   float wy78=1.0-smoothstep(8.0,10.2,abs(win78.y));
+   float mullion78=mix(.63,1.0,smoothstep(.35,.95,abs(win78.x)))*mix(.63,1.0,smoothstep(.33,.90,abs(win78.y)));
+   float sunWindow78=wx78*wy78*mullion78;
+   directLight.color*=mix(vec3(.84,.87,.96),vec3(1.63,1.44,1.16),sunWindow78);
+  }
+ #endif
+ `+c.lights_fragment_begin.slice(q);
+})();
+
 
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();
@@ -3990,13 +4025,13 @@ function decorEnv(g,k){g.traverse(o=>{const ms=o.material?(Array.isArray(o.mater
    for(let i=0;i<a.length;i+=n){const m=Math.max(a[i],a[i+1],a[i+2]);if(m>WHITE){const f=WHITE/m;a[i]*=f;a[i+1]*=f;a[i+2]*=f}}ca.needsUpdate=true}})}
 // Snap focus in the light's orthogonal axes, not world X/Z. Camera
 // translation inside one shadow texel no longer reprojects the shadow grid.
-const toySunDir74=new THREE.Vector3(-13,15,-26).normalize(),toySunRight74=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),toySunDir74).normalize(),
+const toySunDir74=new THREE.Vector3(-4.2,9.5,-36).normalize(),toySunRight74=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),toySunDir74).normalize(),
  toySunUp74=new THREE.Vector3().crossVectors(toySunDir74,toySunRight74).normalize(),toySunFocus74=new THREE.Vector3();
 function toyShadowFocus74(x,y,z){
  const sh=sun.shadow,c=sh.camera,dx=(c.right-c.left)/sh.mapSize.x,dy=(c.top-c.bottom)/sh.mapSize.y;
  const f=toySunFocus74.set(x,y,z),u=f.dot(toySunRight74),v=f.dot(toySunUp74);
  f.addScaledVector(toySunRight74,Math.round(u/dx)*dx-u).addScaledVector(toySunUp74,Math.round(v/dy)*dy-v);
- sun.target.position.copy(f);sun.position.copy(f).addScaledVector(toySunDir74,Math.hypot(13,15,26));
+ sun.target.position.copy(f);sun.position.copy(f).addScaledVector(toySunDir74,Math.hypot(4.2,9.5,36));
 }
 function setStudioLighting(active){
   scene.environment=active&&HI()?(studioEnv||(studioEnv=makeEnv(true))):arenaEnv;
@@ -4019,8 +4054,8 @@ function setArena(m,map){groundShade.count=0;if(m)finishSurface(m==='derby'?map:
   const toyLight=m==='derby'&&map==='toys';
   sunS.castShadow=true;toyFill76.visible=toyLight;
   if(toyLight){
-    hemi.color.setHex(0x9bb7e6);hemi.groundColor.setHex(0x79625a);hemi.intensity=.43;
-    sun.color.setHex(0xffb875);sun.intensity=1.28;sunS.color.setHex(0xb7c9ed);sunS.intensity=0;toyFill76.intensity=.256;
+    hemi.color.setHex(0xa6c0ee);hemi.groundColor.setHex(0x79625a);hemi.intensity=.48;
+    sun.color.setHex(0xffc28e);sun.intensity=1.95;sunS.color.setHex(0xb7c9ed);sunS.intensity=0;toyFill76.intensity=.32;
     sun.shadow.bias=-.0014;sun.shadow.normalBias=.155;sun.shadow.radius=2.7;
   }
 
@@ -4932,7 +4967,7 @@ function toyDust75(root){
    void main(){vec3 p=position;float t=clock*.34;p+=vec3(sin(t+phase)*.72,sin(t*.72+phase*1.6)*.43,cos(t*.83+phase)*.67);
     vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
     gl_PointSize=clamp(moteSize*pixel*42.0/max(8.0,-mv.z),1.65*pixel,5.0*pixel);
-    glow=lit*(.72+.16*sin(t*1.35+phase)+.08*sin(t*.71+phase*3.1));}`,
+    float k=max(0.0,(p.z+72.1)/36.0);vec2 ww=vec2(p.x-4.2*k+7.0,p.y+9.5*k-14.7);float beam=(1.0-smoothstep(11.0,15.0,abs(ww.x)))*(1.0-smoothstep(7.5,10.5,abs(ww.y)));glow=lit*(.60+.16*sin(t*1.35+phase)+.08*sin(t*.71+phase*3.1)+.26*beam);}`,
   fragmentShader:`varying float glow;void main(){float r=length(gl_PointCoord-.5)*2.0;float a=1.0-smoothstep(.22,1.0,r);vec3 col=mix(vec3(.94,.77,.50),vec3(1.,.97,.84),clamp(glow,0.,1.));gl_FragColor=vec4(col,a*clamp(glow*1.15,0.,.87));}`});
  const dust=new THREE.Points(g,m);dust.name='toy75:airborne-dust';dust.userData.keep=true;dust.userData.anim=1;dust.renderOrder=3;root.add(dust);
  mapAnim.push(t=>{if(!root.visible)return;m.uniforms.clock.value=t;m.uniforms.pixel.value=renderer.getPixelRatio();const count=save.det===0?32:HI()?N:64;if(g.drawRange.count!==count)g.setDrawRange(0,count)});
@@ -5313,7 +5348,11 @@ function toyTableVisual73(k){
     legs[0].position.z=Math.sin(t*6)*.5;legs[1].position.z=-Math.sin(t*6)*.5;rb.position.y=-17.3+Math.abs(Math.sin(t*6))*.25;key.rotation.z=t*3})}
  // sunbeams from the window
  {const bm=toyBeam74();
-  for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.PlaneGeometry(9,79),bm);b.position.set(-11+i*9,8,-35);b.rotation.set(-1.04,-.35,.17);g.add(b)}}
+  for(let i=0;i<3;i++){
+    const x=-16+i*9,y=17.7+i*2.8,z=-71.5,fall=y+2.6,k=fall/9.5,ex=x+4.2*k,ez=z+36*k;
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([x-3.4,y,z,x+3.4,y,z,ex-5.0,-2.6,ez,ex+5.0,-2.6,ez],3));geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));geo.setIndex([0,2,1,1,2,3]);geo.computeBoundingSphere();
+    const b=new THREE.Mesh(geo,bm);b.name='toy78:window-ray';g.add(b)
+  }}
  toyDust75(g);
  toysOld.visible=false;toyRoom72(g);for(const q of g.children)if(q.name.startsWith("toy72:"))toyBatch72(q);
 }
