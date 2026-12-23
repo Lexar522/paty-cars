@@ -157,6 +157,7 @@ body.map-bridge{background:linear-gradient(#948fa3 0%,#e09a70 55%,#e1bf90 100%)}
 body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624 70%)}
 #anomaly{margin:6px auto 0;width:fit-content;max-width:100%;padding:4px 9px;border-radius:12px;background:#211237ed;border:1px solid #bc88ff;color:#f7ecff;font:700 12px/1.25 Rubik,sans-serif}
 #anomaly.warn{color:#ffe49e;border-color:#ffc045}
+body.blackout82{background:radial-gradient(ellipse at 50% 35%,#192333,#070a12 82%)!important}
 #feed{margin-top:6px;font-size:14px;text-align:center;text-shadow:0 1px 3px #000}
 #feed div{animation:fd 3s forwards}
 @keyframes fd{0%,70%{opacity:1}100%{opacity:0}}
@@ -614,10 +615,153 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 }
 @media(prefers-reduced-motion:reduce){.modal:not(.hide) .card{animation:none}}
 
+#sDev[hidden],#devHud82[hidden],#mDev82 [hidden]{display:none!important}
+#mDev82,#mDevKey82{z-index:500}
+#mDev82 .card{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain}
+#mDev82 label{display:flex;flex-direction:column;gap:4px;padding:4px 0;color:#afe3ff;font-size:13px;font-weight:700}
+#mDev82 select{width:100%;padding:8px;min-height:44px;font:700 16px Rubik,sans-serif;background:#142b40;color:white;border:1px solid #547085;border-radius:10px}
+.devFields82,.devGrid82{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#devHud82{position:fixed;z-index:99;top:calc(env(safe-area-inset-top,0px) + 114px);left:6px;color:#ffdc7f;font:800 12px Rubik,sans-serif;background:#132638;padding:9px 10px;border:1px solid #ffbd51;border-radius:10px;pointer-events:auto}
+/* CSS-based mini derby: four separate animated sprites, no JS per-frame or WebGL. */
+#mapLoad84[hidden]{display:none!important}
+#mapLoad84{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;padding:max(14px,env(safe-area-inset-top)) 19px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;background:radial-gradient(ellipse at 70% 12%,#253f51,#111f30 48%,#080e19 92%);color:#eaf3ff;font-family:Rubik,sans-serif;pointer-events:auto;touch-action:none}
+.load86-shell{position:relative;width:min(100%,500px);max-height:100%;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.load86-brand{padding:0 3px}.load86-kicker{display:flex;align-items:center;gap:7px;font:800 10px/1 Rubik,sans-serif;letter-spacing:1.55px;color:#8abddb}.load86-kicker span{width:7px;height:7px;background:#ffbc49;border-radius:50%}
+.load86-logo{margin:8px 0 0;font:clamp(35px,10.6vw,57px)/1 'Russo One',sans-serif;letter-spacing:-1.6px;color:#f5f8fe;white-space:nowrap;transform:skew(-6deg);transform-origin:left}.load86-logo b{color:#ffbd45;font-style:italic;letter-spacing:-6px;margin-right:8px}.load86-logo span{color:#ffca66}
+.load86-visual{position:relative;padding:5px;border:1px solid #6798b15e;border-radius:19px;background:#192739;box-shadow:0 9px 22px #0003}
+.load86-arena{position:relative;overflow:hidden;border-radius:13px;width:100%;aspect-ratio:480/306;background:#a6b3b9;contain:layout paint}
+.load86-ground{position:absolute;inset:0;width:100%;height:100%;display:block}
+.load86-car{position:absolute;inset:0;will-change:transform;pointer-events:none;animation-duration:4.8s;animation-timing-function:linear;animation-iteration-count:infinite}
+.load86-car svg{position:absolute;left:50%;top:50%;width:14%;height:auto;transform:translate(-50%,-50%);filter:drop-shadow(1px 3px 1px #17202a65)}
+.load86-a{animation-name:a86a}.load86-b{animation-name:a86b}.load86-c{animation-name:a86c}.load86-d{animation-name:a86d}
+/* 10% first head-on hit, 30% vertical hit, then two side-ram encounters. */
+@keyframes a86a{
+ 0%,100%{transform:translate3d(-34%,0,0) rotate(0deg)}
+ 10%{transform:translate3d(-6.5%,0,0) rotate(0deg)}
+ 15%{transform:translate3d(-15%,4%,0) rotate(34deg)}
+ 22%{transform:translate3d(-23%,14%,0) rotate(145deg)}
+ 38%{transform:translate3d(-33%,27%,0) rotate(110deg)}
+ 45%{transform:translate3d(-25%,27%,0) rotate(8deg)}
+ 56%{transform:translate3d(-8%,23%,0) rotate(-8deg)}
+ 61%{transform:translate3d(-15%,25%,0) rotate(32deg)}
+ 75%{transform:translate3d(-35%,18%,0) rotate(190deg)}
+ 85%{transform:translate3d(-40%,-8%,0) rotate(270deg)}
+ 94%{transform:translate3d(-37%,-6%,0) rotate(350deg)}
+}
+@keyframes a86b{
+ 0%,100%{transform:translate3d(34%,0,0) rotate(180deg)}
+ 10%{transform:translate3d(6.5%,0,0) rotate(180deg)}
+ 15%{transform:translate3d(15%,-5%,0) rotate(210deg)}
+ 30%{transform:translate3d(31%,-18%,0) rotate(325deg)}
+ 43%{transform:translate3d(30%,-30%,0) rotate(260deg)}
+ 56%{transform:translate3d(24%,-28%,0) rotate(180deg)}
+ 70%{transform:translate3d(9%,-23%,0) rotate(168deg)}
+ 75%{transform:translate3d(18%,-29%,0) rotate(139deg)}
+ 88%{transform:translate3d(39%,-17%,0) rotate(36deg)}
+ 96%{transform:translate3d(36%,0,0) rotate(160deg)}
+}
+@keyframes a86c{
+ 0%,100%{transform:translate3d(0,-35%,0) rotate(90deg)}
+ 14%{transform:translate3d(0,-35%,0) rotate(90deg)}
+ 30%{transform:translate3d(0,-10%,0) rotate(90deg)}
+ 35%{transform:translate3d(-7%,-17%,0) rotate(130deg)}
+ 50%{transform:translate3d(-13%,-29%,0) rotate(260deg)}
+ 60%{transform:translate3d(-11%,-25%,0) rotate(350deg)}
+ 70%{transform:translate3d(-4%,-23%,0) rotate(0deg)}
+ 75%{transform:translate3d(-13%,-19%,0) rotate(30deg)}
+ 88%{transform:translate3d(-25%,-33%,0) rotate(225deg)}
+ 95%{transform:translate3d(-6%,-35%,0) rotate(355deg)}
+}
+@keyframes a86d{
+ 0%,100%{transform:translate3d(0,35%,0) rotate(-90deg)}
+ 14%{transform:translate3d(0,35%,0) rotate(-90deg)}
+ 30%{transform:translate3d(0,10%,0) rotate(-90deg)}
+ 35%{transform:translate3d(8%,17%,0) rotate(-50deg)}
+ 45%{transform:translate3d(13%,28%,0) rotate(80deg)}
+ 56%{transform:translate3d(5%,23%,0) rotate(180deg)}
+ 61%{transform:translate3d(13%,27%,0) rotate(225deg)}
+ 74%{transform:translate3d(32%,30%,0) rotate(12deg)}
+ 86%{transform:translate3d(22%,36%,0) rotate(170deg)}
+ 96%{transform:translate3d(6%,35%,0) rotate(270deg)}
+}
+.load86-hit{position:absolute;left:50%;top:50%;width:15%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.2);opacity:0;pointer-events:none;animation:4.8s linear infinite}
+.load86-hit-a{animation-name:a86hit1}.load86-hit-b{animation-name:a86hit2}.load86-hit-c{left:49%;top:73%;animation-name:a86hit3}.load86-hit-d{left:53%;top:27%;animation-name:a86hit4}
+.load86-hit i{position:absolute;left:50%;top:50%;width:35%;height:3px;border-radius:3px;background:#fff2b0;box-shadow:0 0 2px #dd8033;transform-origin:0 50%}
+.load86-hit i:nth-child(1){transform:rotate(0deg) translateX(28%)}.load86-hit i:nth-child(2){transform:rotate(60deg) translateX(28%)}.load86-hit i:nth-child(3){transform:rotate(120deg) translateX(28%)}.load86-hit i:nth-child(4){transform:rotate(180deg) translateX(28%)}.load86-hit i:nth-child(5){transform:rotate(240deg) translateX(28%)}.load86-hit i:nth-child(6){transform:rotate(300deg) translateX(28%)}
+@keyframes a86hit1{0%,9%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}10%{opacity:1;transform:translate(-50%,-50%) scale(.55)}16%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}}
+@keyframes a86hit2{0%,29%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}30%{opacity:1;transform:translate(-50%,-50%) scale(.55)}36%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}}
+@keyframes a86hit3{0%,55%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}56%{opacity:1;transform:translate(-50%,-50%) scale(.55)}62%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}}
+@keyframes a86hit4{0%,69%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}70%{opacity:1;transform:translate(-50%,-50%) scale(.55)}76%{opacity:0;transform:translate(-50%,-50%) scale(1.45)}}
+.load86-live{display:flex;align-items:center;gap:6px;padding:8px 8px 5px;color:#a6c4d2;font:800 10px Rubik,sans-serif;letter-spacing:.65px}.load86-live span{width:7px;height:7px;background:#7ce6ab;border-radius:50%;box-shadow:0 0 6px #7ce6ab}
+.load86-panel{padding:0 3px}.load86-title{font:clamp(25px,7vw,34px)/1.12 'Russo One',sans-serif;letter-spacing:-.7px;color:#ffca66}
+.load84-name{font:700 13px Rubik,sans-serif;color:#95c4e0;margin:6px 0 12px}
+.load86-radio{display:grid;grid-template-columns:37px 1fr;align-items:center;gap:12px;background:linear-gradient(115deg,#20364b,#15273b);border:1px solid #5b86a94d;border-left:3px solid #ffbd51;border-radius:13px;padding:12px 13px;min-height:75px;box-sizing:border-box}
+.load86-radio-icon{display:grid;place-items:center;background:#ffbd4519;border:1px solid #ffbd454d;border-radius:11px;width:36px;height:36px;font-size:19px}
+.load86-radio-label{font:800 9px/1.2 Rubik,sans-serif;letter-spacing:1.35px;color:#ffca66;margin:0 0 5px}.load84-joke{font:700 15px/1.25 Rubik,sans-serif;color:#eff6ff;min-height:38px;display:flex;align-items:center}
+.load84-bar{height:12px;border-radius:4px;background:#101b28;overflow:hidden;border:1px solid #91b9d23f;display:flex;gap:5px;padding:3px;margin-top:16px}
+.load84-bar span{flex:1;background:#23384d;border-radius:2px;transition:background .16s}.load84-bar span.on{background:linear-gradient(110deg,#ffdf71,#ffad31)}
+.load84-stage{margin-top:9px;color:#c3d7e8;font:700 12px Rubik,sans-serif;letter-spacing:.18px}
+@media(min-width:650px) and (max-height:600px){#mapLoad84{padding:8px 24px}.load86-shell{width:min(100%,990px);display:grid;grid-template-columns:1fr .95fr;grid-template-rows:auto 1fr;gap:6px 20px;align-items:center}.load86-brand{grid-column:1;align-self:start;padding:0 0 3px 4px}.load86-logo{font-size:clamp(31px,5vw,47px)}.load86-visual{grid-column:1;min-width:0;max-width:min(100%,calc((100vh - 100px)*1.48));justify-self:start;width:100%}.load86-panel{grid-column:2;grid-row:1/3;padding:10px 5px}.load86-title{font-size:clamp(25px,3.8vw,33px)}.load84-name{margin:5px 0 11px}.load86-live{font-size:9px;white-space:nowrap}.load86-radio{min-height:69px;padding:8px 10px}.load84-bar{margin-top:12px}}
+@media(max-height:700px) and (max-width:649px){.load86-shell{gap:9px}.load86-logo{font-size:34px}.load86-visual{width:min(100%,calc((100vh - 300px)*1.48));margin:auto;box-sizing:border-box}.load86-radio{min-height:62px;padding:8px 10px}.load84-name{margin:5px 0 8px}.load84-bar{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){.load86-car,.load86-hit{animation-play-state:paused}}
 </style>
 </head>
 <body>
 <div id="load">Завантаження…</div>
+<div id="mapLoad84" hidden role="status" aria-live="polite" aria-busy="false">
+ <div class="load86-shell">
+  <header class="load86-brand"><div class="load86-kicker"><span></span> ПІДГОТОВКА ЗАЇЗДУ</div><div class="load86-logo"><b>///</b> PATY<span> CARS</span></div></header>
+  <div class="load86-visual" aria-hidden="true">
+   <div class="load86-arena">
+    <svg class="load86-ground" viewBox="0 0 480 306" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+     <defs>
+      <pattern id="a86-surface" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 30H30M30 0V30" stroke="#90a1a8" stroke-opacity=".20" stroke-width="1"/><circle cx="7" cy="8" r="1" fill="#98a6ac" opacity=".22"/><circle cx="20" cy="23" r=".7" fill="#80929d" opacity=".24"/></pattern>
+      <pattern id="a86-check" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0h8v8H0zM8 8h8v8H8z" fill="#435561" opacity=".4"/></pattern>
+      <pattern id="a86-barr" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="18" fill="#eeb43d"/><rect x="9" width="9" height="18" fill="#3c4650"/></pattern>
+     </defs>
+     <rect width="480" height="306" rx="26" fill="#adb9be"/><rect width="480" height="306" rx="26" fill="url(#a86-surface)"/>
+     <rect x="8" y="8" width="464" height="290" rx="19" fill="none" stroke="#647680" stroke-width="2.5"/><rect x="19" y="19" width="442" height="268" rx="13" fill="none" stroke="#f8f6e8" stroke-width="2" stroke-dasharray="10 9"/>
+     <circle cx="240" cy="153" r="69" fill="none" stroke="#e9e9df" stroke-width="3"/><circle cx="240" cy="153" r="45" fill="none" stroke="#e9e9df" stroke-width="2" stroke-dasharray="7 7"/>
+     <path d="M220 153H260M240 132V174" stroke="#e9e9df" stroke-width="3" stroke-linecap="round"/>
+     <g fill="#e5e9e7"><path d="M29 34H89V44H29zM391 34H451V44H391zM29 262H89V272H29zM391 262H451V272H391z"/><path d="M30 52h4v22h-4zM43 52h4v22h-4zM56 52h4v22h-4zM69 52h4v22h-4zM410 232h4v22h-4zM423 232h4v22h-4zM436 232h4v22h-4zM449 232h4v22h-4z"/></g>
+     <g fill="#65737b"><rect x="118" y="8" width="56" height="12" rx="3"/><rect x="306" y="8" width="56" height="12" rx="3"/><rect x="118" y="286" width="56" height="12" rx="3"/><rect x="306" y="286" width="56" height="12" rx="3"/></g>
+     <g fill="url(#a86-barr)"><rect x="118" y="10" width="56" height="8" rx="2"/><rect x="306" y="10" width="56" height="8" rx="2"/><rect x="118" y="288" width="56" height="8" rx="2"/><rect x="306" y="288" width="56" height="8" rx="2"/></g>
+     <path d="M78 207Q91 138 146 117M92 212Q104 154 154 129M340 84Q393 114 410 166M329 96Q379 126 394 174M189 251Q253 263 292 235M183 239Q244 248 285 222" fill="none" stroke="#202a31" opacity=".32" stroke-width="3.6" stroke-linecap="round"/>
+     <path d="M30 115l18 13-18 13m420 24-18 13 18 13" fill="none" stroke="#eff0e5" stroke-width="4" opacity=".65" stroke-linecap="round" stroke-linejoin="round"/>
+     <rect x="228" y="14" width="24" height="12" fill="url(#a86-check)"/><rect x="228" y="280" width="24" height="12" fill="url(#a86-check)"/>
+    </svg>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="a86-car" viewBox="0 0 84 44">
+      <g fill="#10151b"><rect x="12" y="0" width="17" height="10" rx="3"/><rect x="55" y="0" width="17" height="10" rx="3"/><rect x="12" y="34" width="17" height="10" rx="3"/><rect x="55" y="34" width="17" height="10" rx="3"/></g>
+      <path d="M7 6H68L80 12 83 21 80 32 68 38H7L1 32V12Z" fill="#12171d" stroke="#070a0d" stroke-width="1.5"/>
+      <path d="M8 8H67L77 13H48L35 11H9Z" fill="#363e44" opacity=".65"/>
+      <path d="M27 8H49L58 17V27L49 36H27L20 30V14Z" fill="#434e57" stroke="#0a1116" stroke-width="1.5"/>
+      <path d="M29 10H43L47 33H29L25 28V15Z" fill="#1b222a"/>
+      <path d="M50 12 56 18V26L50 32Z" fill="#82939b" opacity=".6"/>
+      <path d="M7 10V34M77 12V32" stroke="#4b565f" stroke-width="2"/>
+      <path d="M78 12v5m0 10v5" stroke="#fff5c3" stroke-width="2.5" stroke-linecap="round"/><path d="M3 11v5m0 12v5" stroke="#c75954" stroke-width="2" stroke-linecap="round"/>
+      <path d="M66 14h7m-7 16h7" stroke="#69747d" stroke-width="1.6"/>
+    </symbol></defs></svg>
+    <div class="load86-car load86-a"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-car load86-b"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-car load86-c"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-car load86-d"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-hit load86-hit-a"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="load86-hit load86-hit-b"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="load86-hit load86-hit-c"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="load86-hit load86-hit-d"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   </div>
+   <div class="load86-live"><span></span> МІНІ-ДЕРБІ · БОТИ РОЗМИНАЮТЬСЯ</div>
+  </div>
+  <section class="load86-panel">
+   <div class="load86-title">Скоро на арену!</div>
+   <div class="load84-name" id="load84Name"></div>
+   <div class="load86-radio"><div class="load86-radio-icon" aria-hidden="true">🎙</div><div><div class="load86-radio-label">РАДІО PATY CARS</div><div class="load84-joke" id="load84Joke"></div></div></div>
+   <div class="load84-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+   <div class="load84-stage" id="load84Stage"></div>
+  </section>
+ </div>
+</div>
+
 <button type="button" id="carPreviewStatus" class="hide" aria-live="polite" disabled></button>
 
 <!-- HOME -->
@@ -742,11 +886,36 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   <button class="btn alt" id="sTut">🎓 Пройти навчання ще раз</button>
   <div class="set" style="text-align:center"><small>Розробник гри</small><a id="sTg" href="https://t.me/Lexar_ko" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:4px;color:#7fd4ff;font-weight:700;font-size:17px;text-decoration:none">✈️ @Lexar_ko</a></div>
   <div class="set" style="text-align:center"><small>Версія гри</small><b class="vno" style="display:block;margin-top:4px;font-size:16px"></b></div>
-  <button class="btn alt" id="sDev">🛠 Розробник: відкрити все</button>
-  <button class="btn alt" id="sBonus">Альфа-тест: +1000 монет</button>
+  <button class="btn alt" id="sDev" hidden>🛠 Пісочниця розробника</button>
+  <button id="sBonus" hidden></button>
   <button class="btn alt" id="sReset">Скинути прогрес</button>
   <button class="btn" id="sClose">Готово</button>
 </div></div>
+
+<div class="modal hide" id="mDevKey82"><div class="card">
+<h2>Доступ розробника</h2><p>Введи приватний ключ доступу до локальної пісочниці.</p>
+<input id="devKey82" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font-size:16px;padding:12px;border-radius:12px;background:#102233;color:white;border:1px solid #587b92">
+<p id="devKeyStatus82" aria-live="polite"></p><button class="btn" id="devKeyGo82">Відкрити</button><button class="btn alt" id="devKeyCancel82">Скасувати</button>
+</div></div>
+<div class="modal hide" id="mDev82"><div class="card">
+<h2>🛠 Пісочниця розробника</h2>
+<p id="devStatus82" aria-live="polite"></p>
+<div class="devFields82">
+<label>Режим<select id="devMode82"></select></label><label>Карта<select id="devMap82"></select></label>
+<label>Машина<select id="devCar82"></select></label><label>Ботів (1–7)<select id="devCount82"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+</div>
+<button class="btn" id="devStart82">▶ Запустити / перезапустити тест</button>
+<section id="devLive82" hidden>
+<p id="devHp82"></p>
+<div id="devBotsLive82" class="devGrid82"><button class="btn alt" id="devAdd82">+ Бот</button><button class="btn alt" id="devRemove82">− Бот</button></div>
+<div id="devAnomalyWrap82"><label>Аномалія<select id="devAnom82"></select></label><div class="devGrid82"><button class="btn alt" id="devForce82">Викликати</button><button class="btn alt" id="devStop82">Зупинити</button></div></div>
+<div class="devGrid82"><button class="btn alt" id="devHeal82">💚 HP 100%</button><button class="btn alt" id="devShield82">🛡 Щит</button><button class="btn alt" id="devBoost82">⚡ Турбо</button><button class="btn alt" id="devInv82">Невразливість HP: вимк.</button></div>
+<label>Предмет<select id="devItem82"><option value="spring">Пружина</option><option value="banana">Банан</option><option value="cake">Торт</option><option value="rocket">Ракета</option><option value="gum">Жуйка</option><option value="giant">Гігант</option><option value="oil">Олива</option><option value="mirror">Дзеркало</option></select></label><button class="btn alt" id="devItemGo82">Отримати предмет</button>
+<button class="btn alt" id="devFinish82">Закінчити тест (результати)</button>
+</section>
+<button class="btn alt" id="devClose82">Закрити панель</button><button class="btn alt" id="devExit82" hidden>Вийти з тесту · відновити профіль</button><button class="btn alt" id="devLock82">Заблокувати доступ</button>
+</div></div>
+<button id="devHud82" hidden>🛠 ТЕСТ</button>
 
 <div class="modal hide" id="mConfirm"><div class="card">
   <h2 id="cTitle"></h2><p id="cText"></p>
@@ -815,7 +984,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.80',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.87',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -939,6 +1108,7 @@ function localSaveRaw(){const raw=localStorage.getItem(SAVE_KEY);if(raw||SAVE_KE
   const marker=LEGACY_SAVE_KEY+'_tg_migrated',previous=localStorage.getItem(marker);if(previous&&previous!==SAVE_UID)return null;
   const legacy=localStorage.getItem(LEGACY_SAVE_KEY);try{if(legacy){localStorage.setItem(SAVE_KEY,legacy);localStorage.setItem(marker,SAVE_UID)}else if(!previous)localStorage.setItem(marker,SAVE_UID)}catch(e){}return legacy}
 let saveTracker=null;
+let devSave82=null;
 const DEF={fps:0,music:1,nick:'Гравець',map:'random',coins:500,owned:['bolt'],sel:'bolt',paint:{},modes:['derby'],mode:'derby',bots:5,team:2,diff:1,sound:1,gfx:1,sh:2,fx:1,res:0,cap:0,det:1};
 let save;
 try{const raw=localSaveRaw();save=Object.assign({},DEF,raw?JSON.parse(raw):{});
@@ -956,7 +1126,7 @@ function migrateRetiredCars(){
   if(!Object.hasOwn(CAR,save.sel)||!save.owned.includes(save.sel))
     save.sel=save.owned.find(id=>id!=='bolt')||'bolt';
 }
-const persist=()=>{migrateRetiredCars();if(saveTracker)saveTracker();try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
+const persist=()=>{if(devSave82)return;migrateRetiredCars();if(saveTracker)saveTracker();try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
 persist();
 const paintOf=id=>save.paint[id]!=null?save.paint[id]:CAR[id].col;
 
@@ -5210,23 +5380,80 @@ function toyTrackDistance80(T,x,z){
 const TOY_BRIDGE80={x:21,z:0,L:11,F:3.3,W:5.2,H:3.05};
 function toyBridgeBuild80(root){
  const B={...TOY_BRIDGE80,g:new THREE.Group(),on:true,k:1};root.add(B.g);B.g.userData.keep=true;
- const oak=toyWoodMat72('oak'),paint=std(0x536e83,{roughness:.72}),road=std(0x777e81,{roughness:.93}),rail=std(0xd5a45e,{roughness:.8});
- const add=(m,w,h,d,x,y,z,rz=0)=>{const o=new THREE.Mesh(box(w,h,d),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;B.g.add(o);return o};
- // Continuous deck, no gap at either ramp crest. Side fences and structural
- // piers remain outside the railway's central clearance envelope.
- add(road,B.F*2,.24,B.W,0,B.H-.12,0);
+ // A wooden toy railway overpass with painted driving panels and a raised,
+ // steel-framed centre span. Use six shared materials so the existing map
+ // merger can batch the construction by material, not by individual screw.
+ const oak=toyWoodMat72('oak'),steel=std(0x465b63,{roughness:.54,metalness:.22,flatShading:false}),road=std(0x4e5659,{roughness:.91}),cream=std(0xe4d6aa,{roughness:.74}),rail=std(0xb77b35,{roughness:.62,metalness:.12}),nuts=std(0x858b88,{roughness:.44,metalness:.40});
+ const add=(m,w,h,d,x,y,z,rz=0,shadow=true)=>{const o=new THREE.Mesh(box(w,h,d),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=shadow;o.receiveShadow=true;B.g.add(o);return o};
+ const beam=(m,x0,y0,x1,y1,z,h,d,shadow=true)=>add(m,Math.hypot(x1-x0,y1-y0),h,d,(x0+x1)/2,(y0+y1)/2,z,Math.atan2(y1-y0,x1-x0),shadow);
+ const side=B.W*.5,plateH=.24,h=B.H,F=B.F,L=B.L;
+ const grade=(u)=>toyBridgeHeight80(B,u);
+ // Reuse the proven physical road surface exactly. Solid approach wedges
+ // close the visible gap beneath each slope, where physics already blocks
+ // side entry. The central 6.6-unit span remains hollow.
+ add(road,F*2,plateH,B.W,0,h-.12,0);
  for(const sign of [-1,1]){
-  const L=B.L-B.F,h=B.H,a=Math.atan2(h,L),len=Math.hypot(h,L),x=sign*(B.L+B.F)/2;
-  add(road,len,.18,B.W,x,h/2-.08,0,-sign*a);
-  const c=add(rail,B.F*2,.13,.10,0,B.H+.33,sign*(B.W/2-.06));c.castShadow=false;
-  add(rail,len,.13,.10,x,h/2+.33,sign*(B.W/2-.06),-sign*a);
-  for(let i=0;i<=6;i++){const u=-B.L+i*B.L/3,y=toyBridgeHeight80(B,u);if(y<0.08)continue;add(paint,.14,.53,.14,u,y+.21,sign*(B.W/2-.08))}
-  add(oak,.50,B.H-.24,.75,sign*2.15,(B.H-.24)/2,0);
-  add(oak,.62,.22,B.W,sign*2.15,B.H-.31,0);
-  add(paint,B.F*2,.24,.14,0,B.H-.15,sign*(B.W/2-.07));
-  for(let n=0;n<3;n++)add(paint,.13,.015,.7,sign*(B.F+1+n*2),toyBridgeHeight80(B,sign*(B.F+1+n*2))+.012,0,-sign*a)
+  const run=L-F,a=Math.atan2(h,run),len=Math.hypot(h,run),center=sign*(L+F)/2;
+  add(road,len,.18,B.W,center,h/2-.08,0,-sign*a);
+  const s=new THREE.Shape();s.moveTo(sign*F,.015);s.lineTo(sign*L,.015);s.lineTo(sign*F,h-.17);s.closePath();
+  const geo=new THREE.ExtrudeGeometry(s,{depth:B.W-.11,bevelEnabled:false});geo.translate(0,0,-side+.055);
+  const wedge=new THREE.Mesh(geo,oak);toyWoodUV72(wedge,12);wedge.castShadow=true;wedge.receiveShadow=true;B.g.add(wedge);
+  // Longitudinal structural rails form the deck's exposed edge, flush above
+  // its old underside; painted edge lines and panel joins read at game zoom.
+  for(const zsign of [-1,1]){
+   const z=zsign*(side-.08),w=zsign*(side-.23);
+   beam(steel,sign*F,h-.145,sign*L,.015,z,.25,.13);
+   beam(cream,sign*F,h+.017,sign*L,.017,w,.028,.075,false);
+   // Continuous sloping edge guard with two slim horizontal bars.
+   for(const y of [.27,.58])beam(rail,sign*F,h+y,sign*L,y,z,.095,.105);
+   for(let i=1;i<=6;i++){
+    const u=sign*(F+(L-F)*i/6),y=grade(u);
+    add(steel,.11,.62,.13,u,y+.31,z);add(nuts,.19,.055,.19,u,y+.025,z,0,false);
+    add(cream,.14,.12,.15,u,y+.56,z,0,false)
+   }
+   // Recessed-looking braces on the solid wooden approaches, with small
+   // bolt heads. These parts never intrude into the underpass opening.
+   for(let i=1;i<=3;i++){
+    const u=sign*(F+(L-F)*i/4),y=grade(u);
+    add(steel,.14,Math.max(.15,y-.22),.06,u,Math.max(.1,(y-.22)/2),z,0,false);
+    add(nuts,.23,.055,.06,u,Math.max(.08,y-.31),z+zsign*.042,0,false);
+   }
+  }
+  for(let i=0;i<5;i++){
+    const u=sign*(F+.62+i*1.35),y=grade(u);
+    add(cream,.66,.022,.10,u,y+.016,0,-sign*a,false);
+  }
+  // Existing piers are genuine colliders; steel shoes and a slim crosshead
+  // make the same supports visually credible without enlarging the floor
+  // footprint or reducing the central clearance.
+  add(oak,.50,h-.24,.75,sign*2.15,(h-.24)/2,0);
+  add(steel,.58,.15,.82,sign*2.15,.075,0);
+  add(steel,.58,.17,.80,sign*2.15,h-.325,0);
+  add(oak,.62,.22,B.W,sign*2.15,h-.31,0);
+  // Crosshead detail lies in the existing beam volume, not in train space.
+  add(steel,.65,.16,B.W-.05,sign*2.15,h-.29,0);
  }
- for(let n=-2;n<=2;n++)add(rail,.52,.014,.1,n*1.1,B.H+.009,0);
+ // Central span is a painted steel box girder. The bottom of these edge
+ // members remains at the measured 2.81 clearance above the railway.
+ for(const zsign of [-1,1]){
+  const z=zsign*(side-.08),w=zsign*(side-.23);
+  add(steel,F*2,plateH,.15,0,h-.12,z);
+  add(cream,F*2,.028,.075,0,h+.017,w,0,false);
+  for(const y of [.27,.58])beam(rail,-F,h+y,F,h+y,z,.095,.105);
+  // Close the slope/deck transition without a visual fence break.
+  for(let i=0;i<=6;i++){
+   const u=-F+2*F*i/6;add(steel,.11,.62,.13,u,h+.31,z);
+   add(nuts,.19,.055,.19,u,h+.025,z,0,false);
+   add(cream,.14,.12,.15,u,h+.56,z,0,false);
+  }
+  for(const u of [-2.7,-1.7,-.7,.7,1.7,2.7]){
+   add(nuts,.10,.085,.035,u,h-.12,z+zsign*.09,0,false)
+  }
+ }
+ for(let i=-2;i<=2;i++)add(cream,.66,.022,.1,i*1.18,h+.016,0,0,false);
+ // Small expansion seams across the toy deck: one continuous physical
+ // driving surface, only markings on top (well beyond z-fighting bias).
+ for(const sign of [-1,1])add(steel,.047,.016,B.W-.49,sign*F,h+.012,0,0,false);
  B.g.position.set(B.x,0,B.z);return B
 }
 function toyBridgeHeight80(B,u){return B.H*clamp((B.L-Math.abs(u))/(B.L-B.F),0,1)}
@@ -8550,7 +8777,7 @@ function spawnPick(at){const s=at||randomSpot();if(!s)return;const r=Math.random
   const PC={hp:0xff4060,boost:0xffd23f,shield:0x4dc8ff,giant:0xb36bff,oil:0x8a8a9a,spring:0x6ae06a,banana:0xffe14d,mirror:0x5af0f0,cake:0xff8ac8,rocket:0xff5a3a,gum:0xff6ab8}[kind];const gl=new THREE.Sprite(glowMat(PC));gl.scale.setScalar(2.6);gl.position.y=.9;g.add(gl);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1,24),new THREE.MeshBasicMaterial({color:PC,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;g.add(ring);
   MP.picks.push({kind,x:s[0],z:s[1],g,b,life:16})}
-function takePick(c,p){if(p.kind==='hp'){c.hp=Math.min(c.maxHp,c.hp+45);undent(c)}else if(p.kind==='shield'){c.shieldT=6}else if(p.kind==='giant'){setGiant(c,true);c.giantT=6}else if(p.kind==='oil'){c.oilT=5;c.oilD=0}else if(p.kind==='spring'){c.sprN=1;c.sprT=14}else if(p.kind==='banana'){c.banN=3;c.banT=16}else if(p.kind==='cake'){c.cakeN=1;c.itemT=15}else if(p.kind==='rocket'){c.rkN=1;c.itemT=15}else if(p.kind==='gum'){c.gumN=2;c.itemT=15}
+function takePick(c,p){memeAction(c,({boost:'boost',shield:'shield',giant:'giant'})[p.kind]||'item',.62);if(p.kind==='hp'){c.hp=Math.min(c.maxHp,c.hp+45);undent(c)}else if(p.kind==='shield'){c.shieldT=6}else if(p.kind==='giant'){setGiant(c,true);c.giantT=6}else if(p.kind==='oil'){c.oilT=5;c.oilD=0}else if(p.kind==='spring'){c.sprN=1;c.sprT=14}else if(p.kind==='banana'){c.banN=3;c.banT=16}else if(p.kind==='cake'){c.cakeN=1;c.itemT=15}else if(p.kind==='rocket'){c.rkN=1;c.itemT=15}else if(p.kind==='gum'){c.gumN=2;c.itemT=15}
   else if(p.kind==='mirror'){for(const o of G.cars)if(o!==c&&o.alive&&!o.falling&&(G.mode!=='soccer'||o.team!==c.team)){o.mirT=4;if(o.player){flash('🪞 Кермо навпаки!',1.2,true);buzz(40)}if(!o.player&&Math.random()<.5&&typeof say==='function')try{say(o,pick(['Що з кермом?!','Ой, все навпаки!','Хто це зробив?!']))}catch(e){}}SFXF.mirror()}else{c.boostT=4}
   for(let i=0;i<14;i++)spawn(pGeo.cube,p.kind==='hp'?pMat.fire:pMat.spark,p.x,1,p.z,rnd(-4,4),rnd(3,7),rnd(-4,4),rnd(.4,.7));
   if(c.player){SFX.coin();flash({hp:'+45 здоров\'я',boost:'Прискорення!',shield:'🛡 Щит на 6 с',giant:'⬆ Гігант!',oil:'🛢 Олива: лишаєш калюжі позаду',spring:'🦘 Пружина: ТАРАН = стрибок',banana:'🍌 3 шкірки: ТАРАН кидає їх позаду',mirror:'🪞 Суперники керують навпаки!',cake:'🎂 Торт: ТАРАН кидає вперед',rocket:'🎆 Ракета: ТАРАН = політ!',gum:'🍬 Жуйка: ТАРАН кидає вперед'}[p.kind],.8,true)}}
@@ -9691,7 +9918,7 @@ function clearMatch(){
   clearMatchState();
   gpuRelease(before)
 }
-function clearMatchState(){resetControls();hurtT=shake=flashT=0;flashL.intensity=flashWant79=0;
+function clearMatchState(){document.body.classList.remove('blackout82');resetControls();hurtT=shake=flashT=0;flashL.intensity=flashWant79=0;
   $('banner').textContent='';$('hurt').style.opacity=0;$('mapHint').classList.remove('on');
   xmasClear();if(G&&G.birds){for(const b of G.birds.all)scene.remove(b.g);G.birds=null}$('comm').classList.remove('on');$('cream').classList.remove('on');if(G&&G.hens){for(const h of G.hens)scene.remove(h.g);G.hens=null}if(G&&G.ev&&!G.ev.done&&G.ev.end)try{G.ev.end()}catch(e){}if(G&&G.ghost){scene.remove(G.ghost.g);G.ghost=null}$('ghostBtn').classList.add('hide');document.body.classList.remove('mir');mapClear();for(const b of bubbles)b.t=99;for(const b of emos)b.t=99;$('emoBar').classList.add('hide');if(typeof xClear==='function')xClear();if(!G)return;if(G.starL)for(const s of G.starL)scene.remove(s.g);for(const c of G.cars)scene.remove(c.g);if(G.ball)scene.remove(G.ball.m);if(G.bomb)G.bomb.parent&&G.bomb.parent.remove(G.bomb);
   for(const p of parts)retireParticle(p,false);parts.length=0;for(const f of flyers)scene.remove(f.g);flyers.length=0;G=null}
@@ -9734,7 +9961,7 @@ function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80){
     if(G.resp){G.time=90;G.goal=G.hill?30:15;for(const c of G.cars)c.hs=0}if(G.hill)G.zone=hillZone();if(G.stars){G.starL=[];G.starT=0}xInit()
   }
   if(mode==='derby'&&!G.race&&!G.zom&&!G.flag)startGrid(MP,G.cars);
-  if(MP&&!(typeof NET!=='undefined'&&NET.role==='client'))propsInit(MP,randomProps(MP,mode));if(MP&&MP.root)decorEnv(MP.root);rpReset();G.xm=null;if(G.map!=='grave'&&XMAS()&&!G.tut&&!(typeof NET!=='undefined'&&NET.role))xmasInit();G.birds=null;if(G.mode==='derby'&&MP&&['beach','city','bridge','build','parking','farm','mill','vine'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))birdsInit();if(!G.chk)G.hens=null;if(!G.race&&!G.chk&&G.mode==='derby'&&!G.tut&&MP&&!isZ(MP.map)&&!['kitchen','toys','pinball','moon'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))hensInit();G.evq=G.mode==='derby'&&!G.chk&&!G.tut&&!G.allGiant&&!(typeof NET!=='undefined'&&NET.role)?{at:rnd(12,19)}:null;
+  if(MP&&!(typeof NET!=='undefined'&&NET.role==='client'))propsInit(MP,randomProps(MP,mode));if(MP&&MP.root)decorEnv(MP.root);rpReset();G.xm=null;if(G.map!=='grave'&&XMAS()&&!G.tut&&!(typeof NET!=='undefined'&&NET.role))xmasInit();G.birds=null;if(G.mode==='derby'&&MP&&['beach','city','bridge','build','parking','farm','mill','vine'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))birdsInit();if(!G.chk)G.hens=null;if(!G.race&&!G.chk&&G.mode==='derby'&&!G.tut&&MP&&!isZ(MP.map)&&!['kitchen','toys','pinball','moon'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))hensInit();G.onlyBlackout82=G.mode!=='derby'||G.chk||G.allGiant;G.evq=!G.tut&&!(typeof NET!=='undefined'&&NET.role)?{at:G.onlyBlackout82?rnd(22,31):rnd(12,19)}:null;
   G.player=G.cars[0];if(G.chk)hensInit();
   {const el=$('mapHint');el.classList.remove('on');clearTimeout(el._t);if(!auto&&G.map&&FEAT[G.map]){save.mh=save.mh||{};const key=G.map+(G.map==='lab'?':ring':'')+(G.mk!==G.mode?':'+G.mk:'');
     if(!G.tut&&(save.mh[key]||0)<3){save.mh[key]=(save.mh[key]||0)+1;persist();const f=FEAT[G.map],L=[];
@@ -10417,7 +10644,7 @@ window.__dent=(...a)=>dent(...a);
 function undent(c){restoreCoach(c);c.dentT=0;if(c.dents)for(const o of c.dents){const P=o.geometry.attributes.position;P.array.set(o.userData.orig);P.needsUpdate=true;
     if(o.userData.stockNormals){const n=o.geometry.attributes.normal;n.array.set(o.userData.stockNormals);n.needsUpdate=true}
     else o.geometry.computeVertexNormals()}c.brk=0}
-function damage(c,amt,src){if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=G.T>140?3:2;c.hp-=amt;
+function damage(c,amt,src){if(devSave82&&G?.devInv82&&G.player===c)return;if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=G.T>140?3:2;c.hp-=amt;
   if(src&&src!==c&&src.name){c.hitBy=src;c.hitAt=G.T}
   if(c.player&&amt>3){hurtT=.35}
   if(src&&src.maxHp&&c.hp<c.maxHp*.22&&amt>5)c.hp=0; // a hard crash on a wrecked car throws the driver out
@@ -10428,8 +10655,8 @@ const SAY={ko:['Бувай!','Хто наступний?','Легко!','Ще о
   wreck:['Мій мотор!','Ну от...','Кхе-кхе'],ouch:['Ей!','Обережно!','Ну все, тримайся!','Ай!','За що?!'],start:['Бензин є, гальм нема!','СТО вже відкрито!','Поїхали, чемпіони!','Де ручник?','Бампер, тримайся!','Гараж нас чекає!'],win:['Перемога!','Я найкращий!']};
 // Situational offline bot banter. Per-match memory, competitive but friendly.
 const MEME_LINES={
-  miss:['Таран пішов у відпустку?','Оце розгін! Куди?','Повітря теж ворог?','GPS, ти де?','Поворот сюжету!','Таран у паралельний світ!','Навіть асфальт ухилився!'],
-  prop:['Парктронік відпочиває!','Перешкода перемогла!','Це не наскрізний проїзд!','Знайшов коротший шлях?','Бамперу потрібен чай!'],
+  miss:['Таран пішов у відпустку?','Оце розгін! Куди?','Повітря теж ворог?','GPS, ти де?','Поворот сюжету!','Таран у паралельний світ!','Навіть асфальт ухилився!','Гальма? Не чув.','Це був тактичний промах.'],
+  prop:['Парктронік відпочиває!','Перешкода перемогла!','Це не наскрізний проїзд!','Знайшов коротший шлях?','Бамперу потрібен чай!','О, геніальне паркування.','Це був тактичний стовп.'],
   hit:['Ой, КАСКО нема!','Бампер передає привіт!','Опа, новий тюнінг!','Ти мені винен фару!','Оце доставка!','Мій бампер у чаті!','Шиномонтаж уже чекає!'],
   ram:['Доставка без дзвінка!','Біп-біп, сюрприз!','Майстер паркування!','Підписка на рихтування!','Асфальт усе бачив!','Трошки підштовхнув!'],
   fall:['Парковка на мінус першому?','Короткий шлях униз!','Гравітація: 1–0!','Ліфт тут без кнопки!','Політ нормальний!','Оце екстремальна стоянка!'],
@@ -10443,9 +10670,20 @@ const MEME_LINES={
   roof:['Паркування на даху?','Ліфт для слабких.','Талончик на дах маєш?','Тут паркомат є?','Так от де в’їзд!','Забронював місце згори.','На даху без черги!'],
   reverse:['Три рухи, як на іспиті.','Здав назад за планом.','Колона не поступилась.','Тісно, але проліз!','Тепер можна й виїхати.','Урок паркування пройдено.','Розворот без евакуатора.'],
   parked:['Хто припаркувався?!','Записку під двірник!','Власник уже біжить.','Європротокол у багажнику?','Навіть сигналізація вболіває!','Ну, тепер не засне.','Це було чути на першому.'],
-  crate:['Посилку розпаковано.','Крихке. Було.','У коробки був план.','Розпаковка на швидкості.','Тепер це дрова!','Доставка по частинах.','А чек з коробки де?']
+  crate:['Посилку розпаковано.','Крихке. Було.','У коробки був план.','Розпаковка на швидкості.','Тепер це дрова!','Доставка по частинах.','А чек з коробки де?'],
+  // Short, readable lines, whether or not a collision has just happened.
+  idle:['Мій план — імпровізація!','Де тут кавомат?','Поворотники — DLC?','Я на техогляді. Майже.','Біп-біп, працюємо!','Я тут за атмосферу.','Гума ще думає.','Премія за хаос буде?','У мене все під контролем.','Двигун просить пригод.','Паркомат мене боїться.','Мій навігатор фантазує.','Настрій: газ до підлоги.','Мені б спочатку права.','Хто замовив таксі?','Я водій вихідного дня.','У кого є запаска?','Головне — зберігати стиль.','Це мій робочий маршрут.','У мене абонемент у СТО.','Тримайте каву, їду!','О, яка гарна гума.','Без плану теж план!','Швидкість є, думки десь!','План бездоганний. Десь.','Тут усі за правилами. Ага.','Виїзд? Я так і задумав.','Я майже професіонал.'],
+  boost:['Турбо в чаті!','О, режим ракети!','Бензин із перчинкою!','Вітер відстає!','Хто натиснув швидку перемотку?'],
+  shield:['О, броньований тариф!','Бампер під охороною.','Тепер у шоломі?','Щит увімкнено!','Забронював захист.'],
+  giant:['Вау, велика машинка!','Потрібні ширші ворота.','Хто збільшив масштаб?','Паркувальне місце ×2.','Оце розмірчик!'],
+  item:['Опа, трофей!','Знайшов собі подарунок.','Безкоштовна комплектація!','Хто залишив бонус?','Підбір за акцією!'],
+  bombpass:['Посилка вже в тебе!','Гарячу картоплю передано.','Тримай, це не чай!','Кур’єр свою роботу зробив.','Доставка прямо в руки!','Пас із сюрпризом.'],
+  flagcap:['Прапор доїхав додому!','Доставили без пошти.','Відмітка на табло!','Захоплення за планом.','Прапору потрібне крісло!'],
+  henscore:['Курка припаркувалась!','Пернате таксі прибуло.','У курнику аншлаг!','Пастух на колесах!','Курку додому, будь ласка!'],
+  infection:['Вітання у зеленій команді!','Ой, змінив комплектацію!','Зелений — новий чорний.','Тепер інший тариф!','Зомбі-тюнінг активовано.'],
+  starpick:['Зірка в гаражі!','Опа, блискучий улов!','На червону доріжку!','Зірки самі не збираються.','Машинка із зірочкою!']
 };
-function memeState(){return G.meme||(G.meme={recent:[],family:{},last:-99,contact:-99,next:0,dash:null,near:null,nearSince:0,hp:null,low:false,roll:((Date.now()^0x9e3779b9)>>>0),reverseAt:null})}
+function memeState(){return G.meme||(G.meme={recent:[],family:{},last:-99,contact:-99,next:0,dash:null,near:null,nearSince:0,hp:null,low:false,roll:((Date.now()^0x9e3779b9)>>>0),reverseAt:null,ambientAt:10,spoken:new Set()})}
 function memeOn(){return !!(G&&G.state==='play'&&!G.online&&!G.auto&&!G.tut&&G.player&&!(typeof NET!=='undefined'&&NET.role))}
 function memeBot(c){return c&&G.cars.includes(c)&&!c.player&&c.alive&&!c.falling&&c.ai}
 function memeDist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
@@ -10455,10 +10693,29 @@ function memeWitness(at,range=13,skip=null){let best=null,d=range;for(const c of
 function memeRoll(m){m.roll=(Math.imul(m.roll,1664525)+1013904223)>>>0;return m.roll/4294967296}
 function memeSay(c,event,chance=.55){if(!memeOn()||!memeBot(c)||!MEME_LINES[event])return false;const m=memeState(),t=G.T;
   if(t<4||t-m.last<6.2||t-(m.family[event]??-99)<13||t-(c.sayT??-99)<8||!chance||memeRoll(m)>=chance)return false;
-  const pool=MEME_LINES[event].filter(v=>!m.recent.includes(v));
+  const pool=MEME_LINES[event].filter(v=>!m.recent.includes(v)&&!m.spoken.has(v));
   if(!pool.length)return false;
   const line=pool[Math.floor(memeRoll(m)*pool.length)];
   if(!say(c,line))return false;m.last=t;m.family[event]=t;m.recent.push(line);if(m.recent.length>18)m.recent.shift();return true
+}
+// Event actor has to be in the local action; use an actual nearby witness
+// when the human caused it. No off-screen commentary from distant bots.
+function memeAction(actor,event,chance=.7){
+  if(!memeOn()||!actor||memeDist(actor,G.player)>15||Math.abs((actor.y||0)-(G.player.y||0))>=3)return false;
+  const speaker=memeBot(actor)?actor:memeWitness(actor,12);
+  return !!(speaker&&memeDist(speaker,G.player)<17&&memeSay(speaker,event,chance));
+}
+function memeAmbient(m,p,t){
+  if(t<m.ambientAt)return false;
+  // Do not queue speech while other events play. Try a fresh line much later.
+  m.ambientAt=t+12+6*memeRoll(m);
+  if(p.air||p.falling||t-(G.sayG??-99)<8||t-m.last<8)return false;
+  let pool=G.cars.filter(c=>memeBot(c)&&!c.air&&memeDist(c,p)<13&&Math.abs((c.y||0)-(p.y||0))<2&&t-(c.sayT??-99)>=8);
+  if(!pool.length)return false;
+  pool.sort((a,b)=>(a.sayT??-99)-(b.sayT??-99));
+  const oldest=pool[0].sayT??-99;
+  pool=pool.filter(c=>(c.sayT??-99)<=oldest+.001);
+  return memeSay(pool[Math.floor(memeRoll(m)*pool.length)],'idle',.85)
 }
 function memeSoccerGoal(team,sc){
   if(!memeOn()||G.mode!=='soccer')return;
@@ -10500,6 +10757,7 @@ function memeStep(){if(!memeOn())return;const m=memeState(),p=G.player,t=G.T;if(
   }
   const hp=p.maxHp?p.hp/p.maxHp:1;
   if(G.mode==='derby'){if(hp<.37)m.low=true;else if(m.low&&hp>.67&&m.hp!==null&&hp-m.hp>.12){m.low=false;const w=memeWitness(p);if(w)memeSay(w,'comeback',.75)}}m.hp=hp;
+  memeAmbient(m,p,t);
   // A genuinely sustained side-by-side encounter, not an idle or distant player.
   if(t-m.contact<3||p.air||Math.hypot(p.vx,p.vz)<4){m.near=null;return}
   const w=memeWitness(p,5.5);
@@ -10509,7 +10767,9 @@ function memeStep(){if(!memeOn())return;const m=memeState(),p=G.player,t=G.T;if(
 }
 
 const bubbles=[];
-function say(c,txt,force){if(!c||!G||!G.cars.includes(c)||(c.player&&!force)||G.auto&&!window.__sayTest)return;const now=G.T;if((c.sayT??-9)>now-6||(G.sayG??-9)>now-3.8)return;c.sayT=G.sayG=now;
+function say(c,txt,force){if(!c||!G||!G.cars.includes(c)||(c.player&&!force)||G.auto&&!window.__sayTest)return;const now=G.T,local=memeOn()&&!c.player,m=local?memeState():null;
+  if((c.sayT??-9)>now-(local?8:6)||(G.sayG??-9)>now-(local?6.2:3.8)||m&&m.spoken.has(txt))return;
+  c.sayT=G.sayG=now;if(m)m.spoken.add(txt);
   const W=320,H=96,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.font='bold 40px Nunito,sans-serif';const tw=Math.min(W-30,x.measureText(txt).width+44);
   x.fillStyle='rgba(255,255,255,.95)';x.beginPath();const l=(W-tw)/2;x.moveTo(l+18,8);x.arcTo(l+tw,8,l+tw,70,18);x.arcTo(l+tw,70,l,70,18);x.lineTo(W/2+12,70);x.lineTo(W/2,90);x.lineTo(W/2-12,70);x.arcTo(l,70,l,8,18);x.arcTo(l,8,l+tw,8,18);x.fill();
   x.fillStyle='#2a2140';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,W/2,40,tw-20);
@@ -10557,6 +10817,7 @@ $('ghostBtn').onclick=e=>{e.stopPropagation();SFX.click();if(G&&G.state!=='end')
 function setTiny(c,on){if(!!c.tiny===on)return;if(on&&c.giant)setGiant(c,false);c.tiny=on;const k=on?.62:1/.62;c.hw*=k;c.hl*=k;c.m=on?c.spec.m*.55:c.spec.m;c.I=c.m*((2*c.hw)**2+(2*c.hl)**2)/12;c.gs=on?.62:1}
 // One active anomaly per arena. The HUD uses simulation time, including the warning.
 const ANOM={
+ blackout:['🌑 Темрява','Світло згасло! Фари й габарити увімкнено','Хто вимкнув світло?!'],
  ducks:['🦆 Качкозлива','З неба падають гумові качки','Кря!'],
  tiny:['🐜 Мікромобілі','Усі машини зменшились','Де мої колеса?!'],
  magnet:['🧲 Магніт','Усіх тягне до центру','Тримайтеся!'],
@@ -10568,6 +10829,7 @@ const ANOM={
  gold:['🪙 Золотий дощ','Лови монети, поки не зникли','Я багатий!']
 };
 function nextAnomaly(){
+ if(G.onlyBlackout82)return 'blackout';
  const count=G.cars.filter(c=>c.alive&&!c.falling).length;
  const options=Object.keys(ANOM).filter(k=>k!==G.lastAnomaly&&(k!=='ufo'||count>=3));
  return Object.hasOwn(ANOM,window.__ev)?window.__ev:pick(options)
@@ -10669,6 +10931,7 @@ function evStart(){
   flash(ANOM[kind][1],1.6,true);commAt=G.T;
   for(let i=0;i<3;i++)setTimeout(()=>{if(G===match&&G.ev===E)tone(700+i*180,.12,'square',.035,900+i*180)},i*120);
   const b=pick(alive.filter(c=>!c.player));if(b)setTimeout(()=>{if(G===match&&G.ev===E)say(b,ANOM[kind][2])},700);
+  if(kind==='blackout'){blackoutStart82(E);return}
   if(['popcorn','bubbles','disco','gold'].includes(kind)){fieldAnomaly(E);return}
   if(kind==='ducks'){
     E.dur=14;E.list=[];E.wave=0;
@@ -10735,7 +10998,7 @@ function evStep(dt,live){
     if(E.broke){E.g.position.y+=dt*3;E.pv.visible=false;if(T<E.dur-2)E.t=E.dur-2}else if(T>E.dur-2)E.g.position.y+=dt*6}
   if(E.kind==='ducks'&&E.wave<3&&T>=E.wave*2.7)E.rain();
   if(E.kind==='ducks'&&E.t>E.dur-1.2){const k=Math.max(.01,(E.dur-E.t)/1.2);for(const p of E.list)p.g.scale.setScalar(k)}
-  if(T>=E.dur){E.done=true;if(E.end)E.end();G.ev=null;G.evq={at:G.T+rnd(16,23)}}}
+  if(T>=E.dur){E.done=true;if(E.end)E.end();G.ev=null;G.evq={at:G.T+(G.onlyBlackout82?rnd(25,36):rnd(16,23))}}}
 // chickens: wander between the cars, run from them, burst into feathers when hit; a rare golden one pays coins
 function vcGeo(parts){let pos=[],nor=[],col=[];for(const [g0,c,m] of parts){const g=g0.index?g0.toNonIndexed():g0.clone();if(m)g.applyMatrix4(m);const P=g.attributes.position,N=g.attributes.normal,C=new THREE.Color(c);
   for(let i=0;i<P.count;i++){pos.push(P.getX(i),P.getY(i),P.getZ(i));nor.push(N.getX(i),N.getY(i),N.getZ(i));col.push(C.r,C.g,C.b)}}
@@ -10867,6 +11130,7 @@ function carFree(x,z){const S=MP;if(mapEdge(S.map,S.k,x,z)<1.4)return false;for(
 function henHerd(h,P){if(P.gx==null)return [P.x,P.z];const front=(h.x-P.gx)*-P.s,lat=Math.abs(h.z-P.gz),zh=P.rect[3]-P.gz;if(front<.2&&lat>zh-.3)return [P.gx-P.s*2.6,P.gz+Math.sign(h.z-P.gz)*(zh+2.4)];if(front<.2||lat<1.3+front*.45)return [P.hx,P.hz];return [P.gx-P.s*Math.max(2.6,Math.min(6,front*.7)),P.gz]}
 function penScore(P,pts,h){const k=h.guide;if(k&&k.team===P.t&&G.T-h.guideAt<6){k.caught+=pts;k.hCount++;k.hs=k.caught}
   for(let i=0;i<10;i++)spawn(featherGeo,featherM,P.x,.8,P.z,rnd(-2,2),rnd(3,5),rnd(-2,2),1.2,{g:-4});confetti(P.x,P.z,TEAMC[P.t]);
+  if(k)memeAction(k,'henscore',.8);else if(G.player&&Math.hypot(G.player.x-P.x,G.player.z-P.z)<13)memeAction(G.player,'henscore',.6);
   const me=G.player&&P.t===G.player.team;SFXH.cluck(!me);if(me){SFX.coin();flash(`🐔 +${pts} у курник!${h.gold?' Золота!':''}`,.8,true)}else feed(`Червоні загнали курку (${G.hsc[1]})`);
   comm(me?pick(['Курка вдома!','Ще одна в курнику!','Пастух року!']):pick(['Червоні не дрімають!','Ще курка суперникам!']))}
 function henHit(h,c,sp){h.dead=true;h.rT=8;h.g.visible=false;const near=c.player||(G.player&&Math.hypot(G.player.x-h.x,G.player.z-h.z)<14);SFXH.cluck(!near);
@@ -11106,6 +11370,7 @@ function bombTouch(A,B){const h=G.holder;if(!h||G.state!=='play')return;
   let to=null;if(A===h)to=B;else if(B===h)to=A;if(!to||h.passCd>0||!to.alive||to.falling)return;
   G.holder=to;to.passCd=.7;h.passCd=.3;G.bomb.parent&&G.bomb.parent.remove(G.bomb);to.v.body.add(G.bomb);G.bomb.position.set(0,to.v.top+.45,0);
   h.bombBoost=1;to.bombBoost=1.12;to.ai.target=null;
+  memeAction(h,'bombpass',.8);
   if(to.player||h.player)SFX.pass();if(to.player){flash('Бомба в тебе!',.8,true);buzz(40)}
 }
 // Offline Bomb uses a fair draw between rounds, never a repeated automatic
@@ -11186,7 +11451,7 @@ function starsStep(dt,live){const L=G.starL;if(live){G.starT-=dt;if(G.starT<=0&&
     if(s.y<=.75&&(mapEdge(MP.map,G.R/R0,s.x,s.z)<.8||(MP.map==='ztown'&&(zIn(s.x,s.z,.75)||driveRoom(MP,s.x,s.z,null,true)<.8)))){const p=randomSpot();if(p){s.x=p[0];s.z=p[1];s.y=7;s.vx=s.vz=0}}
     s.g.position.set(s.x,s.y+Math.sin(G.T*3+s.ph)*.12,s.z);s.m.rotation.y+=dt*3;
     if(!live||s.cd>0||s.y>1.6)continue;
-    for(const c of G.cars){if(!c.alive||c.falling||c.y>1)continue;if(Math.hypot(c.x-s.x,c.z-s.z)<c.hl*.7+.8){c.hs++;scene.remove(s.g);L.splice(i,1);
+    for(const c of G.cars){if(!c.alive||c.falling||c.y>1)continue;if(Math.hypot(c.x-s.x,c.z-s.z)<c.hl*.7+.8){c.hs++;memeAction(c,'starpick',.6);scene.remove(s.g);L.splice(i,1);
       if(c.player){SFX.coin();buzz(15)}for(let k=0;k<8;k++)spawn(pGeo.cube,pMat.spark,s.x,1,s.z,rnd(-4,4),rnd(3,6),rnd(-4,4),.4);break}}}
   if(live){G.time-=dt;const lead=G.cars.reduce((a,b)=>b.hs>a.hs?b:a);if(lead.hs>=G.goal||G.time<=0){G.time=Math.max(0,G.time);finish(G.cars.slice().sort((a,b)=>b.hs-a.hs)[0]===G.player)}}}
 function freeRespawn(c){
@@ -11339,7 +11604,7 @@ function flagInit(){let A,B;if(MP.map==='grave'){A=[0,-31];B=[0,31]}else if(MP.m
         else if(!G.flags.some(o=>o.carrier===c)){f.carrier=c;f.home=false;feed(`${c.name} схопив прапор!`);if(c.player){flash('Вези прапор на базу!',.9);SFX.coin();buzz(20)}else if(f.t===0)flash('Наш прапор вкрали!',.8,true)}
         break}}
     for(const f of G.flags){const c=f.carrier;if(!c)continue;const b=G.bases[c.team],own=G.flags[c.team];
-      if(own.home&&(MP.map!=='ztown'||(!c.air&&c.y<.8))&&Math.hypot(c.x-b.x,c.z-b.z)<2.8){G.fs[c.team]++;c.caps++;c.hs=c.caps;home(f);feed(`${c.name} приніс прапор!`);flash(c.team===0?`Очко синім! ${G.fs[0]}:${G.fs[1]}`:`Очко червоним ${G.fs[0]}:${G.fs[1]}`,1.1,c.team!==0);
+      if(own.home&&(MP.map!=='ztown'||(!c.air&&c.y<.8))&&Math.hypot(c.x-b.x,c.z-b.z)<2.8){G.fs[c.team]++;c.caps++;c.hs=c.caps;memeAction(c,'flagcap',.85);home(f);feed(`${c.name} приніс прапор!`);flash(c.team===0?`Очко синім! ${G.fs[0]}:${G.fs[1]}`:`Очко червоним ${G.fs[0]}:${G.fs[1]}`,1.1,c.team!==0);
         if(c.team===0){SFX.goal();confetti(b.x,b.z,TEAMC[0])}}}
     if(G.fs[0]>=G.goal||G.fs[1]>=G.goal||G.time<=0){G.time=Math.max(0,G.time);const [a,b]=G.fs,res=a>b?1:a<b?-1:0,p=G.player;
       xEnd(res>0,res>0?'Перемога синіх!':res<0?'Перемога червоних':'Нічия',`Рахунок ${a} : ${b}`,[[res>0?'Перемога':res===0?'Нічия':'Участь',res>0?60:res===0?25:10],[`Твої прапори: ${p.caps}`,p.caps*20],[`Скинуто суперників: ${p.kos}`,p.kos*5]])}};
@@ -11361,7 +11626,7 @@ function flagInit(){let A,B;if(MP.map==='grave'){A=[0,-31];B=[0,31]}else if(MP.m
 const ZCOL=0x7ad84a;
 function zomInit(){G.time=60;const bots=G.cars.filter(c=>!c.player);const z0=pick(bots);
   for(const c of G.cars){c.hs=0;c.zombie=false;c.inf=0;c.b0=c.boost}
-  const infect=(c,by)=>{if(c.zombie)return;c.zombie=true;c.zt=G.T+(by?2:3.5);c.col=ZCOL;c.v.paint.color.setHex(ZCOL);c.boost=c.b0*(by?.92:1.08);
+  const infect=(c,by)=>{if(c.zombie)return;c.zombie=true;if(by&&G.player)memeAction(c,'infection',.8);c.zt=G.T+(by?2:3.5);c.col=ZCOL;c.v.paint.color.setHex(ZCOL);c.boost=c.b0*(by?.92:1.08);
     const gl=new THREE.Sprite(glowMat(0x7aff4a));gl.scale.set(c.hw*4,c.hw*4,1);gl.position.y=.4;c.g.add(gl);c.zgl=gl;
     for(let i=0;i<14;i++)spawn(pGeo.cube,pMat.spark,c.x,1,c.z,rnd(-4,4),rnd(3,7),rnd(-4,4),.5);
     if(by){by.inf++;by.zt=G.T+4;feed(`${by.name} заразив ${c.name}`)}
@@ -11525,8 +11790,8 @@ function localCarReady(){
   toast('Завантажується 3D-модель авто. Спробуй ще раз за мить.');
   return false
 }
-function playSelectedMatch(){if(!G&&!localCarReady())return;save.mode=selectedMatchMode();startMatch(save.mode)}
-$('play').onclick=()=>{SFX.click();if(!localCarReady())return;if(!save.tut){tutNext=true;startMatch('derby',false,'crater');return}playSelectedMatch()};
+function playSelectedMatch(){if(mapLoading84||!G&&!localCarReady())return;save.mode=selectedMatchMode();loadMatch84(save.mode)}
+$('play').onclick=()=>{SFX.click();if(!localCarReady())return;if(!save.tut){tutNext=true;loadMatch84('derby',false,'crater');return}playSelectedMatch()};
 $('skipIntro').onclick=()=>{if(save.tut||!localCarReady())return;SFX.click();save.tut=1;tutNext=false;persist();playSelectedMatch()};
 $('toGarage').onclick=()=>{SFX.click();gSel=save.sel;gTab=CAR[save.sel].cls;ui('garage')};
 // ---------- daily quests ----------
@@ -12902,7 +13167,7 @@ $('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').on
 $('toPass').onclick=()=>{SFX.click();renderPass();open('mPass')};$('psClose').onclick=()=>{SFX.click();close('mPass')};
 $('psList').onclick=e=>{const b=e.target.closest('button');if(b)claimTier(+b.dataset.i)};
 $('sTg').onclick=e=>{if(TG&&TG.openTelegramLink){e.preventDefault();try{TG.openTelegramLink('https://t.me/Lexar_ko')}catch(_){location.href='https://t.me/Lexar_ko'}}};
-$('sTut').onclick=()=>{SFX.click();if(!G&&!localCarReady())return;close('mSettings');tutNext=true;startMatch('derby',false,'crater')};
+$('sTut').onclick=()=>{SFX.click();if(!G&&!localCarReady())return;close('mSettings');tutNext=true;loadMatch84('derby',false,'crater')};
 $('toSettings').onclick=()=>{SFX.click();renderSettings();open('mSettings')};
 
 let gSel='bolt',gTab='light';
@@ -13019,8 +13284,6 @@ function applyGfx(){if(show.visible)setStudioLighting(true);PR=PRcap();PRfail=99
   clearSkids();if(showCar){const id=showId,col=showCol;showId=null;setShowCar(id,col)}}
 $('sClose').onclick=()=>close('mSettings');
 $('sNick').oninput=e=>{save.nick=e.target.value.trim().slice(0,12);persist()};$('sNick').onblur=e=>{if(!save.nick){save.nick='Гравець';persist()}e.target.value=save.nick};
-$('sDev').onclick=()=>{save.owned=CARS.map(c=>c.id);save.modes=Object.keys(MODES);save.coins=Math.max(save.coins,99999);persist();showCoins();SFX.coin();toast('Відкрито всі машинки й режими, 99 999 монет')};
-$('sBonus').onclick=()=>{save.coins+=1000;persist();showCoins();SFX.coin();toast('+1000 монет для тесту')};
 $('sReset').onclick=()=>confirmBox('Скинути прогрес?','Машинки, режими і монети повернуться до початкових.','Скинути',()=>{const snd=save.sound;save=Object.assign({},DEF,{paint:{},owned:['bolt'],modes:['derby'],sound:snd});persist();close('mSettings');renderHome()});
 
 function pause(){
@@ -13031,10 +13294,10 @@ $('pResume').onclick=()=>{close('mPause');musicDuck(false);if(G?.state==='pause'
 $('pRestart').onclick=()=>{
   if(!G||G.online)return;
   const {mk,map,tut}=G;
-  close('mPause');musicDuck(false);tutNext=!!tut;startMatch(mk,false,map)
+  close('mPause');musicDuck(false);tutNext=!!tut;loadMatch84(mk,false,map)
 };
 $('pExit').onclick=()=>{close('mPause');musicDuck(false);ui('home')};
-$('eAgain').onclick=()=>{SFX.click();if(G?.tut?.first&&!G.online){playSelectedMatch();return}startMatch(G?G.mk:save.mode)};
+$('eAgain').onclick=()=>{SFX.click();if(G?.tut?.first&&!G.online){playSelectedMatch();return}loadMatch84(G?G.mk:save.mode)};
 $('eMenu').onclick=()=>{SFX.click();close('mEnd');ui('home')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&['play','count','goal'].includes(G.state))pause();last=performance.now();perf.n=perf.t=perf.good=perf.bad=perf.slow=0});
 
@@ -13415,6 +13678,7 @@ function hud(dt=1/60){
 let last=performance.now(),acc=0;const H=1/120;
 function frame(now){
   requestAnimationFrame(frame);
+  if(mapLoading84){last=now;return}
   if(save.cap===1&&now-last<31)return;
   const elapsed=(now-last)/1000,dt=Math.min(.1,elapsed);last=now;
   const resized79=flushResize79();
@@ -13674,7 +13938,83 @@ function carLODRender(draw){
  }finally{for(let i=0;i<swaps.length;i++)swaps[i].geometry=geos[i];swaps.length=geos.length=0}
 }
 
-function renderFX(){return carCullRender(()=>carLODRender(renderSceneFX))}
+// Temporary visual blackout. Existing weather and baked shadows remain
+// intact because base lighting is restored after every rendered frame.
+// The lamps use the game's existing inexpensive roadLight geometry.
+function blackoutStart82(E){
+ E.dur=14;E.cars=new Map();
+ E.head=glowMat(0xffeed3);E.tail=glowMat(0xff303c);
+ for(const m of [E.head,E.tail]){m.toneMapped=false;m.opacity=.9}
+ E.end=()=>blackoutEnd82(E);
+}
+function blackoutAttach82(E,c){
+ const v=c.v,w=WXS?.beams?.find(q=>q.c===c),b=w?.b||roadLight(v);
+ const oldBeam={material:b.material,visible:b.visible,scale:b.scale.clone()};
+ b.material=b.material.clone();b.material.opacity=.72;b.material.toneMapped=false;
+ const q={c,v,b,own:!w,oldBeam,lights:[],created:[],popup:v.popup?{x:v.popup.hinge.rotation.x,visible:v.popup.halos.visible}:null};
+ let heads=0,tails=0;
+ c.g.traverse(o=>{
+  if(!o.isSprite)return;
+  const front=o.material===GLOW.head,back=o.material===GLOW.tail;
+  if(!front&&!back)return;
+  if(front)heads++;else tails++;
+  q.lights.push({o,material:o.material,scale:o.scale.clone(),visible:o.visible,front});
+  o.material=front?E.head:E.tail
+ });
+ // Some imported models use built-in emissive geometry without a halo
+ // (e.g. the Shelby tails). Use their original GLB anchor, or a conservative
+ // fallback on the corners of the body if no anchor was supplied.
+ const add=(front)=>{
+  const glows=(GLB[v.id]?.glows||[]).filter(g=>g.kind===(front?'head':'tail'));
+  const pts=glows.length>=2?glows.map(g=>g.pos):[-1,1].map(s=>new THREE.Vector3(s*v.hw*.66,Math.max(.32,v.top*.39),(front?1:-1)*(v.hl-.055)));
+  for(const p of pts.slice(0,4)){const o=new THREE.Sprite(front?E.head:E.tail);o.position.copy(p);o.scale.setScalar(front?.43:.34);v.body.add(o);q.created.push({o,scale:o.scale.clone(),front})}
+ };
+ if(heads<2&&!v.popup)add(true);
+ if(tails<2)add(false);
+ E.cars.set(c,q);return q
+}
+function blackoutEnd82(E){
+ if(E.ended82)return;E.ended82=true;
+ for(const q of E.cars?.values()||[]){
+  const {v,b,oldBeam}=q;
+  b.material.dispose();b.material=oldBeam.material;b.visible=oldBeam.visible;b.scale.copy(oldBeam.scale);
+  if(q.own)b.parent?.remove(b);
+  for(const l of q.lights){l.o.material=l.material;l.o.scale.copy(l.scale);l.o.visible=l.visible}
+  for(const l of q.created)l.o.parent?.remove(l.o);
+  if(v.popup&&q.popup){v.popup.hinge.rotation.x=q.popup.x;v.popup.halos.visible=q.popup.visible}
+ }
+ E.cars?.clear();E.head?.dispose();E.tail?.dispose();
+ document.body.classList.remove('blackout82')
+}
+function blackoutStrength82(E){const k=clamp(Math.min(E.t/.72,(E.dur-E.t)/.9),0,1);return k*k*(3-2*k)}
+function blackoutDraw82(draw){
+ const E=G?.ev;
+ if(!E||E.kind!=='blackout'||E.done||E.ended82)return draw();
+ const k=blackoutStrength82(E),lerp=(a,b)=>a+(b-a)*k;
+ document.body.classList.toggle('blackout82',k>.35);
+ E.head.opacity=lerp(.24,.98);E.tail.opacity=lerp(.18,.92);
+ for(const c of G.cars){
+  const q=E.cars.get(c)||blackoutAttach82(E,c),alive=c.alive&&!c.falling&&!c.wreck;
+  if(q.v.popup&&alive)liftLights(q.v,Math.min(1,k*1.35));
+  q.b.visible=alive&&!c.air&&k>.02&&(!q.v.popup||k>.58);q.b.material.opacity=.9*k;
+  for(const l of q.lights){l.o.visible=alive&&l.visible;l.o.scale.copy(l.scale).multiplyScalar(lerp(1,l.front?2.0:1.75))}
+  for(const l of q.created){l.o.visible=alive&&k>.02;l.o.scale.copy(l.scale).multiplyScalar(lerp(.65,1.3))}
+ }
+ // Reduce sky, direct light and reflections gradually. Keep a minimum of
+ // soft ambient so walls/pits remain readable even on pre-existing night maps.
+ const base={hemi:hemi.intensity,sun:sun.intensity,static:sunS.intensity,fill:toyFill76.intensity,exposure:renderer.toneMappingExposure,bloom:FX.comp.uniforms.bloom.value};
+ try{
+  hemi.intensity=lerp(base.hemi,Math.max(.025,base.hemi*.085));sun.intensity=base.sun*lerp(1,.038);sunS.intensity=base.static*lerp(1,.038);toyFill76.intensity=base.fill*lerp(1,.07);
+  renderer.toneMappingExposure=base.exposure*lerp(1,.31);
+  FX.comp.uniforms.bloom.value=lerp(base.bloom,Math.min(.22,base.bloom));
+  return draw();
+ }finally{
+  hemi.intensity=base.hemi;sun.intensity=base.sun;sunS.intensity=base.static;toyFill76.intensity=base.fill;
+  renderer.toneMappingExposure=base.exposure;FX.comp.uniforms.bloom.value=base.bloom
+ }
+}
+
+function renderFX(){return blackoutDraw82(()=>carCullRender(()=>carLODRender(renderSceneFX)))}
 function renderSceneFX(){if(!mapGroups.toys.visible&&sunS.shadow.needsUpdate&&renderer.shadowMap.enabled&&sunS.castShadow){try{scene.updateMatrixWorld();renderer.shadowMap.render([sunS],scene,bakeCam)}catch(e){console.warn(e)}sunS.shadow.needsUpdate=false}
 // The default framebuffer has native edge antialiasing. Keep arena grading out of the studio.
 if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}
@@ -13763,7 +14103,7 @@ const TGU=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user||null;
 const CS=TGU&&tgv('6.9')&&TG.CloudStorage&&typeof TG.CloudStorage.getItems==='function'&&typeof TG.CloudStorage.setItem==='function'?TG.CloudStorage:null;
 const LOCAL_ONLY=['gfx','fps','sound','cts','sh','fx','res','cap','det','ctl','joyFix','vib','eng','cloudKnown','cloudOwner'];
 const cloud={state:CS?'load':'off',last:null,busy:false,loaded:false,remote:null,conflict:null,retryAt:0,lastSync:0,initialBody:null};
-function cloudBody(o=save){const out={};for(const k of Object.keys(o).sort())if(!LOCAL_ONLY.includes(k)&&!['__proto__','constructor','prototype'].includes(k))out[k]=o[k];return JSON.stringify(out)}
+function cloudBody(o=devSave82||save){const out={};for(const k of Object.keys(o).sort())if(!LOCAL_ONLY.includes(k)&&!['__proto__','constructor','prototype'].includes(k))out[k]=o[k];return JSON.stringify(out)}
 // Timeout also covers older clients that never call their callback.
 function csCall(call){return new Promise((res,rej)=>{const timeout=setTimeout(()=>rej(Error('CloudStorage timeout')),9000);try{call((e,v)=>{clearTimeout(timeout);e?rej(e):res(v)})}catch(e){clearTimeout(timeout);rej(e)}})}
 const csGet=async keys=>(await csCall(cb=>CS.getItems(keys,cb)))||{};
@@ -13812,7 +14152,7 @@ function cloudTrack(){if(!TGU||cloudTrackBody===null)return;const b=cloudBody();
 function cloudEqual(c,b){return !!c&&cloudBody(c)===b}
 function cloudPause(meta,c){cloud.conflict={meta,save:c};cloudSetState('conflict')}
 async function cloudLoad(){
-  if(!CS||cloud.busy)return;cloud.busy=true;const start=cloudBody();if(cloud.initialBody===null)cloud.initialBody=start;cloudSetState('load');
+  if(devSave82||!CS||cloud.busy)return;cloud.busy=true;const start=cloudBody();if(cloud.initialBody===null)cloud.initialBody=start;cloudSetState('load');
   try{const meta=await cloudMeta(),c=await cloudRead(meta);const current=cloudBody();
     // Legacy/new installation: use previous latest-save semantics when no
     // revision is known. After a successful sync, divergent revisions require
@@ -13835,7 +14175,7 @@ async function cloudLoad(){
 }
 async function cloudRemove(keys){if(keys.length&&typeof CS.removeItems==='function')try{await csCall(cb=>CS.removeItems(keys,cb))}catch(e){console.warn('cloud cleanup',e)}}
 async function cloudPush(body){
-  if(cloud.busy||!cloud.loaded)return;cloud.busy=true;cloudSetState('saving');let draft=null,committed=false,attemptCommit=false;
+  if(devSave82||cloud.busy||!cloud.loaded)return;cloud.busy=true;cloudSetState('saving');let draft=null,committed=false,attemptCommit=false;
   try{
     const remote=await cloudMeta();if(cloudTag(remote)!==cloudTag(cloud.remote)){const c=await cloudRead(remote);if(c&&cloudEqual(c,body)){cloud.remote=remote;cloud.last=body;cloud.lastSync=remote.t;save.cloudKnown=remote.tag;persist();cloudSetState('ok');return}cloudPause(remote,c);return}
     // Each upload has unique chunk keys. Publish its small manifest LAST. A
@@ -13853,12 +14193,12 @@ async function cloudPush(body){
   }catch(e){cloud.retryAt=Date.now()+12000;cloudSetState('err');console.warn('cloud save',e)}
   finally{if(draft&&!committed&&!attemptCommit)await cloudRemove(cloudKeys(draft));cloud.busy=false;renderAccountCards()}
 }
-function cloudTick(force=false){if(!CS||cloud.busy||cloud.state==='conflict'||(!force&&Date.now()<cloud.retryAt))return;
+function cloudTick(force=false){if(devSave82||!CS||cloud.busy||cloud.state==='conflict'||(!force&&Date.now()<cloud.retryAt))return;
   // An unsuccessful read is not an empty cloud. Re-read before any write.
   if(!cloud.loaded||cloud.state==='err'){cloudLoad();return}
   const b=cloudBody();if(b!==cloud.last){cloudPush(b);return}if(force)cloudLoad();
 }
-async function cloudResolve(useRemote){const pending=cloud.conflict;if(!pending||G||cloud.busy)return;cloud.busy=true;
+async function cloudResolve(useRemote){const pending=cloud.conflict;if(devSave82||!pending||G||cloud.busy)return;cloud.busy=true;
   try{const latest=await cloudMeta();if(cloudTag(latest)!==cloudTag(pending.meta)){cloudPause(latest,await cloudRead(latest));return}
     // The chosen cloud revision is still current. Preserve a local snapshot
     // before replacing it. No change if the backup cannot be stored.
@@ -13926,7 +14266,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnlin
 {const s=$('mSettings').querySelector('h2');s.insertAdjacentHTML('afterend','<div class="acc" id="sAcc"></div>')}
 
 function oStatus(t){$('oStatus').textContent=t||''}
-function openOnline(){renderOnline();open('mOnline')}
+function openOnline(){if(devSave82){toast('Онлайн недоступний у пісочниці');return}renderOnline();open('mOnline')}
 function renderOnline(){
   const inRoom=NET.role&&NET.phase;$('oMenu').classList.toggle('hide',!!inRoom);$('oLobby').classList.toggle('hide',!inRoom);
   $('oClose').textContent=inRoom?'Вийти з кімнати':busy?'Скасувати пошук':'Закрити';
@@ -13995,7 +14335,7 @@ const noTxt={full:'Кімната заповнена',started:'Гра вже й�
 let busy=false,onlineMode=null,activeOp=null;
 function busyUI(on){busy=on;for(const id of ['oQuick','oCreate','oJoin','oModeSelect','oCode','oProfile'])$(id).disabled=on;$('oClose').textContent=on?'Скасувати пошук':NET.role?'Вийти з кімнати':'Закрити'}
 function cancelBusy(){const op=activeOp;if(!op)return;activeOp=null;for(const p of op.peers)try{p.destroy()}catch(_){}busyUI(false);oStatus('')}
-async function withBusy(msg,fn){if(busy||NET.role)return;const op={peers:new Set(),check(){if(activeOp!==this)throw {type:'cancelled'}},async peer(id){const p=await newPeer(id);if(activeOp!==this){try{p.destroy()}catch(_){}throw {type:'cancelled'}}this.peers.add(p);return p}};activeOp=op;busyUI(true);oStatus(msg);
+async function withBusy(msg,fn){if(devSave82||busy||NET.role)return;const op={peers:new Set(),check(){if(activeOp!==this)throw {type:'cancelled'}},async peer(id){const p=await newPeer(id);if(activeOp!==this){try{p.destroy()}catch(_){}throw {type:'cancelled'}}this.peers.add(p);return p}};activeOp=op;busyUI(true);oStatus(msg);
   try{await fn(op)}catch(e){if(activeOp===op){console.warn(e);oStatus(netErr(e));netReset()}}finally{for(const p of op.peers)if(p!==NET.peer)try{p.destroy()}catch(_){}if(activeOp===op){activeOp=null;busyUI(false)}}}
 
 
@@ -15919,6 +16259,190 @@ bakeShadows();
 $('load').remove();
 ui('home');
 try{applyGfx()}catch(e){console.warn(e)}
+// Device-local access convenience for a static game, not server authentication.
+const DEV_HASH82='5fda123ea34ba7c33446ef3ef472889536a6118b037d25f95e22b71aa729397d',DEV_LOCAL82='pc_dev_access_v1';
+let devUnlocked82=false,devTaps82=0,devTapAt82=0,devPaused82=null,devSerial82=0;
+try{devUnlocked82=localStorage.getItem(DEV_LOCAL82)===DEV_HASH82}catch(e){}
+function devRefresh82(){
+  $('sDev').hidden=!devUnlocked82;
+  $('devHud82').hidden=!devSave82||screen!=='hud';
+}
+async function devUnlock82(key){
+  if(typeof key!=='string'||key.length<20||key.length>100||!crypto.subtle)return false;
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key.trim()));
+  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  if(hash!==DEV_HASH82)return false;
+  devUnlocked82=true;try{localStorage.setItem(DEV_LOCAL82,DEV_HASH82)}catch(e){}
+  devRefresh82();return true
+}
+function devOptions82(id,entries,selected){
+  const el=$(id);el.replaceChildren();for(const [v,n] of entries){const o=new Option(n,v);el.add(o)}
+  if(entries.some(([v])=>v===selected))el.value=selected
+}
+function devMaps82(){
+  const mk=$('devMode82').value,map=$('devMap82').value||save.map;
+  const keys=mk==='zombie'?ZKEYS:mk==='hens'?HENMAPS:mk==='weekly'&&WK.id==='lowg'?['moon']:['soccer','bomb'].includes(mk)?[]:MAPKEYS;
+  devOptions82('devMap82',keys.length?keys.map(k=>[k,(MAPS[k]||ZMAPS[k]||{}).n||k]):[['','Арена режиму']],map)
+}
+function devStatus82(msg){$('devStatus82').textContent=msg}
+function devLive82(){return !!(devSave82&&G&&!G.auto&&!G.online&&!RP.play&&(G.state==='play'||G.state==='count'||G.state==='pause'&&['play','count'].includes(G.prev)))}
+function devBots82(){return devLive82()&&G.mk==='derby'&&!G.ev&&!G.evq?.kind}
+function devRefreshPanel82(){
+  $('devStatus82').textContent=devSave82?'Пісочниця · прогрес і монети не зберігаються':'Лише офлайн · окрема тимчасова копія профілю';
+  $('devExit82').hidden=!devSave82;
+  $('devLive82').hidden=!devLive82();
+  $('devBotsLive82').hidden=!devBots82();
+  const normal=devLive82()&&G.mode==='derby'&&!G.chk&&MP;
+  $('devAnomalyWrap82').hidden=!devLive82()||(!normal&&!Object.hasOwn(ANOM,'blackout'));
+  if(devLive82()){const sel=$('devAnom82');for(const opt of sel.options)opt.disabled=!normal&&opt.value!=='blackout';if(sel.selectedOptions[0]?.disabled)sel.value='blackout'}
+  $('devInv82').textContent='Невразливість HP: '+(G?.devInv82?'увімк.':'вимк.');$('devHp82').textContent=devLive82()?'Гравців: '+G.cars.length+' · HP: '+Math.ceil(G.player.hp)+' / '+G.player.maxHp:'';
+}
+function devOpen82(){
+  if(!devUnlocked82)return;
+  if(NET.role||busy||cloud.busy){toast('Зачекай завершення синхронізації або вийди з онлайн-кімнати');return}
+  if(G&&!devSave82&&!G.auto){toast('Відкрий меню розробника з головного меню');return}
+  if(devSave82&&G&&['play','count','goal'].includes(G.state)){devPaused82=G;G.prev=G.state;G.state='pause';resetControls()}
+  close('mSettings');
+  devOptions82('devMode82',Object.entries(MODES).filter(([id])=>RACE_ENABLED||id!=='race').map(([id,m])=>[id,m.em+' '+m.n]),G?.mk||save.mode);
+  devMaps82();if(G?.map&&Array.from($('devMap82').options).some(o=>o.value===G.map))$('devMap82').value=G.map;
+  devOptions82('devCar82',CARS.map(c=>[c.id,c.n||c.name||c.id]),save.sel);
+  $('devCount82').value=String(G&&!G.auto?Math.max(1,G.cars.length-1):Math.max(1,Math.min(7,save.bots)));
+  devOptions82('devAnom82',Object.entries(ANOM).map(([id,a])=>[id,a[0]]),G?.ev?.kind);
+  devRefreshPanel82();open('mDev82')
+}
+function devResume82(){close('mDev82');if(devPaused82&&G===devPaused82&&G.state==='pause'){G.state=G.prev;resetControls();last=performance.now()}devPaused82=null}
+function devStart82(){
+  if(!devUnlocked82||NET.role||busy||cloud.busy)return devStatus82('Заверши онлайн або синхронізацію');
+  const car=$('devCar82').value,mk=$('devMode82').value,map=$('devMap82').value;
+  if(!readyCar(car)){wakeCarWork();return devStatus82('Модель ще завантажується. Спробуй за кілька секунд.')}
+  if(!devSave82){devSave82=save;save=JSON.parse(JSON.stringify(save));save.owned=CARS.map(c=>c.id);save.modes=Object.keys(MODES);save.coins=99999;save.tut=1}
+  save.sel=car;save.mode=mk;save.map=map||save.map;save.bots=clamp(+$('devCount82').value||1,1,7);if(mk==='soccer')save.team=clamp(Math.round((save.bots+1)/2),2,3);
+  tutNext=false;devPaused82=null;close('mDev82');loadMatch84(mk,false,map,devRefresh82)
+}
+function devEnd82(){
+  if(!devSave82){close('mDev82');return}
+  devPaused82=null;
+  close('mDev82');closeAll();clearMatch();rpReset();
+  save=devSave82;devSave82=null;musicDuck(false);tutNext=false;ui('home');devRefresh82()
+}
+function devAct82(fn){
+  if(!devUnlocked82||!devLive82())return;
+  devRefreshPanel82();fn();$('devHp82').textContent='Гравців: '+G.cars.length+' · HP: '+Math.ceil(G.player.hp)+' / '+G.player.maxHp
+}
+function devCleanEvent82(){
+  if(G.ev){const E=G.ev;if(!E.done){E.done=true;if(E.end)E.end()}G.ev=null}
+  G.evq=null
+}
+function devSpawn82(){
+  if(!devBots82())return;if(G.cars.length>=8)return devStatus82('Не більше 8 машин');
+  let s=null;for(let i=0;i<32&&!s;i++){const q=randomSpot();if(q&&driveRoom(MP,q[0],q[1],null,true)>3&&G.cars.every(c=>Math.hypot(c.x-q[0],c.z-q[1])>5))s=q}
+  if(!s)return devStatus82('Немає безпечного місця для бота');
+  const id=pickReadyBot(),k=100+(++devSerial82),c=newCar(id,pick(PAINTS),'Тест '+devSerial82,false,k,k);
+  place(c,s[0],s[1]);G.cars.push(c);rpReset();updateCarVisual(c,0)
+}
+function devRemove82(){
+  if(!devBots82()||G.cars.length<=2)return;
+  const c=G.cars.slice(1).reverse().find(c=>c.alive&&!c.falling&&!c.wreck);if(!c)return;
+  const before=gpuResources([scene]);scene.remove(c.g);G.cars.splice(G.cars.indexOf(c),1);
+  for(const a of G.cars){if(a.ai?.target===c)a.ai.target=null;if(a.hitBy===c)a.hitBy=null}rpReset();gpuRelease(before);
+}
+$('devMode82').onchange=devMaps82;
+$('sDev').onclick=devOpen82;
+$('sBonus').remove();
+$('devHud82').onclick=devOpen82;
+$('devClose82').onclick=devResume82;
+$('devExit82').onclick=devEnd82;
+$('devStart82').onclick=devStart82;
+$('devLock82').onclick=()=>{devEnd82();devUnlocked82=false;try{localStorage.removeItem(DEV_LOCAL82)}catch(e){}devRefresh82();toast('Меню розробника заблоковано')};
+$('devAdd82').onclick=()=>devAct82(devSpawn82);
+$('devRemove82').onclick=()=>devAct82(devRemove82);
+$('devForce82').onclick=()=>devAct82(()=>{const kind=$('devAnom82').value;if(kind!=='blackout'&&(G.mode!=='derby'||G.chk||!MP))return;if(!Object.hasOwn(ANOM,kind)||G.cars.filter(c=>c.alive&&!c.falling).length<2)return;devCleanEvent82();G.evq={kind,at:G.T};evStart()});
+$('devStop82').onclick=()=>devAct82(devCleanEvent82);
+$('devInv82').onclick=()=>devAct82(()=>{G.devInv82=!G.devInv82;$('devInv82').textContent='Невразливість HP: '+(G.devInv82?'увімк.':'вимк.');devStatus82(G.devInv82?'Пошкодження HP вимкнені. Падіння з арени працюють.':'Пошкодження HP увімкнені')});
+$('devHeal82').onclick=()=>devAct82(()=>{if(G.player.alive&&!G.player.falling){G.player.hp=G.player.maxHp;undent(G.player)}});
+$('devShield82').onclick=()=>devAct82(()=>{G.player.shieldT=20});
+$('devBoost82').onclick=()=>devAct82(()=>{G.player.boostT=15;G.player.dashCd=0;G.player.abCd=0});
+$('devItemGo82').onclick=()=>devAct82(()=>{const c=G.player;if(c.alive&&!c.falling)takePick(c,{kind:$('devItem82').value,x:c.x,z:c.z})});
+$('devFinish82').onclick=()=>{if(devLive82()){devResume82();finish(true)}};
+document.querySelector('#mSettings .vno').parentElement.addEventListener('click',async()=>{
+  if(Date.now()-devTapAt82>8000)devTaps82=0;devTapAt82=Date.now();
+  if(++devTaps82<5)return;devTaps82=0;
+  if(devUnlocked82)return devOpen82();
+  $('devKey82').value='';$('devKeyStatus82').textContent='';open('mDevKey82');$('devKey82').focus()
+});
+$('devKeyCancel82').onclick=()=>{$('devKey82').value='';close('mDevKey82')};
+$('devKeyGo82').onclick=async()=>{const key=$('devKey82').value;$('devKey82').value='';if(await devUnlock82(key)){close('mDevKey82');devOpen82()}else $('devKeyStatus82').textContent='Невірний ключ'};
+function devHash82(){const h=location.hash;if(h.startsWith('#dev=')){const key=h.slice(5);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}devUnlock82(key).then(ok=>{if(ok)toast('Меню розробника доступне в налаштуваннях')})}}
+addEventListener('hashchange',devHash82);devHash82();
+{const old=finish;finish=function(...args){const result=old(...args);if(devSave82&&G?.state==='end')$('eSub').textContent+=' · Пісочниця: нагороди не зберігаються';return result}}
+{const old=ui;ui=function(s){if(devSave82&&s!=='hud'){devEnd82();return}old(s);devRefresh82()}}
+devRefresh82();
+
+// Initial offline match, tutorial, rematch and dev sandbox use real stage
+// transitions. Keep the synchronous startMatch() API for online networking.
+let mapLoading84=false,loadLast84=-1;
+const LOAD_MEMES84=[
+ 'Боти здають на права. Знову не здали. 🚗',
+ 'Проводимо техогляд. Молотком. 🔧',
+ 'GPS каже «поверни». Бот каже «та норм».',
+ 'Механік: це не дим, це спецефекти!',
+ 'Наливаємо 100-й. У холодильник. ⛽',
+ 'Бублик просить не бити в бампер. Ніхто не обіцяв.',
+ 'Ракета шукає педаль гальма. Безуспішно.',
+ 'Знімаємо ручник з арени. 🚦',
+ 'Турбо обіцяв їхати обережно. Записали.',
+ 'Шторм відмовився читати інструкцію. 🙃',
+ 'Комета: «я не врізався, я паркуюсь».',
+ 'Перевіряємо, чи кури мають страховку. 🐔',
+ 'Підкручуємо гайки. Куди поділася десята?',
+ 'Трамвай передає привіт. Не стій на рейках.',
+ 'Налаштовуємо дуже серйозну фізику дуже несерйозних машин.',
+ 'Завантажуємо таран. І запасний бампер. 💥'
+];
+function loadStage84(n,label){
+ const el=$('mapLoad84');el.dataset.stage=String(n);
+ $('load84Stage').textContent=n+' / 3  ·  '+label;
+ el.querySelectorAll('.load84-bar span').forEach((s,i)=>s.classList.toggle('on',i<n));
+}
+function loadPaint84(){return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
+function loadJoke84(){
+ let i=Math.floor(Math.random()*LOAD_MEMES84.length);
+ if(i===loadLast84)i=(i+1)%LOAD_MEMES84.length;loadLast84=i;
+ $('load84Joke').textContent=LOAD_MEMES84[i]
+}
+function loadName84(mk,map){
+ const mode=MODES[mk]?.n||'Арена',name=(MAPS[map]||ZMAPS[map])?.n;
+ return mode+(name?' · '+name:'')
+}
+async function loadMatch84(mk,auto=false,map,after){
+ if(mapLoading84||NET.role)return false;
+ const el=$('mapLoad84');mapLoading84=true;el.hidden=false;el.setAttribute('aria-busy','true');resetControls();
+ $('load84Name').textContent=loadName84(mk,map);loadJoke84();loadStage84(1,'Готуємо заїзд');
+ try{
+  // Yield a full paint before synchronous construction; no fake percentages.
+  await loadPaint84();
+  loadStage84(2,'Будуємо арену та готуємо машини');
+  await loadPaint84();
+  startMatch(mk,auto,map);
+  $('load84Name').textContent=loadName84(G.mk,G.map);loadStage84(3,'Прогріваємо графіку');
+  await loadPaint84();
+  const now=performance.now();flushResize79();
+  for(const c of G.cars)if(c.alive)updateCarVisual(c,.016);
+  mapVisual(now/1000,.016);decorMapAnim(now/1000,.016);camera(.016,now);decorFlush(now/1000,.016);
+  renderFX();hud(.016);
+  await loadPaint84();
+  if(after)after();
+  resetControls();last=performance.now();acc=0;
+  if(document.hidden&&G&&['play','count','goal'].includes(G.state))pause();
+  return true
+ }catch(err){
+  console.error('Map preparation failed',err);
+  try{if(devSave82)devEnd82();else ui('home')}catch(fail){console.error(fail)}
+  toast('Не вдалося завантажити карту. Спробуй ще раз.');
+  return false
+ }finally{mapLoading84=false;el.hidden=true;el.setAttribute('aria-busy','false');last=performance.now();acc=0}
+}
+
 requestAnimationFrame(frame);
 })();
 </script>
