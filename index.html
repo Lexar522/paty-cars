@@ -165,7 +165,9 @@ body.blackout82{background:radial-gradient(ellipse at 50% 35%,#192333,#070a12 82
 body.mir::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 90px 24px rgba(60,230,230,.55);animation:mirP .5s ease-in-out infinite alternate}@keyframes mirP{to{box-shadow:inset 0 0 60px 14px rgba(160,90,255,.5)}}#ghostBtn{position:fixed;left:50%;top:calc(max(10px,var(--sa-top)) + 92px);transform:translateX(-50%);pointer-events:auto;border:0;border-radius:14px;padding:8px 16px;background:rgba(26,15,46,.72);color:#fff;font:700 14px Rubik,sans-serif}
 #rpUI{position:fixed;inset:0;pointer-events:none;z-index:7}#rpUI:before{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 9999px rgba(0,0,0,0),inset 0 70px 60px -40px rgba(0,0,0,.65),inset 0 -110px 70px -50px rgba(0,0,0,.65)}
 #rpTag{position:absolute;left:max(14px,var(--sa-left));top:max(14px,var(--sa-top));font:700 14px Rubik,sans-serif;color:#ff3b5c;letter-spacing:1px;animation:rpB 1s steps(2) infinite}@keyframes rpB{50%{opacity:.25}}
-#rpCap{position:absolute;left:0;right:0;top:20%;text-align:center;font:44px/1.05 "Russo One",sans-serif;color:var(--y);text-shadow:0 4px 0 var(--ink),0 0 24px rgba(0,0,0,.5);padding:0 16px;animation:pop .5s .3s cubic-bezier(.2,1.6,.4,1) both}
+#rpCap{position:absolute;left:0;right:0;top:13%;text-align:center;font:clamp(25px,6.6vw,36px)/1.05 "Russo One",sans-serif;color:var(--y);text-shadow:0 4px 0 var(--ink),0 0 24px rgba(0,0,0,.5);padding:0 16px;animation:pop .5s .3s cubic-bezier(.2,1.6,.4,1) both}
+#rpWho90{position:absolute;left:12px;right:12px;top:calc(13% + 45px);text-align:center;color:#fff;font:700 14px Rubik,sans-serif;text-shadow:0 2px 6px #000b}
+@media (orientation:landscape){#rpCap{top:8%;font-size:28px}#rpWho90{top:calc(8% + 35px)}}
 #rpBtns{position:absolute;left:0;right:0;bottom:max(22px,var(--sa-bottom));display:flex;gap:10px;justify-content:center;padding:0 16px;pointer-events:auto}#rpBtns .btn{flex:0 1 180px;min-height:52px}
 #cream{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity 1.2s}#cream.on{opacity:.82;transition:opacity .24s ease-out}#cream i{position:absolute;border-radius:48% 52% 45% 55%/55% 45% 55% 45%;background:radial-gradient(circle at 35% 30%,rgba(255,244,218,.95),rgba(252,193,160,.85) 55%,rgba(218,139,112,.38));box-shadow:0 3px 8px rgba(120,80,40,.18),inset -3px -4px 8px rgba(200,150,100,.22)}
 #comm{position:fixed;left:50%;bottom:calc(max(28px,var(--sa-bottom)) + 200px*var(--cs,1));transform:translateX(-50%) scale(.9);max-width:90vw;padding:6px 14px 6px 10px;border-radius:16px;background:linear-gradient(90deg,rgba(255,59,92,.88),rgba(255,138,61,.88));color:#fff;font:700 15px/1.25 Rubik,sans-serif;text-align:center;opacity:0;pointer-events:none;z-index:6;transition:opacity .25s,transform .25s;box-shadow:0 4px 14px rgba(0,0,0,.3)}#comm.on{opacity:1;transform:translateX(-50%) scale(1)}#comm.big{font:26px 'Russo One',sans-serif;padding:8px 18px;background:linear-gradient(90deg,#ffd23f,#ff8a3d);color:#2a1440}
@@ -705,6 +707,93 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(max-height:700px) and (max-width:649px){.load86-shell{gap:9px}.load86-logo{font-size:34px}.load86-visual{width:min(100%,calc((100vh - 300px)*1.48));margin:auto;box-sizing:border-box}.load86-radio{min-height:62px;padding:8px 10px}.load84-name{margin:5px 0 8px}.load84-bar{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.load86-car,.load86-hit{animation-play-state:paused}}
 </style>
+<style id="settings90Styles">
+/* Settings90 — dark racing cockpit, scoped to the existing settings modal. */
+#mSettings .card.settings90{display:flex;flex-direction:column;overflow:hidden;padding:0;width:min(540px,100%);max-height:min(100%,820px);text-align:left;background:linear-gradient(145deg,#17283c,#101c2a 64%);border:1px solid #49677e;box-shadow:0 12px 40px #0009,inset 0 1px #ffffff12;min-height:0}
+#mSettings .s90-head{flex:0 0 auto;background:linear-gradient(120deg,#20364b,#172c3f);padding:13px 15px 9px;border-bottom:1px solid #3c5269}
+#mSettings .s90-kicker{display:flex;align-items:center;gap:6px;color:#a6d8ed;font:800 10px/1 Rubik,sans-serif;letter-spacing:1.35px}
+#mSettings .s90-kicker>span:first-child{color:#ffbf55;font-size:15px}
+#mSettings .s90-tag{margin-left:auto;color:#ffd17d;font-size:9px;letter-spacing:.65px;padding:5px 7px;border:1px solid #966e36;background:#503e26;border-radius:4px}
+#mSettings .s90-head h2{position:static;background:none;border:0;margin:6px 0 10px;padding:0;text-align:left;letter-spacing:-.4px;font-size:25px;line-height:1.15}
+#mSettings .s90-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#mSettings .s90-tabs button{min-height:42px;padding:5px 2px;border-radius:9px;border:1px solid #3e586c;background:#142437;color:#c3d3de;display:flex;align-items:center;justify-content:center;gap:5px;font:700 13px/1 Rubik,sans-serif;white-space:nowrap;box-shadow:inset 0 1px #ffffff09}
+#mSettings .s90-tabs button span{font-size:15px;color:#86a7bc}
+#mSettings .s90-tabs button.on{border-color:#e6ac50;color:#ffe0a2;background:linear-gradient(#54452e,#392f23);box-shadow:inset 0 -2px #ffc55c}
+#mSettings .s90-tabs button.on span{color:#ffcf77}
+#mSettings .s90-scroll{flex:1 1 auto;min-height:0;overscroll-behavior:contain;overflow-y:auto;overflow-x:hidden;padding:13px 15px 18px;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#45637b transparent}
+#mSettings .s90-hero{position:relative;padding:13px 14px;border:1px solid #3f6277;border-radius:13px;background:linear-gradient(115deg,#244359,#192e40 72%);overflow:hidden}
+#mSettings .s90-hero:before{content:"";position:absolute;top:-50px;right:-70px;width:210px;height:135px;transform:rotate(-30deg);background:repeating-linear-gradient(90deg,transparent 0 11px,#a6d8ed09 11px 15px);pointer-events:none}
+#mSettings .s90-eyebrow{font:800 10px/1.1 Rubik,sans-serif;color:#95c4dd;letter-spacing:1.2px;margin-bottom:8px}
+#mSettings .s90-hero-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#mSettings .s90-hero h3{margin:0;color:#f3f8ff;font:700 17px/1.2 Rubik,sans-serif}
+#mSettings .s90-profile-state{color:#ffd282;margin-top:3px;font-weight:700;font-size:13px}
+#mSettings .s90-chip{display:grid;justify-items:center;gap:1px;border:1px solid #5e8aa2;background:#132b3b;border-radius:8px;padding:6px 10px;flex-shrink:0}
+#mSettings .s90-chip b{font:800 24px/1 Rubik,sans-serif;color:#adf1ed;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+#mSettings .s90-chip span{font:800 9px/1.1 Rubik,sans-serif;color:#a1bbce;letter-spacing:.5px}
+#mSettings .s90-metrics{display:grid;grid-template-columns:1.4fr .95fr 1fr;gap:9px;margin-top:12px;padding-top:10px;border-top:1px solid #48657a}
+#mSettings .s90-metrics span{display:flex;flex-direction:column;gap:2px;min-width:0}
+#mSettings .s90-metrics span+span{border-left:1px solid #405e73;padding-left:9px}
+#mSettings .s90-metrics small{font-size:11px;color:#aec6d6}
+#mSettings .s90-metrics b{font-size:12px;color:#f0f7ff;white-space:nowrap}
+#mSettings .s90-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:17px 0 8px;padding:0 1px}
+#mSettings .s90-title:first-child{margin-top:0}
+#mSettings .s90-title h3{margin:0;font:800 15px/1.2 Rubik,sans-serif;color:#eaf1f7}
+#mSettings .s90-title>small{font-size:11px;color:#a5bdd0;text-align:right}
+#mSettings .seg.s90-presets{padding:0;gap:6px;background:none;border-radius:0}
+#mSettings .seg.s90-presets button{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:5px;min-width:0;min-height:90px;padding:8px;border-radius:10px;border:1px solid #3c556c;background:#192a3c;color:#e4edf5;text-align:left;font:700 13px/1.2 Rubik,sans-serif;overflow-wrap:normal}
+#mSettings .seg.s90-presets button.on{border-color:#efa84b;background:#3c3428;box-shadow:inset 0 -2px #ffbf5b;color:#ffe0a0}
+#mSettings .s90-presets strong{font-size:13px;letter-spacing:-.2px}
+#mSettings .s90-presets small{color:#aec0cf;font-size:11px;font-weight:500;line-height:1.2}
+#mSettings .s90-presets button.on small{color:#e8cfa9}
+#mSettings .s90-pict{display:grid;place-items:center;width:25px;height:25px;background:#102131;border:1px solid #3f657a;color:#83d2e8;border-radius:6px;font-size:17px}
+#mSettings .s90-presets button.on .s90-pict{background:#5b4328;border-color:#946a37;color:#ffd187}
+#mSettings .card p.s90-brief,#mSettings .card p.s90-footnote{font-size:11px;line-height:1.45;color:#afc3d3;margin:7px 0 0;padding-inline:1px}
+#mSettings .set.s90-item{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:7px 0 0;padding:10px;border:1px solid #304a60;border-radius:11px;background:#17283a}
+#mSettings .s90-label{display:flex;flex-direction:column;gap:3px;min-width:0}
+#mSettings .s90-label b{color:#eff5fb;font-size:14px;line-height:1.2;font-weight:700}
+#mSettings .s90-label small,#mSettings .s90-item .s90-note{color:#aec2d2;font-size:11px;line-height:1.3}
+#mSettings .s90-item .s90-note{color:#a7dce9}
+#mSettings .s90-item .seg{flex:none;padding:3px;gap:4px;background:#0e1e2d;border:1px solid #253b4f}
+#mSettings .s90-item .seg button{min-height:40px;padding-inline:4px;font:700 13px/1.15 Rubik,sans-serif;overflow-wrap:normal}
+#mSettings .s90-item .seg button.on{background:#28485b;color:#b8f3ff;border-color:#649db2;box-shadow:0 1px 5px #0003}
+#mSettings button:focus-visible,#mSettings input:focus-visible{outline:2px solid #ffcf77;outline-offset:2px}
+#mSettings .s90-item .seg button:disabled{opacity:.42;pointer-events:none}
+#mSettings .s90-about{justify-content:space-between;padding:9px 10px;background:#17283a;border:1px solid #304a60;border-radius:9px;font-size:12px}
+#mSettings .s90-about .vno{font-size:13px;color:#e3eaf3;white-space:nowrap}
+#mSettings .s90-footer{background:#101f30;border-top:1px solid #375167;padding:9px 14px 11px;flex:none}
+#mSettings .s90-footer #sClose{position:static;display:block;width:100%;margin:0;border-radius:9px;min-height:46px;box-shadow:0 2px #9f6b26}
+#mSettings #sGfxReset90{margin-top:13px;border-style:dashed;font-size:13px}
+#mSettings .s90-scroll #sReset{margin-top:12px}
+#mSettings .s90-scroll #sDev[hidden]{display:none!important}
+@media(max-width:355px){#mSettings .s90-head{padding-inline:10px}#mSettings .s90-scroll{padding-inline:10px}#mSettings .s90-tabs button{font-size:12px;gap:3px}#mSettings .s90-tabs button span{font-size:13px}#mSettings .seg.s90-presets button{padding:6px;min-height:95px}#mSettings .s90-presets strong{font-size:12px}#mSettings .s90-title>small{font-size:10px}}
+@media(orientation:landscape) and (min-width:560px){
+#mSettings .card.settings90{width:min(810px,100%);max-height:100%}
+#mSettings .s90-head{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:4px 16px;align-items:center;padding:8px 14px}
+#mSettings .s90-kicker{grid-column:1;align-self:start;font-size:9px}
+#mSettings .s90-tag{display:none}
+#mSettings .s90-head h2{grid-column:1;margin:0;font-size:20px;align-self:end}
+#mSettings .s90-tabs{grid-column:2;grid-row:1/3}
+#mSettings .s90-tabs button{min-height:40px}
+#mSettings .s90-scroll{padding:10px 14px 13px}
+#mSettings .s90-section:not(.hide){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px;align-items:start}
+#mSettings .s90-section>.s90-title,#mSettings .s90-hero,#mSettings .s90-presets,#mSettings .s90-brief,#mSettings .s90-footnote,#mSettings #sGfxReset90,#mSettings .s90-section>.btn,#mSettings #sAcc{grid-column:1/-1}
+#mSettings .s90-title{margin:13px 0 5px}
+#mSettings .s90-hero{padding:8px 11px}
+#mSettings .s90-eyebrow{margin-bottom:3px}
+#mSettings .s90-hero-row{position:relative;padding-right:58%}
+#mSettings .s90-hero h3{font-size:16px}
+#mSettings .s90-metrics{position:absolute;right:11px;bottom:11px;width:55%;border-top:0;border-left:1px solid #48657a;padding:10px 0 5px 13px;gap:7px}
+#mSettings .seg.s90-presets button{min-height:56px;display:grid;grid-template-columns:27px 1fr;align-content:center;column-gap:7px;row-gap:2px}
+#mSettings .s90-pict{grid-row:1/3}
+#mSettings .s90-presets strong{align-self:end}
+#mSettings .s90-presets small{align-self:start}
+#mSettings .s90-footer{padding:6px 14px 8px}
+#mSettings .s90-footer #sClose{min-height:40px}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-width:660px){#mSettings .s90-tabs button{font-size:11px;gap:3px}#mSettings .s90-hero-row{padding-right:52%}#mSettings .s90-metrics{width:50%;gap:5px;padding-left:8px}#mSettings .s90-metrics b{font-size:10px}#mSettings .s90-metrics span+span{padding-left:5px}}
+#mSettings .s90-item .seg.s90-resolution{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#mSettings .s90-item .s90-resolution button{padding-inline:1px}
+</style>
 </head>
 <body>
 <div id="load">Завантаження…</div>
@@ -859,37 +948,70 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 <div id="comm"></div><div id="cream"></div><div id="banner"></div><div id="mapHint"></div><div id="hurt"></div>
 
 <!-- MODALS -->
-<div class="modal hide" id="mSettings"><div class="card">
-  <h2>Налаштування</h2>
-  <div class="sh">👤 Профіль</div>
-  <div class="set"><small>Твій нік (видно над машинкою)</small><input id="sNick" maxlength="12" autocomplete="off" style="width:100%;min-height:44px;border-radius:12px;border:2px solid #5a4690;background:#140b26;color:#fff;font:700 16px Rubik,sans-serif;padding:0 12px"></div>
-  <div class="sh">🕹 Керування</div>
-  <div class="set"><small>Джойстик</small><div class="seg" data-k="joyFix"><button data-v="0">Плаваючий</button><button data-v="1">Фіксований</button></div></div>
-  <div class="set"><small>Розмір джойстика й кнопок</small><div class="seg" data-k="ctl"><button data-v="0">Малий</button><button data-v="1">Середній</button><button data-v="2">Великий</button></div></div>
-  <div class="set"><small>Вібрація</small><div class="seg" data-k="vib"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
-  <div class="sh">🏁 Матч</div>
-  <div class="set"><small>Суперників у дербі та бомбі</small><div class="seg" data-k="bots"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
-  <div class="set"><small>Команди у футболі</small><div class="seg" data-k="team"><button data-v="2">2 на 2</button><button data-v="3">3 на 3</button></div></div>
-  <div class="set"><small>Складність ботів</small><div class="seg" data-k="diff"><button data-v="0">Легко</button><button data-v="1">Норм</button><button data-v="2">Важко</button></div></div>
-  <div class="sh">🎨 Графіка і звук</div>
-  <div class="set"><small>Якість графіки</small><div class="seg" data-k="gfx"><button data-v="0">Низька</button><button data-v="2">Середня</button><button data-v="1">Висока</button></div></div>
-  <div class="set"><small>Тіні</small><div class="seg" data-k="sh"><button data-v="0">Вимк.</button><button data-v="1">Прості</button><button data-v="2">Чіткі</button></div></div>
-  <div class="set"><small>Світіння й ефекти</small><div class="seg" data-k="fx"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
-  <div class="set"><small>Роздільність</small><div class="seg" data-k="res"><button data-v="1">Економ</button><button data-v="0">Авто</button><button data-v="2">Макс.</button></div></div>
-  <div class="set"><small>Частота кадрів</small><div class="seg" data-k="cap"><button data-v="0">60 FPS</button><button data-v="1">30 FPS (батарея)</button></div></div>
-  <div class="set"><small>Деталі (водії, пил, сліди, глядачі)</small><div class="seg" data-k="det"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
-  <div class="set"><small>Лічильник FPS</small><div class="seg" data-k="fps"><button data-v="1">Показати</button><button data-v="0">Сховати</button></div></div>
-  <div class="set"><small>Музика</small><div class="seg" data-k="music"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
-  <div class="set"><small>Звукові ефекти</small><div class="seg" data-k="sound"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
-  <div class="set"><small>Гул двигуна</small><div class="seg" data-k="eng"><button data-v="0">Вимк.</button><button data-v="1">Увімк.</button></div></div>
-  <div class="sh">ℹ️ Інше</div>
-  <button class="btn alt" id="sTut">🎓 Пройти навчання ще раз</button>
-  <div class="set" style="text-align:center"><small>Розробник гри</small><a id="sTg" href="https://t.me/Lexar_ko" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:4px;color:#7fd4ff;font-weight:700;font-size:17px;text-decoration:none">✈️ @Lexar_ko</a></div>
-  <div class="set" style="text-align:center"><small>Версія гри</small><b class="vno" style="display:block;margin-top:4px;font-size:16px"></b></div>
-  <button class="btn alt" id="sDev" hidden>🛠 Пісочниця розробника</button>
-  <button id="sBonus" hidden></button>
-  <button class="btn alt" id="sReset">Скинути прогрес</button>
-  <button class="btn" id="sClose">Готово</button>
+<div class="modal hide" id="mSettings"><div class="card settings90">
+  <header class="s90-head"><div class="s90-kicker"><span>⚙</span> PATY CARS <span class="s90-tag">ПАРАМЕТРИ</span></div><h2>Налаштування</h2><nav class="s90-tabs" aria-label="Розділи налаштувань">
+    <button type="button" class="on" data-settings90-tab="graphics" aria-pressed="true"><span>◈</span>Графіка</button>
+    <button type="button" data-settings90-tab="game" aria-pressed="false"><span>✥</span>Гра</button>
+    <button type="button" data-settings90-tab="audio" aria-pressed="false"><span>♫</span>Звук</button>
+    <button type="button" data-settings90-tab="profile" aria-pressed="false"><span>☻</span>Профіль</button>
+  </nav></header>
+  <div class="s90-scroll" id="settings90Scroll">
+  <section class="s90-section" data-settings90-panel="graphics" aria-label="Графіка">
+    <div class="s90-hero">
+      <div class="s90-eyebrow">01 / РЕНДЕРИНГ</div>
+      <div class="s90-hero-row"><div><h3>Якість зображення</h3><div id="sPreset90" class="s90-profile-state">Висока</div></div><div class="s90-chip"><b id="sCap90">60</b><span>ЦІЛЬ FPS</span></div></div>
+      <div class="s90-metrics"><span><small>Масштаб</small><b id="sScale90">Авто</b></span><span><small>Тіні</small><b id="sShadow90">Чіткі</b></span><span><small>Світіння</small><b id="sGlow90">Увімк.</b></span></div>
+    </div>
+    <div class="s90-title"><h3>Готові профілі</h3><small>Змінюють лише графіку</small></div>
+    <div class="seg s90-presets" data-k="gfx" aria-label="Профіль графіки">
+      <button type="button" data-v="0"><span class="s90-pict">↯</span><strong>Швидкість</strong><small>Менше навантаження</small></button>
+      <button type="button" data-v="2"><span class="s90-pict">◐</span><strong>Баланс</strong><small>Авто + прості тіні</small></button>
+      <button type="button" data-v="1"><span class="s90-pict">✦</span><strong>Якість</strong><small>Тіні та світіння</small></button>
+    </div>
+    <p class="s90-brief">Профіль «Баланс» — гарна відправна точка, якщо телефон нагрівається або FPS просідає.</p>
+    <div class="s90-title"><h3>Екран і плавність</h3><small>Найбільше впливають на FPS</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Масштаб рендерингу</b><small>100% = 1×. 200% = до 4 разів більше пікселів.</small></div><div class="seg s90-resolution" data-k="res" aria-label="Масштаб рендерингу"><button data-v="0">Авто</button><button data-v="7">50%</button><button data-v="3">75%</button><button data-v="1">100%</button><button data-v="4">125%</button><button data-v="5">150%</button><button data-v="6">175%</button><button data-v="2">200%</button></div><small class="s90-note" id="sResNote90"></small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Цільова частота кадрів</b><small>30 FPS зменшує навантаження; 60 FPS — плавніший рух.</small></div><div class="seg" data-k="cap" aria-label="Цільова частота кадрів"><button data-v="0">60 FPS</button><button data-v="1">30 FPS</button></div></div>
+    <div class="s90-title"><h3>Ручні параметри</h3><small>Зовнішній вигляд</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Деталізація сцени</b><small>Повна — детальніші елементи сцени та ефекти. Базова — легший рендеринг.</small></div><div class="seg" data-k="gfxBase90" aria-label="Деталізація сцени"><button data-v="0">Базова</button><button data-v="1">Повна</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Тіні</b><small>Прості тіні менш вимогливі; чіткі додають дрібні деталі.</small></div><div class="seg" data-k="sh" aria-label="Тіні"><button data-v="0">Вимк.</button><button data-v="1">Прості</button><button data-v="2">Чіткі</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Світіння та кольори</b><small>Bloom і колірна обробка. Потрібна повна деталізація сцени.</small></div><div class="seg" data-k="fx" aria-label="Світіння та кольори"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div><small class="s90-note" id="sFxNote90"></small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Декор та частинки</b><small>Пил, сліди шин, глядачі та частина дрібних ефектів.</small></div><div class="seg" data-k="det" aria-label="Декор та частинки"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="s90-title"><h3>Діагностика</h3><small>Для тестування</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Лічильник FPS</b><small>FPS · фактичний масштаб · довгі кадри ↘ під час гри.</small></div><div class="seg" data-k="fps" aria-label="Лічильник FPS"><button data-v="1">Показати</button><button data-v="0">Сховати</button></div></div>
+    <button type="button" class="btn alt" id="sGfxReset90">Відновити стандартну графіку</button>
+    <p class="s90-footnote">Застосовується одразу. 30/60 FPS — ціль, а не гарантія швидкості пристрою.</p>
+  </section>
+  <section class="s90-section hide" data-settings90-panel="game" aria-label="Гра">
+    <div class="s90-title"><h3>Керування</h3><small>Дотик та відгук</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Джойстик</b><small>Плаваючий з'являється там, де ти торкнувся екрана.</small></div><div class="seg" data-k="joyFix"><button data-v="0">Плаваючий</button><button data-v="1">Фіксований</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Розмір джойстика й кнопок</b></div><div class="seg" data-k="ctl"><button data-v="0">Малий</button><button data-v="1">Середній</button><button data-v="2">Великий</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Вібрація</b><small>Тактильний відгук, якщо підтримує пристрій.</small></div><div class="seg" data-k="vib"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="s90-title"><h3>Матч</h3><small>Офлайн</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Суперників у дербі та бомбі</b></div><div class="seg" data-k="bots"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Команди у футболі</b></div><div class="seg" data-k="team"><button data-v="2">2 на 2</button><button data-v="3">3 на 3</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Складність ботів</b></div><div class="seg" data-k="diff"><button data-v="0">Легко</button><button data-v="1">Норм</button><button data-v="2">Важко</button></div></div>
+    <button class="btn alt" id="sTut">🎓 Пройти навчання ще раз</button>
+  </section>
+  <section class="s90-section hide" data-settings90-panel="audio" aria-label="Звук">
+    <div class="s90-title"><h3>Звук гри</h3><small>Кожен канал окремо</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Музика</b><small>Фонові треки в меню та матчі.</small></div><div class="seg" data-k="music"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Звукові ефекти</b><small>Удари, ривки, інтерфейс та інші звуки.</small></div><div class="seg" data-k="sound"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Гул двигуна</b><small>Звук двигуна під час руху.</small></div><div class="seg" data-k="eng"><button data-v="0">Вимк.</button><button data-v="1">Увімк.</button></div></div>
+  </section>
+  <section class="s90-section hide" data-settings90-panel="profile" aria-label="Профіль">
+    <div class="s90-title"><h3>Твій акаунт</h3><small>Прогрес і збереження</small></div>
+    <div class="acc" id="sAcc"></div>
+    <div class="set s90-item"><div class="s90-label"><b>Твій нік</b><small>Видно над машинкою</small></div><input id="sNick" maxlength="12" autocomplete="off" style="width:100%;min-height:44px;border-radius:12px;border:2px solid #5a4690;background:#140b26;color:#fff;font:700 16px Rubik,sans-serif;padding:0 12px"></div>
+    <div class="s90-title"><h3>Інформація про гру</h3></div>
+    <div class="set s90-about"><small>Розробник гри</small><a id="sTg" href="https://t.me/Lexar_ko" target="_blank" rel="noopener" style="color:#7fd4ff;font-weight:700;text-decoration:none">✈️ @Lexar_ko</a></div>
+    <div class="set s90-about"><small>Версія гри</small><b class="vno"></b></div>
+    <button class="btn alt" id="sDev" hidden>🛠 Пісочниця розробника</button>
+    <button id="sBonus" hidden></button>
+    <button class="btn alt" id="sReset">Скинути прогрес</button>
+  </section>
+  </div>
+  <footer class="s90-footer"><button class="btn" id="sClose">Готово</button></footer>
 </div></div>
 
 <div class="modal hide" id="mDevKey82"><div class="card">
@@ -966,7 +1088,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   <button class="btn alt" id="eMenu">Меню</button>
 </div></div>
 
-<div id="rpUI" class="hide"><div id="rpTag">● ПОВТОР</div><div id="rpCap"></div><div id="rpBtns"><button class="btn alt" id="rpBack">‹ Назад</button><button class="btn" id="rpShare">📤 Поділитися</button></div></div>
+<div id="rpUI" class="hide"><div id="rpTag">● ПОВТОР</div><div id="rpCap"></div><div id="rpWho90"></div><div id="rpBtns"><button class="btn alt" id="rpBack">‹ Назад</button><button class="btn" id="rpShare">📤 Поділитися</button></div></div>
 <div id="toast" style="opacity:0"></div>
 
 
@@ -984,7 +1106,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.89',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.90',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1179,7 +1301,8 @@ const buzz=ms=>{if(save.vib===0)return;try{const H=TG&&TG.HapticFeedback&&TG.isV
 const HI=()=>save.gfx!==0;
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
 const MOBILE=matchMedia('(pointer:coarse)').matches;
-const PRcap=()=>save.res===1?1:save.res===2?Math.min(devicePixelRatio||1,2):Math.min(devicePixelRatio||1,HI()?2:1.25);let PR=PRcap(),PRfail=99;
+const RES_SCALE90={1:1,2:2,3:.75,4:1.25,5:1.5,6:1.75,7:.5};
+const PRcap=()=>save.res===1?1:RES_SCALE90[save.res]?Math.min(devicePixelRatio||1,RES_SCALE90[save.res]):Math.min(devicePixelRatio||1,HI()?2:1.25);let PR=PRcap(),PRfail=99;
 renderer.setPixelRatio(PR);
 renderer.domElement.addEventListener('webglcontextlost',e=>e.preventDefault());renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());renderer.outputEncoding=THREE.sRGBEncoding;
 // hue-preserving soft shoulder: everything below .55 (linear) stays as it was, brighter light rolls off toward white instead of clipping flat
@@ -4584,16 +4707,16 @@ const FEAT={
 // The source layout is never mutated. Expand anchors, not the toys, ramps,
  // car hulls or train wagons. Choose the same layout on both online peers.
 const TOY_FEATURES_BASE=FEAT.toys;
-function toyFeatures73(scale){
+function toyFeatures73(scale,bridge90=true){
  const b=TOY_FEATURES_BASE,move=rows=>rows.map(([x,z,...rest])=>[x*scale,z*scale,...rest]);
  const ramps=move(b.ramps),obst=move(b.obst);
- if(scale===TOY_ROUTE80){ramps[3][1]=-7;return {...b,tele:move(b.tele),fire:move(b.fire),ramps,obst,train:toyRoute80(),spin:{...b.spin}}}
+ if(scale===TOY_ROUTE80){ramps[3][1]=bridge90?-10.3:-7;return {...b,tele:move(b.tele),fire:move(b.fire),ramps,obst,train:toyRoute80(),spin:{...b.spin}}}
  return {...b,tele:move(b.tele),fire:move(b.fire),ramps,obst,train:{a:b.train.a*scale,b:b.train.b*scale},spin:{...b.spin}};
 }
 FEAT.toys=toyFeatures73(toyScale73);
-function toyLayout73(scale){
+function toyLayout73(scale,bridge90=true){
  toyScale73=scale===1?1:scale===TOY_ROUTE80?TOY_ROUTE80:TOY_GROW;PLAY_X=24*toyScale73;PLAY_Z=19*toyScale73;
- TOY_X=PLAY_X/18;TOY_Z=PLAY_Z/14;FEAT.toys=toyFeatures73(toyScale73);
+ TOY_X=PLAY_X/18;TOY_Z=PLAY_Z/14;FEAT.toys=toyFeatures73(toyScale73,bridge90);
  // Same physical final fighting area and approximately same collapse duration.
  TOY_MIN=.4/toyScale73;TOY_RATE=.21*(1-TOY_MIN)/.6;
  pickupBounds.toys=[PLAY_X,PLAY_Z];
@@ -5167,7 +5290,7 @@ function toyBeam74(){
   uniforms:{tint:{value:new THREE.Color(0xffbd83)},strength:{value:.17}},
   vertexShader:`varying vec2 beamUV;void main(){beamUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform vec3 tint;uniform float strength;varying vec2 beamUV;
-  void main(){float edge=1.0-smoothstep(.15,.5,abs(beamUV.x-.5));float ends=smoothstep(.0,.13,beamUV.y)*(1.0-smoothstep(.72,1.0,beamUV.y));gl_FragColor=vec4(tint,edge*ends*strength);}`
+  void main(){float edge=1.0-smoothstep(.15,.5,abs(beamUV.x-.5));float ends=smoothstep(.025,.25,beamUV.y)*(1.0-smoothstep(.72,1.0,beamUV.y));gl_FragColor=vec4(tint,edge*ends*strength);}`
  });
 }
 // Touch only the room's existing FX parameters and restore the previous
@@ -5510,7 +5633,7 @@ function toyTrackDistance80(T,x,z){
 }
 const TOY_BRIDGE80={x:21,z:0,L:11,F:3.3,W:5.2,H:3.05};
 function toyBridgeBuild80(root){
- const B={...TOY_BRIDGE80,g:new THREE.Group(),on:true,k:1};root.add(B.g);B.g.userData.keep=true;
+ const B={...TOY_BRIDGE80,wide90:G?.bridge90===true,g:new THREE.Group(),on:true,k:1};if(B.wide90)B.W=7.6;root.add(B.g);B.g.userData.keep=true;
  // A wooden toy railway overpass with painted driving panels and a raised,
  // steel-framed centre span. Use six shared materials so the existing map
  // merger can batch the construction by material, not by individual screw.
@@ -5536,11 +5659,10 @@ function toyBridgeBuild80(root){
    beam(steel,sign*F,h-.145,sign*L,.015,z,.25,.13);
    beam(cream,sign*F,h+.017,sign*L,.017,w,.028,.075,false);
    // Continuous sloping edge guard with two slim horizontal bars.
-   for(const y of [.27,.58])beam(rail,sign*F,h+y,sign*L,y,z,.095,.105);
+   for(const y of [.27,.58]){const end=B.wide90?L-1.22:L;beam(rail,sign*F,h+y,sign*end,grade(end)+y,z,.095,.105);if(B.wide90)beam(rail,sign*end,grade(end)+y,sign*L,.035,z,.095,.105)}
    for(let i=1;i<=6;i++){
     const u=sign*(F+(L-F)*i/6),y=grade(u);
-    add(steel,.11,.62,.13,u,y+.31,z);add(nuts,.19,.055,.19,u,y+.025,z,0,false);
-    add(cream,.14,.12,.15,u,y+.56,z,0,false)
+    if(!B.wide90||i<6){add(steel,.11,.62,.13,u,y+.31,z);add(nuts,.19,.055,.19,u,y+.025,z,0,false);add(cream,.14,.12,.15,u,y+.56,z,0,false)}
    }
    // Recessed-looking braces on the solid wooden approaches, with small
    // bolt heads. These parts never intrude into the underpass opening.
@@ -5595,7 +5717,7 @@ function toyBridgeClear80(B,x,z){
  if(!B?.on)return Infinity;return Math.max(Math.abs(x-B.x*B.k)-B.L*B.k,Math.abs(z-B.z*B.k)-B.W/2*B.k)
 }
 function toyBridgeStep80(c,dt,previous,post=false){
- const B=MP?.toyBridge80;if(!B)return false;
+ const B=MP?.toyBridge80;if(!B)return false;if(B.wide90)return toyBridgeStep90(B,c,dt,previous,post);
  const supported=c.toyBridge80===B;
  if(!B.on){if(supported){c.toyBridge80=null;c.air=true;c.vy=0}return false}
  const k=B.k,u=(c.x-B.x*k)/k,v=(c.z-B.z*k)/k;
@@ -5627,6 +5749,80 @@ function toyBridgeStep80(c,dt,previous,post=false){
   const q=rampHull77(c,r);if(rampOverlap77(q,r,c.y)){
    if(Math.abs(pv)>B.W/2-dv||Math.abs(q.v)>r.w/2||q.u>r.len-1e-4){rampPush77(c,r,q,Math.abs(q.v)>r.w/2||Math.abs(pv)>B.W/2-dv?Math.sign(q.v)||1:0)}
   }
+ }
+ return false
+}
+
+// The bridge is a continuous drivable surface, not a jump ramp.
+// Sample both ends of the wheelbase so the leading wheels climb the toe
+// before the car's centre enters, and the rear wheels leave naturally.
+function toyBridgeSample90(B,c,u=(c.x-B.x*B.k)/B.k){
+ const span=Math.max(.12,((c.ride?c.ride.base*.5:c.hl*.56)*Math.abs(Math.sin(c.a))+c.hw*.78*Math.abs(Math.cos(c.a)))/B.k);
+ const a=toyBridgeHeight80(B,u-span),b=toyBridgeHeight80(B,u+span);
+ return {span,h:(a+b)*.5,angle:Math.atan2(b-a,2*span*B.k)};
+}
+function toyBridgeStep90(B,c,dt,previous,post){
+ const supported=c.toyBridge80===B;
+ if(c.ufo||c.carried||c.leaf||c.falling)return false;
+ if(!B.on){if(supported){c.toyBridge80=null;c.air=true;c.vy=0}return false}
+ const k=B.k,u=(c.x-B.x*k)/k,v=(c.z-B.z*k)/k,half=B.W*.5;
+ const du=(Math.abs(Math.sin(c.a))*(c.hl+.045)+Math.abs(Math.cos(c.a))*(c.hw+.045))/k;
+ const dv=(Math.abs(Math.cos(c.a))*(c.hl+.045)+Math.abs(Math.sin(c.a))*(c.hw+.045))/k;
+ if(!supported&&(Math.abs(u)>B.L+du+1||Math.abs(v)>half+dv+1))return false;
+ const old=previous||{x:c.x-c.vx*dt,z:c.z-c.vz*dt,a:c.a};
+ const pu=(old.x-B.x*k)/k,pv=(old.z-B.z*k)/k,sample=toyBridgeSample90(B,c,u);
+ const max=Math.max(.04,half-dv-.08),within=Math.abs(v)<=max+.03;
+ const setSupport=()=>{
+   c.toyBridge80=B;c.y=sample.h;c.onRamp=null;c.vy=0;c.air=false;c.rampFlight=false;
+   // At the guardrail, remove only the outward lateral velocity. Never
+   // cancel longitudinal throttle or force a car to face a chosen direction.
+   if(Math.abs(v)>max){
+     const s=Math.sign(v);
+     // A leading axle entering the low toe may overhang its edge, just
+     // as on an ordinary ramp. Let inward motion finish the turn rather
+     // than snapping the hull sideways before it has climbed.
+     const limit=sample.h<.38&&c.vz*s<-.25?Math.max(max,half-.20):max;
+     if(Math.abs(v)>limit){c.z=(B.z+s*limit)*k;if(c.vz*s>0)c.vz*=-.10}
+   }
+   return true
+ };
+ if(supported&&!c.air){
+   if(Math.abs(u)<B.L+sample.span&&sample.h>.001)return setSupport();
+   c.toyBridge80=null;c.y=0;c.vy=0;return false
+ }
+ if(supported&&c.air)c.toyBridge80=null;
+ const h=sample.h;
+ // Land from above only. Driving under the centre span cannot snap a car up.
+ if(!post&&c.air&&Math.abs(u)<B.L&&within&&c.vy<=0&&c.y>=h-.04&&h>.02&&c.y+c.vy*dt-.5*(G.grav||30)*dt*dt<=h)return setSupport();
+ // Accept entry from the open toe with a diagonal approach; a small
+ // overlap at the very low edge is resolved inward rather than treating
+ // it as a side-wall collision. No admission from the raised side or lip.
+ const s=Math.sign(pu)||Math.sign(u)||1;
+ const along=-s*c.vx,inward=(pu-u)*s>1e-5||(post&&Math.abs(pu-u)<.08&&Math.abs(pv-v)<.08&&along>.15),front=Math.abs(pu)>=B.L-sample.span-.22&&Math.abs(u)>=B.L-sample.span-.75;
+ const toeV=v+c.vz/(Math.max(.001,along))*Math.max(0,Math.abs(u)-B.L);
+ const normalFit=Math.abs(pv)<=max+.24&&Math.abs(v)<=max+.32;
+ const converging=Math.abs(u)>=B.L-.35&&Math.abs(v)<=half+.33&&v*c.vz<0&&Math.abs(toeV)<half-(c.hw+.12)/k;
+ const approach=front&&inward&&along>=Math.abs(c.vz)*.48&&(normalFit||converging);
+ if(!c.air&&approach&&h>.001&&h<.65&&(!post||(Math.abs(pu-u)<.08&&Math.abs(pv-v)<.08)))return setSupport();
+ if(!c.air&&approach&&h<=.001)return false;
+ // Central railway remains open; only the real piers collide below deck.
+ for(const sign of [-1,1]){
+   const center=(B.x+sign*2.15)*k;
+   if(c.y<B.H-.24)circleHit(c,{x:center,z:B.z*k,r:.42*k},0,0,.2);
+   const r={x:(B.x+sign*B.L)*k,z:B.z*k,a:-sign*Math.PI/2,len:(B.L-B.F)*k,w:B.W*k,h:B.H};
+   const q=rampHull77(c,r);if(!rampOverlap77(q,r,c.y))continue;
+   const p=rampHull77(c,r,old.x,old.z,old.a??c.a),b=r.w*.5;
+   // For genuine side entry resolve the side we came from, not the
+   // opposite rail. Full SAT prevents going through the tall wedge.
+   if(Math.abs(p.v)>b-p.dv+.025||Math.abs(q.v)>b){rampPush77(c,r,q,Math.sign(p.v)||Math.sign(q.v)||1)}
+   else if(q.u>=r.len||p.u>=r.len)rampPush77(c,r,q,0);
+   else if(q.u>0&&q.u<r.len&&c.y<toyBridgeHeight80(B,(c.x-B.x*k)/k)-.12){
+     // Strong shove or an invalid lateral entry inside the solid slope.
+     // Choose the closest exit, leaving the low/open toe available.
+     const toe=q.u+q.du,side=b+q.dv-Math.abs(q.v),lip=r.len+q.du-q.u;
+     if(toe<side&&toe<lip){c.x-=q.s*(toe+.012);c.z-=q.co*(toe+.012);const vn=c.vx*q.s+c.vz*q.co;if(vn>0){c.vx-=q.s*vn*1.10;c.vz-=q.co*vn*1.10}}
+     else rampPush77(c,r,q,lip<side?0:Math.sign(q.v)||1)
+   }
  }
  return false
 }
@@ -5814,7 +6010,10 @@ function toyTableVisual73(k){
  {const bm=toyBeam74();
   for(let i=0;i<3;i++){
     const x=-16+i*9,y=17.7+i*2.8,z=-71.5,fall=y+2.6,k=fall/9.5,ex=x+4.2*k,ez=z+36*k;
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([x-3.4,y,z,x+3.4,y,z,ex-5.0,-2.6,ez,ex+5.0,-2.6,ez],3));geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));geo.setIndex([0,2,1,1,2,3]);geo.computeBoundingSphere();
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([x-3.4,y,z,x+3.4,y,z,ex-5.0,-2.6,ez,ex+5.0,-2.6,ez],3));// V follows height above the play mat; fade out before surface depth clips
+    // this atmospheric quad. The separate projected sun lights the mat itself.
+    const bottomV=-2.6/y;
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,0,bottomV,1,bottomV],2));geo.setIndex([0,2,1,1,2,3]);geo.computeBoundingSphere();
     const b=new THREE.Mesh(geo,bm);b.name='toy78:window-ray';g.add(b)
   }}
  toyDust75(g);
@@ -10097,7 +10296,7 @@ function clearMatch(){
   clearMatchState();
   gpuRelease(before)
 }
-function clearMatchState(){document.body.classList.remove('blackout82');resetControls();hurtT=shake=flashT=0;flashL.intensity=flashWant79=0;
+function clearMatchState(){if(G){if(RP.play){rpStopKeep();$('rpUI').classList.add('hide')}rpReset()}document.body.classList.remove('blackout82');resetControls();hurtT=shake=flashT=0;flashL.intensity=flashWant79=0;
   $('banner').textContent='';$('hurt').style.opacity=0;$('mapHint').classList.remove('on');
   xmasClear();if(G&&G.birds){for(const b of G.birds.all)scene.remove(b.g);G.birds=null}$('comm').classList.remove('on');$('cream').classList.remove('on');if(G&&G.hens){for(const h of G.hens)scene.remove(h.g);G.hens=null}if(G&&G.ev&&!G.ev.done&&G.ev.end)try{G.ev.end()}catch(e){}if(G&&G.ghost){scene.remove(G.ghost.g);G.ghost=null}$('ghostBtn').classList.add('hide');document.body.classList.remove('mir');mapClear();for(const b of bubbles)b.t=99;for(const b of emos)b.t=99;$('emoBar').classList.add('hide');if(typeof xClear==='function')xClear();if(!G)return;if(G.starL)for(const s of G.starL)scene.remove(s.g);for(const c of G.cars)scene.remove(c.g);if(G.ball)scene.remove(G.ball.m);if(G.bomb)G.bomb.parent&&G.bomb.parent.remove(G.bomb);
   for(const p of parts)retireParticle(p,false);parts.length=0;for(const f of flyers)scene.remove(f.g);flyers.length=0;G=null}
@@ -10107,12 +10306,12 @@ MAPS.sprint={n:'Автодром',em:'🏁'};MAPS.afterdark={n:'Неоновий
 // Match bots only use models that have finished loading, never small placeholder bodies.
 function readyCar(id){return !!(CAR[id]&&(CAR[id].builtIn||GLB[id]))}
 function pickReadyBot(){return pick(CARS.filter(c=>readyCar(c.id))).id}
-function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80){
+function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true){
   if(!RACE_ENABLED&&mode==='race'){mode='derby';forceMap=null}
   if(mode==='race')forceMap=raceTracks.includes(forceMap)?forceMap:raceTracks.includes(save.track)?save.track:pick(raceTracks);
-  clearMatch();slowMo=0;slowC=null;toyLayout73(toyLayout);
+  clearMatch();slowMo=0;slowC=null;toyLayout73(toyLayout,bridge90);
   const mk=mode;if(XMODES.includes(mode))mode='derby';
-  G={mode,mk,chk:mk==='hens',hill:mk==='hill',stars:mk==='stars',race:mk==='race',flag:mk==='flag',zom:mk==='zombie',resp:RESPM.includes(mk),lava:mk==='lava',wk:mk==='weekly'?WK.id:null,cars:[],T:0,state:'count',cd:3.2,R:R0,Rw:RB,shrinkMsg:false,elim:[],auto:!!auto,survived:0};
+  G={mode,mk,bridge90,chk:mk==='hens',hill:mk==='hill',stars:mk==='stars',race:mk==='race',flag:mk==='flag',zom:mk==='zombie',resp:RESPM.includes(mk),lava:mk==='lava',wk:mk==='weekly'?WK.id:null,cars:[],T:0,state:'count',cd:3.2,R:R0,Rw:RB,shrinkMsg:false,elim:[],auto:!!auto,survived:0};
   if(tutNext&&!auto){G.tut={step:0,first:!save.tut};tutNext=false}
   {const pt=upOf(save.sel).reduce((a,b)=>a+b,0);botLv=()=>randLv(G.tut?0:pt+rnd(-2,2))}
   if(mk==='weekly'&&WK.id==='lowg')forceMap='moon';
@@ -11344,10 +11543,46 @@ function henHit(h,c,sp){h.dead=true;h.rT=8;h.g.visible=false;const near=c.player
   if(h.gold){for(let i=0;i<10;i++)spawn(pGeo.cube,pMat.spark,h.x,.8,h.z,rnd(-5,5),rnd(4,8),rnd(-5,5),rnd(.4,.8));if(c.player&&!G.auto){G.bonus=(G.bonus||0)+25;flash('🐔✨ Золота курка! +25',1.2,true);SFX.coin();buzz(30)}}
   else if(c.player&&!G.auto){if(Math.random()<.3)flash(pick(['🐔 Кудах!','🐔 Бідна курка!','🐔 Пір\'я летить!']),.7,true);const o=G.cars.find(q=>!q.player&&q.alive&&Math.hypot(q.x-h.x,q.z-h.z)<12);if(o&&Math.random()<.3)say(o,pick(['Не чіпай курку!','Курку за що?!','Ха, пір\'я!']))}}
 // ===== best knock-out replay: the last seconds of car transforms are kept in a ring buffer; each KO scores itself and the best clip is replayed after the match =====
-const RP={buf:[],n:0,acc:0,pend:[],best:null,play:null};
-function rpReset(){RP.buf=[];RP.n=0;RP.acc=0;RP.pend=[];RP.best=null;RP.play=null}
-function rpRec(dt){if(!G||G.auto||RP.play||!(G.state==='play'||G.state==='won'))return;RP.acc+=dt;while(RP.acc>=1/30){RP.acc-=1/30;
-  RP.buf.push({n:RP.n++,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0]})});
+// Compact, stable list of the toy arena's moving visual roots. Replays
+// must use the recorded table/track/train rather than the end-of-match world.
+function rpToyNodes90(S){
+ if(!S||S.map!=='toys')return null;
+ const n=[],add=o=>{if(o?.isObject3D&&!n.includes(o))n.push(o)};
+ add(S.train?.g);for(const w of S.train?.wag||[])add(w.g);
+ add(S.toyBridge80?.g);add(S.spin?.g);add(S.spin?.bar);add(S.spin?.cap);
+ for(const a of [S.ramps,S.obst,S.tele,S.fires,S.props])for(const q of a||[]){add(q.g);if(a===S.props)add(q.b)}
+ for(const r of S.robots89||[]){add(r.g);add(r.pose);for(const o of r.legs)add(o);for(const o of r.arms)add(o)}
+ return n
+}
+function rpToyCapture90(nodes,k){
+ if(!nodes)return null;
+ const a=new Float32Array(1+nodes.length*11);a[0]=k;
+ for(let j=0,i=1;j<nodes.length;j++,i+=11){
+  const o=nodes[j],p=o.position,q=o.quaternion,s=o.scale;
+  a[i]=p.x;a[i+1]=p.y;a[i+2]=p.z;a[i+3]=q.x;a[i+4]=q.y;a[i+5]=q.z;a[i+6]=q.w;a[i+7]=s.x;a[i+8]=s.y;a[i+9]=s.z;a[i+10]=o.visible?1:0
+ }
+ return a
+}
+const _rpToyQ90=new THREE.Quaternion();
+function rpToyApply90(nodes,a,b=a,u=0){
+ if(!nodes||!a||!b)return;
+ const mix=i=>a[i]+(b[i]-a[i])*u;
+ toyTableVisual73(mix(0));
+ for(let j=0,i=1;j<nodes.length;j++,i+=11){
+  const o=nodes[j];
+  o.position.set(mix(i),mix(i+1),mix(i+2));
+  o.quaternion.set(a[i+3],a[i+4],a[i+5],a[i+6]).slerp(_rpToyQ90.set(b[i+3],b[i+4],b[i+5],b[i+6]),u);
+  o.scale.set(mix(i+7),mix(i+8),mix(i+9));o.visible=!!a[i+10]
+ }
+}
+
+const RP={buf:[],n:0,acc:0,pend:[],best:null,play:null,toyNodes:null};
+function rpReset(){RP.buf=[];RP.n=0;RP.acc=0;RP.pend=[];RP.best=null;RP.play=null;RP.toyNodes=null}
+function rpRec(dt){if(!G||G.auto||RP.play||!(G.state==='play'||G.state==='won'))return;RP.acc+=dt;if(RP.acc<1/30)return;
+  if(MP?.map==='toys'&&!RP.toyNodes)RP.toyNodes=rpToyNodes90(MP);
+  const toy=rpToyCapture90(RP.toyNodes,MP?.k||1);
+  while(RP.acc>=1/30){RP.acc-=1/30;
+  RP.buf.push({n:RP.n++,toy,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0]})});
   if(RP.buf.length>220)RP.buf.shift();for(let i=RP.pend.length-1;i>=0;i--)if(RP.n>=RP.pend[i].end){rpTake(RP.pend[i]);RP.pend.splice(i,1)}}}
 // Falling cars can remain marked visible below the deck until their fall finishes.
 function rpSubject(a){return !!(a&&a[8]&&a[7]>.14&&a[1]>-.65&&a.slice(0,3).every(Number.isFinite))}
@@ -11363,7 +11598,12 @@ function rpTake(p){
     if(i-run>=24&&rank>grade){start=run;end=i;grade=rank}
     run=-1
   }
-  if(end>start&&(!RP.best||p.score>RP.best.score))RP.best=Object.assign({},p,{frames:frames.slice(start,end)})
+  if(end>start){
+    const clip=frames.slice(start,end);
+    if(!clip.some(f=>rpSubject(f.c[p.vi])&&Math.abs(f.n-(p.mark??p.start+75))<=36))return;
+    const personal=G?.cars[p.vi]===G?.player||G?.cars[p.ki]===G?.player;
+    if(!RP.best||(personal&&!RP.best.personal)||(personal===RP.best.personal&&p.score>RP.best.score))RP.best=Object.assign({},p,{personal,frames:clip})
+  }
 }
 function rpFlush(){for(const p of RP.pend){p.end=RP.n;rpTake(p)}RP.pend=[]}
 function rpMark(c,how){if(!G||G.auto||G.mode!=='derby'||how==='boom')return;const k=c.hitBy&&G.T-c.hitAt<4&&c.hitBy!==c&&G.cars.includes(c.hitBy)?c.hitBy:null;
@@ -11371,17 +11611,26 @@ function rpMark(c,how){if(!G||G.auto||G.mode!=='derby'||how==='boom')return;cons
   const cap=k&&k.player?pick(['Ти — легенда!','Оце удар!','Нокаут року!']):c.hitByProp?'Влучний кидок!':how==='wreck'?pick(['Металобрухт!','Згорів дотла!']):air||sp>12?pick(['Політ року!','До побачення!','Хьюстон, у нас проблема!']):pick(['Бдищ!','Прощавай!','Оце так удар!']);
   RP.pend.push({start:RP.n-75,end:RP.n+40,mark:RP.n,score,vi:G.cars.indexOf(c),ki:k?G.cars.indexOf(k):-1,cap,who:(k?k.name+' → ':'')+c.name})}
 function rpStart(rec){const b=RP.best;if(!b||!G)return;close('mEnd');$('hud').classList.add('hide');$('mapHint').classList.remove('on');
-  if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x])};$('rpCap').textContent=b.cap;$('rpUI').classList.remove('hide');$('rpBtns').style.visibility=rec?'hidden':'visible';
+  if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],toySaved:rpToyCapture90(RP.toyNodes,MP?.k||1),shade:groundShade.visible,parts:[],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x])};
+  if(RP.play.toySaved)groundShade.visible=false;
+  // End-of-match particles and flying detached panels cannot be shown over
+  // a scene from seconds earlier. Leave their state intact and restore it.
+  for(const p of parts)if(p.m){RP.play.parts.push([p.m,p.m.visible]);p.m.visible=false}
+  for(const f of flyers)if(f.g){RP.play.parts.push([f.g,f.g.visible]);f.g.visible=false}
+  $('comm').classList.remove('on');$('banner').textContent='';flashT=0;toastT=0;$('toast').style.opacity=0;
+  $('rpCap').textContent=b.cap;$('rpWho90').textContent=b.who;$('rpUI').classList.remove('hide');$('rpBtns').style.visibility=rec?'hidden':'visible';
   $('rpCap').style.animation='none';void $('rpCap').offsetWidth;$('rpCap').style.animation=''}
 function rpStop(){const P=RP.play;if(!P)return;RP.play=null;if(P.mr&&P.mr.state!=='inactive')try{P.mr.stop()}catch(e){}
   rpRestore(P);$('rpUI').classList.add('hide');$('hud').classList.remove('hide');if(G&&G.ghost)G.ghost.g.visible=true;open('mEnd')}
 function rpRestore(P){
   if(P.lens){[cam.near,cam.fov]=P.lens;cam.updateProjectionMatrix()}
+  if(P.toySaved)rpToyApply90(RP.toyNodes,P.toySaved);groundShade.visible=P.shade;for(const [o,v] of P.parts)o.visible=v;
   G&&G.cars.forEach((c,i)=>{const s=P.saved[i];if(!s)return;poseCoach(c.v,c.lost||0);if(typeof wreckLook==='function')wreckLook(c,!!c.wreck);c.g.visible=s[0];c.g.position.copy(s[1]);c.g.quaternion.copy(s[2]);c.g.scale.setScalar(s[3])})
 }
 function rpApply(dt){const P=RP.play;if(!P||!G)return;P.t+=dt*.5;const F=P.b.frames,L=F.length;let i=Math.floor(P.t*30);
   if(i>=L){if(P.rec){P.rec=false;if(P.mr&&P.mr.state!=='inactive')P.mr.stop();$('rpBtns').style.visibility='visible'}P.t=0;P.cx=P.cy=P.cz=P.d=null;i=0}
   const f=F[i],f2=F[Math.min(L-1,i+1)],u=P.t*30-i;
+  if(f.toy&&f2.toy)rpToyApply90(RP.toyNodes,f.toy,f2.toy,u);
   G.cars.forEach((c,k)=>{const a=f.c[k],b=f2.c[k];if(!a)return;const g=c.g;poseCoach(c.v,a[9]||0);if(typeof wreckLook==='function')wreckLook(c,!!a[10]);g.visible=!!a[8]&&a[1]>-.65;g.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);g.quaternion.set(a[3],a[4],a[5],a[6]);g.quaternion.slerp(_rpq.set(b[3],b[4],b[5],b[6]),u);g.scale.setScalar(a[7])});
   const vi=P.b.vi,ki=P.b.ki;
   const vp=rpSubject(f.c[vi])?G.cars[vi]?.g.position:null,kp=rpSubject(f.c[ki])?G.cars[ki]?.g.position:null;
@@ -13369,12 +13618,12 @@ function engineTick(){const p=G&&G.player,on=save.sound&&save.eng&&p&&!G.auto&&G
   ENG.f.frequency.setTargetAtTime(380+sp*40,n,.08);ENG.g.gain.setTargetAtTime(.018+Math.min(.03,sp*.0016),n,.08)}
 $('hPass').onclick=()=>{SFX.click();renderPass();open('mPass')};
 $('toDaily').onclick=()=>{SFX.click();renderDaily();open('mDaily')};
-$('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').onclick=()=>{SFX.click();close('mRank')};$('rkProfile').onclick=()=>{SFX.click();close('mRank');renderSettings();open('mSettings')};
+$('toRank').onclick=()=>{SFX.click();renderRank();open('mRank')};$('rkClose').onclick=()=>{SFX.click();close('mRank')};$('rkProfile').onclick=()=>{SFX.click();close('mRank');setSettingsTab90('profile');renderSettings();open('mSettings')};
 $('toPass').onclick=()=>{SFX.click();renderPass();open('mPass')};$('psClose').onclick=()=>{SFX.click();close('mPass')};
 $('psList').onclick=e=>{const b=e.target.closest('button');if(b)claimTier(+b.dataset.i)};
 $('sTg').onclick=e=>{if(TG&&TG.openTelegramLink){e.preventDefault();try{TG.openTelegramLink('https://t.me/Lexar_ko')}catch(_){location.href='https://t.me/Lexar_ko'}}};
 $('sTut').onclick=()=>{SFX.click();if(!G&&!localCarReady())return;close('mSettings');tutNext=true;loadMatch84('derby',false,'crater')};
-$('toSettings').onclick=()=>{SFX.click();renderSettings();open('mSettings')};
+$('toSettings').onclick=()=>{SFX.click();setSettingsTab90('graphics');renderSettings();open('mSettings')};
 
 let gSel='bolt',gTab='light';
 function stats(id){const s=upSpec(specOf(id),save.owned.includes(id)?upOf(id):null);return [['Швидкість',(s.acc-22)/18],['Маса',s.m/2.5],['Керованість',(s.turn-4)/4.2],['Таран',(s.dash*Math.sqrt(s.m))/(20*Math.sqrt(2.4))]]}
@@ -13473,8 +13722,50 @@ $('gAct').onclick=()=>{const c=CAR[gSel];
   save.sel=gSel;persist();SFX.click();renderGarage()};
 $('gBack').onclick=()=>{SFX.click();if(kitDraft)closeKit();else if(ridePage!==null)leaveRide();else ui('home')};
 
-function renderSettings(){$('sNick').value=save.nick||'Гравець';document.querySelectorAll('#mSettings .seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+save[k]))})}
-$('mSettings').onclick=e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save[k]=+b.dataset.v;persist();renderSettings();SFX.click();if(k==='gfx'){const P={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}}[save.gfx];if(P)Object.assign(save,P);persist();renderSettings()}if(['gfx','sh','fx','res','det'].includes(k))applyGfx();if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}};
+const SET_PRESETS90={0:{sh:0,fx:0,res:1,det:0},2:{sh:1,fx:0,res:0,det:1},1:{sh:2,fx:1,res:0,det:1}};
+function setSettingsTab90(tab){
+  for(const p of document.querySelectorAll('#mSettings [data-settings90-panel]'))p.classList.toggle('hide',p.dataset.settings90Panel!==tab);
+  for(const b of document.querySelectorAll('#mSettings [data-settings90-tab]')){const on=b.dataset.settings90Tab===tab;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
+  $('settings90Scroll').scrollTop=0
+}
+function presetMatch90(){
+  const p=SET_PRESETS90[save.gfx];
+  return p&&Object.keys(p).every(k=>+save[k]===p[k])?+save.gfx:null
+}
+function renderSettings(){
+  if(document.activeElement!==$('sNick'))$('sNick').value=save.nick||'Гравець';
+  const p=presetMatch90();
+  document.querySelectorAll('#mSettings .seg').forEach(s=>{const k=s.dataset.k,v=k==='gfx'?p:k==='gfxBase90'?(save.gfx===0?0:1):save[k];
+    s.querySelectorAll('button').forEach(b=>{const on=v!==null&&+b.dataset.v===+v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+      // At basic scene level, bloom is not rendered. Keep the saved switch
+      // value, but don't pretend it is independently available.
+      if(k==='fx')b.disabled=save.gfx===0&&+b.dataset.v===1;
+    })
+  });
+  const pr=PRcap(),prText=Math.round(pr*100)+'%',req=RES_SCALE90[save.res];
+  $('sPreset90').textContent=p===null?'Власні параметри':({0:'Швидкість',2:'Баланс',1:'Якість'}[p]);
+  $('sCap90').textContent=save.cap===1?'30':'60';
+  $('sScale90').textContent=save.res===0?'Авто · до '+prText:prText;
+  $('sShadow90').textContent=['Вимк.','Прості','Чіткі'][save.sh]||'—';
+  $('sGlow90').textContent=save.gfx!==0&&save.fx!==0?'Увімк.':'Вимк.';
+  $('sResNote90').textContent=save.res===0?'Авто може знижувати масштаб і світіння під навантаженням. До '+prText+' на цьому пристрої.':req&&pr<req?'Обрано '+Math.round(req*100)+'%, фізична межа пристрою: '+prText+'. Без автоадаптації.':'Фактичний масштаб: '+prText+'. Без автоадаптації.';
+  $('sFxNote90').textContent=save.gfx===0?'Для світіння спочатку обери повну деталізацію.':save.res===0&&save.fx!==0?'В авто світіння може вимкнутися при просіданні FPS.':'';
+  $('sFxNote90').classList.toggle('hide',!$('sFxNote90').textContent)
+}
+$('mSettings').onclick=e=>{
+  const tab=e.target.closest('[data-settings90-tab]');if(tab){setSettingsTab90(tab.dataset.settings90Tab);SFX.click();return}
+  if(e.target.closest('#sGfxReset90')){
+    const keys=['gfx','sh','fx','res','cap','det','fps'];for(const k of keys)save[k]=DEF[k];persist();renderSettings();SFX.click();applyGfx();showFps();toast('Стандартну графіку відновлено');return
+  }
+  const b=e.target.closest('.seg button');if(!b||b.disabled)return;
+  const k=b.parentNode.dataset.k,v=+b.dataset.v;
+  if(k==='gfx'){save.gfx=v;Object.assign(save,SET_PRESETS90[v])}
+  else if(k==='gfxBase90'){if(v===0)save.gfx=0;else if(save.gfx===0)save.gfx=1}
+  else save[k]=v;
+  persist();renderSettings();SFX.click();
+  if(['gfx','gfxBase90','sh','fx','res','det'].includes(k))applyGfx();
+  if(k==='fps')showFps();if(k==='ctl'||k==='joyFix')applyCtl();if(k==='vib'&&save.vib)buzz(30);if(k==='music'){if(save.music)playMusic(G?(G.mode==='derby'?G.map:G.mode):'menu');else stopMusic()}
+};
 function showFps(){$('fps').style.display=save.fps?'block':'none'}showFps();
 if(save.ctl==null)save.ctl=1;if(save.vib==null)save.vib=1;if(save.joyFix==null)save.joyFix=0;if(save.eng==null)save.eng=0;applyCtl();
 function resizeShadow(sh,n){
@@ -13682,7 +13973,7 @@ function updateCarVisual(c,dt){
   if(!c.falling){
     let pitch=0,roll=0;
     if(c.toyBridge80&&!c.air){
-      const B=c.toyBridge80,u=(c.x-B.x*B.k)/B.k;if(Math.abs(u)>B.F){const a=Math.atan2(B.H,(B.L-B.F)*B.k),dir=-Math.sign(u)*Math.PI/2;pitch=a*Math.cos(dir-c.a);roll=a*Math.sin(dir-c.a)}
+      const B=c.toyBridge80,u=(c.x-B.x*B.k)/B.k;if(B.wide90){const j=toyBridgeSample90(B,c,u);pitch=j.angle*Math.sin(c.a);roll=j.angle*Math.cos(c.a)}else if(Math.abs(u)>B.F){const a=Math.atan2(B.H,(B.L-B.F)*B.k),dir=-Math.sign(u)*Math.PI/2;pitch=a*Math.cos(dir-c.a);roll=a*Math.sin(dir-c.a)}
     }else if(c.onRamp&&!c.air){
       const q=rampSample(c,c.onRamp),angle=Math.atan2(q.r.h*q.progress,q.r.len);
       pitch=angle*Math.cos(q.r.a-c.a);roll=angle*Math.sin(q.r.a-c.a);
@@ -13888,6 +14179,7 @@ function frame(now){
   if(save.cap===1&&now-last<31)return;
   const elapsed=(now-last)/1000,dt=Math.min(.1,elapsed);last=now;
   const resized79=flushResize79();
+  if(RP.play){acc=0;rpApply(dt);renderFX();perfTick(elapsed);if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;return}
   if(G?.state==='pause'){
     if(resized79){camera(dt,now);renderFX()}
     if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
@@ -14555,7 +14847,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnlin
   <div id="oStatus"></div>
   <button class="btn alt" id="oClose">Закрити</button>
 </div></div><div id="netBadge" class="hide"></div>`);
-{const s=$('mSettings').querySelector('h2');s.insertAdjacentHTML('afterend','<div class="acc" id="sAcc"></div>')}
+{/* settings90 contains the original sAcc container directly */}
 
 function oStatus(t){$('oStatus').textContent=t||''}
 function openOnline(){if(devSave82){toast('Онлайн недоступний у пісочниці');return}renderOnline();open('mOnline')}
@@ -14579,7 +14871,7 @@ function renderOnline(){
   if(!host)oStatus(NET.phase!=='lobby'?'':L.quick?'Гра почнеться автоматично':'Чекаємо, поки 👑 почне гру…')}
 $('toOnline').onclick=()=>{SFX.click();oStatus('');openOnline()};
 $('oClose').onclick=()=>{SFX.click();cancelBusy();if(NET.role)netLeave();close('mOnline')};
-$('oProfile').onclick=()=>{if(busy)return;SFX.click();close('mOnline');renderSettings();open('mSettings')};
+$('oProfile').onclick=()=>{if(busy)return;SFX.click();close('mOnline');setSettingsTab90('profile');renderSettings();open('mSettings')};
 $('oModeSelect').onchange=e=>{if(onlineModeOK(e.target.value)&&save.modes.includes(e.target.value)){onlineMode=e.target.value;renderOnline();SFX.click()}};
 for(const id of ['sAcc','oAcc'])$(id).addEventListener('click',accountAction);
 $('oCodeBox').addEventListener('click',async e=>{if(e.target.id!=='oCopy')return;const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L||!L.code)return;try{await navigator.clipboard.writeText(L.code);toast('Код скопійовано')}catch(_){toast('Код кімнати: '+L.code)}});
@@ -14620,7 +14912,7 @@ function dial(peer,id){return new Promise((res,rej)=>{let done=false;
   c.on('open',()=>fin(true,c));c.on('error',e=>fin(false,e));setTimeout(()=>fin(false,{type:'dial'}),16000)})}
 // say hello to a host; resolves with its first answer: {t:'lobby'} or {t:'no'}
 function hello(c){return new Promise((res,rej)=>{let done=false;const h=d=>{if(done||!d||(d.t!=='lobby'&&d.t!=='no'))return;done=true;c.off('data',h);res(d)};
-  c.on('data',h);c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)});setTimeout(()=>{if(!done){done=true;c.off('data',h);rej({type:'timeout'})}},8000)})}
+  c.on('data',h);c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,toyBridge90:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)});setTimeout(()=>{if(!done){done=true;c.off('data',h);rej({type:'timeout'})}},8000)})}
 function netErr(e){const t=e&&e.type;return t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':t==='dial'?'Кімнату знайдено, але мережа не пускає пряме з\'єднання. Спробуйте обидва через Wi‑Fi або ще раз за хвилину.':
   t==='network'||t==='server-error'||t==='socket-error'||t==='timeout'?'Немає зв\'язку з сервером гри. Спробуй ще раз.':t==='browser-incompatible'?'Цей браузер не підтримує онлайн-гру.':'Помилка з\'єднання. Спробуй ще раз.'}
 const noTxt={full:'Кімната заповнена',started:'Гра вже йде, спробуй пізніше',version:'У друга інша версія гри. Оновіть гру обидва.'};
@@ -14685,7 +14977,7 @@ function hostMsg(c,d){if(!d||NET.role!=='host')return;
   if(d.t==='hi'){if(p)return;
     const no=why=>{try{c.send({t:'no',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500)};
     if(d.v!==NET_V)return no('version');if(NET.phase!=='lobby')return no('started');if(NET.players.length>=NET.cap)return no('full');
-    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,rv:d.rv===1,toyXL:d.toyXL===1,toyRoute80:d.toyRoute80===1,x:0,z:0,d:0,a:0,dash:false,ab:false});
+    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,rv:d.rv===1,toyXL:d.toyXL===1,toyRoute80:d.toyRoute80===1,toyBridge90:d.toyBridge90===1,x:0,z:0,d:0,a:0,dash:false,ab:false});
     SFX.coin();hostBroadcastLobby();return}
   if(!p)return;
   if(d.t==='ready'){if(NET.phase!=='end'||d.r!==NET.round||!p.rv||typeof d.on!=='boolean')return;
@@ -14723,19 +15015,20 @@ function hostStart(again=false){if(NET.role!=='host'||(again?NET.phase!=='end':N
   close('mOnline');close('mEnd');NET.phase='match';NET.qT=null;NET.ended=false;NET.over=false;NET.elimN=0;NET.ev=[];NET.lastSnap=0;
   const toyXL=map==='toys'&&NET.players.slice(1).every(p=>p.toyXL===true)?1:0;
   const toyRoute80=toyXL&&NET.players.slice(1).every(p=>p.toyRoute80===true)?1:0;
-  netBuild({mk,map,n,roster,toyXL,toyRoute80},0);
+  const toyBridge90=toyRoute80&&NET.players.slice(1).every(p=>p.toyBridge90===true)?1:0;
+  netBuild({mk,map,n,roster,toyXL,toyRoute80,toyBridge90},0);
   G.cars[0].name=save.nick||'Гравець';
   NET.players.forEach((p,i)=>{p.ready=false;p.x=p.z=p.d=p.a=0;p.dash=p.ab=false;p.inputAt=performance.now();if(i>0){const c=G.cars[seat[i]];c.net=p;p.car_=c}});
   const full=G.cars.map(c=>({nick:c.name,car:c.id,col:c.col}));
   const ph=MP?MP.fires.map(f=>r2(f.ph)):[];
-  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph,toyXL,toyRoute80})});
+  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph,toyXL,toyRoute80,toyBridge90})});
   showBadge()}
 // build a match from a roster; seat myIdx is this device's car
 function netBuild(cfg,myIdx){
   const keep={bots:save.bots,team:save.team};
   if(cfg.mk==='soccer')save.team=cfg.n/2;else save.bots=cfg.n-1;
   try{tutNext=false}catch(e){} // never turn an online match into the tutorial
-  try{startMatch(cfg.mk,false,cfg.map||undefined,cfg.toyRoute80===1?TOY_ROUTE80:cfg.toyXL===1?TOY_GROW:1)}finally{save.bots=keep.bots;save.team=keep.team}
+  try{startMatch(cfg.mk,false,cfg.map||undefined,cfg.toyRoute80===1?TOY_ROUTE80:cfg.toyXL===1?TOY_GROW:1,cfg.toyBridge90===1)}finally{save.bots=keep.bots;save.team=keep.team}
   for(let i=0;i<G.cars.length;i++){const r=cfg.roster[i];if(!r)continue;const o=G.cars[i],isMe=i===myIdx;
     const c=newCar(CAR[r.car]?r.car:'bolt',r.col,r.nick,isMe,o.team,i);c.x=o.x;c.z=o.z;c.a=o.a;c.name=r.nick;scene.remove(o.g);G.cars[i]=c}
   G.player=G.cars[myIdx];G.online=true;
