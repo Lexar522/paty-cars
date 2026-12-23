@@ -142,7 +142,7 @@ body.map-lab{background:linear-gradient(#08140c 0%,#14281a 100%)}
 body.map-toys{background:linear-gradient(#ffe6c4 0%,#f7c99a 60%,#e3a77a 100%)}
 body.map-beach{background:linear-gradient(#3fa9e8 0%,#8fd8f5 55%,#d8f4ff 100%)}
 body.map-city{background:linear-gradient(#0f1033 0%,#3a2a6e 50%,#ff8a5c 100%)}
-body.map-bridge{background:linear-gradient(#9aaeba 0%,#c6afa0 54%,#e0c29c 100%)}
+body.map-bridge{background:linear-gradient(#91a7bb 0%,#c7ada0 54%,#e9c398 100%)}
 body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624 70%)}
 #anomaly{margin:6px auto 0;width:fit-content;max-width:100%;padding:4px 9px;border-radius:12px;background:#211237ed;border:1px solid #bc88ff;color:#f7ecff;font:700 12px/1.25 Rubik,sans-serif}
 #anomaly.warn{color:#ffe49e;border-color:#ffc045}
@@ -699,6 +699,39 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(min-width:650px) and (max-height:600px){#mapLoad84{padding:8px 24px}.load86-shell{width:min(100%,990px);display:grid;grid-template-columns:1fr .95fr;grid-template-rows:auto 1fr;gap:6px 20px;align-items:center}.load86-brand{grid-column:1;align-self:start;padding:0 0 3px 4px}.load86-logo{font-size:clamp(31px,5vw,47px)}.load86-visual{grid-column:1;min-width:0;max-width:min(100%,calc((100vh - 100px)*1.48));justify-self:start;width:100%}.load86-panel{grid-column:2;grid-row:1/3;padding:10px 5px}.load86-title{font-size:clamp(25px,3.8vw,33px)}.load84-name{margin:5px 0 11px}.load86-live{font-size:9px;white-space:nowrap}.load86-radio{min-height:69px;padding:8px 10px}.load84-bar{margin-top:12px}}
 @media(max-height:700px) and (max-width:649px){.load86-shell{gap:9px}.load86-logo{font-size:34px}.load86-visual{width:min(100%,calc((100vh - 300px)*1.48));margin:auto;box-sizing:border-box}.load86-radio{min-height:62px;padding:8px 10px}.load84-name{margin:5px 0 8px}.load84-bar{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.load86-car,.load86-hit{animation-play-state:paused}}
+
+/* Side-docked match HUD (.95): keep the landscape driving area clear.
+   The existing Telegram + physical safe-area variables are used on all edges. */
+#hWingEvent95{display:contents}
+@media (orientation:landscape){
+ body{--matchL95:max(12px,var(--sa-left));--matchR95:max(12px,var(--sa-right));--matchT95:max(10px,var(--sa-top));--matchB95:max(8px,var(--sa-bottom));--matchWing95:clamp(128px,24vw,200px)}
+ #htop{display:block}
+ #htop #pauseBtn{position:fixed;left:var(--matchL95);top:var(--matchT95);width:42px;height:42px}
+ #hmid{position:fixed;top:var(--matchT95);left:calc(var(--matchL95) + 48px);width:var(--matchWing95);text-align:left}
+ #hmid #hInfo{display:block;width:fit-content;max-width:100%;font-size:clamp(12px,1.8vw,15px);line-height:1.2;white-space:normal;overflow-wrap:normal;padding:7px 10px;min-height:32px;text-overflow:clip;border-radius:12px}
+ #hmid #hpWrap{width:min(100%,170px);margin:5px 0 0;height:14px}
+ #hmid #hpTxt{text-align:center;font-size:10px;line-height:14px}
+ #hmid #anomaly{margin:5px 0 0;text-align:left;max-width:100%;font-size:11px}
+ #hmid #effects{margin:4px 0 0;max-width:100%;line-height:1.2;font-size:11px}
+ #htop #hTime{position:fixed;right:var(--matchR95);top:var(--matchT95);min-width:52px;font-size:15px;min-height:34px;padding:7px 9px}
+ #hWingEvent95{position:fixed;top:calc(var(--matchT95) + 40px);right:var(--matchR95);width:var(--matchWing95);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+ #hWingEvent95 #ghostBtn{position:absolute;left:auto;right:58px;width:max-content;max-width:calc(var(--matchWing95) - 58px);top:-40px;margin:0;padding:7px 10px;font-size:12px;min-height:34px;white-space:normal}
+ #hWingEvent95 #feed{margin-top:0;width:100%;font-size:11px;line-height:1.2;text-align:right}
+ #hWingEvent95 #feed div{display:block;max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+ #hWingEvent95 #feed div:nth-child(n+2){display:none}
+ #joyG{bottom:calc(var(--matchB95) + 38px)}
+ #emoBtn{bottom:calc(max(28px,var(--sa-bottom)) + 114px*var(--cs,1));right:calc(max(22px,var(--sa-right)) + 30px*var(--cs,1))}
+ #emoBar{bottom:calc(max(28px,var(--sa-bottom)) + 110px*var(--cs,1))}
+ #fps{left:auto;right:var(--matchR95);bottom:var(--matchB95);transform:none;font-size:10px;line-height:1.2;padding:3px 6px;max-width:var(--matchWing95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #comm,#comm:not(.big){left:var(--matchL95);bottom:var(--matchB95);max-width:calc(var(--matchWing95) + 30px);text-align:left;font-size:12px;line-height:1.2;padding:5px 9px;transform:scale(.94);transform-origin:left bottom}
+ #comm.big{font-size:17px}
+ #comm.on,#comm.on:not(.big){transform:scale(1)}
+ #hint{bottom:calc(var(--matchB95) + 6px);left:var(--matchL95);max-width:calc(var(--matchWing95) + 30px);font-size:11px}
+ body:has(#hint:not(.hide)) #comm{bottom:calc(var(--matchB95) + 58px)}
+ #mapHint{top:calc(var(--matchT95) + 150px);left:var(--matchL95);width:var(--matchWing95);max-width:var(--matchWing95);transform:none;text-align:left}
+ body:has(#hud:not(.hide)) #netBadge{left:auto;right:calc(var(--matchR95) + 58px);top:var(--matchT95);max-width:calc(var(--matchWing95) - 48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:has(#hud:not(.hide)) #toast{left:var(--matchL95);top:auto;bottom:calc(var(--matchB95) + 38px);max-width:calc(var(--matchWing95) + 30px);transform:none;line-height:1.15;font-size:12px;padding:5px 8px;text-align:left}
+}
 </style>
 <style id="settings90Styles">
 /* Settings90 — dark racing cockpit, scoped to the existing settings modal. */

@@ -161,8 +161,8 @@ const sunS=new THREE.DirectionalLight(0xfff2e0,.7);sunS.castShadow=true;sunS.sha
 sunS.shadow.camera.layers.set(5);cam.layers.enable(5);scene.add(sunS,sunS.target);const toyFill76=new THREE.DirectionalLight(0xb7c9ed,.256);toyFill76.position.set(-17,21,9);toyFill76.visible=false;scene.add(toyFill76);
 cam.layers.enable(6);
 const SUNK=.50; // share of direct light that comes from the baked sun
-const henLightMap94=k=>k==='farm'||k==='mill'||k==='vine';
-function henLightActive94(){return !!(mapGroups.farm?.visible||mapGroups.mill?.visible||mapGroups.vine?.visible)}
+const henLightMap94=k=>k==='farm'||k==='mill'||k==='vine'||k==='bridge';
+function henLightActive94(){return !!(mapGroups.farm?.visible||mapGroups.mill?.visible||mapGroups.vine?.visible||mapGroups.bridge?.visible)}
 // True low, warm western sun; 26 degrees above the horizon. Static and
 // live casters must use exactly this direction, including cinematic replay.
 const henSunDir94=new THREE.Vector3(-18,22,-42).normalize(),henSunRight94=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),henSunDir94).normalize();
@@ -174,7 +174,7 @@ function henShadowFocus94(x,y,z){
  sun.target.position.copy(f);sun.position.copy(f).addScaledVector(henSunDir94,42)
 }
 // maps whose decor reaches far out (city around, ground below): bake only the playing area so the shadow map keeps its detail
-const BAKER={ztown:[0,0,66],vine:[0,0,57],farm:[0,0,57],mill:[0,-1,57],moon:[0,0,30],build:[0,-1,30],market:[0,3,31],garage:[0,4,33]};
+const BAKER={bridge:[0,0,65],ztown:[0,0,66],vine:[0,0,57],farm:[0,0,57],mill:[0,-1,57],moon:[0,0,30],build:[0,-1,30],market:[0,3,31],garage:[0,4,33]};
 function bakeShadows(){let g=Object.values(mapGroups).find(o=>o.visible);
   if(g===mapGroups.toys){
    // Static room coordinates never scale with the arena. Only this light's

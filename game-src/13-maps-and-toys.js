@@ -6,7 +6,7 @@ const MAPS={grave:{n:'Кладовище',em:'🪦',shrink:'☠ Туман на�
   parking:{n:'Паркінг',em:'🅿️',shrink:''},office:{n:'Офіс',em:'🏢',shrink:''},lab:{n:'Лабораторія',em:'🧪',shrink:''},kitchen:{n:'Кухня',em:'🍳',shrink:''},garage:{n:'Автосервіс',em:'🔧',shrink:''},market:{n:'Супермаркет',em:'🛒',shrink:''},build:{n:'Будмайданчик',em:'🏗️',shrink:''},moon:{n:'Місяць',em:'🌙',shrink:'Метеорити кришать краї плато!'},
   farm:{n:'Ферма',em:'🐔',shrink:'',hens:1},mill:{n:'Млин біля річки',em:'🌾',shrink:'',hens:1},vine:{n:'Виноградник',em:'🍇',shrink:'',hens:1}};
 const MAPKEYS=Object.keys(MAPS).filter(k=>!MAPS[k].hens);   // hens-only farms are not derby arenas
-const FOGS={moon:0x05060c,crater:0x4a1a14,beach:0xa8e6f0,city:0x4a3a6e,bridge:0xbba996,pinball:0x1a1040,toys:0xf3d9b0,parking:0x1c1e24,office:0x0d1424,lab:0x08140c,kitchen:0xb89a80,garage:0xa8c0d8,market:0xd8d4cc,build:0xb8c8d8,farm:0xd0bfa5,mill:0xc7bfae,vine:0xd6c0a1};
+const FOGS={moon:0x05060c,crater:0x4a1a14,beach:0xa8e6f0,city:0x4a3a6e,bridge:0xc2b0a1,pinball:0x1a1040,toys:0xf3d9b0,parking:0x1c1e24,office:0x0d1424,lab:0x08140c,kitchen:0xb89a80,garage:0xa8c0d8,market:0xd8d4cc,build:0xb8c8d8,farm:0xd0bfa5,mill:0xc7bfae,vine:0xd6c0a1};
 const TOY_GROW=1.25,TOY_ROUTE80=1.7,KITCHEN_SCALE=1.12;
 let toyScale73=TOY_ROUTE80,PLAY_X=24*toyScale73,PLAY_Z=19*toyScale73,TOY_X=PLAY_X/18,TOY_Z=PLAY_Z/14;
 // World-size constants, shared by collision, spawn grid, bascule leaf and rendering.
@@ -1395,8 +1395,8 @@ function bridgeWater94(){
  const u={uT:{value:0},uLight:{value:1}};
  const m=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS_WORLD,fragmentShader:`uniform float uT,uLight;varying vec2 vW;varying vec3 vP;
  void main(){vec2 p=vW;float a=sin(dot(p,vec2(.55,.18))+uT*.8),b=sin(dot(p,vec2(-.33,.79))-uT*.62),c=sin(dot(p,vec2(1.75,2.1))+uT*.94);
- vec3 N=normalize(vec3(.085*a+.045*b+.012*c,1.,.04*a-.10*b+.014*c));vec3 V=normalize(cameraPosition-vP),L=normalize(vec3(-.57,.70,.30));float fres=pow(1.-clamp(dot(N,V),0.,1.),4.);float shine=pow(max(dot(reflect(-L,N),V),0.),72.);float ripple=sin(dot(p,vec2(.12,1.35))+a*.45+b*.33+uT*.7);
- vec3 col=mix(vec3(.12,.25,.27),vec3(.30,.43,.45),.38+.10*a+.08*b+fres*.33);col+=vec3(.08,.11,.12)*max(0.,ripple)*.3;col+=vec3(1.,.72,.38)*shine*.50;
+ vec3 N=normalize(vec3(.085*a+.045*b+.012*c,1.,.04*a-.10*b+.014*c));vec3 V=normalize(cameraPosition-vP),L=normalize(vec3(-18.,22.,-42.));float fres=pow(1.-clamp(dot(N,V),0.,1.),4.);float spec=max(dot(reflect(-L,N),V),0.);float shine=.55*pow(spec,42.)+.45*pow(spec,100.);float ripple=sin(dot(p,vec2(.12,1.35))+a*.45+b*.33+uT*.7);
+ vec3 col=mix(vec3(.095,.21,.23),vec3(.30,.42,.45),.38+.10*a+.08*b+fres*.33);col+=vec3(.08,.11,.12)*max(0.,ripple)*.3;col+=vec3(1.,.73,.40)*shine*.62;
  gl_FragColor=vec4(col*uLight,1.);}`});m.userData.u=u;return m
 }
 {const g=new THREE.Group();scene.add(g);mapGroups.bridge=g;
@@ -1458,13 +1458,143 @@ function bridgeWater94(){
  }
  const river=new THREE.Mesh(new THREE.PlaneGeometry(126,400),bridgeWater94());river.rotation.x=-Math.PI/2;river.rotation.z=Math.PI/2;river.position.y=-45;g.add(river);
  mapAnim.push(t=>{if(g.visible){const u=river.material.userData.u;u.uT.value=t;u.uLight.value=(G?.wx==='night'?.35:G?.wx==='rain'?.72:1)*(G?.ev?.kind==='blackout'&&!G.ev.done?1-.72*blackoutStrength82(G.ev):1)}});
- for(let i=0;i<26;i++){const sx=i%2?1:-1,r=new THREE.Mesh(strata(8+rng()*8,27,i),vcMat('canyon',{color:0xb79b80,emissive:0x2b2117,roughness:.97,flatShading:true}));r.position.set(rng()*126-63,-32-rng()*16,sx*(50+rng()*24));r.scale.y=1.35+rng()*.60;g.add(r)}
+
  for(const s of [-1,1]){const R=surfaceSeed('riverbank94'+s),pos=[],ix=[],tints=[];
   for(let i=0;i<=72;i++){const x=(i-36)*2.1,d=24+3*Math.sin(i*.62)+2.4*R(),height=23+4*Math.sin(i*.34)+4*R();for(let j=0;j<=12;j++){const u=j/12,ledges=j%3===0?1.5:0;pos.push(x,-47+height*u+R()*.7,s*(d+u*6+R()+ledges));const k=(j<2?.37:.76)+R()*.21-ledges*.11;tints.push(k,k*.90,k*.80);const b=i*13+j;if(i&&j)ix.push(b-14,b-1,b,b-14,b,b-13)}}
   const bank=new THREE.BufferGeometry();bank.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bank.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));bank.setIndex(ix);bank.computeVertexNormals();g.add(new THREE.Mesh(bank,vcMat('sandstone',{side:THREE.DoubleSide,color:0xb59a83,roughness:.96,flatShading:true,emissive:0x281e15})))}
  for(const sz of [-1,1])for(const sx of [-1,1])for(const z of [11,33]){put(g,conc,cyl(1.45,1.85,44,10),sx*7.7,-24,sz*z);put(g,underM,box(4.4,.85,3.6),sx*7.7,-2.7,sz*z);put(g,conc,box(3.6,1.35,3.6),sx*7.7,-43.1,sz*z)}
+ // Canyon strata and scrub. Scenery stays far below the road or outside its full
+ // playable rectangle; no additions to the authored physics or jump lanes.
+ {
+ const R=surfaceSeed('bridge95-sedimentary'),stone=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true});
+ const gravel=std(0x9f907b,{roughness:.97}),shale=std(0x766e60,{roughness:1}),ochre=std(0x9d7e5a,{roughness:.98});
+ const trunk=std(0x624f38,{roughness:.95}),leaf=[std(0x536750,{roughness:1}),std(0x64795b,{roughness:1}),std(0x788365,{roughness:1})];
+ const moss=std(0x738064,{roughness:.99});
+ const stoneGeo=new THREE.IcosahedronGeometry(1,1),pineGeo=new THREE.ConeGeometry(1,1,7,1);
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ function rock(x,y,z,rx,ry,rz,m=gravel){const q=put(g,m,stoneGeo,x,y,z,(R()-.5)*.8,R()*6.28,(R()-.5)*.7);q.scale.set(rx,ry,rz);return q}
+ function tree(x,y,z,h){
+  put(g,trunk,cyl(.07*h,.105*h,h*.65,5),x,y+h*.34,z);
+  for(let k=0;k<3;k++){
+   const s=h*(.34-k*.05)*(0.9+R()*.23);const q=put(g,leaf[(k+Math.floor(R()*2))%3],pineGeo,x+(R()-.5)*h*.07,y+h*(.43+.195*k),z+(R()-.5)*h*.05,0,R()*6.28,0);
+   q.scale.set(s,h*(.46-k*.04),s*.9);
+  }
+ }
+ function bluff(x,z,rx,rz,top,seed){
+  const n=14,layers=[0,.12,.23,.38,.43,.58,.68,.73,.85,.93,1],w=[1.11,1.08,1,.91,.94,.84,.77,.81,.69,.65,.58];
+  const pos=[],col=[],ix=[],outline=[],skew=(R()-.5)*.35;const heights=layers.map((l,i)=>-46+(top+46)*l);
+  for(let i=0;i<n;i++)outline.push(.83+R()*.35);
+  const c0=new THREE.Color(0x93806a),c1=new THREE.Color(0xc4ac88),c2=new THREE.Color(0x786c5e);
+  for(let j=0;j<layers.length;j++)for(let i=0;i<n;i++){
+   const a=2*Math.PI*i/n,rad=w[j]*outline[i]*(.97+R()*.07),drift=layers[j]*skew;
+   pos.push(x+rx*(Math.cos(a)*rad+drift),heights[j]+(R()-.5)*(j===layers.length-1?.34:1.55),z+rz*Math.sin(a)*rad);
+   const v=(j===2||j===4||j===7)?.16:.47+.36*R();const c=(j===3||j===7?c2:c0).clone().lerp(c1,v).multiplyScalar(.91+.15*R());
+   col.push(c.r,c.g,c.b);
+   if(j){const b=j*n+i,prev=j*n+(i+n-1)%n;ix.push(b-n,prev-n,b,prev-n,prev,b)}
+  }
+  const cap=pos.length/3;pos.push(x+rx*skew,top+.16,z);col.push(c1.r,c1.g,c1.b);for(let i=0;i<n;i++)ix.push(cap,(layers.length-1)*n+(i+1)%n,(layers.length-1)*n+i);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(ix);geo.computeVertexNormals();
+  // Rings use outward winding; flat facets show vertical joints and sediment beds.
+  put(g,stone,geo,0,0,0);
+  for(let i=0;i<(seed>=8?5:3);i++){const a=R()*6.28,d=.12+R()*.27,xx=x+rx*(Math.cos(a)*d+skew),zz=z+rz*Math.sin(a)*d;
+   if(i<(seed>=8?3:2))tree(xx,top+.12,zz,2.1+R()*2.2);else rock(xx,top+.25,zz,.8+R(),.5+R()*.5,.9,moss)}
+ }
+ // Distinct headlands, plateaus and deeply recessed banks. Highest scenery
+ // remains beyond the end barriers rather than covering the game silhouettes.
+ for(const s of [-1,1]){
+  bluff(-34,s*51,14,10,-7,0);bluff(-52,s*59,17,14,7,1);
+  bluff(31,s*53,12,12,-9,2);bluff(50,s*64,18,14,10,3);
+  bluff(-65,s*37,13,16,-14,4);bluff(59,s*36,13,16,-18,5);
+  bluff(-20,s*66,13,10,2,6);bluff(18,s*66,14,12,3,7);
+  // Smaller river-edge rock shoulders within the visible canyon margins, with
+  // hardy trees growing on broad ledges. Keep tops far below the road deck.
+  bluff(-24,s*15.6,5.9,8.5,-17,8);
+  bluff(25,s*16.8,6.4,8,-14,9);
+  bluff(-29,s*35,8.8,10,-10,10);
+  bluff(29,s*35,8.6,10,-10,11);
+  for(let i=0;i<17;i++){const x=(R()-.5)*129,z=s*(21.9+R()*5.5),rr=1.1+R()*2.4;rock(x,-44.3+R()*.75,z,rr,1.3+R()*2,rr*(.7+R()*.45),i%3===0?shale:ochre)}
+  // Talus stones break up the bare water edge, clusters only at the banks.
+  for(let i=0;i<14;i++){const x=(R()-.5)*116,z=s*(32+R()*11),r=.7+R()*1.7;rock(x,-33+R()*2.9,z,r,r*(.5+R()),r*.88,i%2?gravel:shale)}
+ }
+ // Under-deck inspection balconies, electrical conduits, tower access ladders,
+ // joint plates and weathered maintenance shelters. Below the driving plane.
+ const faded=std(0x8c8061,{roughness:.89}),paint=std(0x56696b,{roughness:.82,metalness:.18});
+ for(const sz of [-1,1])for(const sx of [-1,1]){
+  const X=sx*13.85,zz=sz*24.2;
+  for(const z of [sz*13.3,sz*32.1]){
+   put(g,underM,box(1.55,.18,4.4),X,-1.47,z);
+   for(const k of [-1,1]){beam(g,steel,[sx*13,-2.55,z+k*1.65],[sx*14.5,-1.54,z+k*1.65],.13,.14);put(g,steel,box(.09,1,.09),sx*14.55,-.92,z+k*2.08)}
+   put(g,galv,box(.09,.1,4.3),sx*14.55,-.4,z);
+   put(g,steel,box(.07,.08,4.3),sx*14.55,-.91,z);
+   put(g,paint,box(.65,.58,.9),X,-1.07,z+sz*1.4);
+   put(g,galv,box(.72,.055,.95),X,-.75,z+sz*1.4);
+   put(g,rust,box(.08,.27,.12),X+sx*.36,-.97,z+sz*1.4);
+  }
+  for(const y of [-.4,-12.1,-24.4]){
+   put(g,steel,box(.88,.16,2.24),sx*14.74,y,zz);
+   for(const z of [-.74,.74])put(g,galv,box(.034,.12,.15),sx*15.65,y+.09,zz+z)
+  }
+  for(const dz of [-.29,.29])put(g,steel,box(.07,16.9,.065),sx*15.68,7.36,zz+dz);
+  for(let j=0;j<31;j++)put(g,galv,box(.07,.055,.58),sx*15.72,-.78+j*.52,zz);
+  // Exposed pipework and bolt pattern follows the existing bridge side.
+  for(const z of [sz*17.6,sz*34.7]){put(g,rust,box(.12,.12,7),sx*12.01,-2.11,z);put(g,steel,box(.2,.48,.31),sx*12.04,-2.08,z-1.6);put(g,steel,box(.2,.48,.31),sx*12.04,-2.08,z+1.6)}
+  put(g,faded,box(.18,.19,1.12),sx*15.67,1.65,zz);
+ }
+ }
  flock(g,5,0x30332e,0,0,36,6,1.2);
 }
+
+// Canyon sunlight, aligned with the actual light and shadow direction.
+// Six soft world-space shafts in one dynamic draw. Opaque bridge geometry
+// depth-occludes them; tapered ends, never rectangular patches on the road.
+const bridgeRays95=(()=>{
+ const defs=[
+  {p:new THREE.Vector3(-15,-9,-28),L:63,w:7.0,a:.205},
+  {p:new THREE.Vector3(-7,-.3,-17),L:51,w:5.1,a:.18},
+  {p:new THREE.Vector3(-2,-.4,8),L:57,w:6.7,a:.17},
+  {p:new THREE.Vector3(-20,-18,14),L:66,w:9.1,a:.23},
+  {p:new THREE.Vector3(11,-22,27),L:60,w:8.2,a:.24},
+  {p:new THREE.Vector3(17,-23,-10),L:65,w:9.5,a:.19}
+ ];
+ const pos=new Float32Array(defs.length*12),uv=[],strength=[],ix=[];
+ for(let i=0;i<defs.length;i++){uv.push(0,0,0,1,1,1,1,0);strength.push(...Array(4).fill(defs[i].a));const n=i*4;ix.push(n,n+1,n+2,n,n+2,n+3)}
+ const geo=new THREE.BufferGeometry(),pa=new THREE.BufferAttribute(pos,3);pa.setUsage(THREE.DynamicDrawUsage);
+ geo.setAttribute('position',pa);geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('aStrength',new THREE.Float32BufferAttribute(strength,1));geo.setIndex(ix);
+ const mat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthTest:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,
+  uniforms:{uDay:{value:1}},
+  vertexShader:`attribute float aStrength; varying vec2 vUv; varying float vStrength;
+   void main(){vUv=uv;vStrength=aStrength;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 vUv;varying float vStrength;uniform float uDay;
+   void main(){float t=vUv.x;float center=abs(vUv.y*2.-1.);
+    float edge=pow(max(0.,1.-center),1.7);
+    float gate=smoothstep(.02,.23,t)*(1.-smoothstep(.76,1.,t));
+    float glow=edge*gate*vStrength*uDay;
+    gl_FragColor=vec4(1.,.71,.39,glow);
+   }`
+ });
+ const mesh=new THREE.Mesh(geo,mat);mesh.name='Bridge soft golden sun shafts';mesh.visible=false;mesh.frustumCulled=false;
+ mesh.castShadow=mesh.receiveShadow=false;mesh.userData.keep=true;mesh.userData.anim=true;mesh.renderOrder=2;mapGroups.bridge.add(mesh);
+ const D=henSunDir94.clone().negate(),eye=new THREE.Vector3(),side=new THREE.Vector3(),start=new THREE.Vector3(),end=new THREE.Vector3(),v=new THREE.Vector3();
+ return {mesh,update(){
+  const show=!!G&&G.map==='bridge'&&G.wx!=='night'&&G.wx!=='rain'&&save.det!==0&&save.gfx!==0;
+  let day=1;const e=G?.ev;if(e?.kind==='blackout'&&!e.done)day=1-blackoutStrength82(e);
+  mesh.visible=show&&day>.015;mat.uniforms.uDay.value=day;
+  if(!mesh.visible)return;
+  for(let i=0;i<defs.length;i++){const q=defs[i];
+   // Target at 67% along ray, so beams reach toward the water below the deck.
+   start.copy(q.p).addScaledVector(D,-q.L*.67);end.copy(q.p).addScaledVector(D,q.L*.33);
+   eye.copy(cam.position).sub(q.p);side.crossVectors(D,eye);
+   if(side.lengthSq()<.001)side.crossVectors(D,new THREE.Vector3(0,1,0));
+   side.normalize();
+   const j=i*12;
+   v.copy(start).addScaledVector(side,-q.w*.18).toArray(pos,j);
+   v.copy(start).addScaledVector(side,q.w*.18).toArray(pos,j+3);
+   v.copy(end).addScaledVector(side,q.w*.6).toArray(pos,j+6);
+   v.copy(end).addScaledVector(side,-q.w*.6).toArray(pos,j+9)
+  }
+  pa.needsUpdate=true
+ }}
+})();
 
 // ---------- PINBALL TABLE ----------
 // Turbo 88. The printed artwork and physical parts share table coordinates.

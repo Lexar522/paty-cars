@@ -153,7 +153,7 @@ body.map-lab{background:linear-gradient(#08140c 0%,#14281a 100%)}
 body.map-toys{background:linear-gradient(#ffe6c4 0%,#f7c99a 60%,#e3a77a 100%)}
 body.map-beach{background:linear-gradient(#3fa9e8 0%,#8fd8f5 55%,#d8f4ff 100%)}
 body.map-city{background:linear-gradient(#0f1033 0%,#3a2a6e 50%,#ff8a5c 100%)}
-body.map-bridge{background:linear-gradient(#9aaeba 0%,#c6afa0 54%,#e0c29c 100%)}
+body.map-bridge{background:linear-gradient(#91a7bb 0%,#c7ada0 54%,#e9c398 100%)}
 body.map-pinball{background:radial-gradient(circle at 50% 40%,#2a1670 0%,#0c0624 70%)}
 #anomaly{margin:6px auto 0;width:fit-content;max-width:100%;padding:4px 9px;border-radius:12px;background:#211237ed;border:1px solid #bc88ff;color:#f7ecff;font:700 12px/1.25 Rubik,sans-serif}
 #anomaly.warn{color:#ffe49e;border-color:#ffc045}
@@ -710,6 +710,39 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media(min-width:650px) and (max-height:600px){#mapLoad84{padding:8px 24px}.load86-shell{width:min(100%,990px);display:grid;grid-template-columns:1fr .95fr;grid-template-rows:auto 1fr;gap:6px 20px;align-items:center}.load86-brand{grid-column:1;align-self:start;padding:0 0 3px 4px}.load86-logo{font-size:clamp(31px,5vw,47px)}.load86-visual{grid-column:1;min-width:0;max-width:min(100%,calc((100vh - 100px)*1.48));justify-self:start;width:100%}.load86-panel{grid-column:2;grid-row:1/3;padding:10px 5px}.load86-title{font-size:clamp(25px,3.8vw,33px)}.load84-name{margin:5px 0 11px}.load86-live{font-size:9px;white-space:nowrap}.load86-radio{min-height:69px;padding:8px 10px}.load84-bar{margin-top:12px}}
 @media(max-height:700px) and (max-width:649px){.load86-shell{gap:9px}.load86-logo{font-size:34px}.load86-visual{width:min(100%,calc((100vh - 300px)*1.48));margin:auto;box-sizing:border-box}.load86-radio{min-height:62px;padding:8px 10px}.load84-name{margin:5px 0 8px}.load84-bar{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.load86-car,.load86-hit{animation-play-state:paused}}
+
+/* Side-docked match HUD (.95): keep the landscape driving area clear.
+   The existing Telegram + physical safe-area variables are used on all edges. */
+#hWingEvent95{display:contents}
+@media (orientation:landscape){
+ body{--matchL95:max(12px,var(--sa-left));--matchR95:max(12px,var(--sa-right));--matchT95:max(10px,var(--sa-top));--matchB95:max(8px,var(--sa-bottom));--matchWing95:clamp(128px,24vw,200px)}
+ #htop{display:block}
+ #htop #pauseBtn{position:fixed;left:var(--matchL95);top:var(--matchT95);width:42px;height:42px}
+ #hmid{position:fixed;top:var(--matchT95);left:calc(var(--matchL95) + 48px);width:var(--matchWing95);text-align:left}
+ #hmid #hInfo{display:block;width:fit-content;max-width:100%;font-size:clamp(12px,1.8vw,15px);line-height:1.2;white-space:normal;overflow-wrap:normal;padding:7px 10px;min-height:32px;text-overflow:clip;border-radius:12px}
+ #hmid #hpWrap{width:min(100%,170px);margin:5px 0 0;height:14px}
+ #hmid #hpTxt{text-align:center;font-size:10px;line-height:14px}
+ #hmid #anomaly{margin:5px 0 0;text-align:left;max-width:100%;font-size:11px}
+ #hmid #effects{margin:4px 0 0;max-width:100%;line-height:1.2;font-size:11px}
+ #htop #hTime{position:fixed;right:var(--matchR95);top:var(--matchT95);min-width:52px;font-size:15px;min-height:34px;padding:7px 9px}
+ #hWingEvent95{position:fixed;top:calc(var(--matchT95) + 40px);right:var(--matchR95);width:var(--matchWing95);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+ #hWingEvent95 #ghostBtn{position:absolute;left:auto;right:58px;width:max-content;max-width:calc(var(--matchWing95) - 58px);top:-40px;margin:0;padding:7px 10px;font-size:12px;min-height:34px;white-space:normal}
+ #hWingEvent95 #feed{margin-top:0;width:100%;font-size:11px;line-height:1.2;text-align:right}
+ #hWingEvent95 #feed div{display:block;max-width:100%;text-wrap:balance;overflow-wrap:anywhere}
+ #hWingEvent95 #feed div:nth-child(n+2){display:none}
+ #joyG{bottom:calc(var(--matchB95) + 38px)}
+ #emoBtn{bottom:calc(max(28px,var(--sa-bottom)) + 114px*var(--cs,1));right:calc(max(22px,var(--sa-right)) + 30px*var(--cs,1))}
+ #emoBar{bottom:calc(max(28px,var(--sa-bottom)) + 110px*var(--cs,1))}
+ #fps{left:auto;right:var(--matchR95);bottom:var(--matchB95);transform:none;font-size:10px;line-height:1.2;padding:3px 6px;max-width:var(--matchWing95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #comm,#comm:not(.big){left:var(--matchL95);bottom:var(--matchB95);max-width:calc(var(--matchWing95) + 30px);text-align:left;font-size:12px;line-height:1.2;padding:5px 9px;transform:scale(.94);transform-origin:left bottom}
+ #comm.big{font-size:17px}
+ #comm.on,#comm.on:not(.big){transform:scale(1)}
+ #hint{bottom:calc(var(--matchB95) + 6px);left:var(--matchL95);max-width:calc(var(--matchWing95) + 30px);font-size:11px}
+ body:has(#hint:not(.hide)) #comm{bottom:calc(var(--matchB95) + 58px)}
+ #mapHint{top:calc(var(--matchT95) + 150px);left:var(--matchL95);width:var(--matchWing95);max-width:var(--matchWing95);transform:none;text-align:left}
+ body:has(#hud:not(.hide)) #netBadge{left:auto;right:calc(var(--matchR95) + 58px);top:var(--matchT95);max-width:calc(var(--matchWing95) - 48px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:has(#hud:not(.hide)) #toast{left:var(--matchL95);top:auto;bottom:calc(var(--matchB95) + 38px);max-width:calc(var(--matchWing95) + 30px);transform:none;line-height:1.15;font-size:12px;padding:5px 8px;text-align:left}
+}
 </style>
 <style id="settings90Styles">
 /* Settings90 — dark racing cockpit, scoped to the existing settings modal. */
@@ -941,7 +974,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 <div id="hud" class="hide">
   <div id="htop">
     <button class="ico" id="pauseBtn" aria-label="Пауза">❚❚</button>
-    <div id="hmid"><span class="pill" id="hInfo"></span><div id="hpWrap" class="hide"><i id="hpFill"></i><span id="hpTxt"></span></div><div id="anomaly" hidden></div><div id="effects"></div><button id="ghostBtn" class="hide">До результатів ›</button><div id="feed"></div></div>
+    <div id="hmid"><span class="pill" id="hInfo"></span><div id="hpWrap" class="hide"><i id="hpFill"></i><span id="hpTxt"></span></div><div id="anomaly" hidden></div><div id="effects"></div><div id="hWingEvent95"><button id="ghostBtn" class="hide">До результатів ›</button><div id="feed"></div></div></div>
     <span class="pill" id="hTime">0:00</span>
   </div>
   <div id="joyG"><i></i></div>
@@ -1117,7 +1150,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.94',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.95',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1558,8 +1591,8 @@ const sunS=new THREE.DirectionalLight(0xfff2e0,.7);sunS.castShadow=true;sunS.sha
 sunS.shadow.camera.layers.set(5);cam.layers.enable(5);scene.add(sunS,sunS.target);const toyFill76=new THREE.DirectionalLight(0xb7c9ed,.256);toyFill76.position.set(-17,21,9);toyFill76.visible=false;scene.add(toyFill76);
 cam.layers.enable(6);
 const SUNK=.50; // share of direct light that comes from the baked sun
-const henLightMap94=k=>k==='farm'||k==='mill'||k==='vine';
-function henLightActive94(){return !!(mapGroups.farm?.visible||mapGroups.mill?.visible||mapGroups.vine?.visible)}
+const henLightMap94=k=>k==='farm'||k==='mill'||k==='vine'||k==='bridge';
+function henLightActive94(){return !!(mapGroups.farm?.visible||mapGroups.mill?.visible||mapGroups.vine?.visible||mapGroups.bridge?.visible)}
 // True low, warm western sun; 26 degrees above the horizon. Static and
 // live casters must use exactly this direction, including cinematic replay.
 const henSunDir94=new THREE.Vector3(-18,22,-42).normalize(),henSunRight94=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),henSunDir94).normalize();
@@ -1571,7 +1604,7 @@ function henShadowFocus94(x,y,z){
  sun.target.position.copy(f);sun.position.copy(f).addScaledVector(henSunDir94,42)
 }
 // maps whose decor reaches far out (city around, ground below): bake only the playing area so the shadow map keeps its detail
-const BAKER={ztown:[0,0,66],vine:[0,0,57],farm:[0,0,57],mill:[0,-1,57],moon:[0,0,30],build:[0,-1,30],market:[0,3,31],garage:[0,4,33]};
+const BAKER={bridge:[0,0,65],ztown:[0,0,66],vine:[0,0,57],farm:[0,0,57],mill:[0,-1,57],moon:[0,0,30],build:[0,-1,30],market:[0,3,31],garage:[0,4,33]};
 function bakeShadows(){let g=Object.values(mapGroups).find(o=>o.visible);
   if(g===mapGroups.toys){
    // Static room coordinates never scale with the arena. Only this light's
@@ -1958,9 +1991,44 @@ function finishStormShell(g){
  out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));out.setIndex(indices);return out
 }
+// Keep the factory mirror's real lens and signal, but shorten the
+// exaggerated diagonal arm without changing its attachment to the door.
+// Apply the same body-space deformation to each complete source component.
+function fitStormMirror(g,material){
+ if(!['Gloss','Chrome','Amber'].includes(material))return g;
+ const p=g.attributes.position,n=g.attributes.normal,idx=g.index,count=idx?idx.count:p.count;
+ const near=i=>Math.abs(p.getX(i))>.755&&p.getY(i)>.85&&p.getY(i)<1.035&&p.getZ(i)>.15&&p.getZ(i)<.52;
+ const parent=Array.from({length:count/3},(_,i)=>i),by=new Map(),groups=new Map();
+ function find(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+ for(let i=0;i<count;i++){
+   const k=idx?idx.getX(i):i,key=[p.getX(k),p.getY(k),p.getZ(k)].map(v=>Math.round(v*1e5)).join(','),f=Math.floor(i/3);
+   if(by.has(key))parent[find(f)]=find(by.get(key));else by.set(key,f)
+ }
+ for(let i=0;i<count;i+=3){
+   const f=find(i/3);if(!groups.has(f))groups.set(f,{valid:true,out:false,vertices:new Set()});
+   const q=groups.get(f);
+   for(let j=i;j<i+3;j++){const k=idx?idx.getX(j):j;q.vertices.add(k);if(!near(k))q.valid=false;if(Math.abs(p.getX(k))>.80)q.out=true}
+ }
+ for(const q of groups.values())if(q.valid&&q.out){
+   for(const i of q.vertices){
+     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),s=Math.sign(x),a=Math.abs(x);
+     // Keep the entire inner mount unchanged. Move the housing a small
+     // amount towards the forward sail, compressing its fore/aft overhang.
+     const u=clamp((a-.78)/.09,0,1),t=u*u*(3-2*u),td=u>0&&u<1?6*u*(1-u)/.09:0;
+     const X=s*(a-.04*t*(a-.78)),Y=.927+(y-.927)*(1+.06*t),Z=.39+(z-.39)*(1-.18*t)+.018*t;
+     p.setXYZ(i,X,Y,Z);
+     if(n){
+       const ny=n.getY(i)/(1+.06*t),nz=n.getZ(i)/(1-.18*t);
+       const nx=(n.getX(i)-s*td*(.06*(y-.927)*ny+(-.18*(z-.39)+.018)*nz))/(1-.04*(t+(a-.78)*td));
+       const L=Math.hypot(nx,ny,nz)||1;n.setXYZ(i,nx/L,ny/L,nz/L);
+     }
+   }
+ }
+ p.needsUpdate=true;if(n)n.needsUpdate=true;return g;
+}
 function parseCarGlb(sc,id){sc.updateMatrixWorld(true);let spec=null;const parts=[],glows=[];
   sc.traverse(o=>{if(o.userData&&o.userData.paty)spec=JSON.parse(o.userData.paty);
-    if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);parts.push({geo:id==='storm'&&['Paint','Gloss','Swing'].includes(o.material.name)?finishStormShell(g):g,mat:o.material.name})}
+    if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(id==='storm')fitStormMirror(g,o.material.name);parts.push({geo:id==='storm'&&['Paint','Gloss','Swing'].includes(o.material.name)?finishStormShell(g):g,mat:o.material.name})}
     else if(o.name.startsWith('glow_'))glows.push({kind:o.name.split('_')[1],pos:new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)})});
   if(!spec||!parts.length)throw new Error('car model has no body or spec');return {spec,parts,glows}}
 // Download the selected car first. Leave room for Telegram and the map on mobile.
@@ -2245,6 +2313,12 @@ function profileCut(d,rows,axis,lateral,depth){
  d.profile={axis,bounds,bands};
 }
 function fitCoach(id,plan){
+ // The source bonnet shell was fused to the bumper. Its original separate
+ // black underside provides the measured outline of the actual hinged leaf.
+ if(id==='storm'){
+   const d=plan.find(p=>!p.side),rows=[[.669,.718],[.72,.778],[.80,.801],[1.10,.795],[1.50,.777],[1.70,.755],[1.80,.735],[1.90,.707],[1.95,.661],[2,.616],[2.025,.574],[2.05,.46],[2.078,.335]].map(([z,w])=>[z,-w,w]);
+   profileCut(d,rows,2,0,[0,1,.13,.925]);d.z=d.pivot[2]=rows[0][0];d.end=rows.at(-1)[0];return plan
+ }
  const key=id.slice(3),doors=coachProfiles[key];
  if(!doors)return plan;
  for(const d of plan){
@@ -2385,9 +2459,59 @@ function passengerSlots(id,plan,at,count,glass){
  }
  return slots
 }
+// The factory model contains eight independent glass panes, complete mirror
+// hardware, an original hood underside/vents and an engine-bay shell. They
+// must not be intersected by generic box cuts: only the fused paint shell
+// needs clipping. Components are determined from welded positions, not
+// unstable Draco vertex/face indices, and bounded in unmodified body space.
+function stormCoachSlots(plan,at,count,painted,glass){
+ const parent=Array.from({length:count/3},(_,i)=>i),joints=new Map(),groups=new Map(),slots=new Map();
+ function find(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+ for(let i=0;i<count;i++){
+   const p=at(i),key=p.slice(0,3).map(v=>Math.round(v*1e5)).join(','),f=Math.floor(i/3);
+   if(joints.has(key))parent[find(f)]=find(joints.get(key));else joints.set(key,f)
+ }
+ for(let i=0;i<count;i+=3){
+   const f=find(i/3);if(!groups.has(f))groups.set(f,{faces:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]});
+   const g=groups.get(f);g.faces.push(i);
+   for(let j=i;j<i+3;j++){const v=at(j);for(let n=0;n<3;n++){g.min[n]=Math.min(g.min[n],v[n]);g.max[n]=Math.max(g.max[n],v[n])}}
+ }
+ const cover=1+plan.findIndex(d=>!d.side);
+ for(const {faces,min,max} of groups.values()){
+   const same=min[0]*max[0]>0,s=Math.sign(min[0]+max[0]),outer=Math.max(Math.abs(min[0]),Math.abs(max[0])),inner=Math.min(Math.abs(min[0]),Math.abs(max[0]));
+   const door=1+plan.findIndex(d=>d.side===s&&d.front);
+   let slot=-1; // generic side cut only; -2 also permits the bonnet contour
+   if(glass){
+     slot=same&&min[1]>.89&&max[1]>1.17&&min[2]>-.72&&max[2]<.40?door:0;
+   }else if(same&&inner>.69&&outer>.72&&min[1]>.85&&max[1]<1.035&&min[2]>.15&&max[2]<.52){
+     // Include the tiny inner mount (x=.702-.742), not just the housing.
+     slot=door;
+   }else if(painted&&min[0]<-.89&&max[0]>.89&&min[2]>.64&&min[2]<.73&&max[2]>2.14&&max[1]>.94&&max[1]<.98){
+     // The painted hood and bumper are one welded component in this asset.
+     // Apply the hood cut only here. The other full front component is the
+     // engine bay/inner wings, and must remain fixed.
+     slot=-2;
+   }else if(painted&&same&&min[2]>.50&&max[2]>.9&&outer>.89){
+     slot=0; // original standalone front wing, not a door
+   }else if(!painted&&min[0]<-.78&&max[0]>.78&&min[2]>.64&&min[2]<.73&&max[2]>2.05&&max[1]>.94&&max[1]<.98&&min[1]>.65){
+     slot=cover; // complete original stamped underside
+   }else if(painted&&min[0]<-.45&&max[0]>.64&&min[2]>.77&&min[2]<.86&&max[2]>1.10&&max[2]<1.27&&min[1]>.76&&max[1]<.89){
+     // The original cowl has duplicate facing sheets: a black top and a
+     // painted underside that peeks through its decimated edges. Keep both
+     // source surfaces, but match the visible underside to the cowl plastic.
+     slot=-3;
+   }else if(min[2]>1.17&&max[2]<1.85&&outer<.30&&min[1]>.82&&max[1]<.96){
+     slot=cover; // central vent and its individual ribs
+   }else if(same&&inner>.37&&outer<.46&&min[2]>1.90&&max[2]<1.98&&min[1]>.74&&max[1]<.79){
+     slot=cover; // hood pins
+   }
+   for(const i of faces)slots.set(i,slot);
+ }
+ return slots
+}
 function coachSplit(geo,plan,painted,glass,id){
   const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv,idx=geo.index;
-  let cutAway=false;
+  let cutAway=false;const cowl=[];
   const bins=Array.from({length:plan.length+1},()=>[]),lip=plan.map(()=>[]);
   const vertex=i=>[p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),uv?uv.getX(i):0,uv?uv.getY(i):0];
   const distance=(a,f)=>a[0]*f[0]+a[1]*f[1]+a[2]*f[2]-f[3];
@@ -2415,8 +2539,9 @@ function coachSplit(geo,plan,painted,glass,id){
     const nx=v*z-w*y,ny=w*x-u*z,nz=u*y-v*x;
     return nx*nx>ny*ny+nz*nz;
   }
+  let cutLimit=plan.length;
   function partition(poly,start){
-    next:for(let i=start;i<plan.length;i++){
+    next:for(let i=start;i<cutLimit;i++){
       let cuts=cutsByPart[i];
       const profile=plan[i].profile;
       if(profile&&!glass){
@@ -2488,15 +2613,22 @@ function coachSplit(geo,plan,painted,glass,id){
   }
   const vertices=Array.from({length:p.count},(_,i)=>vertex(i));
   const at=k=>vertices[idx?idx.getX(k):k];
-  const count=idx?idx.count:p.count,slots=passengerCabin[id]?passengerSlots(id,plan,at,count,glass):mirrorSlots(id,plan,at,count);
+  const count=idx?idx.count:p.count,slots=id==='storm'?stormCoachSlots(plan,at,count,painted,glass):passengerCabin[id]?passengerSlots(id,plan,at,count,glass):mirrorSlots(id,plan,at,count);
   for(let i=0;i<count;i+=3){
     const tri=[at(i),at(i+1),at(i+2)],slot=slots?.get(i);
+    if(id==='storm'){
+      cutLimit=slot===-2?plan.length:firstCover;
+      if(slot>=0){emit(tri,slot);continue}
+      if(slot===-3){cowl.push(...tri);continue}
+      partition(tri,slot===-2?firstCover:0);continue
+    }
     if(slot!=null)emit(tri,slot);
     else if(glass&&!sidePane(...tri))partition(tri,firstCover);
     else partition(tri,0);
   }
   if(!cutAway&&!bins.slice(1).some(bin=>bin.length))return null;
-  const pieces=bins.map(bin=>{
+  for(const v of cowl)bins[0].push(v);
+  const pieces=bins.map((bin,k)=>{
     if(!bin.length)return null;
     const g=new THREE.BufferGeometry(),pos=[],normal=[],tex=[],indices=[],used=new Map();
     for(const v of bin){
@@ -2508,6 +2640,11 @@ function coachSplit(geo,plan,painted,glass,id){
     g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
     g.setAttribute('uv',new THREE.Float32BufferAttribute(tex,2));g.setIndex(indices);
+    if(k===0&&cowl.length){
+      g.addGroup(0,indices.length-cowl.length,0);
+      g.addGroup(indices.length-cowl.length,cowl.length,1);
+      g.userData.stormCowl=true;
+    }
     g.normalizeNormals();return g;
   });
   return {pieces,lip};
@@ -2531,9 +2668,13 @@ function powerUnit(id,d){
   const geo=cg('bay:'+id+d.key,()=>coachDetails((B,D,H)=>{
     B(black,2.025,.075,2.03,0,-.52,0);
     for(const s of [-1,1]){
-      B(iron,.065,.515,2.03,s*.99,-.288,0);
-      B(iron,2.03,.49,.05,0,-.296,s*.998);
-      B(black,.067,.056,2,s*.951,-.041,0);
+      // GT500 already has stamped inner wings and bay cross-members.
+      // Generic walls poke out of its front grille at inspection angles.
+      if(id!=='storm'){
+        B(iron,.065,.515,2.03,s*.99,-.288,0);
+        B(iron,2.03,.49,.05,0,-.296,s*.998);
+        B(black,.067,.056,2,s*.951,-.041,0);
+      }
       if(!type)continue;
       D(iron,.153,.379,s*.823,-.248,-.48);
       D(steel,.093,.027,s*.823,-.051,-.48);
@@ -2729,7 +2870,7 @@ function coachTrim(v,d,edges,sections,index){
       const A=back(a),B=back(b);
       skin.quad(high?black:slate,a,b,B,A);
       if(!high){
-        body.quad(seal,a,b,[x-s*.025,b[1],b[2]],[x-s*.025,a[1],a[2]]);
+        if(id!=='storm')body.quad(seal,a,b,[x-s*.025,b[1],b[2]],[x-s*.025,a[1],a[2]]);
       }else{
         // The fixed rubber return sits just inside the glass aperture.
         const inset=p=>[p[0]-s*.021,p[1],p[2]];
@@ -2782,6 +2923,67 @@ function coachTrim(v,d,edges,sections,index){
   }
   // The actual stamped cover forms its own underside, including compound
   // curves. An independent flat rectangular liner would show through it.
+  if(id==='storm'){
+    // The source includes the real underside and engine-bay perimeter.
+    // Avoid projecting hundreds of synthetic black/red triangles through
+    // both surfaces. Only cap the newly cut outer paint seam.
+    for(const [a,b] of edges){
+      if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<.001)continue;
+      const under=p=>[p[0],p[1]-.015,p[2]];
+      skin.quad(seal,a,b,under(b),under(a));
+    }
+    // The stamped underside has a wider U-shaped aperture than the actual
+    // louver opening. Line only its exposed painted backing; the real vent,
+    // where the exterior has no sheet, remains open. This lining is part of
+    // the bonnet leaf and does not touch the fixed engine compartment.
+    const top=[],under=[];
+    for(const {i,meshes} of sections){
+      const g=meshes[index+1];if(!g)continue;
+      const m=v.skin[i].o.material;if(m!==v.paint&&m!==GLBM.Gloss)continue;
+      const p=g.attributes.position,pt=j=>{const k=g.index.getX(j);return [p.getX(k),p.getY(k),p.getZ(k)]};
+      for(let j=0;j<g.index.count;j+=3){
+        const a=pt(j),b=pt(j+1),c=pt(j+2);
+        if(Math.max(a[2],b[2],c[2])<.98||Math.min(a[2],b[2],c[2])>1.53||Math.min(a[0],b[0],c[0])>.52||Math.max(a[0],b[0],c[0])<-.52)continue;
+        const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-a[0],vz=c[2]-a[2],det=ux*vz-uz*vx;
+        if(Math.abs(det)<1e-8||m===v.paint&&det>=0)continue; // upward outer sheet only
+        (m===v.paint?top:under).push([a,b,c,ux,uz,vx,vz,det]);
+      }
+    }
+    const sample=(faces,x,z)=>{
+      let y=-Infinity;
+      for(const [a,b,c,ux,uz,vx,vz,det] of faces){
+        const dx=x-a[0],dz=z-a[2],u=(dx*vz-dz*vx)/det,w=(ux*dz-uz*dx)/det;
+        if(u>=-1e-5&&w>=-1e-5&&u+w<=1.00001)y=Math.max(y,a[1]+u*(b[1]-a[1])+w*(c[1]-a[1]));
+      }
+      return y
+    };
+    const cache=new Map(),probe=(x,z)=>{
+      const key=x.toFixed(5)+','+z.toFixed(5);if(cache.has(key))return cache.get(key);
+      const paint=sample(top,x,z),black=sample(under,x,z);
+      const q=Number.isFinite(paint)&&!Number.isFinite(black)&&!(Math.abs(x)<.265&&z>1.245)?[x,paint-.018,z]:null;
+      cache.set(key,q);return q
+    };
+    function boundary(a,b,good){
+      let lo=a,hi=b;if(!good)[lo,hi]=[hi,lo];
+      for(let i=0;i<5;i++){const m=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2];if(probe(...m))lo=m;else hi=m}
+      return probe(...lo)
+    }
+    function linerTri(t){
+      const q=t.map(p=>probe(...p)),poly=[];
+      if(!q.some(Boolean))return;
+      for(let j=0;j<3;j++){
+        const k=(j+1)%3;if(q[j])poly.push(q[j]);
+        if(!!q[j]!==!!q[k]){const e=boundary(t[j],t[k],q[j]);if(e)poly.push(e)}
+      }
+      for(let i=2;i<poly.length;i++)skin.face(seal,poly[0],poly[i-1],poly[i]);
+    }
+    // A small conforming grid is generated once per model in panelCache.
+    for(let i=0;i<42;i++)for(let j=0;j<22;j++){
+      const x=-.504+i*.024,z=1.006+j*.024,A=[x,z],B=[x+.024,z],C=[x+.024,z+.024],D=[x,z+.024];
+      linerTri([A,B,C]);linerTri([A,C,D]);
+    }
+    return {moving:skin.geo(),fixed:null}
+  }
   const van=id==='van';
   const inner=p=>van?[p[0],p[1],p[2]+.025]:[p[0],p[1]-.027,p[2]];
   const deck=[],depth=van?.037:.047;
@@ -2862,7 +3064,7 @@ function cutCoach(v){
   // Rebuild moving seals from actual window boundaries. Shared triangle
   // edges cancel, so the frame follows curved glass without taking roof trim.
   for(const {i,meshes} of sections){
-    if(!v.skin[i].glass)continue;
+    if(v.id==='storm'||!v.skin[i].glass)continue;
     plan.forEach((d,j)=>{
       const g=meshes[j+1];if(!d.side||!g)return;
       const rim=new Map(),p=g.attributes.position;
@@ -2885,7 +3087,10 @@ function cutCoach(v){
   const cell=cabinFrame(v),liner=trimBatch();
   if(cell)for(const src of v.skin){
     if(src.glass||src.o.material.transparent)continue;
-    const g=passengerCabin[v.id]?(sections.find(q=>v.skin[q.i]===src)?.meshes[0]||src.geo):src.geo,p=g.attributes.position,idx=g.index;
+    if(v.id==='storm'&&src.o.material!==v.paint)continue;
+    const section=sections.find(q=>v.skin[q.i]===src);
+    if(v.id==='storm'&&section&&!section.meshes[0])continue;
+    const g=(passengerCabin[v.id]||v.id==='storm')?(section?.meshes[0]||src.geo):src.geo,p=g.attributes.position,idx=g.index;
     const point=(i,q)=>q.fromBufferAttribute(p,idx?idx.getX(i):i).applyMatrix4(src.matrix);
     const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
     const d=plan[0],back=passengerCabin[v.id]?.[2]??GLB[v.id]?.spec.cabin[2]??-1.36,front=passengerCabin[v.id]?.[3]??GLB[v.id]?.spec.cabin[3]??.9;
@@ -2927,7 +3132,8 @@ function prepareCoach(v){
       const mat=v.skin[i].glass?cg('window14'+src.material.uuid,()=>{
         const m=src.material.clone();m.side=THREE.DoubleSide;m.depthWrite=!m.transparent;return m;
       }):src.material;
-      const mesh=new THREE.Mesh(geo,mat);
+      const m=geo.userData.stormCowl?[mat,cg('stormCowlMat95',()=>std(0x171b22,{roughness:.78,metalness:.08}))]:mat;
+      const mesh=new THREE.Mesh(geo,m);
       if(k)leaves[k-1].leaf.add(mesh);
       else frame.add(mesh);
     });
@@ -4206,10 +4412,10 @@ function setShowCar(id,col){
 const FOG={derby:0xe9707a,soccer:0x8cc4f0,bomb:0x5a2430};
 // per-location light mood: sky colour, ground bounce, sky strength, sun colour, sun strength
 const LIGHTS={moon:[0x9aa4c0,0x262630,.32,0xffffff,1.4],crater:[0xffc8a0,0xff5a20,.7,0xffd6b0,1.05],beach:[0xc3ddf2,0xa1866b,.58,0xffedcf,.84],city:[0xb0c3f4,0x58526a,.68,0xffdcb9,1.1],
-  bridge:[0xc7d8e6,0x9a8064,.92,0xffd0a6,1.54],pinball:[0xd8ebff,0x271933,.72,0xffefd6,1.1],toys:[0xe6edf8,0x8e7b65,.56,0xffeed9,1.10],parking:[0xc8d8ff,0x2a2c36,.6,0xeef4ff,.8],office:[0xdde6ff,0x2a2a3a,.62,0xfff0e0,.85],lab:[0xd0ffe0,0x1a3a22,.55,0xeaffe8,.72],kitchen:[0xfff2e0,0x7a5a44,.45,0xfff0dc,.85],garage:[0xe8f0ff,0x4a4a52,.55,0xfff4e4,.9],market:[0xf4f8ff,0x5a5850,.62,0xfff8ec,.85],build:[0xd8e8ff,0x6a5a48,.55,0xffeed8,1.1],farm:[0xc6dbef,0x967447,.91,0xffd0a0,2.02],mill:[0xc7dbee,0x837455,.94,0xffd0a0,2.02],vine:[0xc6d8ed,0x94744d,.91,0xffcc98,2.06]};
+  bridge:[0xc2d5e6,0x947758,.83,0xffc28e,1.88],pinball:[0xd8ebff,0x271933,.72,0xffefd6,1.1],toys:[0xe6edf8,0x8e7b65,.56,0xffeed9,1.10],parking:[0xc8d8ff,0x2a2c36,.6,0xeef4ff,.8],office:[0xdde6ff,0x2a2a3a,.62,0xfff0e0,.85],lab:[0xd0ffe0,0x1a3a22,.55,0xeaffe8,.72],kitchen:[0xfff2e0,0x7a5a44,.45,0xfff0dc,.85],garage:[0xe8f0ff,0x4a4a52,.55,0xfff4e4,.9],market:[0xf4f8ff,0x5a5850,.62,0xfff8ec,.85],build:[0xd8e8ff,0x6a5a48,.55,0xffeed8,1.1],farm:[0xc6dbef,0x967447,.91,0xffd0a0,2.02],mill:[0xc7dbee,0x837455,.94,0xffd0a0,2.02],vine:[0xc6d8ed,0x94744d,.91,0xffcc98,2.06]};
 // split toning per location: [shadow tint, highlight tint]
 const GRADE={menu:[[.01,-.01,.04],[.03,.01,-.01]],moon:[[-.01,0,.04],[.02,.02,.01]],crater:[[.03,-.015,.02],[.04,.012,-.03]],beach:[[-.02,.01,.035],[.03,.02,-.02]],city:[[.01,-.02,.06],[.035,0,.02]],
-  bridge:[[-.010,.007,.018],[.035,.019,-.010]],pinball:[[.03,-.02,.07],[.02,0,.03]],toys:[[.008,0,.012],[.020,.012,-.008]],parking:[[-.01,0,.04],[.02,.02,0]],office:[[-.02,0,.06],[.03,.015,-.01]],lab:[[-.02,.03,.01],[.0,.035,-.02]],kitchen:[[.02,0,.02],[.04,.02,-.02]],garage:[[-.01,0,.04],[.03,.02,-.01]],market:[[-.01,0,.03],[.03,.02,-.01]],build:[[.0,0,.035],[.04,.02,-.02]],farm:[[-.012,.003,.022],[.024,.012,-.018]],mill:[[-.018,.006,.028],[.024,.013,-.012]],vine:[[-.008,.003,.022],[.026,.012,-.022]],soccer:[[-.015,.01,.035],[.03,.02,-.01]],bomb:[[.03,-.02,.02],[.04,0,-.02]]};
+  bridge:[[-.016,.005,.024],[.044,.023,-.01]],pinball:[[.03,-.02,.07],[.02,0,.03]],toys:[[.008,0,.012],[.020,.012,-.008]],parking:[[-.01,0,.04],[.02,.02,0]],office:[[-.02,0,.06],[.03,.015,-.01]],lab:[[-.02,.03,.01],[.0,.035,-.02]],kitchen:[[.02,0,.02],[.04,.02,-.02]],garage:[[-.01,0,.04],[.03,.02,-.01]],market:[[-.01,0,.03],[.03,.02,-.01]],build:[[.0,0,.035],[.04,.02,-.02]],farm:[[-.012,.003,.022],[.024,.012,-.018]],mill:[[-.018,.006,.028],[.024,.013,-.012]],vine:[[-.008,.003,.022],[.026,.012,-.022]],soccer:[[-.015,.01,.035],[.03,.02,-.01]],bomb:[[.03,-.02,.02],[.04,0,-.02]]};
 // the PMREM environment works as a strong ambient on matte decor: keep it for glossy things, cut it on rough surfaces
 // and keep albedo under real-world white (~.8): pure-white paint, tiles and counters only showed as flat burnt patches
 const WHITE=.8,capC=c=>{const m=Math.max(c.r,c.g,c.b);if(m>WHITE)c.multiplyScalar(WHITE/m)};
@@ -4806,7 +5012,7 @@ const MAPS={grave:{n:'Кладовище',em:'🪦',shrink:'☠ Туман на�
   parking:{n:'Паркінг',em:'🅿️',shrink:''},office:{n:'Офіс',em:'🏢',shrink:''},lab:{n:'Лабораторія',em:'🧪',shrink:''},kitchen:{n:'Кухня',em:'🍳',shrink:''},garage:{n:'Автосервіс',em:'🔧',shrink:''},market:{n:'Супермаркет',em:'🛒',shrink:''},build:{n:'Будмайданчик',em:'🏗️',shrink:''},moon:{n:'Місяць',em:'🌙',shrink:'Метеорити кришать краї плато!'},
   farm:{n:'Ферма',em:'🐔',shrink:'',hens:1},mill:{n:'Млин біля річки',em:'🌾',shrink:'',hens:1},vine:{n:'Виноградник',em:'🍇',shrink:'',hens:1}};
 const MAPKEYS=Object.keys(MAPS).filter(k=>!MAPS[k].hens);   // hens-only farms are not derby arenas
-const FOGS={moon:0x05060c,crater:0x4a1a14,beach:0xa8e6f0,city:0x4a3a6e,bridge:0xbba996,pinball:0x1a1040,toys:0xf3d9b0,parking:0x1c1e24,office:0x0d1424,lab:0x08140c,kitchen:0xb89a80,garage:0xa8c0d8,market:0xd8d4cc,build:0xb8c8d8,farm:0xd0bfa5,mill:0xc7bfae,vine:0xd6c0a1};
+const FOGS={moon:0x05060c,crater:0x4a1a14,beach:0xa8e6f0,city:0x4a3a6e,bridge:0xc2b0a1,pinball:0x1a1040,toys:0xf3d9b0,parking:0x1c1e24,office:0x0d1424,lab:0x08140c,kitchen:0xb89a80,garage:0xa8c0d8,market:0xd8d4cc,build:0xb8c8d8,farm:0xd0bfa5,mill:0xc7bfae,vine:0xd6c0a1};
 const TOY_GROW=1.25,TOY_ROUTE80=1.7,KITCHEN_SCALE=1.12;
 let toyScale73=TOY_ROUTE80,PLAY_X=24*toyScale73,PLAY_Z=19*toyScale73,TOY_X=PLAY_X/18,TOY_Z=PLAY_Z/14;
 // World-size constants, shared by collision, spawn grid, bascule leaf and rendering.
@@ -6195,8 +6401,8 @@ function bridgeWater94(){
  const u={uT:{value:0},uLight:{value:1}};
  const m=new THREE.ShaderMaterial({uniforms:u,vertexShader:VS_WORLD,fragmentShader:`uniform float uT,uLight;varying vec2 vW;varying vec3 vP;
  void main(){vec2 p=vW;float a=sin(dot(p,vec2(.55,.18))+uT*.8),b=sin(dot(p,vec2(-.33,.79))-uT*.62),c=sin(dot(p,vec2(1.75,2.1))+uT*.94);
- vec3 N=normalize(vec3(.085*a+.045*b+.012*c,1.,.04*a-.10*b+.014*c));vec3 V=normalize(cameraPosition-vP),L=normalize(vec3(-.57,.70,.30));float fres=pow(1.-clamp(dot(N,V),0.,1.),4.);float shine=pow(max(dot(reflect(-L,N),V),0.),72.);float ripple=sin(dot(p,vec2(.12,1.35))+a*.45+b*.33+uT*.7);
- vec3 col=mix(vec3(.12,.25,.27),vec3(.30,.43,.45),.38+.10*a+.08*b+fres*.33);col+=vec3(.08,.11,.12)*max(0.,ripple)*.3;col+=vec3(1.,.72,.38)*shine*.50;
+ vec3 N=normalize(vec3(.085*a+.045*b+.012*c,1.,.04*a-.10*b+.014*c));vec3 V=normalize(cameraPosition-vP),L=normalize(vec3(-18.,22.,-42.));float fres=pow(1.-clamp(dot(N,V),0.,1.),4.);float spec=max(dot(reflect(-L,N),V),0.);float shine=.55*pow(spec,42.)+.45*pow(spec,100.);float ripple=sin(dot(p,vec2(.12,1.35))+a*.45+b*.33+uT*.7);
+ vec3 col=mix(vec3(.095,.21,.23),vec3(.30,.42,.45),.38+.10*a+.08*b+fres*.33);col+=vec3(.08,.11,.12)*max(0.,ripple)*.3;col+=vec3(1.,.73,.40)*shine*.62;
  gl_FragColor=vec4(col*uLight,1.);}`});m.userData.u=u;return m
 }
 {const g=new THREE.Group();scene.add(g);mapGroups.bridge=g;
@@ -6258,13 +6464,143 @@ function bridgeWater94(){
  }
  const river=new THREE.Mesh(new THREE.PlaneGeometry(126,400),bridgeWater94());river.rotation.x=-Math.PI/2;river.rotation.z=Math.PI/2;river.position.y=-45;g.add(river);
  mapAnim.push(t=>{if(g.visible){const u=river.material.userData.u;u.uT.value=t;u.uLight.value=(G?.wx==='night'?.35:G?.wx==='rain'?.72:1)*(G?.ev?.kind==='blackout'&&!G.ev.done?1-.72*blackoutStrength82(G.ev):1)}});
- for(let i=0;i<26;i++){const sx=i%2?1:-1,r=new THREE.Mesh(strata(8+rng()*8,27,i),vcMat('canyon',{color:0xb79b80,emissive:0x2b2117,roughness:.97,flatShading:true}));r.position.set(rng()*126-63,-32-rng()*16,sx*(50+rng()*24));r.scale.y=1.35+rng()*.60;g.add(r)}
+
  for(const s of [-1,1]){const R=surfaceSeed('riverbank94'+s),pos=[],ix=[],tints=[];
   for(let i=0;i<=72;i++){const x=(i-36)*2.1,d=24+3*Math.sin(i*.62)+2.4*R(),height=23+4*Math.sin(i*.34)+4*R();for(let j=0;j<=12;j++){const u=j/12,ledges=j%3===0?1.5:0;pos.push(x,-47+height*u+R()*.7,s*(d+u*6+R()+ledges));const k=(j<2?.37:.76)+R()*.21-ledges*.11;tints.push(k,k*.90,k*.80);const b=i*13+j;if(i&&j)ix.push(b-14,b-1,b,b-14,b,b-13)}}
   const bank=new THREE.BufferGeometry();bank.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bank.setAttribute('color',new THREE.Float32BufferAttribute(tints,3));bank.setIndex(ix);bank.computeVertexNormals();g.add(new THREE.Mesh(bank,vcMat('sandstone',{side:THREE.DoubleSide,color:0xb59a83,roughness:.96,flatShading:true,emissive:0x281e15})))}
  for(const sz of [-1,1])for(const sx of [-1,1])for(const z of [11,33]){put(g,conc,cyl(1.45,1.85,44,10),sx*7.7,-24,sz*z);put(g,underM,box(4.4,.85,3.6),sx*7.7,-2.7,sz*z);put(g,conc,box(3.6,1.35,3.6),sx*7.7,-43.1,sz*z)}
+ // Canyon strata and scrub. Scenery stays far below the road or outside its full
+ // playable rectangle; no additions to the authored physics or jump lanes.
+ {
+ const R=surfaceSeed('bridge95-sedimentary'),stone=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true});
+ const gravel=std(0x9f907b,{roughness:.97}),shale=std(0x766e60,{roughness:1}),ochre=std(0x9d7e5a,{roughness:.98});
+ const trunk=std(0x624f38,{roughness:.95}),leaf=[std(0x536750,{roughness:1}),std(0x64795b,{roughness:1}),std(0x788365,{roughness:1})];
+ const moss=std(0x738064,{roughness:.99});
+ const stoneGeo=new THREE.IcosahedronGeometry(1,1),pineGeo=new THREE.ConeGeometry(1,1,7,1);
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ function rock(x,y,z,rx,ry,rz,m=gravel){const q=put(g,m,stoneGeo,x,y,z,(R()-.5)*.8,R()*6.28,(R()-.5)*.7);q.scale.set(rx,ry,rz);return q}
+ function tree(x,y,z,h){
+  put(g,trunk,cyl(.07*h,.105*h,h*.65,5),x,y+h*.34,z);
+  for(let k=0;k<3;k++){
+   const s=h*(.34-k*.05)*(0.9+R()*.23);const q=put(g,leaf[(k+Math.floor(R()*2))%3],pineGeo,x+(R()-.5)*h*.07,y+h*(.43+.195*k),z+(R()-.5)*h*.05,0,R()*6.28,0);
+   q.scale.set(s,h*(.46-k*.04),s*.9);
+  }
+ }
+ function bluff(x,z,rx,rz,top,seed){
+  const n=14,layers=[0,.12,.23,.38,.43,.58,.68,.73,.85,.93,1],w=[1.11,1.08,1,.91,.94,.84,.77,.81,.69,.65,.58];
+  const pos=[],col=[],ix=[],outline=[],skew=(R()-.5)*.35;const heights=layers.map((l,i)=>-46+(top+46)*l);
+  for(let i=0;i<n;i++)outline.push(.83+R()*.35);
+  const c0=new THREE.Color(0x93806a),c1=new THREE.Color(0xc4ac88),c2=new THREE.Color(0x786c5e);
+  for(let j=0;j<layers.length;j++)for(let i=0;i<n;i++){
+   const a=2*Math.PI*i/n,rad=w[j]*outline[i]*(.97+R()*.07),drift=layers[j]*skew;
+   pos.push(x+rx*(Math.cos(a)*rad+drift),heights[j]+(R()-.5)*(j===layers.length-1?.34:1.55),z+rz*Math.sin(a)*rad);
+   const v=(j===2||j===4||j===7)?.16:.47+.36*R();const c=(j===3||j===7?c2:c0).clone().lerp(c1,v).multiplyScalar(.91+.15*R());
+   col.push(c.r,c.g,c.b);
+   if(j){const b=j*n+i,prev=j*n+(i+n-1)%n;ix.push(b-n,prev-n,b,prev-n,prev,b)}
+  }
+  const cap=pos.length/3;pos.push(x+rx*skew,top+.16,z);col.push(c1.r,c1.g,c1.b);for(let i=0;i<n;i++)ix.push(cap,(layers.length-1)*n+(i+1)%n,(layers.length-1)*n+i);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(ix);geo.computeVertexNormals();
+  // Rings use outward winding; flat facets show vertical joints and sediment beds.
+  put(g,stone,geo,0,0,0);
+  for(let i=0;i<(seed>=8?5:3);i++){const a=R()*6.28,d=.12+R()*.27,xx=x+rx*(Math.cos(a)*d+skew),zz=z+rz*Math.sin(a)*d;
+   if(i<(seed>=8?3:2))tree(xx,top+.12,zz,2.1+R()*2.2);else rock(xx,top+.25,zz,.8+R(),.5+R()*.5,.9,moss)}
+ }
+ // Distinct headlands, plateaus and deeply recessed banks. Highest scenery
+ // remains beyond the end barriers rather than covering the game silhouettes.
+ for(const s of [-1,1]){
+  bluff(-34,s*51,14,10,-7,0);bluff(-52,s*59,17,14,7,1);
+  bluff(31,s*53,12,12,-9,2);bluff(50,s*64,18,14,10,3);
+  bluff(-65,s*37,13,16,-14,4);bluff(59,s*36,13,16,-18,5);
+  bluff(-20,s*66,13,10,2,6);bluff(18,s*66,14,12,3,7);
+  // Smaller river-edge rock shoulders within the visible canyon margins, with
+  // hardy trees growing on broad ledges. Keep tops far below the road deck.
+  bluff(-24,s*15.6,5.9,8.5,-17,8);
+  bluff(25,s*16.8,6.4,8,-14,9);
+  bluff(-29,s*35,8.8,10,-10,10);
+  bluff(29,s*35,8.6,10,-10,11);
+  for(let i=0;i<17;i++){const x=(R()-.5)*129,z=s*(21.9+R()*5.5),rr=1.1+R()*2.4;rock(x,-44.3+R()*.75,z,rr,1.3+R()*2,rr*(.7+R()*.45),i%3===0?shale:ochre)}
+  // Talus stones break up the bare water edge, clusters only at the banks.
+  for(let i=0;i<14;i++){const x=(R()-.5)*116,z=s*(32+R()*11),r=.7+R()*1.7;rock(x,-33+R()*2.9,z,r,r*(.5+R()),r*.88,i%2?gravel:shale)}
+ }
+ // Under-deck inspection balconies, electrical conduits, tower access ladders,
+ // joint plates and weathered maintenance shelters. Below the driving plane.
+ const faded=std(0x8c8061,{roughness:.89}),paint=std(0x56696b,{roughness:.82,metalness:.18});
+ for(const sz of [-1,1])for(const sx of [-1,1]){
+  const X=sx*13.85,zz=sz*24.2;
+  for(const z of [sz*13.3,sz*32.1]){
+   put(g,underM,box(1.55,.18,4.4),X,-1.47,z);
+   for(const k of [-1,1]){beam(g,steel,[sx*13,-2.55,z+k*1.65],[sx*14.5,-1.54,z+k*1.65],.13,.14);put(g,steel,box(.09,1,.09),sx*14.55,-.92,z+k*2.08)}
+   put(g,galv,box(.09,.1,4.3),sx*14.55,-.4,z);
+   put(g,steel,box(.07,.08,4.3),sx*14.55,-.91,z);
+   put(g,paint,box(.65,.58,.9),X,-1.07,z+sz*1.4);
+   put(g,galv,box(.72,.055,.95),X,-.75,z+sz*1.4);
+   put(g,rust,box(.08,.27,.12),X+sx*.36,-.97,z+sz*1.4);
+  }
+  for(const y of [-.4,-12.1,-24.4]){
+   put(g,steel,box(.88,.16,2.24),sx*14.74,y,zz);
+   for(const z of [-.74,.74])put(g,galv,box(.034,.12,.15),sx*15.65,y+.09,zz+z)
+  }
+  for(const dz of [-.29,.29])put(g,steel,box(.07,16.9,.065),sx*15.68,7.36,zz+dz);
+  for(let j=0;j<31;j++)put(g,galv,box(.07,.055,.58),sx*15.72,-.78+j*.52,zz);
+  // Exposed pipework and bolt pattern follows the existing bridge side.
+  for(const z of [sz*17.6,sz*34.7]){put(g,rust,box(.12,.12,7),sx*12.01,-2.11,z);put(g,steel,box(.2,.48,.31),sx*12.04,-2.08,z-1.6);put(g,steel,box(.2,.48,.31),sx*12.04,-2.08,z+1.6)}
+  put(g,faded,box(.18,.19,1.12),sx*15.67,1.65,zz);
+ }
+ }
  flock(g,5,0x30332e,0,0,36,6,1.2);
 }
+
+// Canyon sunlight, aligned with the actual light and shadow direction.
+// Six soft world-space shafts in one dynamic draw. Opaque bridge geometry
+// depth-occludes them; tapered ends, never rectangular patches on the road.
+const bridgeRays95=(()=>{
+ const defs=[
+  {p:new THREE.Vector3(-15,-9,-28),L:63,w:7.0,a:.205},
+  {p:new THREE.Vector3(-7,-.3,-17),L:51,w:5.1,a:.18},
+  {p:new THREE.Vector3(-2,-.4,8),L:57,w:6.7,a:.17},
+  {p:new THREE.Vector3(-20,-18,14),L:66,w:9.1,a:.23},
+  {p:new THREE.Vector3(11,-22,27),L:60,w:8.2,a:.24},
+  {p:new THREE.Vector3(17,-23,-10),L:65,w:9.5,a:.19}
+ ];
+ const pos=new Float32Array(defs.length*12),uv=[],strength=[],ix=[];
+ for(let i=0;i<defs.length;i++){uv.push(0,0,0,1,1,1,1,0);strength.push(...Array(4).fill(defs[i].a));const n=i*4;ix.push(n,n+1,n+2,n,n+2,n+3)}
+ const geo=new THREE.BufferGeometry(),pa=new THREE.BufferAttribute(pos,3);pa.setUsage(THREE.DynamicDrawUsage);
+ geo.setAttribute('position',pa);geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('aStrength',new THREE.Float32BufferAttribute(strength,1));geo.setIndex(ix);
+ const mat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,depthTest:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,
+  uniforms:{uDay:{value:1}},
+  vertexShader:`attribute float aStrength; varying vec2 vUv; varying float vStrength;
+   void main(){vUv=uv;vStrength=aStrength;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 vUv;varying float vStrength;uniform float uDay;
+   void main(){float t=vUv.x;float center=abs(vUv.y*2.-1.);
+    float edge=pow(max(0.,1.-center),1.7);
+    float gate=smoothstep(.02,.23,t)*(1.-smoothstep(.76,1.,t));
+    float glow=edge*gate*vStrength*uDay;
+    gl_FragColor=vec4(1.,.71,.39,glow);
+   }`
+ });
+ const mesh=new THREE.Mesh(geo,mat);mesh.name='Bridge soft golden sun shafts';mesh.visible=false;mesh.frustumCulled=false;
+ mesh.castShadow=mesh.receiveShadow=false;mesh.userData.keep=true;mesh.userData.anim=true;mesh.renderOrder=2;mapGroups.bridge.add(mesh);
+ const D=henSunDir94.clone().negate(),eye=new THREE.Vector3(),side=new THREE.Vector3(),start=new THREE.Vector3(),end=new THREE.Vector3(),v=new THREE.Vector3();
+ return {mesh,update(){
+  const show=!!G&&G.map==='bridge'&&G.wx!=='night'&&G.wx!=='rain'&&save.det!==0&&save.gfx!==0;
+  let day=1;const e=G?.ev;if(e?.kind==='blackout'&&!e.done)day=1-blackoutStrength82(e);
+  mesh.visible=show&&day>.015;mat.uniforms.uDay.value=day;
+  if(!mesh.visible)return;
+  for(let i=0;i<defs.length;i++){const q=defs[i];
+   // Target at 67% along ray, so beams reach toward the water below the deck.
+   start.copy(q.p).addScaledVector(D,-q.L*.67);end.copy(q.p).addScaledVector(D,q.L*.33);
+   eye.copy(cam.position).sub(q.p);side.crossVectors(D,eye);
+   if(side.lengthSq()<.001)side.crossVectors(D,new THREE.Vector3(0,1,0));
+   side.normalize();
+   const j=i*12;
+   v.copy(start).addScaledVector(side,-q.w*.18).toArray(pos,j);
+   v.copy(start).addScaledVector(side,q.w*.18).toArray(pos,j+3);
+   v.copy(end).addScaledVector(side,q.w*.6).toArray(pos,j+6);
+   v.copy(end).addScaledVector(side,-q.w*.6).toArray(pos,j+9)
+  }
+  pa.needsUpdate=true
+ }}
+})();
 
 // ---------- PINBALL TABLE ----------
 // Turbo 88. The printed artwork and physical parts share table coordinates.
@@ -15556,7 +15892,7 @@ function blackoutDraw82(draw){
  }
 }
 
-function renderFX(){if(recovery93.lost)return;barn94View();return blackoutDraw82(()=>carCullRender(()=>carLODRender(renderSceneFX)))}
+function renderFX(){if(recovery93.lost)return;barn94View();bridgeRays95.update();return blackoutDraw82(()=>carCullRender(()=>carLODRender(renderSceneFX)))}
 function renderSceneFX(){if(henLightActive94())henWaterTime94.value=performance.now()*.001;if(!mapGroups.toys.visible&&!henLightActive94()&&sunS.shadow.needsUpdate&&renderer.shadowMap.enabled&&sunS.castShadow){try{scene.updateMatrixWorld();renderer.shadowMap.render([sunS],scene,bakeCam)}catch(e){console.warn(e)}sunS.shadow.needsUpdate=false}
 // The default framebuffer has native edge antialiasing. Keep arena grading out of the studio.
 if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}

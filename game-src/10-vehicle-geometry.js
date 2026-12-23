@@ -85,9 +85,44 @@ function finishStormShell(g){
  out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));out.setIndex(indices);return out
 }
+// Keep the factory mirror's real lens and signal, but shorten the
+// exaggerated diagonal arm without changing its attachment to the door.
+// Apply the same body-space deformation to each complete source component.
+function fitStormMirror(g,material){
+ if(!['Gloss','Chrome','Amber'].includes(material))return g;
+ const p=g.attributes.position,n=g.attributes.normal,idx=g.index,count=idx?idx.count:p.count;
+ const near=i=>Math.abs(p.getX(i))>.755&&p.getY(i)>.85&&p.getY(i)<1.035&&p.getZ(i)>.15&&p.getZ(i)<.52;
+ const parent=Array.from({length:count/3},(_,i)=>i),by=new Map(),groups=new Map();
+ function find(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+ for(let i=0;i<count;i++){
+   const k=idx?idx.getX(i):i,key=[p.getX(k),p.getY(k),p.getZ(k)].map(v=>Math.round(v*1e5)).join(','),f=Math.floor(i/3);
+   if(by.has(key))parent[find(f)]=find(by.get(key));else by.set(key,f)
+ }
+ for(let i=0;i<count;i+=3){
+   const f=find(i/3);if(!groups.has(f))groups.set(f,{valid:true,out:false,vertices:new Set()});
+   const q=groups.get(f);
+   for(let j=i;j<i+3;j++){const k=idx?idx.getX(j):j;q.vertices.add(k);if(!near(k))q.valid=false;if(Math.abs(p.getX(k))>.80)q.out=true}
+ }
+ for(const q of groups.values())if(q.valid&&q.out){
+   for(const i of q.vertices){
+     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),s=Math.sign(x),a=Math.abs(x);
+     // Keep the entire inner mount unchanged. Move the housing a small
+     // amount towards the forward sail, compressing its fore/aft overhang.
+     const u=clamp((a-.78)/.09,0,1),t=u*u*(3-2*u),td=u>0&&u<1?6*u*(1-u)/.09:0;
+     const X=s*(a-.04*t*(a-.78)),Y=.927+(y-.927)*(1+.06*t),Z=.39+(z-.39)*(1-.18*t)+.018*t;
+     p.setXYZ(i,X,Y,Z);
+     if(n){
+       const ny=n.getY(i)/(1+.06*t),nz=n.getZ(i)/(1-.18*t);
+       const nx=(n.getX(i)-s*td*(.06*(y-.927)*ny+(-.18*(z-.39)+.018)*nz))/(1-.04*(t+(a-.78)*td));
+       const L=Math.hypot(nx,ny,nz)||1;n.setXYZ(i,nx/L,ny/L,nz/L);
+     }
+   }
+ }
+ p.needsUpdate=true;if(n)n.needsUpdate=true;return g;
+}
 function parseCarGlb(sc,id){sc.updateMatrixWorld(true);let spec=null;const parts=[],glows=[];
   sc.traverse(o=>{if(o.userData&&o.userData.paty)spec=JSON.parse(o.userData.paty);
-    if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);parts.push({geo:id==='storm'&&['Paint','Gloss','Swing'].includes(o.material.name)?finishStormShell(g):g,mat:o.material.name})}
+    if(o.isMesh){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(id==='storm')fitStormMirror(g,o.material.name);parts.push({geo:id==='storm'&&['Paint','Gloss','Swing'].includes(o.material.name)?finishStormShell(g):g,mat:o.material.name})}
     else if(o.name.startsWith('glow_'))glows.push({kind:o.name.split('_')[1],pos:new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)})});
   if(!spec||!parts.length)throw new Error('car model has no body or spec');return {spec,parts,glows}}
 // Download the selected car first. Leave room for Telegram and the map on mobile.
@@ -372,6 +407,12 @@ function profileCut(d,rows,axis,lateral,depth){
  d.profile={axis,bounds,bands};
 }
 function fitCoach(id,plan){
+ // The source bonnet shell was fused to the bumper. Its original separate
+ // black underside provides the measured outline of the actual hinged leaf.
+ if(id==='storm'){
+   const d=plan.find(p=>!p.side),rows=[[.669,.718],[.72,.778],[.80,.801],[1.10,.795],[1.50,.777],[1.70,.755],[1.80,.735],[1.90,.707],[1.95,.661],[2,.616],[2.025,.574],[2.05,.46],[2.078,.335]].map(([z,w])=>[z,-w,w]);
+   profileCut(d,rows,2,0,[0,1,.13,.925]);d.z=d.pivot[2]=rows[0][0];d.end=rows.at(-1)[0];return plan
+ }
  const key=id.slice(3),doors=coachProfiles[key];
  if(!doors)return plan;
  for(const d of plan){
@@ -512,9 +553,59 @@ function passengerSlots(id,plan,at,count,glass){
  }
  return slots
 }
+// The factory model contains eight independent glass panes, complete mirror
+// hardware, an original hood underside/vents and an engine-bay shell. They
+// must not be intersected by generic box cuts: only the fused paint shell
+// needs clipping. Components are determined from welded positions, not
+// unstable Draco vertex/face indices, and bounded in unmodified body space.
+function stormCoachSlots(plan,at,count,painted,glass){
+ const parent=Array.from({length:count/3},(_,i)=>i),joints=new Map(),groups=new Map(),slots=new Map();
+ function find(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+ for(let i=0;i<count;i++){
+   const p=at(i),key=p.slice(0,3).map(v=>Math.round(v*1e5)).join(','),f=Math.floor(i/3);
+   if(joints.has(key))parent[find(f)]=find(joints.get(key));else joints.set(key,f)
+ }
+ for(let i=0;i<count;i+=3){
+   const f=find(i/3);if(!groups.has(f))groups.set(f,{faces:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]});
+   const g=groups.get(f);g.faces.push(i);
+   for(let j=i;j<i+3;j++){const v=at(j);for(let n=0;n<3;n++){g.min[n]=Math.min(g.min[n],v[n]);g.max[n]=Math.max(g.max[n],v[n])}}
+ }
+ const cover=1+plan.findIndex(d=>!d.side);
+ for(const {faces,min,max} of groups.values()){
+   const same=min[0]*max[0]>0,s=Math.sign(min[0]+max[0]),outer=Math.max(Math.abs(min[0]),Math.abs(max[0])),inner=Math.min(Math.abs(min[0]),Math.abs(max[0]));
+   const door=1+plan.findIndex(d=>d.side===s&&d.front);
+   let slot=-1; // generic side cut only; -2 also permits the bonnet contour
+   if(glass){
+     slot=same&&min[1]>.89&&max[1]>1.17&&min[2]>-.72&&max[2]<.40?door:0;
+   }else if(same&&inner>.69&&outer>.72&&min[1]>.85&&max[1]<1.035&&min[2]>.15&&max[2]<.52){
+     // Include the tiny inner mount (x=.702-.742), not just the housing.
+     slot=door;
+   }else if(painted&&min[0]<-.89&&max[0]>.89&&min[2]>.64&&min[2]<.73&&max[2]>2.14&&max[1]>.94&&max[1]<.98){
+     // The painted hood and bumper are one welded component in this asset.
+     // Apply the hood cut only here. The other full front component is the
+     // engine bay/inner wings, and must remain fixed.
+     slot=-2;
+   }else if(painted&&same&&min[2]>.50&&max[2]>.9&&outer>.89){
+     slot=0; // original standalone front wing, not a door
+   }else if(!painted&&min[0]<-.78&&max[0]>.78&&min[2]>.64&&min[2]<.73&&max[2]>2.05&&max[1]>.94&&max[1]<.98&&min[1]>.65){
+     slot=cover; // complete original stamped underside
+   }else if(painted&&min[0]<-.45&&max[0]>.64&&min[2]>.77&&min[2]<.86&&max[2]>1.10&&max[2]<1.27&&min[1]>.76&&max[1]<.89){
+     // The original cowl has duplicate facing sheets: a black top and a
+     // painted underside that peeks through its decimated edges. Keep both
+     // source surfaces, but match the visible underside to the cowl plastic.
+     slot=-3;
+   }else if(min[2]>1.17&&max[2]<1.85&&outer<.30&&min[1]>.82&&max[1]<.96){
+     slot=cover; // central vent and its individual ribs
+   }else if(same&&inner>.37&&outer<.46&&min[2]>1.90&&max[2]<1.98&&min[1]>.74&&max[1]<.79){
+     slot=cover; // hood pins
+   }
+   for(const i of faces)slots.set(i,slot);
+ }
+ return slots
+}
 function coachSplit(geo,plan,painted,glass,id){
   const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv,idx=geo.index;
-  let cutAway=false;
+  let cutAway=false;const cowl=[];
   const bins=Array.from({length:plan.length+1},()=>[]),lip=plan.map(()=>[]);
   const vertex=i=>[p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i),uv?uv.getX(i):0,uv?uv.getY(i):0];
   const distance=(a,f)=>a[0]*f[0]+a[1]*f[1]+a[2]*f[2]-f[3];
@@ -542,8 +633,9 @@ function coachSplit(geo,plan,painted,glass,id){
     const nx=v*z-w*y,ny=w*x-u*z,nz=u*y-v*x;
     return nx*nx>ny*ny+nz*nz;
   }
+  let cutLimit=plan.length;
   function partition(poly,start){
-    next:for(let i=start;i<plan.length;i++){
+    next:for(let i=start;i<cutLimit;i++){
       let cuts=cutsByPart[i];
       const profile=plan[i].profile;
       if(profile&&!glass){
@@ -615,15 +707,22 @@ function coachSplit(geo,plan,painted,glass,id){
   }
   const vertices=Array.from({length:p.count},(_,i)=>vertex(i));
   const at=k=>vertices[idx?idx.getX(k):k];
-  const count=idx?idx.count:p.count,slots=passengerCabin[id]?passengerSlots(id,plan,at,count,glass):mirrorSlots(id,plan,at,count);
+  const count=idx?idx.count:p.count,slots=id==='storm'?stormCoachSlots(plan,at,count,painted,glass):passengerCabin[id]?passengerSlots(id,plan,at,count,glass):mirrorSlots(id,plan,at,count);
   for(let i=0;i<count;i+=3){
     const tri=[at(i),at(i+1),at(i+2)],slot=slots?.get(i);
+    if(id==='storm'){
+      cutLimit=slot===-2?plan.length:firstCover;
+      if(slot>=0){emit(tri,slot);continue}
+      if(slot===-3){cowl.push(...tri);continue}
+      partition(tri,slot===-2?firstCover:0);continue
+    }
     if(slot!=null)emit(tri,slot);
     else if(glass&&!sidePane(...tri))partition(tri,firstCover);
     else partition(tri,0);
   }
   if(!cutAway&&!bins.slice(1).some(bin=>bin.length))return null;
-  const pieces=bins.map(bin=>{
+  for(const v of cowl)bins[0].push(v);
+  const pieces=bins.map((bin,k)=>{
     if(!bin.length)return null;
     const g=new THREE.BufferGeometry(),pos=[],normal=[],tex=[],indices=[],used=new Map();
     for(const v of bin){
@@ -635,6 +734,11 @@ function coachSplit(geo,plan,painted,glass,id){
     g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
     g.setAttribute('uv',new THREE.Float32BufferAttribute(tex,2));g.setIndex(indices);
+    if(k===0&&cowl.length){
+      g.addGroup(0,indices.length-cowl.length,0);
+      g.addGroup(indices.length-cowl.length,cowl.length,1);
+      g.userData.stormCowl=true;
+    }
     g.normalizeNormals();return g;
   });
   return {pieces,lip};
@@ -658,9 +762,13 @@ function powerUnit(id,d){
   const geo=cg('bay:'+id+d.key,()=>coachDetails((B,D,H)=>{
     B(black,2.025,.075,2.03,0,-.52,0);
     for(const s of [-1,1]){
-      B(iron,.065,.515,2.03,s*.99,-.288,0);
-      B(iron,2.03,.49,.05,0,-.296,s*.998);
-      B(black,.067,.056,2,s*.951,-.041,0);
+      // GT500 already has stamped inner wings and bay cross-members.
+      // Generic walls poke out of its front grille at inspection angles.
+      if(id!=='storm'){
+        B(iron,.065,.515,2.03,s*.99,-.288,0);
+        B(iron,2.03,.49,.05,0,-.296,s*.998);
+        B(black,.067,.056,2,s*.951,-.041,0);
+      }
       if(!type)continue;
       D(iron,.153,.379,s*.823,-.248,-.48);
       D(steel,.093,.027,s*.823,-.051,-.48);
@@ -856,7 +964,7 @@ function coachTrim(v,d,edges,sections,index){
       const A=back(a),B=back(b);
       skin.quad(high?black:slate,a,b,B,A);
       if(!high){
-        body.quad(seal,a,b,[x-s*.025,b[1],b[2]],[x-s*.025,a[1],a[2]]);
+        if(id!=='storm')body.quad(seal,a,b,[x-s*.025,b[1],b[2]],[x-s*.025,a[1],a[2]]);
       }else{
         // The fixed rubber return sits just inside the glass aperture.
         const inset=p=>[p[0]-s*.021,p[1],p[2]];
@@ -909,6 +1017,67 @@ function coachTrim(v,d,edges,sections,index){
   }
   // The actual stamped cover forms its own underside, including compound
   // curves. An independent flat rectangular liner would show through it.
+  if(id==='storm'){
+    // The source includes the real underside and engine-bay perimeter.
+    // Avoid projecting hundreds of synthetic black/red triangles through
+    // both surfaces. Only cap the newly cut outer paint seam.
+    for(const [a,b] of edges){
+      if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<.001)continue;
+      const under=p=>[p[0],p[1]-.015,p[2]];
+      skin.quad(seal,a,b,under(b),under(a));
+    }
+    // The stamped underside has a wider U-shaped aperture than the actual
+    // louver opening. Line only its exposed painted backing; the real vent,
+    // where the exterior has no sheet, remains open. This lining is part of
+    // the bonnet leaf and does not touch the fixed engine compartment.
+    const top=[],under=[];
+    for(const {i,meshes} of sections){
+      const g=meshes[index+1];if(!g)continue;
+      const m=v.skin[i].o.material;if(m!==v.paint&&m!==GLBM.Gloss)continue;
+      const p=g.attributes.position,pt=j=>{const k=g.index.getX(j);return [p.getX(k),p.getY(k),p.getZ(k)]};
+      for(let j=0;j<g.index.count;j+=3){
+        const a=pt(j),b=pt(j+1),c=pt(j+2);
+        if(Math.max(a[2],b[2],c[2])<.98||Math.min(a[2],b[2],c[2])>1.53||Math.min(a[0],b[0],c[0])>.52||Math.max(a[0],b[0],c[0])<-.52)continue;
+        const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-a[0],vz=c[2]-a[2],det=ux*vz-uz*vx;
+        if(Math.abs(det)<1e-8||m===v.paint&&det>=0)continue; // upward outer sheet only
+        (m===v.paint?top:under).push([a,b,c,ux,uz,vx,vz,det]);
+      }
+    }
+    const sample=(faces,x,z)=>{
+      let y=-Infinity;
+      for(const [a,b,c,ux,uz,vx,vz,det] of faces){
+        const dx=x-a[0],dz=z-a[2],u=(dx*vz-dz*vx)/det,w=(ux*dz-uz*dx)/det;
+        if(u>=-1e-5&&w>=-1e-5&&u+w<=1.00001)y=Math.max(y,a[1]+u*(b[1]-a[1])+w*(c[1]-a[1]));
+      }
+      return y
+    };
+    const cache=new Map(),probe=(x,z)=>{
+      const key=x.toFixed(5)+','+z.toFixed(5);if(cache.has(key))return cache.get(key);
+      const paint=sample(top,x,z),black=sample(under,x,z);
+      const q=Number.isFinite(paint)&&!Number.isFinite(black)&&!(Math.abs(x)<.265&&z>1.245)?[x,paint-.018,z]:null;
+      cache.set(key,q);return q
+    };
+    function boundary(a,b,good){
+      let lo=a,hi=b;if(!good)[lo,hi]=[hi,lo];
+      for(let i=0;i<5;i++){const m=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2];if(probe(...m))lo=m;else hi=m}
+      return probe(...lo)
+    }
+    function linerTri(t){
+      const q=t.map(p=>probe(...p)),poly=[];
+      if(!q.some(Boolean))return;
+      for(let j=0;j<3;j++){
+        const k=(j+1)%3;if(q[j])poly.push(q[j]);
+        if(!!q[j]!==!!q[k]){const e=boundary(t[j],t[k],q[j]);if(e)poly.push(e)}
+      }
+      for(let i=2;i<poly.length;i++)skin.face(seal,poly[0],poly[i-1],poly[i]);
+    }
+    // A small conforming grid is generated once per model in panelCache.
+    for(let i=0;i<42;i++)for(let j=0;j<22;j++){
+      const x=-.504+i*.024,z=1.006+j*.024,A=[x,z],B=[x+.024,z],C=[x+.024,z+.024],D=[x,z+.024];
+      linerTri([A,B,C]);linerTri([A,C,D]);
+    }
+    return {moving:skin.geo(),fixed:null}
+  }
   const van=id==='van';
   const inner=p=>van?[p[0],p[1],p[2]+.025]:[p[0],p[1]-.027,p[2]];
   const deck=[],depth=van?.037:.047;
@@ -989,7 +1158,7 @@ function cutCoach(v){
   // Rebuild moving seals from actual window boundaries. Shared triangle
   // edges cancel, so the frame follows curved glass without taking roof trim.
   for(const {i,meshes} of sections){
-    if(!v.skin[i].glass)continue;
+    if(v.id==='storm'||!v.skin[i].glass)continue;
     plan.forEach((d,j)=>{
       const g=meshes[j+1];if(!d.side||!g)return;
       const rim=new Map(),p=g.attributes.position;
@@ -1012,7 +1181,10 @@ function cutCoach(v){
   const cell=cabinFrame(v),liner=trimBatch();
   if(cell)for(const src of v.skin){
     if(src.glass||src.o.material.transparent)continue;
-    const g=passengerCabin[v.id]?(sections.find(q=>v.skin[q.i]===src)?.meshes[0]||src.geo):src.geo,p=g.attributes.position,idx=g.index;
+    if(v.id==='storm'&&src.o.material!==v.paint)continue;
+    const section=sections.find(q=>v.skin[q.i]===src);
+    if(v.id==='storm'&&section&&!section.meshes[0])continue;
+    const g=(passengerCabin[v.id]||v.id==='storm')?(section?.meshes[0]||src.geo):src.geo,p=g.attributes.position,idx=g.index;
     const point=(i,q)=>q.fromBufferAttribute(p,idx?idx.getX(i):i).applyMatrix4(src.matrix);
     const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
     const d=plan[0],back=passengerCabin[v.id]?.[2]??GLB[v.id]?.spec.cabin[2]??-1.36,front=passengerCabin[v.id]?.[3]??GLB[v.id]?.spec.cabin[3]??.9;
@@ -1054,7 +1226,8 @@ function prepareCoach(v){
       const mat=v.skin[i].glass?cg('window14'+src.material.uuid,()=>{
         const m=src.material.clone();m.side=THREE.DoubleSide;m.depthWrite=!m.transparent;return m;
       }):src.material;
-      const mesh=new THREE.Mesh(geo,mat);
+      const m=geo.userData.stormCowl?[mat,cg('stormCowlMat95',()=>std(0x171b22,{roughness:.78,metalness:.08}))]:mat;
+      const mesh=new THREE.Mesh(geo,m);
       if(k)leaves[k-1].leaf.add(mesh);
       else frame.add(mesh);
     });
