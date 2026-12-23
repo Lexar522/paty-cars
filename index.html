@@ -1238,7 +1238,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.98',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.99',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2312,8 +2312,8 @@ const stormDoorEdge=[
   [-0.685,0.771], [-0.674,0.711], [-0.648,0.617], [-0.628,0.555], [-0.606,0.494], [-0.581,0.432],
   [-0.543,0.353], [-0.510,0.299], [-0.467,0.255], [-0.406,0.235], [-0.271,0.229], [-0.192,0.227],
   [-0.040,0.224], [0.266,0.219], [0.489,0.216], [0.570,0.216], [0.610,0.277], [0.643,0.542],
-  [0.649,0.608], [0.652,0.688], [0.650,0.751], [0.623,0.813], [0.586,0.864], [0.092,0.879],
-  [-0.441,0.879], [-0.657,0.868]
+  [0.649,0.608], [0.652,0.688], [0.650,0.751], [0.642,0.843], [0.628,0.904], [0.586,0.913],
+  [-0.656,0.936], [-0.671,0.895]
 ];
 const stormDoorCut=stormDoorEdge.map(([z,y],i)=>{
   const [Z,Y]=stormDoorEdge[(i+1)%stormDoorEdge.length],dz=Z-z,dy=Y-y;
@@ -2535,12 +2535,19 @@ function passengerSlots(id,plan,at,count,glass){
        const rear=plan.find(d=>d.side===side&&!d.front);
        const seam=rear?.hi;
        const target=rear&&z<seam?rear:door;
-       if((id==='gp_sedan'||z>=target.lo-.025)&&z<=target.hi+.025)slot=1+plan.indexOf(target)
+       // The sedan's little trailing quarter pane belongs to the fixed C
+       // pillar. Its large moving rear pane is a separate island. The
+       // previous sedan exemption moved both panes onto one hinge.
+       const rearQuarter=id==='gp_sedan'&&rear&&min[2]<rear.lo-.10;
+       if(!rearQuarter&&z>=target.lo-.025&&z<=target.hi+.025)slot=1+plan.indexOf(target)
      }
    }else{
      // Detached mirrors and their stalks must move as one, never get sliced by the belt.
-     if(!door||min[0]*max[0]<=0||Math.max(Math.abs(min[0]),Math.abs(max[0]))<door.w-.018||
-       min[1]<door.h-.115||max[1]>door.h+.32||max[2]-min[2]>.42||z<door.hi-.61||z>door.hi+.09)continue;
+     // Only an intact outboard mirror housing qualifies: the central
+     // rear-view mirror and door handles never follow this rule. Compact's
+     // low stalk extends 13 cm below the measured door cut, so include it.
+     if(!door||min[0]*max[0]<=0||Math.max(Math.abs(min[0]),Math.abs(max[0]))<door.w+.025||
+       min[1]<door.h-.175||max[1]>door.h+.32||max[2]-min[2]>.42||z<door.hi-.61||z>door.hi+.09)continue;
      slot=1+plan.indexOf(door)
    }
    for(const i of faces)slots.set(i,slot)
@@ -2597,6 +2604,33 @@ function stormCoachSlots(plan,at,count,painted,glass){
  }
  return slots
 }
+// These GLB bodies have separate, welded glass islands. Assign full panes
+// to their actual door or the fixed cabin rather than chopping triangles at
+// a rectangular door plane (which leaves spare glass/frames in the aperture).
+const stockGlassIslands=new Set(['bolt','gt','cube','magnet','dozer','monster','van','rod','w210','e55']);
+function stockGlassSlots(id,plan,at,count){
+  const hardware=isW210(id)?mirrorSlots(id,plan,at,count):null;
+  const parent=Array.from({length:count/3},(_,i)=>i),by=new Map(),groups=new Map(),slots=new Map();
+  function find(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i}
+  for(let i=0;i<count;i++){
+    const p=at(i),key=p.slice(0,3).map(v=>Math.round(v*1e5)).join(','),f=Math.floor(i/3);
+    if(by.has(key))parent[find(f)]=find(by.get(key));else by.set(key,f);
+  }
+  for(let i=0;i<count;i+=3){
+    const f=find(i/3);if(!groups.has(f))groups.set(f,{faces:[],min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]});
+    const r=groups.get(f);r.faces.push(i);
+    for(let j=i;j<i+3;j++){const v=at(j);for(let n=0;n<3;n++){r.min[n]=Math.min(r.min[n],v[n]);r.max[n]=Math.max(r.max[n],v[n])}}
+  }
+  for(const {faces,min,max} of groups.values()){
+    const s=Math.sign(min[0]+max[0]),z=(min[2]+max[2])*.5;
+    const d=min[0]*max[0]>0?plan.find(p=>p.side===s&&z>=p.lo+.008&&z<=p.hi+.008&&
+      min[1]>=p.h-.09&&max[1]>=p.h+.09&&Math.min(Math.abs(min[0]),Math.abs(max[0]))>p.w*.55):null;
+    const slot=hardware?.get(faces[0])??(d?1+plan.indexOf(d):0);
+    for(const i of faces)slots.set(i,slot);
+  }
+  return slots;
+}
+
 function coachSplit(geo,plan,painted,glass,id){
   const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv,idx=geo.index;
   let cutAway=false;const cowl=[];
@@ -2615,7 +2649,9 @@ function coachSplit(geo,plan,painted,glass,id){
       const rear=d.contour?[0,.36,1,-.632+.36*.918]:[0,0,1,d.lo];
       return [rear,[0,0,-1,-d.hi],[d.side,0,0,d.w*.55],[0,1,0,d.h-.055]];
     }
-    const belt=isW210(id)?[0,-1,-.029,-d.h-.019]:[0,-1,0,-d.h-.036];
+    // The GT500's welded upper door belt reaches .918–.931 m. Cut
+    // all the way to the actual lip, not through it at the old .879 seam.
+    const belt=id==='storm'?[0,-1,0,-.95]:isW210(id)?[0,-1,-.029,-d.h-.019]:[0,-1,0,-d.h-.036];
     return [belt,...d.cut];
   });
   const firstCover=plan.findIndex(d=>!d.side);
@@ -2701,7 +2737,7 @@ function coachSplit(geo,plan,painted,glass,id){
   }
   const vertices=Array.from({length:p.count},(_,i)=>vertex(i));
   const at=k=>vertices[idx?idx.getX(k):k];
-  const count=idx?idx.count:p.count,slots=id==='storm'?stormCoachSlots(plan,at,count,painted,glass):passengerCabin[id]?passengerSlots(id,plan,at,count,glass):mirrorSlots(id,plan,at,count);
+  const count=idx?idx.count:p.count,slots=id==='storm'?stormCoachSlots(plan,at,count,painted,glass):passengerCabin[id]?passengerSlots(id,plan,at,count,glass):glass&&stockGlassIslands.has(id)?stockGlassSlots(id,plan,at,count):mirrorSlots(id,plan,at,count);
   for(let i=0;i<count;i+=3){
     const tri=[at(i),at(i+1),at(i+2)],slot=slots?.get(i);
     if(id==='storm'){
@@ -2709,6 +2745,16 @@ function coachSplit(geo,plan,painted,glass,id){
       if(slot>=0){emit(tri,slot);continue}
       if(slot===-3){cowl.push(...tri);continue}
       partition(tri,slot===-2?firstCover:0);continue
+    }
+    // The Samba has two narrow dividers BETWEEN panes of the same
+    // door (z=.29 for the cargo leaf, z=1.31 for the cab leaf).
+    // Only the vertical white strip moves; the roof rail above and the
+    // structural posts at the actual door seams remain on the body.
+    if(id==='van'&&!glass&&tri.every(p=>Math.abs(p[0])>.69&&p[1]>=1.088)){
+      const z=tri.reduce((sum,p)=>sum+p[2],0)/3,s=Math.sign(tri[0][0]);
+      const post=[.29,1.31].find(q=>tri.every(p=>Math.abs(p[2]-q)<.027&&p[1]<(q<.5?1.800:1.751)));
+      const d=post!=null&&plan.find(p=>p.side===s&&post>p.lo+.07&&post<p.hi-.07);
+      if(d){emit(tri,1+plan.indexOf(d));continue}
     }
     if(slot!=null)emit(tri,slot);
     else if(glass&&!sidePane(...tri))partition(tri,firstCover);
@@ -2913,10 +2959,9 @@ function cabinFrame(v){
       B(0x17181c,.013,.012,l*.76,s*(inner+.063),foot+.006,z);
 
       if(d.post!==null){
-        if(passengerCabin[id]){
-          const top=d.cap-.018;
-          H(0x191d24,.036,[[s*(w-.045),h-.042,d.post],[s*(w-.089),h+(top-h)*.51,d.post-.026],[s*(w-.182),top,d.post-.052]])
-        }
+        // The imported roof and body already contain the structural B
+        // pillar. A second tubular upright beside it looked like a loose
+        // strut when the front and rear leaves were open.
         const dz=d.post;
         B(vinyl,.131,h-y,.061,s*(inner+.021),(h+y)/2,dz);
 
@@ -2931,6 +2976,71 @@ function cabinFrame(v){
     B(vinyl,inner*1.9,(h-sill)*.83,.061,0,sill+(h-sill)*.409,back+.029);
   });
 }
+// GT500 uses frameless side glass. Its separate source pane ends 27–60 mm
+// above the cut paint belt, and the generic door card does not seal that
+// gap. Reconstruct the belt weatherstrip from the actual moving glass and
+// painted door geometry; attach it to the same hinge, not the fixed cabin.
+function stormWindowSeat(v,d,sections,index,skin){
+  const s=d.side,glass=[],paint=[];
+  for(const {i,meshes} of sections){
+    const g=meshes[index+1];if(!g)continue;
+    const src=v.skin[i],p=g.attributes.position,idx=g.index;
+    const pt=k=>[p.getX(k),p.getY(k),p.getZ(k)];
+    if(src.glass){
+      const rim=new Map(),key=a=>a.map(x=>Math.round(x*1e5)).join(',');
+      for(let j=0;j<idx.count;j+=3)for(let k=0;k<3;k++){
+        const a=pt(idx.getX(j+k)),b=pt(idx.getX(j+(k+1)%3));
+        if(Math.max(a[1],b[1])>.941)continue;
+        const A=key(a),B=key(b),pair=A<B?A+';'+B:B+';'+A;
+        if(!rim.delete(pair)&&A!==B)rim.set(pair,[a,b]);
+      }
+      glass.push(...rim.values());
+    }else if(src.o.material===v.paint){
+      for(let j=0;j<idx.count;j+=3){
+        const t=[pt(idx.getX(j)),pt(idx.getX(j+1)),pt(idx.getX(j+2))];
+        if(Math.max(...t.map(p=>p[1]))<.84)continue;
+        for(let k=0;k<3;k++)paint.push([t[k],t[(k+1)%3]]);
+      }
+    }
+  }
+  if(!glass.length||!paint.length)return;
+  function cross(edges,z){
+    const out=[];
+    for(const [a,b] of edges){
+      if(z<Math.min(a[2],b[2])-1e-6||z>Math.max(a[2],b[2])+1e-6||Math.abs(b[2]-a[2])<1e-8)continue;
+      const t=clamp((z-a[2])/(b[2]-a[2]),0,1);
+      out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z]);
+    }
+    return out;
+  }
+  const ends=glass.flat().map(p=>p[2]),lo=Math.min(...ends),hi=Math.max(...ends);
+  // Follow the bottom glass stations themselves as well as a fine, regular
+  // sampling grid. The pane above the strip remains exactly as imported.
+  const stations=[...new Set([...ends,...Array.from({length:41},(_,k)=>lo+(hi-lo)*k/40)])].sort((a,b)=>a-b);
+  let prev=null,first=null;
+  for(const z of stations){
+    const gs=cross(glass,z),ps=cross(paint,z).filter(p=>p[1]>.84);
+    if(!gs.length||!ps.length)continue;
+    const g=gs.reduce((a,b)=>a[1]<b[1]?a:b);
+    const y=Math.max(...ps.map(p=>p[1]));
+    const out=ps.filter(p=>p[1]>=Math.min(y,.884)-.012).reduce((a,b)=>a[0]*s>b[0]*s?a:b);
+    const x=Math.abs(g[0]),Y=g[1],X=Math.abs(out[0]);
+    const row=[
+      [s*(X-.002),out[1]-.003,z],       // seated against original painted skin
+      [s*(x+.009),Y-.004,z],            // sweep up to the outer rubber lip
+      [s*(x+.004),Y+.007,z],            // overlap the lower edge of the glass
+      [s*(x-.008),Y+.007,z],
+      [s*(x-.014),Y-.010,z],
+      [s*(d.inner-.024),Math.min(.878,Y-.031),z] // inner door card return
+    ];
+    if(prev)for(let k=0;k<row.length-1;k++)skin.quad(k===0?0x20242a:0x101419,prev[k],row[k],row[k+1],prev[k+1]);
+    if(!first)first=row;
+    prev=row;
+  }
+  // Close the two molded ends instead of leaving thin edges in close-up.
+  for(const row of [first,prev])if(row)for(let k=1;k<row.length-1;k++)skin.face(0x171b21,row[0],row[k],row[k+1]);
+}
+
 function coachTrim(v,d,edges,sections,index){
   const skin=trimBatch(),body=trimBatch(),id=v.id,s=d.side;
   const black=0x10131a,seal=0x191d24,slate=0x303743,alloy=0x9ca8b6;
@@ -2939,7 +3049,7 @@ function coachTrim(v,d,edges,sections,index){
     // The Compact's glass begins at about .96; its painted door profile
     // rises higher near the pillar. The synthetic card must stay inside.
     const cardTop=id==='gp_compact'?Math.min(d.h,.918):d.h;
-    const at=([y,z],depth=0)=>[x+s*depth,Math.min(y,cardTop),z];
+    const at=([y,z],depth=0)=>[x+s*(depth-(id==='storm'?clamp((y-d.h+.16)/.12,0,1)*.025:0)),Math.min(y,cardTop),z];
     const trim=({w210:0x94613a,bolt:0x80362c,rod:0x985732,spring:0x8e452b,gt:0x8d1d24,van:0xb29674,storm:0x24262e})[id]||0x404552;
     const mid=[(d.y+d.h)*.5,(d.lo+d.wrap+d.hi)*.5];
     const inset=poly.map(([y,z])=>[mid[0]+(y-mid[0])*.57,mid[1]+(z-mid[1])*.82]);
@@ -2963,7 +3073,7 @@ function coachTrim(v,d,edges,sections,index){
         // The fixed rubber return sits just inside the glass aperture.
         const inset=p=>[p[0]-s*.021,p[1],p[2]];
         const edge=p=>[p[0]-s*.021,p[1]+(mid[0]-p[1])*.034,p[2]+(mid[1]-p[2])*.044];
-        if(Math.max(a[1],b[1])>d.h+.061)body.quad(seal,inset(a),inset(b),edge(b),edge(a));
+        if(!passengerCabin[id]&&!stockGlassIslands.has(id)&&Math.max(a[1],b[1])>d.h+.061)body.quad(seal,inset(a),inset(b),edge(b),edge(a));
         const rim=p=>[p[0],p[1]+(d.h-p[1])*.031,p[2]+(mid[1]-p[2])*.044];
         skin.quad(black,a,b,rim(b),rim(a));
         skin.quad(black,A,B,rim(B),rim(A));
@@ -2986,10 +3096,11 @@ function coachTrim(v,d,edges,sections,index){
         skin.quad(black,a,b,foot(b),foot(a))
       }
     }
+    if(id==='storm')stormWindowSeat(v,d,sections,index,skin);
     const l=d.hi-d.lo-d.wrap,z=mid[1],y=mid[0];
     const furniture=coachDetails((B,D,H)=>{
       const flip=d.backHinge?-1:1;
-      if(d.front&&!isW210(id)&&id!=='storm'){
+      if(d.front&&!isW210(id)&&id!=='storm'&&!passengerCabin[id]&&(!stockGlassIslands.has(id)||id==='rod')){
         // The narrow end of the stalk sits in a small triangular sail.
         const cabin=passengerCabin[id]||GLB[id].spec.cabin;
         const mz=({bolt:.45,gt:.685,storm:.342}[id]??cabin[3]-.146);
@@ -3177,9 +3288,11 @@ function cutCoach(v){
     if(src.glass||src.o.material.transparent)continue;
     if(v.id==='storm'&&src.o.material!==v.paint)continue;
     const section=sections.find(q=>v.skin[q.i]===src);
-    if(v.id==='storm'&&section&&!section.meshes[0])continue;
-    const g=(passengerCabin[v.id]||v.id==='storm')?(section?.meshes[0]||src.geo):src.geo,p=g.attributes.position,idx=g.index;
-    const point=(i,q)=>q.fromBufferAttribute(p,idx?idx.getX(i):i).applyMatrix4(src.matrix);
+    const cutBody=passengerCabin[v.id]||v.id==='storm'||stockGlassIslands.has(v.id);
+    if(cutBody&&section&&!section.meshes[0])continue;
+    const inBodySpace=cutBody&&!!section?.meshes[0];
+    const g=inBodySpace?section.meshes[0]:src.geo,p=g.attributes.position,idx=g.index;
+    const point=(i,q)=>{q.fromBufferAttribute(p,idx?idx.getX(i):i);return inBodySpace?q:q.applyMatrix4(src.matrix)};
     const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
     const d=plan[0],back=passengerCabin[v.id]?.[2]??GLB[v.id]?.spec.cabin[2]??-1.36,front=passengerCabin[v.id]?.[3]??GLB[v.id]?.spec.cabin[3]??.9;
     for(let i=0;i<(idx?idx.count:p.count);i+=3){
