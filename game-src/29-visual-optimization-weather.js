@@ -1,0 +1,258 @@
+const shadowGeos88=new WeakMap(),shadowCars88=new WeakMap(),denseGeos88=new WeakMap();
+// Geometry UUID creation must not consume the random stream shared by AI,
+// props and gameplay physics. Extra dense/shadow variants use their own stream.
+let geomRoll88=0x9e3779b9^(Date.now()>>>0);
+function geometry88(){
+ const previous=Math.random;
+ try{Math.random=()=>{geomRoll88=(Math.imul(geomRoll88,1664525)+1013904223)>>>0;return geomRoll88/4294967296};return new THREE.BufferGeometry()}
+ finally{Math.random=previous}
+}
+function indexedVariant88(g,ix,cache){
+ if(!ix||ix.length>=(g.index?.count||g.attributes.position.count)){cache.set(g,g);return g}
+ const q=geometry88();for(const [name,a] of Object.entries(g.attributes))q.setAttribute(name,a);
+ q.setIndex(new THREE.BufferAttribute(ix,1));
+ if(g.boundingBox)q.boundingBox=g.boundingBox.clone();
+ if(g.boundingSphere)q.boundingSphere=g.boundingSphere.clone();
+ cache.set(g,q);
+ const release=()=>{q.dispose();cache.delete(g);g.removeEventListener('dispose',release)};
+ g.addEventListener('dispose',release);return q
+}
+function denseVariant88(g){
+ if(denseGeos88.has(g))return denseGeos88.get(g);
+ return indexedVariant88(g,carLODData[lodGeometryKey(g)]?.[1],denseGeos88)
+}
+function shadowVariant88(g){
+ if(shadowGeos88.has(g))return shadowGeos88.get(g);
+ const k=lodGeometryKey(g);let ix=shadowTable88[k];
+ if(typeof ix==='string'){ix=carLODIndex(ix,g.attributes.position.count);shadowTable88[k]=ix}
+ return indexedVariant88(g,ix,shadowGeos88)
+}
+function prepareShadow88(c){
+ if(c.player||shadowCars88.has(c))return;
+ const list=[];
+ c.v.body.traverse(o=>{
+  if(o.isMesh&&o.material===SHADOWM&&o.castShadow&&o.geometry?.attributes.position){const g=o.geometry,q=shadowVariant88(g);if(q!==g)list.push({o,g,q})}
+ });
+ shadowCars88.set(c,list)
+}
+// Count actually in/near the camera bounds (not all off-screen participants).
+// Use projected size in CSS pixels, with hysteresis so the quality setting
+// doesn't oscillate at screen boundaries. Never adjust the player.
+const dense88={game:null,active:false,visible:0,forced:0,shadows:0,sphere:new THREE.Sphere(),point:new THREE.Vector3(),low:new WeakMap()};
+function denseMeasure88(){
+ if(dense88.game!==G){dense88.game=G;dense88.active=false;dense88.low=new WeakMap()}
+ let n=0;
+ for(const c of G.cars){
+  if(!c.g.visible||(!c.alive&&!c.wreck))continue;
+  const r=Math.hypot(c.v.hl,c.v.hw,c.v.top)*(c.g.scale.x||1);
+  dense88.sphere.center.copy(c.g.position);dense88.sphere.center.y+=c.v.top*.5;dense88.sphere.radius=r+.5;
+  if(carView71.frustum.intersectsSphere(dense88.sphere))n++
+ }
+ dense88.visible=n;dense88.forced=0;dense88.shadows=0;
+ if(slowMo>0||G.auto||!G.player){dense88.active=false;return false}
+ if(n>=4)dense88.active=true;else if(n<=2)dense88.active=false;
+ return dense88.active
+}
+function budgetBot88(c,px,level){
+ if(c===G.player||c.player||!c.alive||c.wreck||c.air||c.falling||c.carried||c.ufo||c.gs>1.5||(!dense88.active&&!botLOD91(c))){dense88.low.delete(c);return level}
+ const d=Math.hypot(c.x-G.player.x,c.z-G.player.z),old=dense88.low.get(c)||false;
+ const regular=botLOD91(c);
+ const low=old?px<142&&d>(regular?3.1:3.7):px<(dense88.active?118:112)&&d>(regular?3.8:4.5);
+ dense88.low.set(c,low);
+ if(low&&level<2){dense88.forced++;return 2}
+ return level
+}
+// Only regular, moving opponents receive a modest minimum LOD in matches.
+// The player keeps every original render mesh, even in a wide overview.
+function botLOD91(c){
+ return !!G&&!G.auto&&['play','count','goal'].includes(G.state)&&slowMo<=0
+   &&c!==G.player&&!c.player&&c.alive&&!c.wreck&&!c.air&&!c.falling&&!c.carried&&!c.ufo&&!(c.gs>1.5);
+}
+function swapShadow88(c,px,swaps,geos){
+ if((!dense88.active&&!botLOD91(c))||c===G.player||c.player||!c.alive||c.wreck||c.air||c.falling||c.carried||c.ufo||c.gs>1.5||px>176||!renderer.shadowMap.enabled)return;
+ prepareShadow88(c);
+ for(const {o,g,q} of shadowCars88.get(c)||[]){if(o.geometry===g&&carLODVisible(o,c.g)){swaps.push(o);geos.push(g);o.geometry=q;dense88.shadows++}}
+}
+
+function carLODRender(draw){
+ if(!G||RP.play||show.visible)return draw();
+ cam.updateMatrixWorld(true);
+ denseMeasure88();
+ const swaps=carLODSwapObjects,geos=carLODSwapGeometries;
+ try{
+  for(const c of G.cars){
+   if(!c.g.visible||(!c.alive&&!c.wreck))continue;
+   if(c===G.player||c.player){c.renderLOD=0;continue}
+   carLODPos.copy(c.g.position);carLODPos.y+=c.v.top*.5;
+   carLODPos.applyMatrix4(cam.matrixWorldInverse);
+   const radius=Math.hypot(c.v.hl,c.v.hw,c.v.top*.5)*(c.g.scale.x||1);
+   const depth=-carLODPos.z-radius;
+   const px=depth>0?innerHeight*cam.projectionMatrix.elements[5]*radius/depth:Infinity;
+   swapShadow88(c,px,swaps,geos);
+   if(!carLODData)continue;
+   const distanceLevel=carLODLevel(c,px);
+   // Keep the existing size hysteresis and dense/far budget. Only step regular
+   // nearby opponents down by one tier; do not alter models or physics.
+   const baseLevel=botLOD91(c)?Math.max(1,distanceLevel):distanceLevel,
+     level=budgetBot88(c,px,baseLevel);if(!level)continue;
+   let list=carLODMeshes.get(c.v);
+   if(!list){list=lodMeshes(c.v);carLODMeshes.set(c.v,list)}
+   for(const o of list){
+    // Dent simulation owns its full geometry. A detached/deformed panel does
+    // not inherit a stale reduced mesh; a missing topology also stays full.
+    if(!lodEligible(o)||!carLODVisible(o,c.g))continue;
+    const g=o.geometry,base=baseLevel?carLODVariant(g,baseLevel):g,lod=level>baseLevel?denseVariant88(g):base;if(lod===g)continue;
+    swaps.push(o);geos.push(g);o.geometry=lod
+   }
+  }
+  return draw()
+ }finally{for(let i=0;i<swaps.length;i++)swaps[i].geometry=geos[i];swaps.length=geos.length=0}
+}
+
+// Temporary visual blackout. Existing weather and baked shadows remain
+// intact because base lighting is restored after every rendered frame.
+// The lamps use the game's existing inexpensive roadLight geometry.
+function blackoutStart82(E){
+ E.dur=14;E.cars=new Map();
+ E.head=glowMat(0xffeed3);E.tail=glowMat(0xff303c);
+ for(const m of [E.head,E.tail]){m.toneMapped=false;m.opacity=.9}
+ E.end=()=>blackoutEnd82(E);
+}
+function blackoutAttach82(E,c){
+ const v=c.v,w=WXS?.beams?.find(q=>q.c===c),b=w?.b||roadLight(v);
+ const oldBeam={material:b.material,visible:b.visible,scale:b.scale.clone()};
+ b.material=b.material.clone();b.material.opacity=.72;b.material.toneMapped=false;
+ const q={c,v,b,own:!w,oldBeam,lights:[],created:[],popup:v.popup?{x:v.popup.hinge.rotation.x,visible:v.popup.halos.visible}:null};
+ let heads=0,tails=0;
+ c.g.traverse(o=>{
+  if(!o.isSprite)return;
+  const front=o.material===GLOW.head,back=o.material===GLOW.tail;
+  if(!front&&!back)return;
+  if(front)heads++;else tails++;
+  q.lights.push({o,material:o.material,scale:o.scale.clone(),visible:o.visible,front});
+  o.material=front?E.head:E.tail
+ });
+ // Some imported models use built-in emissive geometry without a halo
+ // (e.g. the Shelby tails). Use their original GLB anchor, or a conservative
+ // fallback on the corners of the body if no anchor was supplied.
+ const add=(front)=>{
+  const glows=(GLB[v.id]?.glows||[]).filter(g=>g.kind===(front?'head':'tail'));
+  const pts=glows.length>=2?glows.map(g=>g.pos):[-1,1].map(s=>new THREE.Vector3(s*v.hw*.66,Math.max(.32,v.top*.39),(front?1:-1)*(v.hl-.055)));
+  for(const p of pts.slice(0,4)){const o=new THREE.Sprite(front?E.head:E.tail);o.position.copy(p);o.scale.setScalar(front?.43:.34);v.body.add(o);q.created.push({o,scale:o.scale.clone(),front})}
+ };
+ if(heads<2&&!v.popup)add(true);
+ if(tails<2)add(false);
+ E.cars.set(c,q);return q
+}
+function blackoutEnd82(E){
+ if(E.ended82)return;E.ended82=true;
+ for(const q of E.cars?.values()||[]){
+  const {v,b,oldBeam}=q;
+  b.material.dispose();b.material=oldBeam.material;b.visible=oldBeam.visible;b.scale.copy(oldBeam.scale);
+  if(q.own)b.parent?.remove(b);
+  for(const l of q.lights){l.o.material=l.material;l.o.scale.copy(l.scale);l.o.visible=l.visible}
+  for(const l of q.created)l.o.parent?.remove(l.o);
+  if(v.popup&&q.popup){v.popup.hinge.rotation.x=q.popup.x;v.popup.halos.visible=q.popup.visible}
+ }
+ E.cars?.clear();E.head?.dispose();E.tail?.dispose();
+ document.body.classList.remove('blackout82')
+}
+function blackoutStrength82(E){const k=clamp(Math.min(E.t/.72,(E.dur-E.t)/.9),0,1);return k*k*(3-2*k)}
+function blackoutDraw82(draw){
+ const E=G?.ev;
+ if(!E||E.kind!=='blackout'||E.done||E.ended82)return draw();
+ const k=blackoutStrength82(E),lerp=(a,b)=>a+(b-a)*k;
+ document.body.classList.toggle('blackout82',k>.35);
+ E.head.opacity=lerp(.24,.98);E.tail.opacity=lerp(.18,.92);
+ for(const c of G.cars){
+  const q=E.cars.get(c)||blackoutAttach82(E,c),alive=c.alive&&!c.falling&&!c.wreck;
+  if(q.v.popup&&alive)liftLights(q.v,Math.min(1,k*1.35));
+  q.b.visible=alive&&!c.air&&k>.02&&(!q.v.popup||k>.58);q.b.material.opacity=.9*k;
+  for(const l of q.lights){l.o.visible=alive&&l.visible;l.o.scale.copy(l.scale).multiplyScalar(lerp(1,l.front?2.0:1.75))}
+  for(const l of q.created){l.o.visible=alive&&k>.02;l.o.scale.copy(l.scale).multiplyScalar(lerp(.65,1.3))}
+ }
+ // Reduce sky, direct light and reflections gradually. Keep a minimum of
+ // soft ambient so walls/pits remain readable even on pre-existing night maps.
+ const base={hemi:hemi.intensity,sun:sun.intensity,static:sunS.intensity,fill:toyFill76.intensity,exposure:renderer.toneMappingExposure,bloom:FX.comp.uniforms.bloom.value};
+ try{
+  hemi.intensity=lerp(base.hemi,Math.max(.025,base.hemi*.085));sun.intensity=base.sun*lerp(1,.038);sunS.intensity=base.static*lerp(1,.038);toyFill76.intensity=base.fill*lerp(1,.07);
+  renderer.toneMappingExposure=base.exposure*lerp(1,.31);
+  FX.comp.uniforms.bloom.value=lerp(base.bloom,Math.min(.22,base.bloom));
+  return draw();
+ }finally{
+  hemi.intensity=base.hemi;sun.intensity=base.sun;sunS.intensity=base.static;toyFill76.intensity=base.fill;
+  renderer.toneMappingExposure=base.exposure;FX.comp.uniforms.bloom.value=base.bloom
+ }
+}
+
+function renderFX(){if(recovery93.lost)return;barn94View();return blackoutDraw82(()=>carCullRender(()=>carLODRender(renderSceneFX)))}
+function renderSceneFX(){if(henLightActive94())henWaterTime94.value=performance.now()*.001;if(!mapGroups.toys.visible&&!henLightActive94()&&sunS.shadow.needsUpdate&&renderer.shadowMap.enabled&&sunS.castShadow){try{scene.updateMatrixWorld();renderer.shadowMap.render([sunS],scene,bakeCam)}catch(e){console.warn(e)}sunS.shadow.needsUpdate=false}
+// The default framebuffer has native edge antialiasing. Keep arena grading out of the studio.
+if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}
+// ================= WEATHER: some derby matches get rain (slippery), fog or night with headlight beams =================
+const WXM={grave:['night'],farm:['rain'],mill:['rain'],vine:['rain'],city:['rain','night'],parking:['rain','night'],bridge:['rain','night'],crater:['night'],ztown:['citySky'],zyard:['rain','fog','night']};
+const WXT={rain:'🌧 Дощ: дорога слизька',fog:'🌫 Туман: суперників видно пізно',night:'🌙 Ніч: світять лише фари'};
+let WXS=null;
+function weatherEnd(){if(!WXS)return;if(WXS.street)WXS.street.emissiveIntensity=WXS.street.userData.base??.08;if(WXS.env!==undefined)scene.environment=WXS.env;if(WXS.rain){scene.remove(WXS.rain);WXS.rain.geometry.dispose();WXS.rain.material.dispose()}for(const {b,v} of WXS.beams){b.parent?.remove(b);liftLights(v,0)}WXS=null}
+function weatherStart(){weatherEnd();if(!G||G.mode!=='derby'||G.tut||(typeof NET!=='undefined'&&NET&&NET.role))return;const opts=WXM[G.map];if(!opts)return;
+  const kind=window.__wx!==undefined?window.__wx:G.map==='ztown'?'citySky':G.map==='grave'?'night':(Math.random()<.35?pick(opts):null);if(!kind)return;G.wx=kind;WXS={kind,beams:[]};
+  if(kind==='citySky'){
+    WXS.street=mapGroups.ztown.userData.street;
+    WXS.warm=new THREE.Color(0xe4b080);WXS.cool=new THREE.Color(0xa5aaa0);
+    scene.fog=new THREE.Fog(0x7d8178,85,190);
+    const count=HI()?176:88,geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*6),3));
+    WXS.drops=Array.from({length:count},()=>[rnd(-22,22),rnd(0,16),rnd(-22,22),rnd(17,23)]);
+    WXS.rain=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xc9e6ff,transparent:true,opacity:0,depthWrite:false}));
+    WXS.rain.frustumCulled=false;scene.add(WXS.rain);
+    for(const c of G.cars){const b=roadLight(c.v);b.visible=false;WXS.beams.push({b,v:c.v,c})}
+    weatherStep(0);return
+  }
+  if(kind==='rain'){hemi.intensity*=.7;sun.intensity*=.5;sunS.intensity*=.5;scene.fog=new THREE.Fog(0x5a6470,22,90);if(window.FX)FX.comp.uniforms.ex.value*=.85;
+    const N=HI()?700:350,pos=new Float32Array(N*6),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));WXS.drops=[];
+    for(let i=0;i<N;i++)WXS.drops.push([rnd(-22,22),rnd(0,16),rnd(-22,22),rnd(22,30)]);
+    WXS.rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb8d0ff,transparent:true,opacity:.42,depthWrite:false}));WXS.rain.frustumCulled=false;scene.add(WXS.rain)}
+  else if(kind==='fog'){hemi.intensity*=.9;sun.intensity*=.7;sunS.intensity*=.7;scene.fog=new THREE.Fog(0xc4c8d0,12,52);if(window.FX)FX.comp.uniforms.ex.value*=.95}
+  else if(kind==='night'){
+    if(isZ(G.map)){
+      hemi.color.setHex(0xb5cdff);hemi.groundColor.setHex(0x596687);hemi.intensity=.85;
+      sun.color.setHex(0x9ebaff);sunS.color.copy(sun.color);sun.intensity=.65*(1-SUNK);sunS.intensity=.65*SUNK;
+      scene.fog=new THREE.Fog(G.map==='grave'?0x465573:0x152642,75,135);
+      WXS.street=mapGroups[G.map].userData.street;WXS.street.emissiveIntensity=1;
+      if(window.FX)FX.comp.uniforms.ex.value=1.02
+    }else{hemi.intensity*=.32;sun.intensity*=.22;sunS.intensity*=.22;scene.fog=new THREE.Fog(0x0c1024,30,120);if(window.FX)FX.comp.uniforms.ex.value*=.6}
+    WXS.env=scene.environment;scene.environment=null;if(window.FX){FX.comp.uniforms.bloom.value=Math.max(FX.comp.uniforms.bloom.value,.8)}
+    WXS.time=0;
+    for(const c of G.cars){
+      const v=c.v,b=roadLight(v);b.visible=!v.popup;
+      WXS.beams.push({b,v,c});
+    }}
+  setTimeout(()=>{if(G&&G.wx===kind)feed(kind==='night'&&isZ(G.map)?'🌙 Ніч · тримайся освітлених вулиць':WXT[kind])},300)}
+function weatherStep(dt){
+  if(!WXS||!G)return;
+  if(WXS.kind==='citySky'){
+    // A passing cloud bank within one 60-second chase. Grip stays predictable.
+    const t=G.T%60,ease=(a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)};
+    const cloud=ease(6,23)*(1-ease(36,55)),wet=ease(18,26)*(1-ease(31,43));
+    hemi.intensity=.80+cloud*.085;
+    sun.color.copy(WXS.warm).lerp(WXS.cool,cloud);sunS.color.copy(sun.color);
+    sun.intensity=(.96-.20*cloud)*(1-SUNK);sunS.intensity=(.96-.20*cloud)*SUNK;
+    WXS.street.emissiveIntensity=0;WXS.street.roughness=.9-wet*.17;
+    WXS.rain.visible=wet>.01;WXS.rain.material.opacity=.24*wet;
+    for(const {b,v,c} of WXS.beams){liftLights(v,cloud);b.visible=cloud>.75&&c.alive&&!c.falling&&!c.air}
+    if(!WXS.rain.visible)return
+  }
+  if(WXS.kind==='night'){
+    const t=WXS.time=Math.min(1,WXS.time+dt/.48);
+    for(const {b,v,c} of WXS.beams){
+      liftLights(v,t*t*(3-2*t));
+      b.visible=c.alive&&!c.falling&&!c.air&&(!v.popup||t>.76);
+    }
+    return;
+  }
+  if(!WXS.rain)return;const P=G.player||G.cars[0],cx=P?P.x:0,cz=P?P.z:0,A=WXS.rain.geometry.attributes.position.array;
+  WXS.drops.forEach((d,i)=>{d[1]-=d[3]*dt;if(d[1]<0){d[1]+=16;d[0]=rnd(-22,22);d[2]=rnd(-22,22)}
+    const x=cx+d[0],z=cz+d[2],j=i*6;A[j]=x;A[j+1]=d[1];A[j+2]=z;A[j+3]=x-.12;A[j+4]=d[1]+.9;A[j+5]=z-.05});WXS.rain.geometry.attributes.position.needsUpdate=true}
+{const _sm=startMatch;startMatch=function(...a){weatherEnd();const r=_sm.apply(this,a);weatherStart();return r}}
+{const _cm=clearMatch;clearMatch=function(...a){weatherEnd();return _cm.apply(this,a)}}
+

@@ -1,0 +1,308 @@
+</head>
+<body>
+<div id="load">Завантаження…</div>
+<div id="gpuRecovery93" hidden role="dialog" aria-modal="true" aria-labelledby="gpuTitle93">
+  <div class="gpuCard93"><span class="gpuIcon93">🔧</span><h2 id="gpuTitle93">Піт-стоп графіки</h2>
+  <p id="gpuText93" role="status" aria-live="polite">Відновлюємо 3D-графіку…</p>
+  <button id="gpuContinue93" class="btn" disabled>Продовжити</button>
+  <button id="gpuReload93" class="btn alt" hidden>Перезапустити гру</button></div>
+</div>
+<div id="mapLoad84" hidden role="status" aria-live="polite" aria-busy="false">
+ <div class="load86-shell">
+  <header class="load86-brand"><div class="load86-kicker"><span></span> ПІДГОТОВКА ЗАЇЗДУ</div><div class="load86-logo"><b>///</b> PATY<span> CARS</span></div></header>
+  <div class="load86-visual" aria-hidden="true">
+   <div class="load86-arena">
+    <svg class="load86-ground" viewBox="0 0 480 306" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+     <defs>
+      <pattern id="a86-surface" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 30H30M30 0V30" stroke="#90a1a8" stroke-opacity=".20" stroke-width="1"/><circle cx="7" cy="8" r="1" fill="#98a6ac" opacity=".22"/><circle cx="20" cy="23" r=".7" fill="#80929d" opacity=".24"/></pattern>
+      <pattern id="a86-check" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 0h8v8H0zM8 8h8v8H8z" fill="#435561" opacity=".4"/></pattern>
+      <pattern id="a86-barr" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="18" fill="#eeb43d"/><rect x="9" width="9" height="18" fill="#3c4650"/></pattern>
+     </defs>
+     <rect width="480" height="306" rx="26" fill="#adb9be"/><rect width="480" height="306" rx="26" fill="url(#a86-surface)"/>
+     <rect x="8" y="8" width="464" height="290" rx="19" fill="none" stroke="#647680" stroke-width="2.5"/><rect x="19" y="19" width="442" height="268" rx="13" fill="none" stroke="#f8f6e8" stroke-width="2" stroke-dasharray="10 9"/>
+     <circle cx="240" cy="153" r="69" fill="none" stroke="#e9e9df" stroke-width="3"/><circle cx="240" cy="153" r="45" fill="none" stroke="#e9e9df" stroke-width="2" stroke-dasharray="7 7"/>
+     <path d="M220 153H260M240 132V174" stroke="#e9e9df" stroke-width="3" stroke-linecap="round"/>
+     <g fill="#e5e9e7"><path d="M29 34H89V44H29zM391 34H451V44H391zM29 262H89V272H29zM391 262H451V272H391z"/><path d="M30 52h4v22h-4zM43 52h4v22h-4zM56 52h4v22h-4zM69 52h4v22h-4zM410 232h4v22h-4zM423 232h4v22h-4zM436 232h4v22h-4zM449 232h4v22h-4z"/></g>
+     <g fill="#65737b"><rect x="118" y="8" width="56" height="12" rx="3"/><rect x="306" y="8" width="56" height="12" rx="3"/><rect x="118" y="286" width="56" height="12" rx="3"/><rect x="306" y="286" width="56" height="12" rx="3"/></g>
+     <g fill="url(#a86-barr)"><rect x="118" y="10" width="56" height="8" rx="2"/><rect x="306" y="10" width="56" height="8" rx="2"/><rect x="118" y="288" width="56" height="8" rx="2"/><rect x="306" y="288" width="56" height="8" rx="2"/></g>
+     <path d="M78 207Q91 138 146 117M92 212Q104 154 154 129M340 84Q393 114 410 166M329 96Q379 126 394 174M189 251Q253 263 292 235M183 239Q244 248 285 222" fill="none" stroke="#202a31" opacity=".32" stroke-width="3.6" stroke-linecap="round"/>
+     <path d="M30 115l18 13-18 13m420 24-18 13 18 13" fill="none" stroke="#eff0e5" stroke-width="4" opacity=".65" stroke-linecap="round" stroke-linejoin="round"/>
+     <rect x="228" y="14" width="24" height="12" fill="url(#a86-check)"/><rect x="228" y="280" width="24" height="12" fill="url(#a86-check)"/>
+    </svg>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="a86-car" viewBox="0 0 84 44">
+      <g fill="#10151b"><rect x="12" y="0" width="17" height="10" rx="3"/><rect x="55" y="0" width="17" height="10" rx="3"/><rect x="12" y="34" width="17" height="10" rx="3"/><rect x="55" y="34" width="17" height="10" rx="3"/></g>
+      <path d="M7 6H68L80 12 83 21 80 32 68 38H7L1 32V12Z" fill="#12171d" stroke="#070a0d" stroke-width="1.5"/>
+      <path d="M8 8H67L77 13H48L35 11H9Z" fill="#363e44" opacity=".65"/>
+      <path d="M27 8H49L58 17V27L49 36H27L20 30V14Z" fill="#434e57" stroke="#0a1116" stroke-width="1.5"/>
+      <path d="M29 10H43L47 33H29L25 28V15Z" fill="#1b222a"/>
+      <path d="M50 12 56 18V26L50 32Z" fill="#82939b" opacity=".6"/>
+      <path d="M7 10V34M77 12V32" stroke="#4b565f" stroke-width="2"/>
+      <path d="M78 12v5m0 10v5" stroke="#fff5c3" stroke-width="2.5" stroke-linecap="round"/><path d="M3 11v5m0 12v5" stroke="#c75954" stroke-width="2" stroke-linecap="round"/>
+      <path d="M66 14h7m-7 16h7" stroke="#69747d" stroke-width="1.6"/>
+    </symbol></defs></svg>
+    <div class="load86-car load86-a"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-car load86-b"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-car load86-c"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-car load86-d"><svg viewBox="0 0 84 44"><use href="#a86-car"/></svg></div>
+    <div class="load86-hit load86-hit-a"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="load86-hit load86-hit-b"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="load86-hit load86-hit-c"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="load86-hit load86-hit-d"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   </div>
+   <div class="load86-live"><span></span> МІНІ-ДЕРБІ · БОТИ РОЗМИНАЮТЬСЯ</div>
+  </div>
+  <section class="load86-panel">
+   <div class="load86-title">Скоро на арену!</div>
+   <div class="load84-name" id="load84Name"></div>
+   <div class="load86-radio"><div class="load86-radio-icon" aria-hidden="true">🎙</div><div><div class="load86-radio-label">РАДІО PATY CARS</div><div class="load84-joke" id="load84Joke"></div></div></div>
+   <div class="load84-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+   <div class="load84-stage" id="load84Stage"></div>
+  </section>
+ </div>
+</div>
+
+<button type="button" id="carPreviewStatus" class="hide" aria-live="polite" disabled></button>
+
+<!-- HOME -->
+<div id="home" class="screen hide">
+  <header class="bar">
+    <div class="logo">PATY<span>CARS</span></div>
+    <div class="topR">
+      <button class="prof" id="toRank" aria-label="Ліга"><span class="plg" id="hLg">🥉</span><span class="pnm"><b id="hNick">Гравець</b><small id="hCups">🏆 0</small></span></button>
+      <span class="pill"><span class="coin"></span><b class="coins">0</b></span>
+    </div>
+    <nav class="pitNav" aria-label="Меню">
+    <div class="rail rl">
+      <button class="rb" id="toDaily"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3z M5 12v9h14v-9 M12 8v13 M12 8C1 8 6 -2 12 8C18 -2 23 8 12 8"/></svg></span><small>Бонус</small><i id="dDot" class="hide"></i></button>
+      <button class="rb" id="toQuests"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 14l3 3 5-6"/></svg></span><small>Завдання</small><i id="qDot" class="hide"></i></button>
+      <button class="rb" id="toPass"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4z M15 5v3m0 3v2m0 3v3 M7 10h4m-4 4h3"/></svg></span><small>Сезон</small><i id="pDot" class="hide"></i></button>
+    </div>
+    <div class="rail rr">
+      <button class="rb" id="toGarage"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-11l9-6 9 6v11 M7 20v-9h10v9 M7 14h10 M7 17h10"/></svg></span><small>Гараж</small></button>
+      <button class="rb" id="toAch"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5c0 9-10 9-10 0z M7 5H3q0 7 5 7 M17 5h4q0 7-5 7 M12 15v4 M7 21h10 M9 19h6"/></svg></span><small>Нагороди</small><i id="aDot" class="hide"></i></button>
+      <button class="rb" id="toSettings"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11 M3 17h10m4 0h4 M8 4a3 3 0 1 0 .01 0 M15 14a3 3 0 1 0 .01 0"/></svg></span><small>Опції</small></button>
+    </div>
+    </nav>
+  </header>
+  <div class="spacer homeMid"></div>
+  <div class="panel">
+    <div class="hcar"><div><b id="hCar"></b><small id="hCls"></small></div><div class="hpass" id="hPass"><small id="hPassT"></small><div class="pbar"><i id="hPassB"></i></div></div></div>
+    <div class="modes" id="modes"></div>
+    <div class="maps" id="maps"></div>
+    <div id="henRules" hidden role="group" aria-label="Формат Курячого переполоху"><button type="button" data-hr="classic">Класика · 90 с</button><button type="button" data-hr="blitz">Бліц · 45 с</button></div>
+    <div class="playrow"><button class="btn play" id="play">ГРАТИ</button></div>
+    <button type="button" class="hide" id="skipIntro">Грати без навчання</button>
+    <small class="ver"><span class="vno"></span></small>
+  </div>
+</div>
+
+<!-- GARAGE -->
+<div id="garage" class="screen hide">
+  <div id="gOrbit" aria-label="Обертайте авто одним пальцем, змінюйте масштаб і положення двома"></div>
+  <button id="gCenter" class="hide" aria-label="Скинути ракурс і масштаб" title="Скинути ракурс і масштаб">↺ 1×</button>
+  <header class="bar">
+    <button class="ico" id="gBack" aria-label="Назад">←</button>
+    <h2>Гараж</h2>
+    <button id="gInspect" class="pill" aria-pressed="false">Огляд</button>
+    <span class="pill"><span class="coin"></span><b class="coins">0</b></span>
+  </header>
+  <div class="spacer"></div>
+  <div class="panel">
+        <div id="kitPanel">
+      <div class="rideHeading"><strong>Обвіси</strong><small id="kitCar"></small><button id="kitCancel">Скасувати</button></div>
+      <div id="kitZones"></div><div id="kitOptions"></div>
+      <div id="kitBuild"></div><small id="kitNote"></small>
+      <div class="kitActions"><button id="kitCompare">Без обвісу</button><button id="kitBuy">Застосувати</button></div>
+    </div>
+    <div id="ridePanel">
+      <div class="rideHeading"><strong>Підвіска</strong><small id="rideName"></small><button id="rideDone">Готово</button></div>
+      <div id="ridePresets" aria-label="Готові налаштування"></div>
+      <div id="rideAxles"><button data-axle="f">Передня вісь</button><button data-axle="r">Задня вісь</button><button data-axle="">Кузов</button></div>
+      <div id="rideRows"></div>
+      <div class="rideFoot"><small id="rideHint"></small><button id="rideTest">Тест пружин</button></div>
+      <small class="rideNote">Зміни зберігаються автоматично для цієї машини</small>
+    </div>
+    <div class="tabs" id="gTabs"></div>
+    <div class="cars" id="gCars"></div>
+    <div class="gname"><b id="gName"></b><span class="tag" id="gCls"></span><button id="kitOpen" class="kitBtn hide">Обвіси</button><button id="rideOpen">Підвіска</button></div>
+    <p id="gDesc"></p>
+    <div class="stats" id="gStats"></div>
+    <div id="gPaints">
+      <div class="paintLine"><b>Колір кузова</b><span id="paintChip"></span><input id="paintHex" aria-label="Колір HEX" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="7" enterkeyhint="done"><button id="paintStock" title="Повернути заводський колір">↺ Заводський</button></div>
+      <div id="paintSV" tabindex="0"><i id="paintDot"></i></div>
+      <input type="range" id="paintHue" min="0" max="360" step="any" aria-label="Відтінок">
+    </div>
+    <button class="btn" id="gAct">Обрати</button>
+    <div id="gUp"></div><div id="gTune"></div><div id="gStyle"></div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hide">
+  <div id="htop">
+    <button class="ico" id="pauseBtn" aria-label="Пауза">❚❚</button>
+    <div id="hmid"><span class="pill" id="hInfo"></span><div id="hpWrap" class="hide"><i id="hpFill"></i><span id="hpTxt"></span></div><div id="anomaly" hidden></div><div id="effects"></div><button id="ghostBtn" class="hide">До результатів ›</button><div id="feed"></div></div>
+    <span class="pill" id="hTime">0:00</span>
+  </div>
+  <div id="joyG"><i></i></div>
+  <div id="hint">Тягни пальцем у лівій половині, і машинка поїде туди. Ривок справа сам наводиться на суперника.</div>
+  <div id="fps"></div>
+  <div id="tut" class="hide"><div id="tutStep"></div><div id="tutTxt"></div><button id="tutSkip">Пропустити навчання</button></div>
+  <div id="joy"><div id="knob"></div></div>
+  <button id="abil" class="hide" aria-label="Здібність"><svg viewBox="0 0 82 82"><circle id="abc" cx="41" cy="41" r="38" fill="none" stroke="#3ee0e0" stroke-width="5" stroke-dasharray="239" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="abTxt"></span></button>
+  <button id="dash" aria-label="Ривок"><svg viewBox="0 0 116 116"><circle id="cdc" cx="58" cy="58" r="54" fill="none" stroke="#ffd23f" stroke-width="6" stroke-dasharray="339.3" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="dashTxt">ТАРАН</span></button>
+  <div id="bombTag" class="hide"></div>
+
+  <button id="emoBtn" aria-label="Емоції">😀</button><div id="emoBar" class="hide"><button>😂</button><button>😡</button><button>🤡</button><button>👋</button></div>
+</div>
+<div id="comm"></div><div id="cream"></div><div id="banner"></div><div id="mapHint"></div><div id="hurt"></div>
+
+<!-- MODALS -->
+<div class="modal hide" id="mSettings"><div class="card settings90">
+  <header class="s90-head"><div class="s90-kicker"><span>⚙</span> PATY CARS <span class="s90-tag">ПАРАМЕТРИ</span></div><h2>Налаштування</h2><nav class="s90-tabs" aria-label="Розділи налаштувань">
+    <button type="button" class="on" data-settings90-tab="graphics" aria-pressed="true"><span>◈</span>Графіка</button>
+    <button type="button" data-settings90-tab="game" aria-pressed="false"><span>✥</span>Гра</button>
+    <button type="button" data-settings90-tab="audio" aria-pressed="false"><span>♫</span>Звук</button>
+    <button type="button" data-settings90-tab="profile" aria-pressed="false"><span>☻</span>Профіль</button>
+  </nav></header>
+  <div class="s90-scroll" id="settings90Scroll">
+  <section class="s90-section" data-settings90-panel="graphics" aria-label="Графіка">
+    <div class="s90-hero">
+      <div class="s90-eyebrow">01 / РЕНДЕРИНГ</div>
+      <div class="s90-hero-row"><div><h3>Якість зображення</h3><div id="sPreset90" class="s90-profile-state">Висока</div></div><div class="s90-chip"><b id="sCap90">60</b><span>ЦІЛЬ FPS</span></div></div>
+      <div class="s90-metrics"><span><small>Масштаб</small><b id="sScale90">Авто</b></span><span><small>Тіні</small><b id="sShadow90">Чіткі</b></span><span><small>Світіння</small><b id="sGlow90">Увімк.</b></span></div>
+    </div>
+    <div class="s90-title"><h3>Готові профілі</h3><small>Змінюють лише графіку</small></div>
+    <div class="seg s90-presets" data-k="gfx" aria-label="Профіль графіки">
+      <button type="button" data-v="0"><span class="s90-pict">↯</span><strong>Швидкість</strong><small>Менше навантаження</small></button>
+      <button type="button" data-v="2"><span class="s90-pict">◐</span><strong>Баланс</strong><small>Авто + прості тіні</small></button>
+      <button type="button" data-v="1"><span class="s90-pict">✦</span><strong>Якість</strong><small>Тіні та світіння</small></button>
+    </div>
+    <p class="s90-brief">Профіль «Баланс» — гарна відправна точка, якщо телефон нагрівається або FPS просідає.</p>
+    <div class="s90-title"><h3>Екран і плавність</h3><small>Найбільше впливають на FPS</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Масштаб рендерингу</b><small>100% = 1×. 200% = до 4 разів більше пікселів.</small></div><div class="seg s90-resolution" data-k="res" aria-label="Масштаб рендерингу"><button data-v="0">Авто</button><button data-v="7">50%</button><button data-v="3">75%</button><button data-v="1">100%</button><button data-v="4">125%</button><button data-v="5">150%</button><button data-v="6">175%</button><button data-v="2">200%</button></div><small class="s90-note" id="sResNote90"></small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Цільова частота кадрів</b><small>30 FPS зменшує навантаження; 60 FPS — плавніший рух.</small></div><div class="seg" data-k="cap" aria-label="Цільова частота кадрів"><button data-v="0">60 FPS</button><button data-v="1">30 FPS</button></div></div>
+    <div class="s90-title"><h3>Ручні параметри</h3><small>Зовнішній вигляд</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Деталізація сцени</b><small>Повна — детальніші елементи сцени та ефекти. Базова — легший рендеринг.</small></div><div class="seg" data-k="gfxBase90" aria-label="Деталізація сцени"><button data-v="0">Базова</button><button data-v="1">Повна</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Тіні</b><small>Прості тіні менш вимогливі; чіткі додають дрібні деталі.</small></div><div class="seg" data-k="sh" aria-label="Тіні"><button data-v="0">Вимк.</button><button data-v="1">Прості</button><button data-v="2">Чіткі</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Світіння та кольори</b><small>Bloom і колірна обробка. Потрібна повна деталізація сцени.</small></div><div class="seg" data-k="fx" aria-label="Світіння та кольори"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div><small class="s90-note" id="sFxNote90"></small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Декор та частинки</b><small>Пил, сліди шин, глядачі та частина дрібних ефектів.</small></div><div class="seg" data-k="det" aria-label="Декор та частинки"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="s90-title"><h3>Діагностика</h3><small>Для тестування</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Лічильник FPS</b><small>FPS · фактичний масштаб · довгі кадри ↘ під час гри.</small></div><div class="seg" data-k="fps" aria-label="Лічильник FPS"><button data-v="1">Показати</button><button data-v="0">Сховати</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Перевірка плавності браузера</b><small>На 2 секунди зупиняє 3D-рендеринг у меню. Допомагає відрізнити обмеження WebView від навантаження гри.</small></div><button type="button" class="btn alt" id="sFpsProbe91">Перевірити частоту</button><p class="s90-footnote" id="sProbeResult91" aria-live="polite">Результат з’явиться тут.</p><p class="s90-footnote" id="sMatchPerf91"></p><p class="s90-footnote" id="sFrame93">Дані за поточний сеанс.</p><p class="s90-footnote">Час JavaScript і передавання команд, не прямий вимір GPU.</p></div>
+    <button type="button" class="btn alt" id="sGfxReset90">Відновити стандартну графіку</button>
+    <p class="s90-footnote">Застосовується одразу. 30/60 FPS — ціль, а не гарантія швидкості пристрою.</p>
+  </section>
+  <section class="s90-section hide" data-settings90-panel="game" aria-label="Гра">
+    <div class="s90-title"><h3>Керування</h3><small>Дотик та відгук</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Джойстик</b><small>Плаваючий з'являється там, де ти торкнувся екрана.</small></div><div class="seg" data-k="joyFix"><button data-v="0">Плаваючий</button><button data-v="1">Фіксований</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Розмір джойстика й кнопок</b></div><div class="seg" data-k="ctl"><button data-v="0">Малий</button><button data-v="1">Середній</button><button data-v="2">Великий</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Вібрація</b><small>Тактильний відгук, якщо підтримує пристрій.</small></div><div class="seg" data-k="vib"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="s90-title"><h3>Матч</h3><small>Офлайн</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Суперників у дербі та бомбі</b></div><div class="seg" data-k="bots"><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Команди у футболі</b></div><div class="seg" data-k="team"><button data-v="2">2 на 2</button><button data-v="3">3 на 3</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Складність ботів</b></div><div class="seg" data-k="diff"><button data-v="0">Легко</button><button data-v="1">Норм</button><button data-v="2">Важко</button></div></div>
+    <button class="btn alt" id="sTut">🎓 Пройти навчання ще раз</button>
+  </section>
+  <section class="s90-section hide" data-settings90-panel="audio" aria-label="Звук">
+    <div class="s90-title"><h3>Звук гри</h3><small>Кожен канал окремо</small></div>
+    <div class="set s90-item"><div class="s90-label"><b>Музика</b><small>Фонові треки в меню та матчі.</small></div><div class="seg" data-k="music"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Звукові ефекти</b><small>Удари, ривки, інтерфейс та інші звуки.</small></div><div class="seg" data-k="sound"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Гул двигуна</b><small>Звук двигуна під час руху.</small></div><div class="seg" data-k="eng"><button data-v="0">Вимк.</button><button data-v="1">Увімк.</button></div></div>
+  </section>
+  <section class="s90-section hide" data-settings90-panel="profile" aria-label="Профіль">
+    <div class="s90-title"><h3>Твій акаунт</h3><small>Прогрес і збереження</small></div>
+    <div class="acc" id="sAcc"></div>
+    <div class="set s90-item"><div class="s90-label"><b>Твій нік</b><small>Видно над машинкою</small></div><input id="sNick" maxlength="12" autocomplete="off" style="width:100%;min-height:44px;border-radius:12px;border:2px solid #5a4690;background:#140b26;color:#fff;font:700 16px Rubik,sans-serif;padding:0 12px"></div>
+    <div class="s90-title"><h3>Інформація про гру</h3></div>
+    <div class="set s90-about"><small>Розробник гри</small><a id="sTg" href="https://t.me/Lexar_ko" target="_blank" rel="noopener" style="color:#7fd4ff;font-weight:700;text-decoration:none">✈️ @Lexar_ko</a></div>
+    <div class="set s90-about"><small>Версія гри</small><b class="vno"></b></div>
+    <button class="btn alt" id="sDev" hidden>🛠 Пісочниця розробника</button>
+    <button id="sBonus" hidden></button>
+    <button class="btn alt" id="sReset">Скинути прогрес</button>
+  </section>
+  </div>
+  <footer class="s90-footer"><button class="btn" id="sClose">Готово</button></footer>
+</div></div>
+
+<div class="modal hide" id="mDevKey82"><div class="card">
+<h2>Доступ розробника</h2><p>Введи приватний ключ доступу до локальної пісочниці.</p>
+<input id="devKey82" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font-size:16px;padding:12px;border-radius:12px;background:#102233;color:white;border:1px solid #587b92">
+<p id="devKeyStatus82" aria-live="polite"></p><button class="btn" id="devKeyGo82">Відкрити</button><button class="btn alt" id="devKeyCancel82">Скасувати</button>
+</div></div>
+<div class="modal hide" id="mDev82"><div class="card">
+<h2>🛠 Пісочниця розробника</h2>
+<p id="devStatus82" aria-live="polite"></p>
+<div class="devFields82">
+<label>Режим<select id="devMode82"></select></label><label>Карта<select id="devMap82"></select></label>
+<label>Машина<select id="devCar82"></select></label><label>Ботів (1–7)<select id="devCount82"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+</div>
+<button class="btn" id="devStart82">▶ Запустити / перезапустити тест</button>
+<section id="devLive82" hidden>
+<p id="devHp82"></p>
+<div id="devBotsLive82" class="devGrid82"><button class="btn alt" id="devAdd82">+ Бот</button><button class="btn alt" id="devRemove82">− Бот</button></div>
+<div id="devAnomalyWrap82"><label>Аномалія<select id="devAnom82"></select></label><div class="devGrid82"><button class="btn alt" id="devForce82">Викликати</button><button class="btn alt" id="devStop82">Зупинити</button></div></div>
+<div class="devGrid82"><button class="btn alt" id="devHeal82">💚 HP 100%</button><button class="btn alt" id="devShield82">🛡 Щит</button><button class="btn alt" id="devBoost82">⚡ Турбо</button><button class="btn alt" id="devInv82">Невразливість HP: вимк.</button></div>
+<label>Предмет<select id="devItem82"><option value="spring">Пружина</option><option value="banana">Банан</option><option value="cake">Торт</option><option value="rocket">Ракета</option><option value="gum">Жуйка</option><option value="giant">Гігант</option><option value="oil">Олива</option><option value="mirror">Дзеркало</option></select></label><button class="btn alt" id="devItemGo82">Отримати предмет</button>
+<button class="btn alt" id="devFinish82">Закінчити тест (результати)</button>
+</section>
+<button class="btn alt" id="devClose82">Закрити панель</button><button class="btn alt" id="devExit82" hidden>Вийти з тесту · відновити профіль</button><button class="btn alt" id="devLock82">Заблокувати доступ</button>
+</div></div>
+<button id="devHud82" hidden>🛠 ТЕСТ</button>
+
+<div class="modal hide" id="mConfirm"><div class="card">
+  <h2 id="cTitle"></h2><p id="cText"></p>
+  <button class="btn" id="cYes">Так</button>
+  <button class="btn alt" id="cNo">Скасувати</button>
+</div></div>
+
+<div class="modal hide" id="mPause"><div class="card">
+  <h2>Пауза</h2>
+  <button class="btn" id="pResume">Продовжити</button>
+  <button class="btn alt" id="pRestart">Почати заново</button>
+  <button class="btn alt" id="pExit">Вийти в меню</button>
+</div></div>
+
+<div class="modal hide" id="mDaily"><div class="card">
+  <h2>Щоденна нагорода</h2><p>Заходь щодня поспіль, і нагорода зростає. На 7-й день є особливий приз!</p>
+  <div class="dgrid" id="dyList"></div>
+  <button class="btn" id="dyGo">Забрати</button><button class="btn alt" id="dyClose">Закрити</button>
+</div></div>
+<div class="modal hide" id="mPass"><div class="card">
+  <h2>🎫 Сезонний пропуск</h2><p id="psSub"></p><div class="pbar"><i id="psBar"></i></div>
+  <small style="opacity:.7">Досвід дають усі матчі: участь +40, перемога +60, кожне скидання +10</small>
+  <div id="psList"></div>
+  <button class="btn alt" id="psClose">Закрити</button>
+</div></div>
+<div class="modal hide" id="mRank"><div class="card">
+  <h2>🏆 Ліга</h2><div id="rkHead"></div>
+  <small style="opacity:.7">Кубки даються за місце в матчі. Це твій особистий рейтинг; глобальної таблиці гравців поки немає.</small>
+  <div id="rkList" aria-label="Рівні ліг" style="margin-top:10px"></div><button class="btn alt" id="rkProfile">Мій профіль</button>
+  <button class="btn alt" id="rkClose">Закрити</button>
+</div></div>
+<div class="modal hide" id="mAch"><div class="card">
+  <h2>🏅 Досягнення</h2><p id="aSub"></p><div id="aList" class="alist"></div>
+  <button class="btn alt" id="aClose">Закрити</button>
+</div></div>
+<div class="modal hide" id="mQuests"><div class="card">
+  <h2>Щоденні завдання</h2><p id="qSub"></p><div id="qList"></div>
+  <button class="btn alt" id="qClose">Закрити</button>
+</div></div>
+<div class="modal hide" id="mEnd"><div class="card">
+  <h2 id="eTitle"></h2>
+  <p id="eSub"></p>
+  <div class="big">+<span id="eGain">0</span><span class="coin"></span></div>
+  <div class="rows" id="eRows"></div>
+  <button class="btn alt hide" id="eReplay">🎬 Повтор найкращого KO</button>
+  <p id="eReady" role="status" aria-live="polite" hidden></p>
+  <button class="btn" id="eAgain">Ще раз</button>
+  <button class="btn alt" id="eMenu">Меню</button>
+</div></div>
+
+<div id="rpUI" class="hide"><div id="rpTag">● ПОВТОР</div><div id="rpCap"></div><div id="rpWho90"></div><div id="rpBtns"><button class="btn alt" id="rpBack">‹ Назад</button><button class="btn" id="rpShare">📤 Поділитися</button></div></div>
+<div id="toast" style="opacity:0"></div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
