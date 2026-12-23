@@ -252,7 +252,7 @@ function camera(dt,now){
       recenter.style.top=fr.y+6+'px';recenter.style.right=w-fr.x-fr.w+12+'px';
     }
     const scale=garageView?view3.zoom:1;
-    cam.setViewOffset(w,h,w/2-(fr.x+fr.w/2+(garageView?view3.x:0))/scale,h/2-(fr.y+fr.h/2+(garageView?view3.y:0))/scale,w/scale,h/scale);
+    cam.setViewOffset(w,h,w/2-(fr.x+fr.w/2+(garageView?view3.x:0))/scale,h/2-(fr.y+fr.h/2+(garageView?view3.y:cinema&&w<h?Math.min(48,fr.h*.078):0))/scale,w/scale,h/scale);
     stepInspection(dt);ridePreview(dt);
     const width=showCar?Math.hypot(showCar.hl*2,showCar.hw*2):5;
     const need=(width+.42+opening*.75);
@@ -262,7 +262,7 @@ function camera(dt,now){
     const r=width*.5+.1,sin=Math.sin(el),cos=Math.cos(el);
     const ground=(focus*cos+r*sin)*h/(t25*fr.h)*1.055+r*cos-focus*sin;
     const d=Math.max(ground,vertical*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w),5.65+opening*.8);
-    const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1)*(cinema?1.07:1):12;
+    const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1)*(cinema?(w<h?.86:.91):1):12;
     cam.position.set(0,Math.sin(el)*dz+focus,Math.cos(el)*dz);cam.lookAt(0,focus,0);
     if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!(garageView&&view3.manual)&&!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:garageView?8:2.2))}}
     {const tr=showCosOf().trail;if(tr&&!inspectCar&&!opening&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}

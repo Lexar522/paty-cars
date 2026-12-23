@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "original_sha256": "f251e6ea6d8cbd3f0fc36c559002ef23b9f742d88a10c760dd140265931bb748",
-  "original_bytes": 3597512,
+  "original_sha256": "983e0b1de5cef64cae4d9a9fafeaabc85da1903df2140bf9ce612857e59a08f6",
+  "original_bytes": 3601744,
   "files": [
     "00-head.html",
     "01-styles.html",

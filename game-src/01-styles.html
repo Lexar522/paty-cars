@@ -808,7 +808,9 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
  #home.home96>.homeDock96{position:absolute;left:auto;right:max(8px,var(--sa-right));bottom:max(8px,var(--sa-bottom));width:clamp(214px,28vw,250px);border:1px solid #33495f;border-radius:16px;padding:10px;max-height:calc(100% - 66px);overflow-y:auto;justify-content:normal;align-items:stretch;gap:7px}
  #home.home96>.bar{width:100%;max-width:none}
  #home.home96 .homeMid{display:block!important}
- #home.home96 .homeCar96>div{flex-direction:column;gap:2px}
+ #home.home96 .homeCar96{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
+ #home.home96 .homeCar96>div{flex-direction:row;align-items:baseline;gap:6px;flex-wrap:wrap}
+ #home.home96 .homeCar96 .ver{text-align:left;overflow:hidden;text-overflow:ellipsis}
  #home.home96 .homeCar96 small{font-size:10px}
  #home.home96 #play,#home.home96 #toOnline{font-size:15px;min-height:44px;height:44px}
  #home.home96 .playrow{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
