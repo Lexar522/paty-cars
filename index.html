@@ -979,6 +979,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
     <div class="set s90-item"><div class="s90-label"><b>Декор та частинки</b><small>Пил, сліди шин, глядачі та частина дрібних ефектів.</small></div><div class="seg" data-k="det" aria-label="Декор та частинки"><button data-v="1">Увімк.</button><button data-v="0">Вимк.</button></div></div>
     <div class="s90-title"><h3>Діагностика</h3><small>Для тестування</small></div>
     <div class="set s90-item"><div class="s90-label"><b>Лічильник FPS</b><small>FPS · фактичний масштаб · довгі кадри ↘ під час гри.</small></div><div class="seg" data-k="fps" aria-label="Лічильник FPS"><button data-v="1">Показати</button><button data-v="0">Сховати</button></div></div>
+    <div class="set s90-item"><div class="s90-label"><b>Перевірка плавності браузера</b><small>На 2 секунди зупиняє 3D-рендеринг у меню. Допомагає відрізнити обмеження WebView від навантаження гри.</small></div><button type="button" class="btn alt" id="sFpsProbe91">Перевірити частоту</button><p class="s90-footnote" id="sProbeResult91" aria-live="polite">Результат з’явиться тут.</p><p class="s90-footnote" id="sMatchPerf91"></p></div>
     <button type="button" class="btn alt" id="sGfxReset90">Відновити стандартну графіку</button>
     <p class="s90-footnote">Застосовується одразу. 30/60 FPS — ціль, а не гарантія швидкості пристрою.</p>
   </section>
@@ -1106,7 +1107,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.90',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.91',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1834,7 +1835,7 @@ const carQueue=[],activeCars=new Set(),waitingCars=new Map();
 // One background download leaves the other slot available for the visible car.
 const carMenuWaiters=new Set(),carDecodeQueue=[];
 let carDecoding=false;
-const carMenuOpen=()=>screen!=='hud'&&!document.hidden;
+const carMenuOpen=()=>screen!=='hud'&&!document.hidden&&!window.__fpsProbe91;
 const carPriority=()=>showId||save.sel;
 async function carMenuGate(){
   while(!carMenuOpen())await new Promise(resolve=>carMenuWaiters.add(resolve))
@@ -13750,7 +13751,7 @@ function renderSettings(){
   $('sGlow90').textContent=save.gfx!==0&&save.fx!==0?'Увімк.':'Вимк.';
   $('sResNote90').textContent=save.res===0?'Авто може знижувати масштаб і світіння під навантаженням. До '+prText+' на цьому пристрої.':req&&pr<req?'Обрано '+Math.round(req*100)+'%, фізична межа пристрою: '+prText+'. Без автоадаптації.':'Фактичний масштаб: '+prText+'. Без автоадаптації.';
   $('sFxNote90').textContent=save.gfx===0?'Для світіння спочатку обери повну деталізацію.':save.res===0&&save.fx!==0?'В авто світіння може вимкнутися при просіданні FPS.':'';
-  $('sFxNote90').classList.toggle('hide',!$('sFxNote90').textContent)
+  $('sFxNote90').classList.toggle('hide',!$('sFxNote90').textContent);matchPerfText91()
 }
 $('mSettings').onclick=e=>{
   const tab=e.target.closest('[data-settings90-tab]');if(tab){setSettingsTab90(tab.dataset.settings90Tab);SFX.click();return}
@@ -14173,8 +14174,38 @@ function hud(dt=1/60){
 }
 
 let last=performance.now(),acc=0;const H=1/120;
+// The idle probe uses the very same animation callbacks as the game, but
+// makes no GPU submissions and runs no simulation during its 2 s sample.
+let fpsProbe91=null,lastMatchPerf91=null;
+function fpsLod91(){return carLODData?'готовий':carLODState91==='unavailable'||typeof DecompressionStream!=='function'?'недоступний':'очікування'}
+function fpsProbeStop91(now,reason){
+ const p=fpsProbe91;if(!p)return;fpsProbe91=null;window.__fpsProbe91=false;last=now;wakeCarWork();
+ const b=$('sFpsProbe91');b.disabled=false;b.textContent='Перевірити частоту';
+ if(reason){$('sProbeResult91').textContent=reason;return}
+ const rate=Math.round((p.n-1)*1000/Math.max(1,p.last-p.first));
+ $('sProbeResult91').textContent='Браузер без 3D: '+rate+' кадрів/с · ціль гри: '+(save.cap===1?30:60)+' FPS. '+(rate<35?'Можливе обмеження браузера або пристрою.':'Якщо в матчі менше, перевіряємо навантаження гри.');
+}
+function fpsProbeFrame91(now){
+ const p=fpsProbe91;if(!p)return false;
+ if(document.hidden||$('mSettings').classList.contains('hide')||G&&G.state!=='end'){fpsProbeStop91(now,'Тест перервано.');return false}
+ if(now-p.start<300)return true; // Allow older GPU submissions to drain.
+ if(!p.n)p.first=now;p.last=now;p.n++;
+ if(now-p.first>=2000)fpsProbeStop91(now);
+ return true
+}
+$('sFpsProbe91').onclick=()=>{
+ if(fpsProbe91||document.hidden||G&&G.state!=='end')return;
+ window.__fpsProbe91=true;fpsProbe91={start:performance.now(),first:0,last:0,n:0};
+ $('sFpsProbe91').disabled=true;$('sFpsProbe91').textContent='Вимірюємо…';$('sProbeResult91').textContent='Зачекай дві секунди, не закривай меню.'
+};
+function matchPerfText91(){
+ const a=lastMatchPerf91;
+ $('sMatchPerf91').textContent=a?'Останній матч: '+a.fps+' / '+a.target+' FPS · '+a.scale+'% · LOD: '+a.lod+' · авто в кадрі: '+a.cars:'Останній матч: ще немає даних. LOD: '+fpsLod91();
+}
+
 function frame(now){
   requestAnimationFrame(frame);
+  if(fpsProbe91&&fpsProbeFrame91(now)){last=now;return}
   if(mapLoading84){last=now;return}
   if(save.cap===1&&now-last<31)return;
   const elapsed=(now-last)/1000,dt=Math.min(.1,elapsed);last=now;
@@ -14242,7 +14273,8 @@ function perfTick(dt){const cap=save.cap===1?30:60;
   perf.n++;perf.t+=dt;if(dt>2/cap)perf.slow++;
   if(perf.t<1.2)return;perf.fps=perf.n/perf.t;
   const slow=perf.slow;perf.n=perf.t=perf.slow=0;
-  if(save.fps)$('fps').textContent=Math.round(perf.fps)+' FPS · '+PR.toFixed(2)+'x'+(fxOff?' · без bloom':'')+(slow?' · '+slow+' ↘':'');
+  if(playing)lastMatchPerf91={fps:Math.round(perf.fps),target:cap,scale:Math.round(PR*100),lod:fpsLod91(),cars:dense88.visible};
+  if(save.fps)$('fps').textContent=Math.round(perf.fps)+'/'+cap+' FPS · '+PR.toFixed(2)+'x'+(fxOff?' · без bloom':'')+(slow?' · '+slow+' ↘':'')+(playing&&!carLODData?(carLODState91==='unavailable'?' · LOD недост.':' · LOD…'):'');
   if(!playing||save.res){perf.good=perf.bad=0;return}
   if(perf.fps<cap*(53/60)){perf.good=0;if(++perf.bad<2)return;perf.bad=0;
     const lo=Math.min(PRcap(),HI()?1:.85);if(PR>lo+.01){PRfail=Math.min(PRfail,PR);PR=Math.max(lo,PR-.25);resize()}
@@ -14337,9 +14369,10 @@ function lodMeshes(v){
 
 // LOD uses precomputed index streams, not mesh generation during a match.
 // Source positions, normals, UVs and vertex colors stay byte-for-byte unchanged.
-let carLODData=null;
+let carLODData=null,carLODState91='pending',carLODPromise91=null;
 async function carLODLoad(){
- if(typeof DecompressionStream!=='function')return;
+ if(typeof DecompressionStream!=='function'){carLODState91='unavailable';return}
+ carLODState91='loading';
  try{
   await carMenuGate();
   // Give the selected external body first use of the network.
@@ -14364,10 +14397,13 @@ async function carLODLoad(){
    }
    await new Promise(resolve=>setTimeout(resolve,0))
   }
-  await carMenuGate();carLODData=encoded;
- }catch(e){console.warn('Car LOD unavailable',e)}
+  await carMenuGate();carLODData=encoded;carLODState91='ready';
+ }catch(e){carLODState91='unavailable';console.warn('Car LOD unavailable',e)}
 }
-setTimeout(carLODLoad,1500);
+setTimeout(()=>{if(!carLODPromise91)carLODPromise91=carLODLoad()},250);
+async function carLODWarm91(){if(carLODData||carLODState91==='unavailable'||!carMenuOpen())return;
+ if(!carLODPromise91)carLODPromise91=carLODLoad();
+ await Promise.race([carLODPromise91,new Promise(r=>setTimeout(r,850))])}
 const carLODVariants=new WeakMap(),carLODMeshes=new WeakMap(),carLODPos=new THREE.Vector3(),carLODSwapObjects=[],carLODSwapGeometries=[];
 function carLODIndex(str,count){
  const b=atob(str),out=[];let v=0,shift=0,prev=0;
@@ -14391,7 +14427,7 @@ function carLODVariant(g,level){
  if(variants[level])return variants[level];
  const row=carLODData[lodGeometryKey(g)],ix=row?.[level-1];
  if(!ix||ix.length>=(g.index?.count||g.attributes.position.count))return variants[level]=g;
- const q=new THREE.BufferGeometry();
+ const q=geometry88();
  for(const [k,a] of Object.entries(g.attributes))q.setAttribute(k,a);
  q.setIndex(new THREE.BufferAttribute(ix,1));
  if(g.boundingBox)q.boundingBox=g.boundingBox.clone();
@@ -14479,15 +14515,22 @@ function denseMeasure88(){
  return dense88.active
 }
 function budgetBot88(c,px,level){
- if(c.player||!c.alive||c.wreck||c.air||c.falling||c.carried||c.ufo||c.gs>1.5||!dense88.active){dense88.low.delete(c);return level}
+ if(c===G.player||c.player||!c.alive||c.wreck||c.air||c.falling||c.carried||c.ufo||c.gs>1.5||(!dense88.active&&!botLOD91(c))){dense88.low.delete(c);return level}
  const d=Math.hypot(c.x-G.player.x,c.z-G.player.z),old=dense88.low.get(c)||false;
- const low=old?px<142&&d>3.7:px<118&&d>4.5;
+ const regular=botLOD91(c);
+ const low=old?px<142&&d>(regular?3.1:3.7):px<(dense88.active?118:112)&&d>(regular?3.8:4.5);
  dense88.low.set(c,low);
  if(low&&level<2){dense88.forced++;return 2}
  return level
 }
+// Only regular, moving opponents receive a modest minimum LOD in matches.
+// The player keeps every original render mesh, even in a wide overview.
+function botLOD91(c){
+ return !!G&&!G.auto&&['play','count','goal'].includes(G.state)&&slowMo<=0
+   &&c!==G.player&&!c.player&&c.alive&&!c.wreck&&!c.air&&!c.falling&&!c.carried&&!c.ufo&&!(c.gs>1.5);
+}
 function swapShadow88(c,px,swaps,geos){
- if(!dense88.active||c.player||!c.alive||c.wreck||c.air||c.falling||c.carried||c.ufo||c.gs>1.5||px>176||!renderer.shadowMap.enabled)return;
+ if((!dense88.active&&!botLOD91(c))||c===G.player||c.player||!c.alive||c.wreck||c.air||c.falling||c.carried||c.ufo||c.gs>1.5||px>176||!renderer.shadowMap.enabled)return;
  prepareShadow88(c);
  for(const {o,g,q} of shadowCars88.get(c)||[]){if(o.geometry===g&&carLODVisible(o,c.g)){swaps.push(o);geos.push(g);o.geometry=q;dense88.shadows++}}
 }
@@ -14500,6 +14543,7 @@ function carLODRender(draw){
  try{
   for(const c of G.cars){
    if(!c.g.visible||(!c.alive&&!c.wreck))continue;
+   if(c===G.player||c.player){c.renderLOD=0;continue}
    carLODPos.copy(c.g.position);carLODPos.y+=c.v.top*.5;
    carLODPos.applyMatrix4(cam.matrixWorldInverse);
    const radius=Math.hypot(c.v.hl,c.v.hw,c.v.top*.5)*(c.g.scale.x||1);
@@ -14507,7 +14551,11 @@ function carLODRender(draw){
    const px=depth>0?innerHeight*cam.projectionMatrix.elements[5]*radius/depth:Infinity;
    swapShadow88(c,px,swaps,geos);
    if(!carLODData)continue;
-   const baseLevel=carLODLevel(c,px),level=budgetBot88(c,px,baseLevel);if(!level)continue;
+   const distanceLevel=carLODLevel(c,px);
+   // Keep the existing size hysteresis and dense/far budget. Only step regular
+   // nearby opponents down by one tier; do not alter models or physics.
+   const baseLevel=botLOD91(c)?Math.max(1,distanceLevel):distanceLevel,
+     level=budgetBot88(c,px,baseLevel);if(!level)continue;
    let list=carLODMeshes.get(c.v);
    if(!list){list=lodMeshes(c.v);carLODMeshes.set(c.v,list)}
    for(const o of list){
@@ -17006,6 +17054,7 @@ async function loadMatch84(mk,auto=false,map,after){
  try{
   // Yield a full paint before synchronous construction; no fake percentages.
   await loadPaint84();
+  await carLODWarm91();
   loadStage84(2,'Будуємо арену та готуємо машини');
   await loadPaint84();
   startMatch(mk,auto,map);
