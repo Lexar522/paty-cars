@@ -815,7 +815,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.76',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.77',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -8534,7 +8534,75 @@ function roofExit(c,r){
     if(c.player)SFX.dash()
   }
 }
-function rampStep(c,dt){
+// Treat the sides and high back of a ramp as a solid wedge against the
+// complete oriented car hull, not the car's centre. The toe stays open.
+function rampHull77(c,r,x=c.x,z=c.z,a=c.a){
+ const s=Math.sin(r.a),co=Math.cos(r.a),dx=x-r.x,dz=z-r.z;
+ const C=Math.cos(a-r.a),S=Math.sin(a-r.a),ac=Math.abs(C),as=Math.abs(S);
+ const hl=c.hl+.045,hw=c.hw+.045;
+ return {s,co,u:dx*s+dz*co,v:dx*co-dz*s,C,S,ac,as,hl,hw,du:hl*ac+hw*as,dv:hl*as+hw*ac}
+}
+// SAT against the horizontal cross-section of the actual solid wedge below
+// the wheels. Using both car axes prevents false contact at rotated corners.
+function rampOverlap77(q,r,y){
+ const lo=Math.max(0,(Math.max(0,y)+.12)*r.len/Math.max(.001,r.h));
+ if(lo>=r.len)return false;
+ const a=(r.len-lo)*.5,b=r.w*.5,du=q.u-(lo+a),dv=q.v;
+ return Math.abs(du)<a+q.du&&Math.abs(dv)<b+q.dv&&
+  Math.abs(du*q.C+dv*q.S)<q.hl+a*q.ac+b*q.as&&
+  Math.abs(-du*q.S+dv*q.C)<q.hw+a*q.as+b*q.ac
+}
+function rampPush77(c,r,q,side){
+ // side: 1 right, -1 left, 0 lip/back. Resolve the whole hull and
+ // remove only the inward normal velocity. Tangential drift remains.
+ const nx=side?q.co*side:q.s,nz=side?-q.s*side:q.co;
+ const pen=side?r.w*.5+q.dv-side*q.v:r.len+q.du-q.u;
+ if(pen<=0)return false;
+ c.x+=nx*(pen+.012);c.z+=nz*(pen+.012);
+ const vn=c.vx*nx+c.vz*nz;
+ if(vn<0){c.vx-=nx*vn*1.10;c.vz-=nz*vn*1.10;if(-vn>3)c.sq=Math.max(c.sq||0,.25)}
+ return true
+}
+function rampShell77(c,dt,previous=null){
+ if(!MP?.ramps?.length||c.ufo||c.carried||c.leaf||c.roof||c.falling)return 0;
+ let hits=0;
+ const old=previous||{x:c.x-c.vx*dt,z:c.z-c.vz*dt,a:c.a-(c.w||0)*dt};
+ const y=c.air?Math.min(c.y,c.y+dt*(c.vy-.5*(G.grav||30)*dt)):c.y;
+ for(const r of MP.ramps){
+  if(r.on===false||!r.g.visible||r.h<.08)continue;
+  const dx=c.x-r.x,dz=c.z-r.z,reach=r.len+r.w+c.hl+c.hw;
+  if(Math.abs(dx)>reach||Math.abs(dz)>reach){if(c.rampExit77===r)c.rampExit77=null;continue}
+  const q=rampHull77(c,r),b=r.w*.5;
+  // A car legitimately rolling/jumping off its current ramp is allowed to
+  // overhang the edge while already supported. Clear the exemption as soon
+  // as the complete body has left, or immediately if it moves back in.
+  if(c.rampExit77===r){
+   const crossing=Math.abs(q.v)<b+q.dv&&q.u+q.du>0&&q.u-q.du<r.len;
+   if(!crossing)c.rampExit77=null;
+   else {const v=c.vx*q.co-c.vz*q.s,u=c.vx*q.s+c.vz*q.co;
+    if((q.u>=r.len&&u>=-.05)||(Math.abs(q.v)>=b&&q.v*v>=-.05))continue;
+    if(c.air&&q.u>=r.len-.25&&u>=-.05)continue;
+    c.rampExit77=null}
+  }
+  if(c.onRamp===r)continue;
+  if(!rampOverlap77(q,r,y))continue;
+  const prev=rampHull77(c,r,old.x,old.z,old.a);
+  // First wall crossed determines the response, even if a high-speed
+  // impact or another car has shoved the centre already into the wedge.
+  const sides=[];
+  if(q.v>=b||prev.v-prev.dv>=b-.04)sides.push([1,b+q.dv-q.v]);
+  if(q.v<=-b||prev.v+prev.dv<=-b+.04)sides.push([-1,b+q.dv+q.v]);
+  if(q.u>=r.len||prev.u-prev.du>=r.len-.04)sides.push([0,r.len+q.du-q.u]);
+  if(!sides.length)continue;
+  // A legitimate front approach has an open toe, not a blocking wall.
+  // Entry from the side/back still blocks if a corner is well past the toe.
+  sides.sort((a,b)=>a[1]-b[1]);
+  if(rampPush77(c,r,q,sides[0][0]))hits++;
+ }
+ return hits
+}
+
+function rampStep(c,dt,previous=null){
   if(c.ufo||c.carried||c.leaf)return;
   const gravity=G.grav||30;
   const town=MP.map==='ztown';
@@ -8545,6 +8613,7 @@ function rampStep(c,dt){
       return
     }
   }
+  rampShell77(c,dt,previous);
   let q=rampAt(c);
   if(c.air){
     c.onRamp=null;
@@ -8561,7 +8630,7 @@ function rampStep(c,dt){
       const t=dt-(q.u-q.r.len)/q.along;
       const atLip=oldY+(c.vy+gravity*(dt-.5*t))*t;
       if(atLip<q.r.h-.055){
-        const retreat=q.r.len-q.u+.012;
+        const retreat=q.r.len-q.u+rampHull77(c,q.r).du+.012;
         c.x+=q.s*retreat;c.z+=q.co*retreat;
         c.vx-=q.s*q.along*1.14;c.vz-=q.co*q.along*1.14;
         c.sq=.45;q=null;
@@ -8595,7 +8664,7 @@ function rampStep(c,dt){
     const end=rampSample(c,c.onRamp),r=end.r;
     c.onRamp=null;
     if(r.on!==false&&r.g.visible&&end.u>=r.len&&end.along>0&&Math.abs(end.v)<=r.w/2){
-      c.y=r.h;
+      c.y=r.h;c.rampExit77=r;
       // Bridge jump strip: help a committed run-up, preserve drift and fast dashes.
       let launch=end.along;
       if(MP.map==='bridge'&&launch<15.2){
@@ -8618,7 +8687,7 @@ function rampStep(c,dt){
     }
     // Rolling off a side edge is a drop, not a boosted jump.
     if(c.y>.045){
-      c.air=true;c.vy=Math.min(0,end.along*r.h/r.len);c.rampFlight=true;return;
+      c.rampExit77=r;c.air=true;c.vy=Math.min(0,end.along*r.h/r.len);c.rampFlight=true;return;
     }
     c.y=0;
   }
@@ -8627,11 +8696,7 @@ function rampStep(c,dt){
   if(!c.onRamp&&height>c.y+.165){
     // Slide along the vertical wall instead of snapping up from below.
     const fromBack=r.len-u<r.w*.5-Math.abs(v),sign=v<0?-1:1;
-    const nx=fromBack?s:co*sign,nz=fromBack?co:-s*sign;
-    const depth=fromBack?r.len-u:r.w*.5-Math.abs(v);
-    c.x+=nx*(depth+.005);c.z+=nz*(depth+.005);
-    const into=Math.min(0,c.vx*nx+c.vz*nz);
-    c.vx-=nx*into;c.vz-=nz*into;return;
+    rampPush77(c,r,rampHull77(c,r),fromBack?0:sign);return;
   }
   c.onRamp=r;c.y=height;
   // Lower gearing offsets part of the grade only under uphill throttle.
@@ -9111,7 +9176,8 @@ function mapStep(dt){ // after cars moved, before/after collisions
   const S=MP,k=S.k;
   if(S.walkers)graveHits(S);
   for(const c of G.cars){if(!c.alive||c.falling)continue;
-    if(c.air||c.onRamp||S.ramps.length)rampStep(c,dt);
+    if(c.air||c.onRamp||S.ramps.length)rampStep(c,dt,c.rampPrev77);
+    if(S.ramps.length){const q=c.rampSafe77||(c.rampSafe77={});q.x=c.x;q.z=c.z;q.a=c.a}
     // in the air: low barriers are jumped over, but tall solid walls (buildings, map boundary) still stop the car
     if(c.y>.6&&!c.leaf){if(S.tram&&c.y<2.45){const T=S.tram;circleHit(c,{x:TOWN_TRAM.x,z:clamp(c.z,T.z-TOWN_TRAM.half,T.z+TOWN_TRAM.half),r:TOWN_TRAM.r},0,T.v,.28)}for(const w of S.walls)if(w.on&&w.solid&&(!w.deck||c.y<w.deck-.02)){const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((c.x-w.x1)*ux+(c.z-w.z1)*uz)/L2,0,1);WP.x=w.x1+ux*q;WP.z=w.z1+uz*q;WP.r=w.r;circleHit(c,WP,0,0,.35)}continue}
     // teleports
@@ -9392,7 +9458,7 @@ function newCar(id,col,name,isP,team,ci){
   if(isP){const ar=new THREE.Mesh(new THREE.ConeGeometry(.4,.7,4),new THREE.MeshBasicMaterial({color:0xffd23f}));ar.rotation.x=Math.PI;ar.position.y=v.top+(G.mode==='derby'?1.85:1.5);g.add(ar);c.arrow=ar}
   return c;
 }
-function place(c,x,z,a){c.roof=null;c.ride=null;c.throttle=c.slopePitch=c.slopeRoll=c.sq=0;c.landing=0;c.onRamp=null;c.leaf=0;c.air=false;c.rampFlight=false;c.x=x;c.z=z;c.a=a==null?Math.atan2(-x,-z):a;c.vx=c.vz=c.w=0;c.y=0;c.vy=0}
+function place(c,x,z,a){c.roof=null;c.ride=null;c.throttle=c.slopePitch=c.slopeRoll=c.sq=0;c.landing=0;c.onRamp=null;c.rampExit77=null;c.rampPrev77=null;c.rampSafe77=null;c.leaf=0;c.air=false;c.rampFlight=false;c.x=x;c.z=z;c.a=a==null?Math.atan2(-x,-z):a;c.vx=c.vz=c.w=0;c.y=0;c.vy=0}
 
 // Collect only GPU objects (not vertex arrays or scene parent references).
 // A shared cache or any still-attached scene object protects its resources.
@@ -11163,12 +11229,16 @@ function step(dt){
       else if(G.tut&&G.tut.step<2)coast(c,dt);
       else{if(m==='derby')thinkDerby(c,dt);else if(m==='soccer')thinkSoccer(c,dt);else thinkBomb(c,dt);botAbility(c,dt)}}
     else coast(c,dt);
+    if(MP?.ramps?.length){const q=c.rampPrev77||(c.rampPrev77={});q.x=c.x;q.z=c.z;q.a=c.a}
     c.w=clamp(c.w,-14,14);c.x+=c.vx*dt;c.z+=c.vz*dt;c.a=wrap(c.a+c.w*dt);
   }
   inp.dash=false;inp.abil=false;
   const cs=G.cars;if(MP)mapStep(dt);
   for(let i=0;i<cs.length;i++){const a=cs[i];if(!a.alive||a.falling)continue;
     for(let j=i+1;j<cs.length;j++){const b=cs[j];if(b.alive&&!b.falling&&Math.abs(a.y-b.y)<.7)carCar(a,b)}}
+  // Props and car-car impulses can push a vehicle across the wall after
+  // rampStep. Resolve the same solid shell once more without integrating Y.
+  if(MP?.ramps?.length)for(const c of cs)if(c.alive&&!c.falling)rampShell77(c,0,c.rampSafe77);
   if(m==='soccer'){const b=G.ball;for(const c of cs)ballCar(c,b);ballStep(b,dt);for(const c of cs)fieldWalls(c);
     if(G.state==='play'&&Math.abs(b.z)>F.L+b.r){const team=b.z<0?0:1;G.score[team]++;sbDraw(G.score[0],G.score[1]);
       const sc=b.last&&b.last.team===team?b.last:null;if(sc)sc.goals++;
