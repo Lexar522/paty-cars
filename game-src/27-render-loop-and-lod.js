@@ -1,8 +1,8 @@
 // ================= RENDER =================
 let hurtT=0,shake=0,layoutDirty=true,freeRect=null,freezeSpin=false;
 // swipe to turn the car in the menu and garage, with inertia; slow auto-spin comes back after a pause
-// Home keeps its turntable. The garage captures only touches in the 3D viewport.
-let spinDrag=null,spinV=.5,spinT=0;
+// Home orbits the hero in its fixed arena. Garage retains its original turntable.
+let spinDrag=null,spinV=.5,spinT=0,homeYaw=0;
 const orbit=$('gOrbit'),recenter=$('gCenter'),contacts=new Map();
 const view3={zoom:1,x:0,y:0,pitch:0,manual:false};
 let lastTap=null;
@@ -87,7 +87,7 @@ addEventListener('blur',stopOrbit);
 addEventListener('orientationchange',resetOrbit);
 
 addEventListener('pointerdown',e=>{if(G||screen!=='home')return;if(e.target.closest('button,.panel,.card,.modal,input,.rail,.bar,a,.ci'))return;spinDrag={id:e.pointerId,x:e.clientX,t:performance.now()};spinV=0;spinT=performance.now()});
-addEventListener('pointermove',e=>{if(screen!=='home'||!spinDrag||e.pointerId!==spinDrag.id)return;const now=performance.now(),dx=e.clientX-spinDrag.x,d=dx*.011;showSpin.rotation.y+=d;
+addEventListener('pointermove',e=>{if(screen!=='home'||!spinDrag||e.pointerId!==spinDrag.id)return;const now=performance.now(),dx=e.clientX-spinDrag.x,d=dx*.011;homeYaw=(homeYaw-d)%(2*Math.PI);
   const dt=Math.max(.008,(now-spinDrag.t)/1000);spinV=spinV*.4+(d/dt)*.6;spinDrag.x=e.clientX;spinDrag.t=now;spinT=now});
 const spinEnd=e=>{if(screen!=='home'||!spinDrag||e.pointerId!==spinDrag.id)return;if(performance.now()-spinDrag.t>120)spinV=0;spinV=clamp(spinV,-12,12);spinDrag=null;spinT=performance.now()};
 addEventListener('pointerup',spinEnd);addEventListener('pointercancel',spinEnd);
@@ -263,8 +263,12 @@ function camera(dt,now){
     const ground=(focus*cos+r*sin)*h/(t25*fr.h)*1.055+r*cos-focus*sin;
     const d=Math.max(ground,vertical*h/(2*t25*fr.h),need*1.1*w/(2*t25*cam.aspect*fr.w),5.65+opening*.8);
     const dz=isFinite(d)&&d>0?Math.min(d,60)*(window.__zoom||1)*(cinema?(w<h?.86:.91):1):12;
-    cam.position.set(0,Math.sin(el)*dz+focus,Math.cos(el)*dz);cam.lookAt(0,focus,0);
-    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{showSpin.rotation.y+=spinV*dt;const idle=!(garageView&&view3.manual)&&!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:garageView?8:2.2))}}
+    // In the home menu the car is parked in world space; the actual camera
+    // moves around it so foreground and background exhibit real parallax.
+    if(cinema)showSpin.rotation.y=.927;
+    if(!freezeSpin){if(spinDrag)spinV*=Math.exp(-dt*12);else{if(cinema)homeYaw=(homeYaw-spinV*dt)%(2*Math.PI);else showSpin.rotation.y+=spinV*dt;const idle=!(cinema&&(save.gfx===0||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))&&!(garageView&&view3.manual)&&!kitDraft&&ridePage===null&&!inspectCar&&(performance.now()-spinT)>3600;spinV+=((idle?.22:0)-spinV)*Math.min(1,dt*(idle?.8:garageView?8:2.2))}}
+    const az=cinema?homeYaw:0,flat=Math.cos(el)*dz;
+    cam.position.set(Math.sin(az)*flat,Math.sin(el)*dz+focus,Math.cos(az)*flat);cam.lookAt(0,focus,0);
     {const tr=showCosOf().trail;if(tr&&!inspectCar&&!opening&&showCar&&show.visible){const a=showSpin.rotation.y,sp=9,f={cos:{trail:tr},falling:false,y:0,a,hl:showCar.hl,x:show.position.x,z:show.position.z,vx:Math.sin(a)*sp,vz:Math.cos(a)*sp};trailFx(f,dt*1.4)}}
     sun.position.set(-10,16,12);sun.target.position.set(0,0,0);return}
   cam.clearViewOffset();
