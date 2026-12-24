@@ -1238,7 +1238,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.99',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.100',VER_D='23.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -2761,6 +2761,18 @@ function coachSplit(geo,plan,painted,glass,id){
     else partition(tri,0);
   }
   if(!cutAway&&!bins.slice(1).some(bin=>bin.length))return null;
+  if(id==='storm'&&painted){
+    // Through the open door the source's painted chassis ribs can show
+    // through the rear carpet. Finish only the deeply inboard, fixed
+    // cabin surfaces as charcoal trim; never recolor exterior or jamb.
+    const remain=[];
+    for(let i=0;i<bins[0].length;i+=3){
+      const tri=bins[0].slice(i,i+3);
+      const cabin=tri.every(p=>Math.abs(p[0])<.665&&p[1]>.24&&p[1]<.76&&p[2]>-1.45&&p[2]<.94)&&tri.some(p=>p[2]<-.42);
+      (cabin?cowl:remain).push(...tri);
+    }
+    bins[0]=remain;
+  }
   for(const v of cowl)bins[0].push(v);
   const pieces=bins.map((bin,k)=>{
     if(!bin.length)return null;
@@ -2973,7 +2985,7 @@ function cabinFrame(v){
         if(id==='van')B(vinyl,inner,.41,l,s*inner/2,.535,z);
       }
     }
-    B(vinyl,inner*1.9,(h-sill)*.83,.061,0,sill+(h-sill)*.409,back+.029);
+    if(id!=='storm')B(vinyl,inner*1.9,(h-sill)*.83,.061,0,sill+(h-sill)*.409,back+.029);
   });
 }
 // GT500 uses frameless side glass. Its separate source pane ends 27–60 mm
@@ -3022,11 +3034,14 @@ function stormWindowSeat(v,d,sections,index,skin){
     const gs=cross(glass,z),ps=cross(paint,z).filter(p=>p[1]>.84);
     if(!gs.length||!ps.length)continue;
     const g=gs.reduce((a,b)=>a[1]<b[1]?a:b);
-    const y=Math.max(...ps.map(p=>p[1]));
-    const out=ps.filter(p=>p[1]>=Math.min(y,.884)-.012).reduce((a,b)=>a[0]*s>b[0]*s?a:b);
-    const x=Math.abs(g[0]),Y=g[1],X=Math.abs(out[0]);
+    const x=Math.abs(g[0]),Y=g[1];
+    const near=ps.filter(p=>Math.abs(p[0])>x+.004&&p[1]<=Y+.014&&p[1]>=Y-.043);
+    const bank=near.length?near:ps;
+    const y=Math.max(...bank.map(p=>p[1]));
+    const out=bank.filter(p=>p[1]>=y-.009).reduce((a,b)=>a[0]*s>b[0]*s?a:b);
+    const X=Math.abs(out[0]);
     const row=[
-      [s*(X-.002),out[1]-.003,z],       // seated against original painted skin
+      [s*(X-.007),out[1]-.005,z],       // recessed under the real upper painted lip
       [s*(x+.009),Y-.004,z],            // sweep up to the outer rubber lip
       [s*(x+.004),Y+.007,z],            // overlap the lower edge of the glass
       [s*(x-.008),Y+.007,z],
@@ -3058,7 +3073,8 @@ function coachTrim(v,d,edges,sections,index){
       skin.quad(seal,at(a),at(b),at(B),at(A));
       skin.quad(black,at(A),at(B),at(B,-.011),at(A,-.011));
       skin.face(trim,at(A,-.011),at(B,-.011),at(mid,-.011));
-      skin.quad(slate,at(a),at(b),at(b,.059),at(a,.059));
+      const lip=p=>id==='storm'&&p[0]>d.h-.055?.030:.059;
+      skin.quad(slate,at(a),at(b),at(b,lip(b)),at(a,lip(a)));
     }
     // Return the clipped rim all the way to the inner face. Separate
     // returns on the body remain when the door is torn from its hinges.
@@ -3116,7 +3132,7 @@ function coachTrim(v,d,edges,sections,index){
       B(alloy,.011,.009,l*.764,x-s*.003,d.h-.049,z);
       D(black,Math.min(.066,h*.123),.016,x-s*.01,y-h*.26,z+l*.299,0,0,Math.PI/2);
       D(slate,Math.min(.048,h*.093),.017,x-s*.015,y-h*.26,z+l*.299,0,0,Math.PI/2);
-      B(black,.038,.026,l-.029,x+s*.027,cardTop-.011,z);
+      if(id!=='storm')B(black,.038,.026,l-.029,x+s*.027,cardTop-.011,z);
     });
     return {moving:combineTrim(skin.geo(),furniture),fixed:body.geo()};
   }
@@ -3252,6 +3268,83 @@ function combineTrim(...geos){
 // Cars share immutable cut geometry. Masks, hinge transforms and paint belong
 // to the individual car. Intact cars still use the original batched meshes.
 const panelCache=new Map();
+// The imported S550 body was an exterior-only shell around the door
+// aperture. Build its stamped rear jamb from the actual shut-line cross
+// sections, rather than a grey rectangular wall across the cabin. The
+// geometry is cached, but the body material is per-car so it follows paint.
+function stormRearJamb(v,sections){
+  if(v.id!=='storm')return null;
+  const metal=trimBatch(),rubber=trimBatch(),rings=[];
+  for(const [index,d] of v.plan.entries()){
+    if(!d.side)continue;
+    const s=d.side,faces=[];
+    for(const {i,meshes} of sections){
+      if(v.skin[i].o.material!==v.paint)continue;
+      for(const g of [meshes[0],meshes[index+1]]){
+        if(!g)continue;
+        const p=g.attributes.position,I=g.index,pt=j=>{const k=I.getX(j);return [p.getX(k),p.getY(k),p.getZ(k)]};
+        for(let j=0;j<I.count;j+=3){
+          const a=pt(j),b=pt(j+1),c=pt(j+2);
+          if(Math.min(a[0]*s,b[0]*s,c[0]*s)<.55||Math.min(a[2],b[2],c[2])>-.38||Math.max(a[2],b[2],c[2])<-.73)continue;
+          const uy=b[1]-a[1],uz=b[2]-a[2],vy=c[1]-a[1],vz=c[2]-a[2],det=uy*vz-uz*vy;
+          if(Math.abs(det)>1e-8)faces.push({a,b,c,uy,uz,vy,vz,det})
+        }
+      }
+    }
+    function rear(y){
+      let z=Infinity;
+      for(let k=0;k<d.contour.length;k++){
+        const [a,b]=d.contour[k],[c,e]=d.contour[(k+1)%d.contour.length];
+        if(y<Math.min(b,e)||y>Math.max(b,e)||Math.abs(b-e)<1e-8)continue;
+        z=Math.min(z,a+(c-a)*(y-b)/(e-b))
+      }
+      return z
+    }
+    function at(y,z){
+      let X=-Infinity;
+      for(const {a,b,c,uy,uz,vy,vz,det} of faces){
+        const dy=y-a[1],dz=z-a[2],u=(dy*vz-dz*vy)/det,w=(uy*dz-uz*dy)/det;
+        if(u<-.00001||w<-.00001||u+w>1.00001)continue;
+        const x=s*(a[0]+u*(b[0]-a[0])+w*(c[0]-a[0]));
+        if(x>.63&&x<.90)X=Math.max(X,x)
+      }
+      return X
+    }
+    const rows=[];
+    for(let k=0;k<=36;k++){
+      const y=.240+(.928-.240)*k/36,z=rear(y);
+      if(!Number.isFinite(z))continue;
+      let X=at(y,z-.003);
+      if(!Number.isFinite(X))X=at(y,z+.003);
+      if(!Number.isFinite(X))X=at(y,z-.012);
+      if(!Number.isFinite(X))continue;
+      // Rounded outer return, painted latch channel and recessed seal.
+      const inner=Math.max(.660,X-.135),mid=Math.max(.682,X-.105);
+      rows.push({y,z,X,points:[[s*(X-.003),y,z-.005],[s*(X-.024),y,z-.017],
+        [s*mid,y,z-.022],[s*inner,y,z-.047],[s*(inner-.012),y,z-.060]]});
+    }
+    for(let i=1;i<rows.length;i++){
+      const a=rows[i-1].points,b=rows[i].points;
+      for(let k=0;k<4;k++){
+        const batch=k<3?metal:rubber,color=k<3?0xffffff:0x151820;
+        if(s>0)batch.quad(color,a[k],b[k],b[k+1],a[k+1]);
+        else batch.quad(color,a[k+1],b[k+1],b[k],a[k]);
+      }
+    }
+    // A compact latch striker sits inside the painted recess, not on the
+    // exposed outer paint. It is attached to the fixed rear quarter.
+    const q=rows.reduce((best,row)=>!best||Math.abs(row.y-.628)<Math.abs(best.y-.628)?row:best,null);
+    if(q)rings.push([s*Math.max(.684,q.X-.080),q.y,q.z-.020]);
+  }
+  const paint=metal.geo(),seal=rubber.geo();
+  const latch=rings.length?coachDetails((B,D,H)=>{for(const [x,y,z] of rings){
+    B(0x282c33,.036,.067,.012,x,y,z+.004);
+    B(0x8c939a,.023,.039,.020,x,y,z+.015);
+    B(0x4c5258,.014,.025,.014,x,y,z+.025);
+  }}):null;
+  return {paint,seal:seal&&latch?combineTrim(seal,latch):seal||latch};
+}
+
 function cutCoach(v){
   const plan=v.plan,edges=plan.map(()=>[]),sections=[];
   for(const [i,src] of v.skin.entries()){
@@ -3306,16 +3399,18 @@ function cutCoach(v){
     }
   }
   const lining=liner.geo();
-  return {sections,trim,cell:lining?combineTrim(cell,lining):cell};
+  return {sections,trim,cell:lining?combineTrim(cell,lining):cell,jamb:stormRearJamb(v,sections)};
 }
 function prepareCoach(v){
   if(v.rig||!v.plan)return v.rig;
   const key=v.id+':'+v.skin.map(s=>s.geo.attributes.position.count).join(',');
   if(!panelCache.has(key))panelCache.set(key,cutCoach(v));
-  const {sections,trim,cell}=panelCache.get(key);
+  const {sections,trim,cell,jamb}=panelCache.get(key);
   const frame=new THREE.Group(),original=[];
   v.body.add(frame);frame.name='frame';
   if(cell)frame.add(new THREE.Mesh(cell,vcMat('cell',{roughness:.72,side:THREE.DoubleSide})));
+  if(jamb?.paint){const m=new THREE.Mesh(jamb.paint,v.paint);m.name='stormPaintedJamb';frame.add(m)}
+  if(jamb?.seal){const m=new THREE.Mesh(jamb.seal,vcMat('stormJambSeal',{roughness:.7,side:THREE.DoubleSide}));m.name='stormJambSeal';frame.add(m)}
   const leaves=v.plan.map((d,i)=>{
     const hinge=new THREE.Group(),leaf=new THREE.Group();
     hinge.name=d.key;hinge.position.set(...d.pivot);leaf.position.copy(hinge.position).negate();
