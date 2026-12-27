@@ -918,6 +918,168 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #mSettings .s90-item .seg.s90-resolution{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #mSettings .s90-item .s90-resolution button{padding-inline:1px}
 </style>
+<style id="trackHUD103">
+/* Menu concepts only: all production IDs and controls retained. */
+#home.home96 .logo{filter:none;animation:none;transform:none;text-shadow:none}
+#home.home96 .logo::after{display:none}
+#home.home96 .homeDock96{box-shadow:0 -8px 40px #0005;border:none}
+#home.home96 .homeCar96 b{line-height:1.13}
+#home.home96 .homeCar96 small{line-height:1.15}
+#home.home96 .homePick96 i{font-style:normal}
+#home.home96 #play,#home.home96 #toOnline{box-shadow:none;text-shadow:none;letter-spacing:0}
+#home.home96 #play::after{display:none}
+#home.home96 .homeActions96 .rb{box-shadow:none}
+#home.home96 .prof,#home.home96 .pill,#home.home96 #toSettings{box-shadow:none}
+#home.home96 .homeCar96 .ver{white-space:nowrap;letter-spacing:.03em}
+#home.home96 .homePick96 b{line-height:1.2}
+#home.home96 #toOnline{font-weight:800;font-family:Rubik,sans-serif}
+/* 4 — TRACK HUD. Two action lines, translucent overlay instead of a large panel. */
+#home.home96{background:linear-gradient(180deg,#0b1014c5,transparent 17%,transparent 80%,#070a0dd1)}
+#home.home96>.bar{padding:3px 0 5px;min-height:44px;gap:6px;border-bottom:1px solid #ffffff20}
+#home.home96>.bar .logo{color:#f4f4f4;font-size:clamp(18px,4.7vw,24px);font-style:italic;letter-spacing:-.07em;font-weight:800}
+#home.home96>.bar .logo span{color:#fa7046}
+#home.home96 .prof,#home.home96 .pill,#home.home96 #toSettings{background:#121821ad;border:1px solid #ffffff35;border-radius:8px;color:#f5f5f5}
+#home.home96>.homeDock96{left:10px;right:10px;bottom:max(9px,var(--sa-bottom));width:calc(100% - 20px);background:#101820d6;border:1px solid #ffffff20;border-radius:12px;padding:8px;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:'car car car car car car' 'mode mode mode play play play' 'garage garage online online progress progress';box-shadow:0 6px 25px #0005}
+#home.home96 .homeCar96{grid-area:car;gap:5px;align-items:center;padding:1px 3px}
+#home.home96 .homeCar96>div{flex-direction:row;align-items:center;gap:6px}
+#home.home96 .homeCar96 b{color:#f9f9f9;font-size:15px;font-weight:800;letter-spacing:-.02em}
+#home.home96 .homeCar96 small{color:#c1cbd2;font-size:8px}
+#home.home96 .homeCar96 .ver{font-size:8px;overflow:hidden;text-overflow:ellipsis;max-width:37%;text-align:right}
+#home.home96 .homePick96{grid-area:mode;min-height:44px;padding:5px 8px;gap:3px;border:1px solid #ffffff36;border-radius:7px;background:#1a2530;color:#eaf2f8}
+#home.home96 .homePick96 small{color:#ffc19d;font-size:8px;letter-spacing:1px}
+#home.home96 .homePick96 b{font-size:11px}
+#home.home96 .homePick96 i{color:#ff7748}
+#home.home96 .playrow,#home.home96 .homeActions96{display:contents}
+#home.home96 #play{grid-area:play;min-height:44px;height:44px;font:800 18px Rubik,sans-serif;letter-spacing:.02em;background:linear-gradient(130deg,#ff8546,#ff5b34);color:#110e11;border-radius:7px;box-shadow:none}
+#home.home96 #toOnline{grid-area:online;min-height:44px;height:44px;border-radius:7px;border:1px solid #ffffff2f;background:#18232fd1;color:#e2eef5;font-size:10px;white-space:nowrap}
+#home.home96 #toGarage{grid-area:garage}
+#home.home96 #homeProgressOpen96{grid-area:progress}
+#home.home96 .homeActions96 .rb{height:44px;min-height:44px;background:#18232fd1;border:1px solid #ffffff2f;color:#ff916a;border-radius:7px;padding:3px 4px;gap:5px}
+#home.home96 .homeActions96 .rb small{color:#e2eef5;font-size:10px}
+#home.home96 #skipIntro{grid-column:1/-1}
+@media (orientation:landscape) and (min-width:560px){#home.home96>.homeDock96{left:auto;right:max(10px,var(--sa-right));width:clamp(246px,31vw,300px);padding:10px;gap:6px;border-radius:9px;bottom:max(10px,var(--sa-bottom))}#home.home96 .homeCar96{display:grid;grid-template-columns:1fr;gap:3px}#home.home96 .homeCar96 .ver{max-width:none;text-align:left}}
+
+/* Track HUD 103: shared navigation language. All other HUD/gameplay styles stay intact. */
+:where(#home,#garage,.modal,#mapLoad84,#gpuRecovery93){
+ --track-bg:#101820;--track-panel:#151f29;--track-control:#1b2733;
+ --track-line:#40505f;--track-accent:#ff916a;--track-hot:#ff6941;
+ --track-selected:#392a26;--track-muted:#b8c6d0;--track-fill:linear-gradient(130deg,#ff8546,#ff5b34);
+}
+#home.home96>.homeDock96{
+ bottom:max(9px,var(--sa-bottom));left:max(10px,var(--sa-left));right:max(10px,var(--sa-right));
+ width:auto;max-height:calc(100% - 65px);overflow:visible;
+}
+#home.home96 #toSettings,#home.home96 .prof{min-height:44px}
+#home.home96 #toSettings{height:44px;width:44px;min-width:44px;flex-basis:44px}
+#home.home96 #toGarage{background:#18232fd1;color:var(--track-accent)}
+#home.home96 .homeCar96 b{min-width:0}
+#home.home96 .homeCar96>div{flex:1}
+#home.home96 .homeCar96 .ver{flex-shrink:0}
+#home.home96 #play.intro{font-size:13px}
+#home.home96 #play small{color:#2e190f}
+#home.home96 #skipIntro:not(.hide){min-height:36px}
+#home.home96 #homeDot96{background:var(--track-hot)}
+#home.home96 .prof small{color:#ffc19d}
+@media(max-width:350px){
+ #home.home96 .prof b{max-width:48px}#home.home96 .prof small{max-width:50px}
+ #home.home96>.bar .logo{font-size:17px}
+ #home.home96 .homeCar96 b{font-size:13px}
+ #home.home96 .homeCar96 .ver{max-width:42%}
+ #home.home96 .homeCar96>div{gap:4px}
+}
+@media(orientation:landscape) and (min-width:560px){
+ #home.home96>.homeDock96{left:auto;right:max(10px,var(--sa-right));bottom:max(10px,var(--sa-bottom));width:clamp(246px,31vw,300px);max-height:calc(100% - 66px);overflow-y:auto}
+ #home.home96 .homeCar96 .ver{max-width:none}
+}
+/* Garage: compact catalog, retained all scrolling, orbit and customization controls. */
+#garage{background:linear-gradient(180deg,#0b1014c5,transparent 23%,transparent 73%,#070a0dd1)}
+#garage .bar{border-bottom:1px solid #ffffff20;padding-bottom:5px}
+#garage .bar h2{color:#f5f7f9;font-weight:800;letter-spacing:-.4px}
+#garage .bar .ico,#garage .bar .pill,#garage #gCenter{border:1px solid #ffffff35;background:#121821e0;border-radius:8px;box-shadow:none}
+#garage #gInspect[aria-pressed=true]{background:var(--track-fill);color:#110e11;border-color:var(--track-hot)}
+#garage #gInspect:not([aria-pressed=true]),#garage #gCenter{color:#f2e7e1}
+#garage .panel{background:linear-gradient(155deg,#151f29f7,#101820fa);border:1px solid #ffffff24;border-radius:12px 12px 0 0;--line:var(--track-line);--ink2:var(--track-control);--surface:var(--track-panel);--stroke:var(--track-line);--y:var(--track-accent);padding-top:10px}
+#garage .tabs button,#garage .carc{background:var(--track-control);border-color:var(--track-line);border-radius:8px;color:#e8eef3;box-shadow:none}
+#garage .tabs button.on,#garage .carc.on{background:var(--track-selected);border-color:var(--track-hot);color:#ffac8c;box-shadow:inset 3px 0 var(--track-hot)}
+#garage .tabs button{min-height:44px}
+#garage .carc{min-height:52px;padding:8px 10px}
+#garage .tag{background:#26333e;color:#b8c6d0;border-radius:5px}
+#garage #gName{font-weight:800}
+#garage #gAct{background:var(--track-fill);color:#110e11;border:1px solid #ff9369;min-height:46px;border-radius:7px;box-shadow:none}
+#garage .kitBtn,#garage #rideOpen,#kitPanel button,#ridePanel button{background:var(--track-control);border-color:var(--track-line);color:#ffab8b;border-radius:7px}
+#garage .ci.on:not(.r1):not(.r2):not(.r3),#garage #gTune .ci.on,#kitPanel button.on,#ridePanel button.on{background:var(--track-selected);border-color:var(--track-hot);color:#ffd0bc;box-shadow:inset 0 0 0 1px var(--track-hot)}
+#garage #kitBuy{background:var(--track-fill);color:#110e11;border-color:var(--track-hot)}
+#garage .stats i::after{background:var(--track-fill)}
+#garage .stats i{background:#27343e}
+#garage #gUp h3,#garage #gStyle h3,#garage #gTune h3{border-top-color:var(--track-line);color:#f2f5f7}
+@media(orientation:portrait){#garage .panel{max-height:45vh}}
+@media(orientation:landscape) and (min-width:560px){#garage .panel{border-radius:12px 0 0 12px}}
+/* Modal surfaces, controls and selection indicators. Semantic colors (danger/claimed/ranks) preserved. */
+.modal{background:rgba(5,9,13,.78)}
+.modal .card{background:linear-gradient(155deg,#1b2733,#101820 72%);border:1px solid #42505d;border-radius:12px;box-shadow:0 12px 36px #0008;--y:var(--track-accent);--accent:#ff916a;--text-soft:var(--track-muted);--stroke:var(--track-line)}
+.modal .card h2{font-weight:800;letter-spacing:-.4px}
+.modal .btn:not(.red):not(.alt){background:var(--track-fill);color:#110e11;border:1px solid #ff9369;box-shadow:none;border-radius:7px}
+.modal .btn.alt{background:var(--track-control);border:1px solid var(--track-line);color:#e6edf2;box-shadow:none;border-radius:7px}
+.modal .btn.red{border-radius:7px}
+.modal .seg{background:#0d141b;border-radius:7px}
+.modal .seg button{border-radius:6px;color:#c5d1da}
+.modal .seg button.on{background:var(--track-selected);border-color:var(--track-hot);color:#ffc9b3}
+.modal .quest,.modal .ptier,.modal .dday,.modal .uprow{background:var(--track-control);border-color:var(--track-line);border-radius:8px}
+.modal .dday.now{background:var(--track-selected);border-color:var(--track-hot)}
+.modal .rk:nth-child(odd),.modal .fav{background:var(--track-control)}
+.modal .rk.me{background:var(--track-selected)!important;color:#ffbe9d}
+.modal .pbar i{background:var(--track-fill)}
+.modal .sh{color:#ffac8c;border-top-color:var(--track-line)}
+.homeSheet96 .homeSheetHead96 small{color:#ffa481}
+.homeSheet96 .homeSheetHead96 button,.homeSheet96 .homeTabs96 button{background:var(--track-control);border-color:var(--track-line);border-radius:7px;min-height:44px}
+.homeSheet96 .homeTabs96 button[aria-pressed=true]{background:var(--track-selected);border-color:var(--track-hot);color:#ffb798;box-shadow:inset 0 -2px var(--track-hot)}
+.homeSheet96 .mode{background:var(--track-control);border-color:var(--track-line);border-radius:8px}
+.homeSheet96 .mode.on,.homeSheet96 .mapc.on{border-color:var(--track-hot);box-shadow:inset 0 0 0 1px var(--track-hot)}
+.homeSheet96 .mode.on{background:var(--track-selected)}
+.homeSheet96 .mode small{color:var(--track-muted)}
+.homeSheet96 .mapc{border-radius:7px;min-height:44px}
+.homeSheet96 #henRules button.on{background:var(--track-selected);border-color:var(--track-hot);color:#ffc9b3}
+.homeProgressGrid96 .rb,.homeSheet96 .hpass{background:var(--track-control);border-color:var(--track-line);border-radius:8px}
+.homeProgressGrid96 .rb{height:64px;color:#ffab8b}
+.homeProgressGrid96 .rb svg{stroke:#ffab8b}
+.homeSheet96 .hpass small{color:#ffc19d}
+.homeSheet96 .card>.btn{min-height:44px}
+#mOnline .acc,#mSettings .acc{background:#101820;border-color:var(--track-line)}
+#mOnline #oCode{background:#101820;border-color:var(--track-line);border-radius:7px}
+#mOnline #oStatus,#mOnline .ocode{color:#ffbe9d}
+#mSettings .card.settings90{background:linear-gradient(155deg,#1b2733,#101820 72%);border:1px solid #42505d}
+#mSettings .s90-head{background:#17222c;border-bottom-color:var(--track-line)}
+#mSettings .s90-kicker,#mSettings .s90-kicker>span:first-child,#mSettings .s90-profile-state{color:#ffa481}
+#mSettings .s90-tag{background:var(--track-selected);border-color:#9c593f;color:#ffd2bc}
+#mSettings .s90-tabs button,#mSettings .seg.s90-presets button,#mSettings .set.s90-item,#mSettings .s90-about{background:var(--track-control);border-color:var(--track-line);border-radius:7px}
+#mSettings .s90-tabs button{min-height:44px}
+#mSettings .s90-tabs button.on,#mSettings .seg.s90-presets button.on{background:var(--track-selected);border-color:var(--track-hot);color:#ffc9b3;box-shadow:inset 0 -2px var(--track-hot)}
+#mSettings .s90-tabs button.on span{color:#ffa481}
+#mSettings .s90-hero{background:linear-gradient(110deg,#27323d,#151f29);border-color:var(--track-line);border-radius:8px}
+#mSettings .s90-eyebrow{color:#ffa481}
+#mSettings .s90-chip,#mSettings .s90-pict{background:#121c25;border-color:var(--track-line);border-radius:7px}
+#mSettings .s90-chip b{color:#ffc19d}
+#mSettings .s90-presets button.on .s90-pict{color:#ffa481;background:#3c2923;border-color:#a46146}
+#mSettings .s90-item .seg{background:#0e161e;border-color:#354452}
+#mSettings .s90-item .seg button{min-height:44px}
+#mSettings .s90-item .seg button.on{background:var(--track-selected);color:#ffc9b3;border-color:var(--track-hot);box-shadow:none}
+#mSettings .s90-footer{background:var(--track-bg);border-color:var(--track-line)}
+#mSettings .s90-footer #sClose{border-radius:7px;min-height:44px;box-shadow:none}
+#mSettings button:focus-visible,#mSettings input:focus-visible,#home button:focus-visible,#garage button:focus-visible,.modal button:focus-visible{outline:2px solid #ffd1b9;outline-offset:2px}
+#mapLoad84 .load86-shell{--load-accent:#ff916a}
+#mapLoad84 .load86-logo span,#mapLoad84 .load86-kicker,#mapLoad84 .load86-radio-label{color:#ffa481}
+#mapLoad84 .load86-panel,#mapLoad84 .load86-radio,#gpuRecovery93 .gpuCard93{border-color:#45515b;background:#151f29;border-radius:10px}
+
+/* Equal-height main actions and persistent online navigation. */
+#home.home96 #play{height:auto;min-height:44px;align-self:stretch}
+.homeSheet96 .homeSheetHead96 button{width:44px;min-width:44px}
+#mOnline .card{display:flex;flex-direction:column;overflow:hidden;padding:14px;gap:6px;max-height:100%}
+#mOnline #oMenu,#mOnline #oLobby{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
+#mOnline #oStatus,#mOnline #oClose{flex:0 0 auto;margin:0}
+#mOnline #oClose{min-height:44px}
+#mOnline #oModeSelect{border-color:var(--track-line);background:var(--track-control);border-radius:7px}
+
+</style>
 </head>
 <body>
 <div id="load">Завантаження…</div>
@@ -1240,7 +1402,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.102',VER_D='27.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.103',VER_D='27.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
