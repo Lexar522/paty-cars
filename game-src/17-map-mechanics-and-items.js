@@ -791,6 +791,7 @@ function mapStart(map,mode){
   // identities separate from static arena animations so repeated matches do
   // not retain detached scenes or execute invisible effects indefinitely.
   S.matchAnimations=mapAnim.slice(anim0);
+  if(map==='toys'&&G.toyZone108)toyZoneBuild108(S);
   return S}
 function mapClear(){if(!MP)return;
   if(MP.matchAnimations?.length){const owned=new Set(MP.matchAnimations);
@@ -803,6 +804,64 @@ const mpos=(o,k)=>MP.f.sc?[o.bx*k,o.bz*k]:[o.bx,o.bz];
 // Use the replicated table radius as the clock. Pausing, spectating or
 // joining late then gives the same poses without extra network messages.
 let TOY_MIN=.4/toyScale73,TOY_RATE=.21*(1-TOY_MIN)/.6;
+// Safe zone uses a separate scalar, never the physical table/track/deck k.
+// One mesh, no dynamic geometry updates, no post-process or fullscreen mask.
+function toyZoneBuild108(S){
+ const pos=[],rgb=[],dark=new THREE.Color(0x291e23),amber=new THREE.Color(0xff5634),light=new THREE.Color(0xffda73);
+ const quad=(x0,z0,x1,z1,y,c)=>{pos.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0);for(let i=0;i<6;i++)rgb.push(c.r,c.g,c.b)};
+ // Broad, contrasting vermilion inner edge with inward yellow guide dashes.
+ // All strips fit inside the rectangle, and remain depth-tested by real cars.
+ const side=(lo,hi,axis,sign,w0,w1,y,c)=>axis===0?quad(lo,Math.min(sign*w0,sign*w1),hi,Math.max(sign*w0,sign*w1),y,c):quad(Math.min(sign*w0,sign*w1),lo,Math.max(sign*w0,sign*w1),hi,y,c);
+ for(let axis=0;axis<2;axis++)for(const sign of [-1,1]){
+  const n=axis===0?28:22;
+  side(-1,1,axis,sign,.965,1,.10,dark);
+  side(-.98,.98,axis,sign,.978,.993,.112,amber);
+  for(let i=0;i<n;i++){const a=-.965+(i+.13)*1.93/n,b=-.965+(i+.62)*1.93/n;
+   side(a,b,axis,sign,.966,.978,.114,light)}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+ const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const m=new THREE.Mesh(geo,mat);m.name='toy-safe-zone108';m.userData.keep=true;m.visible=false;m.renderOrder=2;
+ S.root.add(m);S.toyZoneMesh108=m;toyZoneVisual108(S,1)
+}
+function toyZoneEdge108(x,z,k=G?.toyZoneK108??1){return Math.min(PLAY_X*k-Math.abs(x),PLAY_Z*k-Math.abs(z))}
+function toyZoneVisual108(S,k=G?.toyZoneK108??1){
+ const m=S?.toyZoneMesh108;if(!m)return;
+ m.visible=k<.99999;m.scale.set(PLAY_X*k,1,PLAY_Z*k)
+}
+function toyZoneTick108(dt){
+ if(!G?.toyZone108||G.resp||G.state!=='play'||!MP)return;
+ // Same start delay and final fighting area as before, but no scaling or falling
+ // at the zone edge. Calculate from authoritative match time (not wall clocks).
+ const k=G.toyZoneK108=Math.max(TOY_MIN,1-Math.max(0,G.T-15)*TOY_RATE/R0);
+ if(k>=1)return;
+ if(!G.shrinkMsg){G.shrinkMsg=true;flash('Безпечна зона звужується! Поза межею втрачаєш HP',1.8,true)}
+}
+function toyZoneDamage108(dt){
+ if(!G?.toyZone108||G.resp||G.state!=='play'||G.toyZoneK108>=1)return;
+ // Damage in equal half-second ticks for all cars: human, remote humans, bots.
+ // Brief crossing of the line does not repeatedly erase earned exposure.
+ for(const c of G.cars){
+  if(!c.alive||c.falling)continue;
+  const outside=toyZoneEdge108(c.x,c.z)<0;
+  let exposure=c.toyZoneClock108||0;
+  if(!outside){c.toyZoneClock108=Math.max(0,exposure-dt*1.5);continue}
+  exposure+=dt;
+  if(exposure>=.5-1e-8){exposure=Math.max(0,exposure-.5);const old=c.hp,oldHurt=hurtT;
+   c.toyZoneLoss108=true;try{damage(c,6,null)}finally{c.toyZoneLoss108=false}
+   if(c.player&&c.hp<old)hurtT=Math.max(oldHurt,.12);
+  }
+  c.toyZoneClock108=exposure
+ }
+}
+function toyZoneWarning108(p){
+ if(!G?.toyZone108||G.resp||!p?.alive||p.falling||G.tut&&G.tut.step<2)return '';
+ if(G.toyZoneK108>=1)return G.state==='play'&&G.T>=0?'Зона через '+Math.max(1,Math.ceil(15-G.T))+' с':'';
+ if(toyZoneEdge108(p.x,p.z)>=0)return G.toyZoneK108<=TOY_MIN+1e-6?'Фінальна зона':'Зона звужується';
+ const k=G.toyZoneK108,dx=clamp(p.x,-PLAY_X*k,PLAY_X*k)-p.x,dz=clamp(p.z,-PLAY_Z*k,PLAY_Z*k)-p.z;
+ const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(Math.atan2(dx,-dz)*4/Math.PI)+8)%8];
+ return '⚠ Поза зоною · '+arrow+' '+Math.max(1,Math.ceil(Math.hypot(dx,dz)))+' м'
+}
 function toyDrop(o,k,release,kind){
   const age=(release-k)*R0/TOY_RATE,g=o.g;
   const inner=kind==='rings'||kind==='rocket',rocket=kind==='rocket';
@@ -869,7 +928,14 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
   for(const o of S.obst)if(o.palm&&o.g.userData.lm){const shade=o.g.userData.shade;shade.visible=mapEdge('beach',k,o.x+shade.userData.dx,o.z+shade.userData.dz)>3;
     const gp=o.g.position;let near=false;for(const c of G.cars)if(c.alive&&Math.hypot(c.x-gp.x,c.z-gp.z)<3.4){near=true;break}
     for(const m of o.g.userData.lm){m.opacity+=((near?.3:1)-m.opacity)*Math.min(1,dt*8);m.depthWrite=m.opacity>.95}}
-  if(S.map==='toys'){playroomStep(S,k);toyBridgeUpdate80(S,k);toyRobotUpdate89(S,t,k)}
+  if(S.map==='toys'){
+    if(G.toyZone108){
+      // These fixtures are static at full table size. No 120 Hz scaling or
+      // global re-layout after the match starts; train/robots keep moving.
+      if(!S.toyZoneStatic108){playroomStep(S,1);toyBridgeUpdate80(S,1);S.toyZoneStatic108=true}
+      toyRobotUpdate89(S,t,1);toyZoneVisual108(S)
+    }else{playroomStep(S,k);toyBridgeUpdate80(S,k);toyRobotUpdate89(S,t,k)}
+  }
   else{
   for(const tp of S.tele){[tp.x,tp.z]=mpos(tp,k);tp.on=mapEdge(S.map,k,tp.x,tp.z)>(S.map==='grave'?2.2:1.4);tp.g.visible=tp.on;tp.g.position.set(tp.x,0,tp.z)}
   for(const fz of S.fires){[fz.x,fz.z]=mpos(fz,k);const ok=mapEdge(S.map,k,fz.x,fz.z)>.5;const cyc=(t+fz.ph)%6;fz.on=ok&&(!fz.pulse||cyc<3.5);fz.warn=ok&&fz.pulse&&cyc>5.2;fz.g.visible=ok;fz.g.position.set(fz.x,0,fz.z)}
@@ -895,22 +961,23 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
     s.a+=s.wNow*dt;s.hl=Math.max(1.5,s.base*k);s.g.rotation.y=s.a-Math.PI/2;s.bar.scale.x=s.hl*2;s.bar.material.map?.repeat.set(Math.max(1,Math.round(s.hl)),1)}
   // pickups
   if(G.state==='play'){S.pickT-=dt;if(S.pickT<=0&&S.picks.length<(G.wk==='chaos'?6:3)){S.pickT=rnd(4,7)/(G.wk==='chaos'?3:1);spawnPick()}}
-  for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
+  for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)||(G.toyZone108&&!(G.online&&NET.role==='client')&&toyZoneEdge108(p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
 }
 const pickupBounds={kitchen:[32,24],garage:[GX,GZ+GA],market:[MX,MZ+MG],build:[BX,BZ],office:[OX,OZ],lab:[LX,LZ],moon:[MR,MR],bridge:[BRIDGE_X94,BRIDGE_Z94],parking:[PKX,PKZ],toys:[PLAY_X,PLAY_Z],beach:[BA,BB],city:[20,20],crater:[R0,R0]};
 function randomSpot(){
-  const bounds=MP&&pickupBounds[MP.map]||[20,24],scale=MP?.f?.sc?MP.k:1;
+  const bounds=MP&&pickupBounds[MP.map]||[20,24],scale=G.toyZone108?G.toyZoneK108:MP?.f?.sc?MP.k:1;
   for(let n=0;n<40;n++){let x,z;
   if(G.mode==='soccer'){x=rnd(-12,12);z=rnd(-19,19)}else if(G.mode==='bomb'){const a=rnd(0,7),r=rnd(0,G.Rw-3);x=Math.sin(a)*r;z=Math.cos(a)*r}
   else if(MP.map==='pinball'){x=rnd(-12,12);z=rnd(-18,12);if(MP.pin&&MP.pin.bumps.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5))continue;if(MP.pin&&MP.pin.saucers&&MP.pin.saucers.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue}
   else if(circuits[MP.map]){const tr=circuits[MP.map];[x,z]=tr.sample(Math.random()*tr.len,rnd(-3,3))}
   else if(MP.hens){const s=henSpot();if(s)return s;continue}
   else{const zb=isZ(MP.map),ZH=zHalf(MP.map)*MP.k;x=zb?rnd(-ZH+3,ZH-3):rnd(-1,1)*bounds[0]*scale;z=zb?rnd(-ZH+3,ZH-3):rnd(-1,1)*bounds[1]*scale;if(mapEdge(MP.map,MP.k,x,z)<2.5)continue;if(zb&&zIn(x,z,1.8))continue;}
+  if(G.toyZone108&&toyZoneEdge108(x,z)<2.5)continue;
   if(MP.map==='ztown'&&tramLane(x,z,1.7))continue;
   if(MP.lab&&(LAB_SHIELD.some(([a,b])=>Math.hypot(a-x,b-z)<2.4)||LAB_BOOST.some(([a,b,dx,dz])=>Math.abs((x-a)*dx+(z-b)*dz)<3.6&&Math.abs((x-a)*dz-(z-b)*dx)<1.9)))continue;
   if(G.mode==='derby'&&(driveRoom(MP,x,z,null,true)<1.25||(n<24&&MP.ramps.some(r=>rampLane(r,x,z,.45)))))continue;
   return [x,z]}return null}
-function spawnPick(at){const s=at||randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
+function spawnPick(at){const s=at&&(!G.toyZone108||toyZoneEdge108(at[0],at[1])>=2.5)?at:randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
   if(net&&['banana','mirror','cake','rocket','gum'].includes(kind))kind='boost';
   const g=new THREE.Group();g.position.set(s[0],0,s[1]);scene.add(g);
   const b=kind==='cake'?new THREE.Mesh(cakeGeo(),cakeMaterial79()):new THREE.Mesh(box(.85,.85,.85),new THREE.MeshStandardMaterial({map:iconTex(kind),roughness:.35,emissive:{hp:0x330000,boost:0x332200,shield:0x002233,giant:0x220033,oil:0x111111,spring:0x113311,banana:0x332a00,mirror:0x002a2a,cake:0x331a2a,rocket:0x1a1033,gum:0x331a2a}[kind]}));if(kind==='cake')b.scale.setScalar(1.20);b.position.y=.9;b.castShadow=true;g.add(b);

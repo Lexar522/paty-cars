@@ -208,6 +208,22 @@ function thinkDerby(c,dt){dt0=dt;
       ix=dx/length;iz=dz/length;dash=false
     }
   }
+  // The safe zone is not a collider. Seek its interior when predicted
+  // position is near/outside, but leave existing obstacle routing in charge.
+  if(G.toyZone108&&G.toyZoneK108<1&&!c.air&&c.y<2){
+    const k=G.toyZoneK108,pad=Math.min(3.2,Math.max(1.6,c.hl+.4)),
+      zx=PLAY_X*k-pad,zz=PLAY_Z*k-pad,px=c.x+c.vx*.55,pz=c.z+c.vz*.55,
+      e=toyZoneEdge108(px,pz),cur=toyZoneEdge108(c.x,c.z);
+    if(Math.min(e,cur)<pad){
+      // Nearest safe point, with a deeper target on the endangered axis.
+      const tx=clamp(px,-zx,zx)-c.x,tz=clamp(pz,-zz,zz)-c.z;
+      let dx=tx,dz=tz;if(Math.hypot(dx,dz)<.75){dx=-c.x;dz=-c.z}
+      const l=Math.hypot(dx,dz)||1,w=clamp((pad-Math.min(e,cur))/Math.max(.5,pad),.2,1);
+      ix=ix*(1-w)+dx/l*w;iz=iz*(1-w)+dz/l*w;
+      if(cur<0){ix=dx/l;iz=dz/l;ai.wT=0;ai.back=0;ai.charge=0}
+      if(toyZoneEdge108(c.x+fx*6,c.z+fz*6)<pad||cur<0)dash=false
+    }
+  }
   steer(c,ix,iz,dash,dt);
 }
 

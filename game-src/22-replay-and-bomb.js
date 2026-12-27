@@ -5,7 +5,7 @@ function rpToyNodes90(S){
  if(!S||S.map!=='toys')return null;
  const n=[],add=o=>{if(o?.isObject3D&&!n.includes(o))n.push(o)};
  add(S.train?.g);for(const w of S.train?.wag||[])add(w.g);
- add(S.toyBridge80?.g);add(S.spin?.g);add(S.spin?.bar);add(S.spin?.cap);
+ add(S.toyBridge80?.g);add(S.spin?.g);add(S.spin?.bar);add(S.spin?.cap);add(S.toyZoneMesh108);
  for(const a of [S.ramps,S.obst,S.tele,S.fires,S.props])for(const q of a||[]){add(q.g);if(a===S.props)add(q.b)}
  for(const r of S.robots89||[]){add(r.g);add(r.pose);for(const o of r.legs)add(o);for(const o of r.arms)add(o)}
  return n
@@ -264,7 +264,7 @@ function stepFlyers(dt){for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.
   for(const a of f.d.arms)a.rotation.x=f.d.chute.visible?-2.6:-1.5+Math.sin(f.t*20)*.8;
   if(f.t>7||f.g.position.y<-30){scene.remove(f.g);flyers.splice(i,1)}}}
 function eliminate(c,how){G.elim.push(c);memeElim(c,how);
-  let msg=how==='boom'?`${c.name} вибухнув`:how==='wreck'?`${c.name} згорів`:`${c.name} впав`;
+  let msg=how==='boom'?`${c.name} вибухнув`:how==='wreck'?(c.toyZoneLoss108?`${c.name} вибув поза зоною`:`${c.name} згорів`):`${c.name} впав`;
   if(how!=='boom'&&c.hitBy&&G.T-c.hitAt<4&&rival93(c,c.hitBy)){if(c.hitBy.kos!=null&&G.cars.includes(c.hitBy)){c.hitBy.kos++;comboHit(c.hitBy);if(c.hitBy.cos&&c.hitBy.cos.boom)boomFx(c.x,c.z,c.hitBy.cos.boom)}msg=how==='wreck'?`${c.hitBy.name} знищив ${c.name}`:`${c.hitBy.name} скинув ${c.name}`;
     if(c.hitByProp){msg+=' предметом';if(c.hitBy.player&&!G.auto){G.bonus=(G.bonus||0)+15;flash('Влучно предметом! +15',1,true);SFX.coin()}}
     if(!c.hitBy.player&&Math.random()<.5)say(c.hitBy,pick(SAY.ko));if(!c.hitBy.player&&Math.random()<.5)emote(c.hitBy,pick(['😂','😎','🤡']));if(c.hitBy.player&&!G.auto)emoOffer()}

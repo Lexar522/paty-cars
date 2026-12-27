@@ -9,6 +9,7 @@ function parkEdge(x,z,noGap){let e=Math.min(PKX-Math.abs(x),PKZ-Math.abs(z));
   if(PKS.B===2)e=Math.min(e,x-PKCUT);else if(!noGap)e=Math.min(e,Math.max(Math.abs(x-PKH.x)-PKH.hw,Math.abs(z)-PKH.hd));
   if(PKS.A===2)e=Math.min(e,Math.max(PKCUT-x,z+PKAISLE));if(PKS.C===2)e=Math.min(e,Math.max(PKCUT-x,PKAISLE-z));
   if(PKS.lift)e=Math.min(e,Math.max(Math.abs(x-PKL.x)-PKL.hw,Math.abs(z)-PKL.hd));return e}
+const pkBayClear108=(x,z)=>Math.abs(Math.abs(z)-PKCOLZ)>2.9||!PKCOL.some(c=>Math.abs(c-x)<.05);
 const PKFLOOR=()=>cg('pkFloor',()=>{const tex=canvasTex(PKX*64,PKZ*64,(x,w,h)=>{const P=v=>(v+PKX)*32,Q=v=>(v+PKZ)*32;
   x.fillStyle='#868780';x.fillRect(0,0,w,h);blotch(x,w,h,90,['rgba(0,0,0,.1)','rgba(255,250,240,.06)','rgba(60,50,40,.08)'],20,140);texNoise(x,w,h,110000,.09);
   // power-trowel swirls of the polished slab
@@ -20,11 +21,21 @@ const PKFLOOR=()=>cg('pkFloor',()=>{const tex=canvasTex(PKX*64,PKZ*64,(x,w,h)=>{
   x.strokeStyle='rgba(20,20,22,.3)';x.lineWidth=7;for(let i=0;i<22;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,40+Math.random()*120,a,a+.9);x.stroke()}
   // painted bays: accessible (blue) and electric charging (green)
   const bay=(bx,z0,z1,col,ic)=>{x.fillStyle=col;x.fillRect(P(bx-1.25),Q(Math.min(z0,z1)),80,Math.abs(z1-z0)*32);x.fillStyle='rgba(255,255,255,.85)';x.font='bold 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(ic,P(bx),Q((z0+z1)/2))};
-  bay(12.25,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(9.75,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(-6.25,12.8,17.6,'rgba(40,170,90,.7)','⚡');bay(-3.75,12.8,17.6,'rgba(40,170,90,.7)','⚡');
+  bay(4.75,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(9.75,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(-6.25,12.8,17.6,'rgba(40,170,90,.7)','⚡');bay(-3.75,12.8,17.6,'rgba(40,170,90,.7)','⚡');
   // zone colour strips at the edge of each row, parking bays, numbers
   x.fillStyle='rgba(220,60,60,.55)';x.fillRect(P(PKCUT),Q(-PKZ),P(PKX)-P(PKCUT),10);x.fillStyle='rgba(60,190,90,.55)';x.fillRect(P(PKCUT),Q(PKZ)-10,P(PKX)-P(PKCUT),10);
   x.strokeStyle='#eeeeea';x.lineWidth=4;x.fillStyle='#eeeeea';x.font='bold 24px Arial';x.textAlign='center';x.textBaseline='middle';let n=1;
-  for(const s of [-1,1])for(const [z0,z1] of PKVISROWS){for(const bx of PKBAYS){x.beginPath();x.moveTo(P(bx-1.25),Q(s*z0));x.lineTo(P(bx-1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z0));x.stroke();
+  for(const s of [-1,1])for(const [z0,z1] of PKVISROWS){for(const bx of PKBAYS){
+    if(!pkBayClear108(bx,s*(z0+z1)/2)){
+      // Service pocket around the concrete column. This is intentionally
+      // not a parking place; the existing collision/column stays unchanged.
+      const ax=P(bx-1.16),az=Q(Math.min(s*z0,s*z1)),ww=2.32*32,hh=(z1-z0)*32;
+      x.save();x.beginPath();x.rect(ax,az,ww,hh);x.clip();
+      x.fillStyle='rgba(56,58,56,.37)';x.fillRect(ax,az,ww,hh);
+      x.strokeStyle='rgba(242,192,60,.72)';x.lineWidth=5;
+      for(let j=-hh;j<ww;j+=20){x.beginPath();x.moveTo(ax+j,az+hh);x.lineTo(ax+j+hh,az);x.stroke()}
+      x.restore();continue
+    }x.beginPath();x.moveTo(P(bx-1.25),Q(s*z0));x.lineTo(P(bx-1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z0));x.stroke();
     x.fillStyle='rgba(238,238,234,.7)';x.fillText((s<0?'A':'C')+(n++%40+1),P(bx),Q(s*(z0<6?z0+.8:z1-.7)))}}
   // Wide main boulevard, two clear parallel bypasses and the central perpendicular cross aisle.
   x.setLineDash([40,30]);x.strokeStyle='#f2d22e';x.lineWidth=5;
@@ -174,7 +185,7 @@ function parkStart(S){const root=S.root;PKS.B=PKS.A=PKS.C=0;PKS.lift=0;
     S.obst.push({x:PKSTAIR[0]+1.95,z:PKSTAIR[1]+1.05,r:.45,g:new THREE.Group(),on:true})}
   // wheel stops at the head of every bay (one merged mesh per row zone, they fall with the floor) and two speed bumps on the drive
   {const wsM=cg('pkWS',()=>std(0xd8d4ca,{roughness:.8})),wsY=cg('pkWSY',()=>std(0xe8c21e,{roughness:.6}));
-    for(const [k,s] of [['A',-1],['C',1]]){const P1=[],P2=[];for(const bx of PKBAYS)for(const zh of PKROWS.map(q=>q[1]-.55)){
+    for(const [k,s] of [['A',-1],['C',1]]){const P1=[],P2=[];for(const bx of PKBAYS)for(const row of PKROWS){if(!pkBayClear108(bx,s*(row[0]+row[1])/2))continue;const zh=row[1]-.55;
         P1.push([new THREE.BoxGeometry(1.5,.13,.24),new THREE.Matrix4().makeTranslation(bx,.065,s*zh)]);for(const sx of [-.5,.5])P2.push([new THREE.BoxGeometry(.22,.135,.245),new THREE.Matrix4().makeTranslation(bx+sx,.066,s*zh)])}
       const a=new THREE.Mesh(mergeG(P1),wsM),b=new THREE.Mesh(mergeG(P2),wsY);a.receiveShadow=b.receiveShadow=true;Z[k].add(a,b)}
     const bm=cg('pkBump',()=>new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(16,256,(x)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#161616':'#f0c419';x.fillRect(0,i*32,16,32)}})}));

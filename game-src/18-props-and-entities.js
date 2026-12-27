@@ -275,6 +275,8 @@ function startGrid(S,cars){
 const throughRoutes={
   grave:[[0,-35,0,35],[-34,0,34,0],[-21,-23,-15,-9],[21,23,15,9]],
   office:OFLANES,
+  city:[[0,-15,0,-6.8],[0,6.8,0,15]],
+  ztown:[[0,-49,0,-7.2],[0,7.2,0,49],[-49,0,-7.2,0],[7.2,0,49,0]],
   garage:[[-19,4,19,4],[-7,-11,-7,2]],
   zyard:YARD_AISLES,
   market:[[-22,-3.75,22,-3.75],[-22,7.5,22,7.5],[0,6,0,17]],
@@ -287,6 +289,7 @@ const throughRoutes={
   bridge:BRIDGE_LANES94.flatMap(x=>[[x,5.6,x,38],[x,-5.6,x,-38]])
 };
 function blockedLane(S,cars,x,z,r){
+  if(S.map==='toys'&&toyPrintRoad108(x,z,r+.23,S.k||1))return true;
   if(S.hens&&(henBarnReserve94(S.map,x,z,r+.8)||henSolid94(S.map,x,z,r+.8)))return true;
   if(S.lab){
     if(LAB_LOOP.some(([a,b],i)=>laneDistance(x,z,a,b,...LAB_LOOP[(i+1)%4])<3.55+r))return true;
@@ -375,7 +378,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
       // plants: corners, doors, meeting rooms (a random half of the candidates)
       for(const [x,z] of shuffle([[-23.8,-9.3],[23.8,9.3],[-23.8,9.6],[23.8,-9.6],[-2.1,-12.3],[2.1,-12.3],[14.2,-17],[-14.2,17.3],[-24,-18.1],[24,18.1],[-16,-10.7],[16,10.7],[-24,-0.8],[24,.8]]).slice(0,ri(7,10)))if(ok(x,z,.4,1))out.push([x,z,'plant',.5])}
   if(key==='parking'){const bays=shuffle(PKBAYS.flatMap(x=>PKROWS.flatMap(([a,b])=>[-1,1].map(s=>[x,s*(a+b)/2]))));let n=0;
-      const nP=ri(4,6);for(const [x,z] of bays){if(n>=nP)break;if(ok(x,z,.2)&&!out.some(q=>Math.abs(q[0]-x)<2.3&&Math.abs(q[1]-z)<4)){out.push([x,z,'parked',1.4]);n++}}
+      const nP=ri(4,6);for(const [x,z] of bays){if(n>=nP)break;if(pkBayClear108(x,z)&&ok(x,z,.2)&&!out.some(q=>Math.abs(q[0]-x)<2.3&&Math.abs(q[1]-z)<4)){out.push([x,z,'parked',1.4]);n++}}
       for(let i=0;i<5;i++){const z=-9.5+i*.95;if(ok(-20.9,z,.5,2))out.push([-20.9,z,'cart',.5,Math.PI/2])}}
   if(key==='ztown')for(let k=0;k<4;k++){
     const a=k*Math.PI/2;
@@ -718,7 +721,7 @@ function mapVisual(t,dt){groundShadows(MP);if(!MP)return;
   if(MP.map==='crater')derbyTop.scale.set(k,1,k);
   if(MP.map==='beach'){beachTop.scale.set(BA*k,1,BB*k);beachWater.uA.value=BA*k;beachWater.uB.value=BB*k}
   if(MP.map==='city')cityTop.scale.set(k*CITYS,1,k*CITYS);
-  if(MP.map==='toys')toyTableVisual73(k);
+  if(MP.map==='toys'&&!G.toyZone108)toyTableVisual73(k);
   if(MP.map==='bridge'){const L=bridgeLength94(k);for(const h of bridgeHalves)h.scale.z=(L-BRIDGE_GAP94)/(BRIDGE_Z94-BRIDGE_GAP94)}
   if(MP.pin){const P=MP.pin;pbLayout(pbGap(k));pinDisplay(P);
     for(const f of P.flips){f.g.position.set(f.px,0,f.pz);f.g.rotation.y=f.ang}
@@ -908,7 +911,7 @@ MAPS.sprint={n:'Автодром',em:'🏁'};MAPS.afterdark={n:'Неоновий
 // Match bots only use models that have finished loading, never small placeholder bodies.
 function readyCar(id){return !!(CAR[id]&&(CAR[id].builtIn||GLB[id]))}
 function pickReadyBot(){return pick(CARS.filter(c=>readyCar(c.id))).id}
-function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true){
+function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true,toyZone108=true){
   if(!RACE_ENABLED&&mode==='race'){mode='derby';forceMap=null}
   if(mode==='race')forceMap=raceTracks.includes(forceMap)?forceMap:raceTracks.includes(save.track)?save.track:pick(raceTracks);
   clearMatch();slowMo=0;slowC=null;toyLayout73(toyLayout,bridge90);
@@ -920,6 +923,10 @@ function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true){
   if(mk==='hens'&&!HENMAPS.includes(forceMap))forceMap=HENMAPS.includes(save.hmap)?save.hmap:pick(HENMAPS);
   G.map=mode==='derby'?(mk==='race'?forceMap:mk==='zombie'?(ZMAPS[forceMap]?forceMap:ZMAPS[save.zmap]?save.zmap:pick(ZKEYS)):MAPS[forceMap]&&!raceTracks.includes(forceMap)?forceMap:save.map==='random'||!MAPS[save.map]||raceTracks.includes(save.map)?pick(MAPKEYS):save.map):null;
   if(G.map==='moon')G.grav=11;
+  // Stable physical table; the safe zone is independent of the arena radius.
+  // Legacy hosts can explicitly request their original shrinking geometry.
+  G.toyZone108=G.map==='toys'&&G.mode==='derby'&&!G.resp&&toyZone108===true;
+  G.toyZoneK108=1;
   setArena(mode,G.map);MP=mapStart(G.map,mode);const nb=G.tut?2:save.bots,spots=mode==='derby'?mapSpawns(G.map,nb+1):null;
   const names=shuffle(NAMES.slice());
   const pid=save.sel;
@@ -943,12 +950,13 @@ function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true){
   if(mode==='derby'&&!G.race&&!G.zom&&!G.flag)startGrid(MP,G.cars);
   if(MP&&!(typeof NET!=='undefined'&&NET.role==='client'))propsInit(MP,randomProps(MP,mode));if(MP&&MP.root)decorEnv(MP.root);rpReset();G.xm=null;if(G.map!=='grave'&&XMAS()&&!G.tut&&!(typeof NET!=='undefined'&&NET.role))xmasInit();G.birds=null;if(G.mode==='derby'&&MP&&['beach','city','bridge','build','parking','farm','mill','vine'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))birdsInit();if(!G.chk)G.hens=null;if(!G.race&&!G.chk&&G.mode==='derby'&&!G.tut&&MP&&!isZ(MP.map)&&!['kitchen','toys','pinball','moon'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))hensInit();G.onlyBlackout82=G.mode!=='derby'||G.chk||G.allGiant;G.evq=!G.tut&&!(typeof NET!=='undefined'&&NET.role)?{at:G.onlyBlackout82?rnd(22,31):rnd(12,19)}:null;
   G.player=G.cars[0];if(G.chk)hensInit();
-  {const el=$('mapHint');el.classList.remove('on');clearTimeout(el._t);if(!auto&&G.map&&FEAT[G.map]){save.mh=save.mh||{};const key=G.map+(G.map==='lab'?':ring':'')+(G.mk!==G.mode?':'+G.mk:'')+(G.chk&&HENMAPS.includes(G.map)?':yard94':'');
+  {const el=$('mapHint');el.classList.remove('on');clearTimeout(el._t);if(!auto&&G.map&&FEAT[G.map]){save.mh=save.mh||{};const key=G.map+(G.map==='lab'?':ring':'')+(G.mk!==G.mode?':'+G.mk:'')+(G.chk&&HENMAPS.includes(G.map)?':yard94':'')+(G.toyZone108?':zone108':'');
     if(!G.tut&&(save.mh[key]||0)<3){save.mh[key]=(save.mh[key]||0)+1;persist();const f=FEAT[G.map],L=[];
       if(G.race)L.push('🏁 3 кола · їдь крізь золоті ворота');
       if(G.map==='ztown')L.push('Світла розмітка веде на дах','Трамвай курсує між зупинками','Тримай газ на JUMP для другого стрибка');
       if(G.map==='lab')L.push('⚡ Їдь за стрілками для розгону','🛡 Сині станції дають короткий щит','↪ Зовнішнє кільце об’їжджає басейн');
       if(G.map==='grave'&&!G.resp)L.push('☠ Фіолетова межа звужується');
+      if(G.toyZone108)L.push('⚠ Через 15 с зона звужується, поза межею втрачаєш HP','Стіл, міст і проїзди залишаються на місці');
       if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='farm')L.push('🐔 заганяй курей у свій курник через ворота','🦆 ставок посередині = виліт','🟫 у грязюці машинку заносить','🌾 скирти й трактор — укриття');if(G.map==='vine')L.push('🐔 заганяй курей у свій курник через ворота','🍇 ряди лози — довгі коридори, проходи лише в кількох місцях','🛣️ центральна алея веде просто до воріт');if(G.map==='mill')L.push('🐔 заганяй курей у свій курник через ворота','🌉 річку переїжджай мостами, вода = виліт','🐔 курку теж женуть через міст','🟫 мокрий берег слизький');if(G.map==='moon')L.push('🌙 низька гравітація: трампліни кидають далеко','🚀 катапульти підкидають у небо','🕳️ провали й край плато = виліт');if(G.map==='build')L.push('🕳️ шахта ліфта й сходовий проріз = виліт','🏗️ кран розгойдує бадью з бетоном','🧱 краї без огорожі = обрив');if(G.map==='market')L.push('🛗 ескалатори біля перил = виліт','🚚 ворота складу відчиняються, за ними обрив','🛒 візки легко розлітаються');if(G.map==='garage')L.push('🕳️ оглядові ями = виліт','⬆️ підйомник кидає вгору, коли блимає','🚪 ворота відчиняються, за ними обрив');if(G.map==='pinball')L.push('🎯 Збивай бічні мішені','⚡ Запали три верхні лампи для турборежиму');if(G.map==='office')L.push('🪟 скло б\'ється від удару','🌃 розбиті вікна = вихід у прірву','💧 кулери розливають воду');if(G.map==='kitchen')L.push('🚰 мийка з водою = провалля','🔥 газова плита по черзі палає','🥖 дошки-трампліни: перестрибуй між стільницею й островом, підлога = виліт');if(G.map==='lab')L.push('☣ не падай у резервуари з кислотою','🧪 колби розбиваються й розливають отруту','💨 жовте кільце = зараз вирветься газ');if(G.map==='parking')L.push('🧱 зони обвалюються по черзі','🛗 ліфт опускається','🚧 шлагбаум закривається','🛢️ на оливі слизько');
       if(G.chk&&HENMAPS.includes(G.map))L.splice(2,0,'🚪 Сарай має наскрізний проїзд, дах стає прозорим');
       if(f.tele&&f.tele.length)L.push(G.map==='grave'?'🔴 Пентаграми телепортують':'🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');

@@ -2,7 +2,7 @@
 const GH=44;
 const MAPS={grave:{n:'Кладовище',em:'🪦',shrink:'☠ Туман наступає! Рухайся до центру'},crater:{n:'Кратер',em:'🌋',shrink:'Арена звужується!'},beach:{n:'Пляж',em:'🏝️',shrink:'Приплив! Острів меншає'},
   city:{n:'Дах міста',em:'🏙️',shrink:'Дах обвалюється!'},ztown:{n:'Мертве місто',em:'🏚️',shrink:''},bridge:{n:'Зламаний міст',em:'🌉',shrink:'Міст руйнується!'},
-  pinball:{n:'Пінбол',em:'🎯',shrink:'Діра розширюється!'},toys:{n:'Дитяча кімната',em:'🧸',shrink:'Стіл звужується! Стережись краю'},
+  pinball:{n:'Пінбол',em:'🎯',shrink:'Діра розширюється!'},toys:{n:'Дитяча кімната',em:'🧸',shrink:'Безпечна зона звужується!'},
   parking:{n:'Паркінг',em:'🅿️',shrink:''},office:{n:'Офіс',em:'🏢',shrink:''},lab:{n:'Лабораторія',em:'🧪',shrink:''},kitchen:{n:'Кухня',em:'🍳',shrink:''},garage:{n:'Автосервіс',em:'🔧',shrink:''},market:{n:'Супермаркет',em:'🛒',shrink:''},build:{n:'Будмайданчик',em:'🏗️',shrink:''},moon:{n:'Місяць',em:'🌙',shrink:'Метеорити кришать краї плато!'},
   farm:{n:'Ферма',em:'🐔',shrink:'',hens:1},mill:{n:'Млин біля річки',em:'🌾',shrink:'',hens:1},vine:{n:'Виноградник',em:'🍇',shrink:'',hens:1}};
 const MAPKEYS=Object.keys(MAPS).filter(k=>!MAPS[k].hens);   // hens-only farms are not derby arenas
@@ -76,6 +76,18 @@ const FEAT={
 // The source layout is never mutated. Expand anchors, not the toys, ramps,
  // car hulls or train wagons. Choose the same layout on both online peers.
 const TOY_FEATURES_BASE=FEAT.toys;
+// Printed street centres and half widths in the original 48 x 38 mat units.
+// The same layout drives road paint and the host's initial loose-prop clearance.
+// Side streets run BETWEEN the rocket stacks and the village, not under houses.
+const TOY_PRINT_ROADS108=[
+ [-23.0,0,23.0,0,2.52],[0,-18.0,0,18.0,2.52],
+ [-11.5,-13.7,-11.5,13.7,1.52],[11.5,-13.7,11.5,13.7,1.52]
+];
+function toyPrintRoad108(x,z,r=0,k=1){
+ const s=toyScale73*k;
+ return TOY_PRINT_ROADS108.some(([a,b,c,d,hw])=>laneDistance(x,z,a*s,b*s,c*s,d*s)<hw*s+r)
+   ||laneDistance(x,z,18*s,-3.4*s,18*s,0)<.875*s+r;
+}
 function toyFeatures73(scale,bridge90=true){
  const b=TOY_FEATURES_BASE,move=rows=>rows.map(([x,z,...rest])=>[x*scale,z*scale,...rest]);
  const ramps=move(b.ramps),obst=move(b.obst);
@@ -524,7 +536,14 @@ const CITYS=20/17,cityTop=new THREE.Group();cityTop.scale.set(CITYS,1,CITYS);
    x.strokeStyle='rgba(25,25,30,.55)';x.lineWidth=3;for(let i=1;i<8;i++){x.beginPath();x.moveTo(i*128+rnd(-2,2),0);for(let k=1;k<=16;k++)x.lineTo(i*128+rnd(-2,2),k*64);x.stroke();x.beginPath();x.moveTo(0,i*128);for(let k=1;k<=16;k++)x.lineTo(k*64,i*128+rnd(-2,2));x.stroke()}
    x.strokeStyle='rgba(20,20,25,.4)';x.lineWidth=4;for(let i=0;i<10;i++){let px=Math.random()*1024,py=Math.random()*1024;x.beginPath();x.moveTo(px,py);for(let j=0;j<8;j++){px+=rnd(-30,30);py+=rnd(-30,30);x.lineTo(px,py)}x.stroke()}
    for(const [dx,dy] of [[300,300],[724,724],[300,724],[724,300]]){x.fillStyle='#2a2c33';x.beginPath();x.arc(dx,dy,16,0,7);x.fill();x.strokeStyle='#8a8f9c';x.lineWidth=2;for(let k=-2;k<=2;k++){x.beginPath();x.moveTo(dx-12,dy+k*5);x.lineTo(dx+12,dy+k*5);x.stroke()}}
-   x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=5;for(const sy of [0,1])for(let i=0;i<9;i++){const xx=150+i*80,y0=sy?780:60;x.beginPath();x.moveTo(xx,y0);x.lineTo(xx,y0+180);x.stroke()}
+   // Roof access is a helipad/service deck. Mark the real equipment
+   // footprints instead of imaginary parking bays underneath the jump ramps.
+   const u=a=>(a+20)*1024/40;
+   for(const [a,b,r,kind] of FEAT.city.obst){
+     const d=(r+.46)*1024/40,px=u(a),py=u(b);
+     x.fillStyle=kind==='pl'?'#747769':'#77777a';x.fillRect(px-d,py-d,d*2,d*2);
+     x.strokeStyle='#e7c86d';x.lineWidth=3.0;x.setLineDash([12,7]);x.strokeRect(px-d,py-d,d*2,d*2);x.setLineDash([]);
+   }
    x.fillStyle='#7d786f';x.fillRect(0,0,1024,60);x.fillRect(0,964,1024,60);x.fillRect(0,0,60,1024);x.fillRect(964,0,60,1024);for(let i=0;i<9000;i++){const px=Math.random()*1024,py=Math.random()*1024;if(px>60&&px<964&&py>60&&py<964)continue;x.fillStyle=`rgba(${Math.random()<.5?'30,28,26':'200,195,185'},.5)`;x.fillRect(px,py,3,3)}
    for(const [cx,cy,sx,sy] of [[60,60,1,1],[964,60,-1,1],[60,964,1,-1],[964,964,-1,-1]]){x.save();x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+sx*150,cy);x.lineTo(cx,cy+sy*150);x.closePath();x.clip();for(let k=-8;k<12;k++){x.fillStyle=k%2?'rgba(255,210,63,.55)':'rgba(20,20,20,.5)';x.beginPath();x.moveTo(cx+sx*k*22,cy);x.lineTo(cx+sx*(k*22+22),cy);x.lineTo(cx,cy+sy*(k*22+22));x.lineTo(cx,cy+sy*k*22);x.fill()}x.restore()}
    x.strokeStyle='#ffd23f';x.lineWidth=14;x.strokeRect(14,14,996,996);x.setLineDash([30,22]);x.lineWidth=6;x.strokeRect(46,46,932,932);x.setLineDash([]);
@@ -1336,25 +1355,71 @@ function toyTableVisual73(k){
  const mat=canvasTex(1024,800,(x)=>{x.fillStyle='#8cae73';x.fillRect(0,0,1024,800);texNoise(x,1024,800,9000,.05);
    // river and pond
    x.fillStyle='#79adc5';x.beginPath();x.moveTo(0,620);x.bezierCurveTo(200,560,300,720,520,680);x.bezierCurveTo(700,650,800,760,1024,700);x.lineTo(1024,760);x.bezierCurveTo(800,800,700,700,520,730);x.bezierCurveTo(300,770,200,610,0,680);x.fill();
-   // roads
-   x.fillStyle='#626566';const road=(x0,y0,w,h)=>x.fillRect(x0,y0,w,h);road(0,330,1024,90);road(470,0,90,800);road(120,90,90,330);road(820,380,90,420);
-   x.strokeStyle='#ffffff';x.lineWidth=5;x.setLineDash([26,20]);x.beginPath();x.moveTo(0,375);x.lineTo(1024,375);x.moveTo(515,0);x.lineTo(515,800);x.moveTo(165,90);x.lineTo(165,330);x.moveTo(865,420);x.lineTo(865,800);x.stroke();x.setLineDash([]);
-   x.fillStyle='#fff';for(let i=0;i<6;i++){x.fillRect(420+i*0,340+i*13,40,7);x.fillRect(570,340+i*13,40,7)}
-   // houses, park, parking, trees
-   const house=(hx,hy,c,r)=>{x.fillStyle=c;x.fillRect(hx,hy,70,60);x.fillStyle=r;x.beginPath();x.moveTo(hx-8,hy);x.lineTo(hx+35,hy-34);x.lineTo(hx+78,hy);x.fill();x.fillStyle='#fff8d0';x.fillRect(hx+10,hy+14,16,16);x.fillRect(hx+44,hy+14,16,16);x.fillStyle='#8a5a30';x.fillRect(hx+28,hy+34,14,26)};
-   house(250,160,'#ffd23f','#ff3b5c');house(650,120,'#a0e0ff','#ff8a3d');house(760,180,'#fff','#b36bff');house(300,470,'#ffccaa','#ff3b5c');
-   for(let i=0;i<26;i++){const tx=Math.random()*1024,ty=Math.random()*800;if((ty>320&&ty<430)||(tx>460&&tx<570))continue;x.fillStyle='#3f9a4a';x.beginPath();x.arc(tx,ty,16,0,7);x.fill();x.fillStyle='#57b85e';x.beginPath();x.arc(tx-4,ty-4,9,0,7);x.fill()}
-   x.fillStyle='#e8e0c8';x.fillRect(880,40,120,120);x.strokeStyle='#fff';x.lineWidth=4;for(let i=0;i<4;i++){x.beginPath();x.moveTo(890+i*30,50);x.lineTo(890+i*30,100);x.stroke()}
-   x.fillStyle='#ff3b5c';x.font='bold 40px sans-serif';x.fillText('P',925,145);
-   // Crossroads, railway crossings and checkerboard start lines.
-   x.setLineDash([]);x.fillStyle='#565e63';road(0,346,1024,108);road(458,0,108,800);
-   for(const s of [-1,1]){
-     x.fillStyle='#ffcb48';road(0,398+s*49,1024,4);road(510+s*49,0,4,800);
-     for(let i=0;i<8;i++)for(let j=0;j<2;j++){
-       x.fillStyle=(i+j)%2?'#fff5dc':'#192439';
-       road(512+s*(316+11*j)-5,356+11*i,11,11);road(468+11*i,400+s*(222+11*j)-5,11,11);
+   // Authored streets, plots, driveways and park greenery share exact
+   // coordinates with FEAT.toys. Canvas top maps to world -Z.
+   const U=u=>(u+24)*1024/48,V=v=>(v+19)*800/38,SU=1024/48,SV=800/38;
+   const boxInk=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(U(a),V(b),(c-a)*SU,(d-b)*SV)};
+   const strip=(a,b,c,d,w,col,dash=[])=>{
+     x.save();x.translate(U(0),V(0));x.scale(SU,SV);x.strokeStyle=col;
+     x.lineWidth=w;x.lineCap='butt';x.lineJoin='round';x.setLineDash(dash);
+     x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.restore();
+   };
+   // A grass/brick plot belongs to each real 3-D property, not an unrelated
+   // second cartoon house. The front path turns toward the nearest street.
+   const lots=TOY_FEATURES_BASE.obst.filter(o=>['cottage','castle','station','shop'].includes(o[3]));
+   for(const [a,b,r,kind] of lots){
+     const pad=r+.15,sg=Math.sign(a),sz=Math.sign(b),front=b-sz*pad,near=Math.abs(a)>10?sg*11.5:0;
+     boxInk(a-pad,b-pad,a+pad,b+pad,'#d7cdb5');
+     boxInk(a-pad+.16,b-pad+.16,a+pad-.16,b+pad-.16,kind==='station'||kind==='shop'?'#bab9af':'#a6b27c');
+     strip(a,front,a,front-sz*.56,.53,'#e1d4b5');
+     strip(a,front-sz*.56,near,front-sz*.56,.53,'#e1d4b5');
+   }
+   // The pine print sits under its physical tree, and soft grass patterns
+   // remain only in the open lawn (never under roads, ramps or house pads).
+   const R=surfaceSeed('toy108:plots');
+   const blocked=(a,b,pad=.64)=>TOY_PRINT_ROADS108.some(([ax,az,bx,bz,hw])=>laneDistance(a,b,ax,az,bx,bz)<hw+pad)
+      ||TOY_FEATURES_BASE.obst.some(([ox,oz,r])=>Math.hypot(a-ox,b-oz)<r+pad+.28);
+   for(const [a,b,r,kind] of TOY_FEATURES_BASE.obst){
+     if(kind==='pine'){
+       x.fillStyle='#648953';x.beginPath();x.ellipse(U(a),V(b),r*SU*1.14,r*SV*1.14,0,0,Math.PI*2);x.fill();
      }
-     x.fillStyle='#fff5dc';for(let i=0;i<6;i++){road(512+s*(103+33*i),398,17,4);road(510,400+s*(79+23*i),4,13)}
+   }
+   for(let i=0;i<35;i++){
+     const a=R()*44-22,b=R()*34-17;if(blocked(a,b,.8)||b>10.2&&b<16.9)continue;
+     x.fillStyle='#6b9b59';x.beginPath();x.ellipse(U(a),V(b),.65*SU,.65*SV,0,0,Math.PI*2);x.fill();
+     x.fillStyle='#87b475';x.beginPath();x.ellipse(U(a-.12),V(b-.10),.28*SU,.28*SV,0,0,Math.PI*2);x.fill();
+   }
+   // Parking lot needs a driveway, clear stalls and a pedestrian link.
+   // The northeast plot is free of a house/portal and is joined by a short
+   // printed entrance to the main street. Keep its asphalt separate from grass.
+   const pa=18.0,pb=-5.0;
+   boxInk(pa-2.7,pb-1.6,pa+2.7,pb+1.6,'#a4a4a0');
+   strip(pa,pb+1.6,pa,0,1.75,'#626568');
+   for(let i=-2;i<=2;i++)strip(pa+i*.9,pb-1.48,pa+i*.9,pb-.41,.065,'#f4eedc');
+   x.fillStyle='#f8efd9';x.font='bold 22px Arial';x.textAlign='center';x.fillText('P',U(pa),V(pb+.78));x.textAlign='start';
+   // Single road network: shoulders first, then road surfaces. Draw no
+   // dividing stripe through intersections or village lots.
+   for(const [a,b,c,d,hw] of TOY_PRINT_ROADS108)strip(a,b,c,d,hw*2+.23,'#d6b774');
+   for(const [a,b,c,d,hw] of TOY_PRINT_ROADS108)strip(a,b,c,d,hw*2,'#565d63');
+   const paintLane=(a,b,c,d,hw)=>{
+     const h=b===d,L=Math.hypot(c-a,d-b),u=(c-a)/L,v=(d-b)/L;
+     // Keep centre/edge paint out of crosswalk intersections.
+     let t=.35;
+     while(t<L-.35){
+       const A=a+t*u,B=b+t*v,T=Math.min(L-.35,t+.88),C=a+T*u,D=b+T*v,mid=(t+T)/2,X=a+mid*u,Z=b+mid*v;
+       const cross=TOY_PRINT_ROADS108.some(([ax,az,bx,bz,w])=>(az===bz)!==h&&laneDistance(X,Z,ax,az,bx,bz)<w+.85);
+       if(!cross){
+         strip(A,B,C,D,.075,'#fff3d3');
+         for(const s of [-1,1])strip(A-v*s*(hw-.12),B+u*s*(hw-.12),C-v*s*(hw-.12),D+u*s*(hw-.12),.065,'#e7bf60');
+       }
+       t+=1.72;
+     }
+   };
+   for(const q of TOY_PRINT_ROADS108)paintLane(...q);
+   // Zebra crossings immediately before the main / side junctions.
+   for(const a of [-11.5,0,11.5])for(const s of [-1,1])for(let i=-2;i<=2;i++){
+      const hw=a===0?2.16:1.26;
+      boxInk(a+i*hw/2.5-.105,s*3.1-.29,a+i*hw/2.5+.105,s*3.1+.29,'#fff2dc');
    }
    x.strokeStyle='#ffd23f';x.lineWidth=14;x.strokeRect(7,7,1010,786);x.strokeStyle='#ff3b5c';x.lineWidth=5;x.setLineDash([18,14]);x.strokeRect(22,22,980,756);x.setLineDash([]);toyWeave72(x,1024,800)});
  const wood=(c1,c2,n)=>canvasTex(512,512,(x)=>{for(let i=0;i<n;i++){x.fillStyle=i%2?c1:c2;x.fillRect(0,i*512/n,512,512/n);x.fillStyle='rgba(0,0,0,.12)';x.fillRect(0,i*512/n,512,2);

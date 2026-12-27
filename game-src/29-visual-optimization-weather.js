@@ -35,6 +35,67 @@ function prepareShadow88(c){
  });
  shadowCars88.set(c,list)
 }
+// When no stock index stream was found (custom rims), reconstruct the
+// lathe with fewer angular slices using exact vertices from the original
+// merged triangle sequence. Every spoke and all axial profile rows remain;
+// only microscopic bolts may disappear at the distant tier. No mesh/normal/
+// color reconstruction, remeshing library, or extra vertex buffers.
+const rimIndex108=new WeakMap(),rimLODGeos108=[null,new WeakMap(),new WeakMap()];
+function wheelFallbackIndex108(g,level){
+ let rows=rimIndex108.get(g);
+ if(!rows){rows=[null,undefined,undefined];rimIndex108.set(g,rows)}
+ if(rows[level]!==undefined)return rows[level];
+ const plan=wheelPlan108.get(g),nv=g.attributes.position.count;
+ if(!plan||g.index||g.groups.length)return rows[level]=null;
+ const ix=[];
+ for(const p of plan){
+  const {start,count,n,rows:r}=p;
+  if(!n||!r){
+   if(level===2&&p.micro)continue;
+   for(let j=0;j<count;j++)ix.push(start+j);
+   continue
+  }
+  const rings=Math.min(n,Math.max(level===1?10:7,Math.ceil(n*(level===1?.54:.32))));
+  const slice=(a,b)=>{
+   // Three r128 LatheGeometry emits s,a,l / a,o,l. Pick a
+   // representative original nonindexed vertex for each grid corner.
+   const last=b===r-1,row=last?b-1:b,col=a===n?a-1:a;
+   return start+(col*(r-1)+row)*6+(a===n?(last?4:1):(last?2:0))
+  };
+  for(let i=0;i<rings;i++){
+   const a=Math.round(i*n/rings),b=Math.round((i+1)*n/rings);
+   for(let j=0;j<r-1;j++){
+    const s=slice(a,j),v=slice(b,j),l=slice(a,j+1),o=slice(b,j+1);
+    ix.push(s,v,l,v,o,l)
+   }
+  }
+ }
+ if(!ix.length||ix.length>=nv)return rows[level]=null;
+ return rows[level]=(nv<=65536?new Uint16Array(ix):new Uint32Array(ix))
+}
+function wheelFallbackVariant108(g,level){
+ const cache=rimLODGeos108[level];
+ if(cache.has(g))return cache.get(g);
+ return indexedVariant88(g,wheelFallbackIndex108(g,level),cache)
+}
+// Only the new economy tier—not the existing LOD—is restricted more
+// tightly: preserve any damaged/airborne/critical car and all remote humans.
+function economyBot108(c){
+ return botLOD91(c)&&(!G.online||typeof NET!=='undefined'&&NET.role==='host')&&!c.net&&!c.dents?.length&&!(c.hp<c.maxHp*.8)&&!c.magT
+}
+const economy108={game:null,far:new WeakMap(),rim:0,tier:0,tri:0};
+function economyLevel108(c,px,level){
+ if(economy108.game!==G){economy108.game=G;economy108.far=new WeakMap()}
+ if(!economyBot108(c)||level>=2){economy108.far.delete(c);return level}
+ const d=Math.hypot(c.x-G.player.x,c.z-G.player.z),old=economy108.far.get(c)||false;
+ // Existing LOD2 only had a modest size threshold. Allow it slightly
+ // earlier for multiple healthy, distant bots; nearby cars stay unchanged.
+ const dense=dense88.visible>=5,enter=dense?143:121,exit=dense?160:137;
+ const atDistance=dense?7.5:10,far=old?(px<exit&&d>atDistance-1.6):(px<enter&&d>atDistance);
+ economy108.far.set(c,far);
+ if(far){economy108.tier++;return 2}
+ return level
+}
 // Count actually in/near the camera bounds (not all off-screen participants).
 // Use projected size in CSS pixels, with hysteresis so the quality setting
 // doesn't oscillate at screen boundaries. Never adjust the player.
@@ -48,7 +109,7 @@ function denseMeasure88(){
   dense88.sphere.center.copy(c.g.position);dense88.sphere.center.y+=c.v.top*.5;dense88.sphere.radius=r+.5;
   if(carView71.frustum.intersectsSphere(dense88.sphere))n++
  }
- dense88.visible=n;dense88.forced=0;dense88.shadows=0;
+ dense88.visible=n;dense88.forced=0;dense88.shadows=0;economy108.rim=economy108.tier=economy108.tri=0;
  if(slowMo>0||G.auto||!G.player){dense88.active=false;return false}
  if(n>=4)dense88.active=true;else if(n<=2)dense88.active=false;
  return dense88.active
@@ -89,19 +150,27 @@ function carLODRender(draw){
    const depth=-carLODPos.z-radius;
    const px=depth>0?innerHeight*cam.projectionMatrix.elements[5]*radius/depth:Infinity;
    swapShadow88(c,px,swaps,geos);
-   if(!carLODData)continue;
+   if(!carLODData&&!economyBot108(c))continue;
    const distanceLevel=carLODLevel(c,px);
    // Keep the existing size hysteresis and dense/far budget. Only step regular
    // nearby opponents down by one tier; do not alter models or physics.
    const baseLevel=botLOD91(c)?Math.max(1,distanceLevel):distanceLevel,
-     level=budgetBot88(c,px,baseLevel);if(!level)continue;
+     oldLevel=budgetBot88(c,px,baseLevel),level=economyLevel108(c,px,oldLevel);if(!level)continue;
    let list=carLODMeshes.get(c.v);
    if(!list){list=lodMeshes(c.v);carLODMeshes.set(c.v,list)}
    for(const o of list){
     // Dent simulation owns its full geometry. A detached/deformed panel does
     // not inherit a stale reduced mesh; a missing topology also stays full.
     if(!lodEligible(o)||!carLODVisible(o,c.g))continue;
-    const g=o.geometry,base=baseLevel?carLODVariant(g,baseLevel):g,lod=level>baseLevel?denseVariant88(g):base;if(lod===g)continue;
+    const g=o.geometry,base=carLODData&&baseLevel?carLODVariant(g,baseLevel):g;
+    let lod=carLODData&&level>baseLevel?denseVariant88(g):base;
+    // The existing offline simplifier wins when its approved stream is
+    // present. The new fallback fills missing tuned-wheel entries only.
+    if(lod===g&&economyBot108(c)&&wheelPlan108.has(g)){
+      const q=wheelFallbackVariant108(g,level);
+      if(q!==g){lod=q;economy108.rim++;economy108.tri+=((g.index?.count||g.attributes.position.count)-q.index.count)/3}
+    }
+    if(lod===g)continue;
     swaps.push(o);geos.push(g);o.geometry=lod
    }
   }

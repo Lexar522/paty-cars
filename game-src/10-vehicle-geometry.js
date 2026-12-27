@@ -1531,8 +1531,8 @@ function roadLight(v){
 function buildCar(id,color){
 
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
-  const paint=rimify(HI()?new THREE.MeshPhysicalMaterial({color,roughness:.38,metalness:.20,clearcoat:.52,clearcoatRoughness:.24,envMapIntensity:.72})
-    :new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.21,envMapIntensity:.7}),.095);
+  const paint=rimify(HI()?new THREE.MeshPhysicalMaterial({color,roughness:.31,metalness:.18,clearcoat:.70,clearcoatRoughness:.17,envMapIntensity:.80})
+    :new THREE.MeshStandardMaterial({color,roughness:.28,metalness:.19,envMapIntensity:.76}),.095);
   const P=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;body.add(o);return o};
   const wheels=[];
   const wst=id==='e55'?'amg':id==='w210'?'classic':id==='bolt'?'carrera':['bug','monster','dozer','magnet'].includes(id)?'off':['spring','van','rod'].includes(id)?'steel':['hatch','cube'].includes(id)?'mesh':id==='storm'?'shelby':'std';

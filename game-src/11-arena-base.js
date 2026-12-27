@@ -1011,6 +1011,61 @@ const LIGHTS={moon:[0x9aa4c0,0x262630,.32,0xffffff,1.4],crater:[0xffc8a0,0xff5a2
 // split toning per location: [shadow tint, highlight tint]
 const GRADE={menu:[[.01,-.01,.04],[.03,.01,-.01]],moon:[[-.01,0,.04],[.02,.02,.01]],crater:[[.03,-.015,.02],[.04,.012,-.03]],beach:[[-.02,.01,.035],[.03,.02,-.02]],city:[[.01,-.02,.06],[.035,0,.02]],
   bridge:[[-.016,.005,.024],[.044,.023,-.01]],pinball:[[.03,-.02,.07],[.02,0,.03]],toys:[[.008,0,.012],[.020,.012,-.008]],parking:[[-.01,0,.04],[.02,.02,0]],office:[[-.02,0,.06],[.03,.015,-.01]],lab:[[-.02,.03,.01],[.0,.035,-.02]],kitchen:[[.02,0,.02],[.04,.02,-.02]],garage:[[-.01,0,.04],[.03,.02,-.01]],market:[[-.01,0,.03],[.03,.02,-.01]],build:[[.0,0,.035],[.04,.02,-.02]],farm:[[-.012,.003,.022],[.024,.012,-.018]],mill:[[-.018,.006,.028],[.024,.013,-.012]],vine:[[-.008,.003,.022],[.026,.012,-.022]],soccer:[[-.015,.01,.035],[.03,.02,-.01]],bomb:[[.03,-.02,.02],[.04,0,-.02]]};
+// PATY Signature: forged enamel against weathered diorama materials,
+ // copper key + blue-slate bounce. Map families keep their own visual identity.
+const STYLE108={
+ menu:[0xc4d8ec,0x697381,0xffe4c4,.08,.08,.025,1.02,0.04,.16],
+ parking:[0xb6d5f1,0x536e82,0xffe2bf,.30,.32,.11,1.03,.10,.27],
+ office:[0xc0d9eb,0x566879,0xffe2c7,.27,.25,.13,1.03,.10,.25],
+ lab:[0xc3e6e5,0x496b66,0xe3ffdc,.15,.25,.12,1.08,.08,.23],
+ garage:[0xc2d7ed,0x666d79,0xffddbc,.30,.28,.13,1.05,.10,.25],
+ market:[0xc7d9e8,0x707078,0xffe8cd,.25,.20,.12,1.04,.08,.22],
+ build:[0xbdd5e8,0x7d7770,0xffc99b,.24,.25,.17,1.03,.11,.25],
+ ztown:[0xb8d0d6,0x596c73,0xffd1ac,.28,.32,.17,1.06,.08,.24],
+ zyard:[0xb8cad0,0x716b64,0xffc99a,.26,.27,.17,1.06,.07,.24],
+ bridge:[0xb3d1e5,0x74767e,0xffc39a,.28,.24,.10,1.025,.07,.24],
+ farm:[0xbcd8ed,0x8c785f,0xffce9e,.20,.18,.10,1.035,.07,.24],
+ mill:[0xb8d5e8,0x827264,0xffd0a4,.20,.20,.10,1.035,.075,.24],
+ vine:[0xc1d4df,0x917563,0xffc895,.18,.19,.10,1.035,.075,.24],
+ toys:[0xe6d9cd,0x8a706b,0xffca9b,.16,.17,.08,1.01,.08,.20],
+ kitchen:[0xe6e1d6,0x8b7c77,0xffd5a5,.20,.15,.14,1.04,.08,.20],
+ beach:[0xb7e3ed,0xb49b88,0xffdda0,.22,.21,.10,1.025,.08,.20],
+ city:[0xb7cceb,0x576a89,0xffc49a,.30,.26,.12,1.055,.08,.26],
+ pinball:[0xc0d8ff,0x4e476f,0xffd8bf,.16,.11,.08,1.07,.06,.24],
+ grave:[0xaec8e3,0x606f83,0xd1e4ff,.19,.17,.05,1.04,.045,.24],
+ crater:[0xffc6a9,0x705065,0xffcb95,.13,.23,.09,1.04,.06,.24],
+ moon:[0xa8c6e7,0x3c465e,0xeaf0ff,.12,.17,.08,1.02,.08,.25],
+ soccer:[0xcddef1,0x687d80,0xffe0b0,.18,.16,.10,1.02,.056,.17],
+ bomb:[0xd0c2cf,0x63586e,0xffbc92,.20,.18,.10,1.04,.05,.22]
+};
+const style108Sky=new THREE.Color(),style108Ground=new THREE.Color(),style108Key=new THREE.Color();
+function signatureGrade108(key){
+ const p=STYLE108[key]||STYLE108.menu;
+ // Last style step is after room/farm special light setup. Keep the shadow
+ // projection and all existing lights, including zero-radiance baked sun.
+ if(key!=='menu'){
+  hemi.color.lerp(style108Sky.setHex(p[0]),Math.min(.62,p[3]*1.65));
+  hemi.groundColor.lerp(style108Ground.setHex(p[1]),Math.min(.60,p[4]*1.55));
+  const keyMix=Math.min(.48,p[5]*2.65);
+  sun.color.lerp(style108Key.setHex(p[2]),keyMix);
+  if(sunS.intensity>0)sunS.color.lerp(style108Key,keyMix);
+  // Maintain the fill on dark and indoor arenas; outdoor dioramas gain a
+  // stronger key-to-fill ratio, without adding lights.
+  const day=['toys','farm','mill','vine','beach','bridge','build','soccer','kitchen'].includes(key);
+  if(day)hemi.intensity*=.91;
+  const energy=p[6]*(day?1.045:1.02);
+  sun.intensity*=energy;sunS.intensity*=energy;
+ }
+ if(typeof FX!=='undefined'&&FX){
+  const u=FX.comp.uniforms;
+  u.con.value=Math.min(.42,u.con.value+p[7]*1.58);
+  // Cool shadows, honeyed highlights; night/moon preserve cooler highlights.
+  const cold=['moon','grave','lab'].includes(key);
+  u.tSh.value.lerp(new THREE.Vector3(-.060,.033,.078),.55);
+  u.tHi.value.lerp(new THREE.Vector3(cold?.012:.078,cold?.026:.033,cold?.045:-.042),.58);
+  u.signature108.value.set(key==='menu'?0:1,p[8],cold?.72:1);
+ }
+}
 // the PMREM environment works as a strong ambient on matte decor: keep it for glossy things, cut it on rough surfaces
 // and keep albedo under real-world white (~.8): pure-white paint, tiles and counters only showed as flat burnt patches
 const WHITE=.8,capC=c=>{const m=Math.max(c.r,c.g,c.b);if(m>WHITE)c.multiplyScalar(WHITE/m)};
@@ -1260,7 +1315,7 @@ function weatherMaterial(m,key){
  // One material may be shared by multiple map groups. Bind the active
  // profile as a shared uniform (no proliferation of clones or programs).
  const amount=m.roughness<.4?.4:1;
- const road=m.userData.roadPBR101||0,lod=terrainLod102.supported&&!road;out.customProgramCacheKey=()=> (road?'arenaMineral2-asphalt101':'arenaMineral2')+(lod?'-terrainLOD102':'')+'-profile106';
+ const road=m.userData.roadPBR101||0,lod=terrainLod102.supported&&!road;out.customProgramCacheKey=()=> (road?'arenaMineral2-asphalt101':'arenaMineral2')+(lod?'-terrainLOD102':'')+'-profile106-signature108';
  out.onBeforeCompile=s=>{
   s.uniforms.grainAtlas={value:mineralTile()};
   s.uniforms.terrainK=terrain106.params;
@@ -1276,7 +1331,13 @@ function weatherMaterial(m,key){
     float grit=dot(vec4(bed.rg*terrainResponse106.x,grain.rg*terrainResponse106.y),vec4(.54,.44,.28,.84));
     float luma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
     float pasture=terrainK.y*smoothstep(.01,.14,diffuseColor.g-diffuseColor.r);
-    vec3 surface=mix(vec3(luma),diffuseColor.rgb,.80);
+    float chroma108=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
+    float chromaKeep108=smoothstep(.035,.31,chroma108);
+    vec3 surface=mix(vec3(luma),diffuseColor.rgb,mix(.68,.92,chromaKeep108));
+    // Patina in the existing macro grain: cool mineral pores, warm raised dust.
+    // It scales with rough/grain response, not an added texture or overlay.
+    vec3 patina108=mix(vec3(.81,1.02,1.15),vec3(1.13,1.025,.85),smoothstep(-.28,.32,bed.r+.23*grain.g));
+    surface=mix(surface,surface*patina108,(1.-chromaKeep108)*strength106*.38);
     surface=mix(surface,luma*mix(vec3(.64,1.03,.39),vec3(1.13,1.01,.57),smoothstep(-.32,.42,bed.r+.23*grain.g)),pasture*.72);
     float dune=sin(21.*patchUV.y+3.*patchUV.x+11.*bed.r+grain.r)*.058*terrainK.z;
     diffuseColor.rgb=max(vec3(.0),surface*(.96+strength106*(grit+dune))*(1.-.16*pasture));
@@ -1436,6 +1497,7 @@ function setArena(m,map){terrainLod102.blend.value=0;setTerrain106(m==='derby'?m
     henShadowFocus94(0,0,0);
     henGrade94(map)
   }
+  signatureGrade108(m==='derby'?map:m||'menu');
   mapTextureBudget102.visit(m==='derby'?mapGroups[map]:m==='bomb'?bombArena:m==='soccer'?field:null);document.body.className=m==='derby'?'map-'+map:(m||'');bakeShadows();scene.fog=m?new THREE.Fog(m==='derby'?FOGS[map]:FOG[m],85,190):null;clearSkids()}
 // ---- skid marks: a ring buffer of dark quads on the ground
 const SKN=700,skidIM=new THREE.InstancedMesh(new THREE.PlaneGeometry(.22,1).rotateX(-Math.PI/2),

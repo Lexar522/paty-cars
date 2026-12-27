@@ -32,9 +32,47 @@ renderer.outputEncoding=THREE.sRGBEncoding;
 // hue-preserving soft shoulder: everything below .55 (linear) stays as it was, brighter light rolls off toward white instead of clipping flat
 // (ACES desaturated the cartoon colours; no tone mapping burned white floors and sand to a flat 255)
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{[^}]*\}/,
- `vec3 CustomToneMapping( vec3 color ){color*=toneMappingExposure;float m=max(color.r,max(color.g,color.b));if(m<=.55)return color;
-  float t=.55+.45*(1.-exp(-(m-.55)/.45));vec3 c=color*(t/m);return mix(c,vec3(t),smoothstep(1.2,3.5,m)*.5);}`);
+ `vec3 CustomToneMapping( vec3 color ){color*=toneMappingExposure;float m=max(color.r,max(color.g,color.b));if(m<=.48)return color;
+  float t=.48+.52*(1.-exp(-(m-.48)/.52));vec3 c=color*(t/m);return mix(c,vec3(t),smoothstep(1.35,4.,m)*.40);}`);
 renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1;
+// PATY Graphic Forge: sculpted ink-like edge falloff and deliberate two-stage
+// light response on solid PBR materials. Keep texture detail, real specular
+// reflections and emissive safety lights. No additional mesh or texture sample.
+(function graphicForge108(){
+ const anchor='gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+ const shade=`
+ #ifdef TONE_MAPPING
+ // Geometry normal is deliberately used for contours, not noisy normal maps.
+ float gfView=abs(dot(geometryNormal,normalize(vViewPosition)));
+ float gfRim=1.0-smoothstep(.12,.56,gfView);
+ vec3 gfDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+ vec3 gfSpec=reflectedLight.directSpecular+reflectedLight.indirectSpecular;
+ vec3 gfLum=vec3(.2126,.7152,.0722);
+ float gfLevel=dot(gfDiffuse,gfLum)/max(.036,dot(diffuseColor.rgb,gfLum));
+ // Soft transitions between three art-directed tonal regions. Unlike pure
+ // cel shading, there are no hard quantization lines on wide/sunlit floors.
+ float gfLadder=.57*smoothstep(.18,.43,gfLevel)+.43*smoothstep(.68,1.03,gfLevel);
+ float gfChroma=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
+ float gfNeutral=1.-smoothstep(.055,.32,gfChroma);
+ vec3 gfTone=mix(vec3(.75,.91,1.115),vec3(1.10,1.025,.87),gfLadder);
+ vec3 gfLit=gfDiffuse*mix(.83,1.16,gfLadder)*mix(vec3(1.),gfTone,.69*gfNeutral)+gfSpec*1.12;
+ // A dark petrol-blue contour naturally forms on grazing silhouettes;
+ // headlights, markers, windows and glowing transparent FX remain unchanged.
+ float gfOpaque=smoothstep(.90,.99,diffuseColor.a);
+ float gfBlackout=smoothstep(.38,.83,toneMappingExposure);
+ float gfInk=gfRim*mix(.25,.43,1.-roughnessFactor)*gfOpaque;
+ gfLit=mix(gfLit,gfLit*vec3(.46,.60,.69),gfInk);
+ vec3 gfTarget=gfLit+totalEmissiveRadiance;
+ outgoingLight=mix(outgoingLight,gfTarget,gfOpaque*gfBlackout);
+ #endif
+ `;
+ for(const name of ['standard','physical']){
+  const shader=THREE.ShaderLib[name];if(shader?.fragmentShader.includes(anchor)&&!shader.fragmentShader.includes('PATY_GF108')){
+   shader.fragmentShader=shader.fragmentShader.replace(anchor,'// PATY_GF108\n'+shade+'\n'+anchor);
+  }
+ }
+})();
+
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 // Merge visibility of the two depth maps for a single key light. Three r128
 // sorts shadowed directional lights first, in scene order. Only the playroom
@@ -107,7 +145,7 @@ function localFlashStep79(dt){flashWant79*=Math.exp(-dt*5.6);flashL.intensity+=(
 
 // studio-like environment for reflections on paint, glass and chrome
 function makeEnv(studio=false){const es=new THREE.Scene(),g=new THREE.SphereGeometry(50,32,16),p=g.attributes.position,cols=[];
-  const top=new THREE.Color(studio?0x737992:0x5a3a9a),hor=new THREE.Color(studio?0x545365:0xffc08a),bot=new THREE.Color(studio?0x130c20:0x24183a);
+  const top=new THREE.Color(studio?0x737992:0x56788f),hor=new THREE.Color(studio?0x545365:0xc9ae90),bot=new THREE.Color(studio?0x130c20:0x303d48);
   for(let i=0;i<p.count;i++){const y=p.getY(i)/50,c=y>0?hor.clone().lerp(top,Math.pow(y,.5)):hor.clone().lerp(bot,Math.pow(-y,.35));cols.push(c.r,c.g,c.b)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
   es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
@@ -119,7 +157,8 @@ function makeEnv(studio=false){const es=new THREE.Scene(),g=new THREE.SphereGeom
     lb(-39,9,-14,34,6,0xe6eaff,2.2);
     lb(16,8,40,28,5,0xffffff,1.35);
   }else{
-  lb(0,45,5,46,16,0xffffff,4);lb(-38,16,22,22,9,0xffe2c0,3);lb(36,12,-24,16,8,0xbfd4ff,2.5);lb(10,8,44,30,6,0xffffff,1.5);
+  // PATY forged enamel: broad key, narrow copper strip, cool rim and long edge.
+  lb(0,45,5,44,18,0xfff9ef,3.85);lb(-38,16,22,30,6,0xffc892,3.35);lb(36,12,-24,27,6,0xc0e6ff,3.1);lb(10,8,44,36,3.5,0xf5fbff,1.85);
   }
   const pm=new THREE.PMREMGenerator(renderer),rt=pm.fromScene(es,.02);pm.dispose();
   es.children.forEach(o=>{o.geometry.dispose();o.material.dispose()});
@@ -418,7 +457,36 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     const m=new THREE.Mesh(mergeG(parts),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;if(list[0].userData.shell)m.userData.shell=1;
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
-const wheelVC=(rim,dark,cap,off,pc,hardware,shelby=false,brake)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():'')+(brake?brake.uuid:''),()=>vcMerge([
+// .108: profile-aware index-only fallback for tuned bot rims. The
+// handcrafted original meshes and their attributes are never changed.
+// Metadata records only the order of the already merged parts.
+const wheelPlan108=new WeakMap();
+function mergeWheel108(parts){
+ const result=mergeG(parts),plan=[];let start=0;
+ for(const [g] of parts){
+  const count=g.index?.count||g.attributes.position.count;
+  const n=g.type==='LatheGeometry'?g.parameters?.segments:0;
+  const rows=g.type==='LatheGeometry'?g.parameters?.points?.length:0;
+  const lathe=n>0&&rows>=2&&count===n*(rows-1)*6&&g.attributes.position.count===(n+1)*rows;
+  // Cylinder/circle parts here are the rim's tiny decorative bolt bodies/caps.
+  plan.push({start,count,n:lathe?n:0,rows:lathe?rows:0,micro:g.type==='CylinderGeometry'||g.type==='CircleGeometry'});
+  start+=count
+ }
+ if(start===result.attributes.position.count)wheelPlan108.set(result,plan);
+ return result
+}
+function mergeWheelColors108(parts){
+ const result=vcMerge(parts),plan=[];let start=0;
+ for(const [g] of parts){
+  const count=g.index?.count||g.attributes.position.count,sub=wheelPlan108.get(g);
+  if(sub)for(const r of sub)plan.push({...r,start:start+r.start});
+  else plan.push({start,count,n:0,rows:0,micro:false});
+  start+=count
+ }
+ if(start===result.attributes.position.count)wheelPlan108.set(result,plan);
+ return result
+}
+const wheelVC=(rim,dark,cap,off,pc,hardware,shelby=false,brake)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():'')+(brake?brake.uuid:''),()=>mergeWheelColors108([
   [rim,shelby?new THREE.Color(0xb7bdc7):(off?MAT.rimOff:MAT.rim).color],
   [dark,new THREE.Color(0x080a0e)],[hardware,new THREE.Color(shelby?0x424450:0x555962)],
   // Use a satin steel tone for the braking surface, independent of rim paint.
@@ -493,7 +561,7 @@ function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=
       blade(a,[[.206,0,k*.73,.64],[.41,0,k,.737],[.793,0,k*.69,.834],[.947,0,k*.86,.884]]);
     }
   }
-  return {rim:mergeG(paint),dark:mergeG(shadow),rotor:mergeG(metal),brake:mergeG(brake)};
+  return {rim:mergeWheel108(paint),dark:mergeWheel108(shadow),rotor:mergeWheel108(metal),brake:mergeWheel108(brake)};
 })}
 function wheelGeo(r,w,st,fit=st){return cg(`whl${r},${w},${st},${fit}`,()=>{const h=w/2,ri=rimRadius(r,fit);  // road wheels: bigger rims, lower-profile tyres like modern cars
   // Width-scaled shoulders avoid an inverted tread on narrow classic wheels.

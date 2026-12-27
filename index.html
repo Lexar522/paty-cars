@@ -1406,7 +1406,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.107',VER_D='27.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.108',VER_D='28.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -1718,9 +1718,47 @@ renderer.outputEncoding=THREE.sRGBEncoding;
 // hue-preserving soft shoulder: everything below .55 (linear) stays as it was, brighter light rolls off toward white instead of clipping flat
 // (ACES desaturated the cartoon colours; no tone mapping burned white floors and sand to a flat 255)
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{[^}]*\}/,
- `vec3 CustomToneMapping( vec3 color ){color*=toneMappingExposure;float m=max(color.r,max(color.g,color.b));if(m<=.55)return color;
-  float t=.55+.45*(1.-exp(-(m-.55)/.45));vec3 c=color*(t/m);return mix(c,vec3(t),smoothstep(1.2,3.5,m)*.5);}`);
+ `vec3 CustomToneMapping( vec3 color ){color*=toneMappingExposure;float m=max(color.r,max(color.g,color.b));if(m<=.48)return color;
+  float t=.48+.52*(1.-exp(-(m-.48)/.52));vec3 c=color*(t/m);return mix(c,vec3(t),smoothstep(1.35,4.,m)*.40);}`);
 renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1;
+// PATY Graphic Forge: sculpted ink-like edge falloff and deliberate two-stage
+// light response on solid PBR materials. Keep texture detail, real specular
+// reflections and emissive safety lights. No additional mesh or texture sample.
+(function graphicForge108(){
+ const anchor='gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+ const shade=`
+ #ifdef TONE_MAPPING
+ // Geometry normal is deliberately used for contours, not noisy normal maps.
+ float gfView=abs(dot(geometryNormal,normalize(vViewPosition)));
+ float gfRim=1.0-smoothstep(.12,.56,gfView);
+ vec3 gfDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
+ vec3 gfSpec=reflectedLight.directSpecular+reflectedLight.indirectSpecular;
+ vec3 gfLum=vec3(.2126,.7152,.0722);
+ float gfLevel=dot(gfDiffuse,gfLum)/max(.036,dot(diffuseColor.rgb,gfLum));
+ // Soft transitions between three art-directed tonal regions. Unlike pure
+ // cel shading, there are no hard quantization lines on wide/sunlit floors.
+ float gfLadder=.57*smoothstep(.18,.43,gfLevel)+.43*smoothstep(.68,1.03,gfLevel);
+ float gfChroma=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
+ float gfNeutral=1.-smoothstep(.055,.32,gfChroma);
+ vec3 gfTone=mix(vec3(.75,.91,1.115),vec3(1.10,1.025,.87),gfLadder);
+ vec3 gfLit=gfDiffuse*mix(.83,1.16,gfLadder)*mix(vec3(1.),gfTone,.69*gfNeutral)+gfSpec*1.12;
+ // A dark petrol-blue contour naturally forms on grazing silhouettes;
+ // headlights, markers, windows and glowing transparent FX remain unchanged.
+ float gfOpaque=smoothstep(.90,.99,diffuseColor.a);
+ float gfBlackout=smoothstep(.38,.83,toneMappingExposure);
+ float gfInk=gfRim*mix(.25,.43,1.-roughnessFactor)*gfOpaque;
+ gfLit=mix(gfLit,gfLit*vec3(.46,.60,.69),gfInk);
+ vec3 gfTarget=gfLit+totalEmissiveRadiance;
+ outgoingLight=mix(outgoingLight,gfTarget,gfOpaque*gfBlackout);
+ #endif
+ `;
+ for(const name of ['standard','physical']){
+  const shader=THREE.ShaderLib[name];if(shader?.fragmentShader.includes(anchor)&&!shader.fragmentShader.includes('PATY_GF108')){
+   shader.fragmentShader=shader.fragmentShader.replace(anchor,'// PATY_GF108\n'+shade+'\n'+anchor);
+  }
+ }
+})();
+
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 // Merge visibility of the two depth maps for a single key light. Three r128
 // sorts shadowed directional lights first, in scene order. Only the playroom
@@ -1793,7 +1831,7 @@ function localFlashStep79(dt){flashWant79*=Math.exp(-dt*5.6);flashL.intensity+=(
 
 // studio-like environment for reflections on paint, glass and chrome
 function makeEnv(studio=false){const es=new THREE.Scene(),g=new THREE.SphereGeometry(50,32,16),p=g.attributes.position,cols=[];
-  const top=new THREE.Color(studio?0x737992:0x5a3a9a),hor=new THREE.Color(studio?0x545365:0xffc08a),bot=new THREE.Color(studio?0x130c20:0x24183a);
+  const top=new THREE.Color(studio?0x737992:0x56788f),hor=new THREE.Color(studio?0x545365:0xc9ae90),bot=new THREE.Color(studio?0x130c20:0x303d48);
   for(let i=0;i<p.count;i++){const y=p.getY(i)/50,c=y>0?hor.clone().lerp(top,Math.pow(y,.5)):hor.clone().lerp(bot,Math.pow(-y,.35));cols.push(c.r,c.g,c.b)}
   g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
   es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
@@ -1805,7 +1843,8 @@ function makeEnv(studio=false){const es=new THREE.Scene(),g=new THREE.SphereGeom
     lb(-39,9,-14,34,6,0xe6eaff,2.2);
     lb(16,8,40,28,5,0xffffff,1.35);
   }else{
-  lb(0,45,5,46,16,0xffffff,4);lb(-38,16,22,22,9,0xffe2c0,3);lb(36,12,-24,16,8,0xbfd4ff,2.5);lb(10,8,44,30,6,0xffffff,1.5);
+  // PATY forged enamel: broad key, narrow copper strip, cool rim and long edge.
+  lb(0,45,5,44,18,0xfff9ef,3.85);lb(-38,16,22,30,6,0xffc892,3.35);lb(36,12,-24,27,6,0xc0e6ff,3.1);lb(10,8,44,36,3.5,0xf5fbff,1.85);
   }
   const pm=new THREE.PMREMGenerator(renderer),rt=pm.fromScene(es,.02);pm.dispose();
   es.children.forEach(o=>{o.geometry.dispose();o.material.dispose()});
@@ -2104,7 +2143,36 @@ function mergeStatic(g){const by=new Map();g.updateMatrix();
     const m=new THREE.Mesh(mergeG(parts),list[0].material);m.castShadow=list[0].castShadow;m.receiveShadow=list[0].receiveShadow;m.renderOrder=list[0].renderOrder;if(list[0].userData.shell)m.userData.shell=1;
     for(const o of list)g.remove(o);g.add(m)}}
 const M4=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
-const wheelVC=(rim,dark,cap,off,pc,hardware,shelby=false,brake)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():'')+(brake?brake.uuid:''),()=>vcMerge([
+// .108: profile-aware index-only fallback for tuned bot rims. The
+// handcrafted original meshes and their attributes are never changed.
+// Metadata records only the order of the already merged parts.
+const wheelPlan108=new WeakMap();
+function mergeWheel108(parts){
+ const result=mergeG(parts),plan=[];let start=0;
+ for(const [g] of parts){
+  const count=g.index?.count||g.attributes.position.count;
+  const n=g.type==='LatheGeometry'?g.parameters?.segments:0;
+  const rows=g.type==='LatheGeometry'?g.parameters?.points?.length:0;
+  const lathe=n>0&&rows>=2&&count===n*(rows-1)*6&&g.attributes.position.count===(n+1)*rows;
+  // Cylinder/circle parts here are the rim's tiny decorative bolt bodies/caps.
+  plan.push({start,count,n:lathe?n:0,rows:lathe?rows:0,micro:g.type==='CylinderGeometry'||g.type==='CircleGeometry'});
+  start+=count
+ }
+ if(start===result.attributes.position.count)wheelPlan108.set(result,plan);
+ return result
+}
+function mergeWheelColors108(parts){
+ const result=vcMerge(parts),plan=[];let start=0;
+ for(const [g] of parts){
+  const count=g.index?.count||g.attributes.position.count,sub=wheelPlan108.get(g);
+  if(sub)for(const r of sub)plan.push({...r,start:start+r.start});
+  else plan.push({start,count,n:0,rows:0,micro:false});
+  start+=count
+ }
+ if(start===result.attributes.position.count)wheelPlan108.set(result,plan);
+ return result
+}
+const wheelVC=(rim,dark,cap,off,pc,hardware,shelby=false,brake)=>cg('wvc'+Number(shelby)+rim.uuid+dark.uuid+(cap?cap.uuid:'')+(off?1:0)+(cap?pc.getHexString():'')+(brake?brake.uuid:''),()=>mergeWheelColors108([
   [rim,shelby?new THREE.Color(0xb7bdc7):(off?MAT.rimOff:MAT.rim).color],
   [dark,new THREE.Color(0x080a0e)],[hardware,new THREE.Color(shelby?0x424450:0x555962)],
   // Use a satin steel tone for the braking surface, independent of rim paint.
@@ -2179,7 +2247,7 @@ function rimGeo(r,w,style,fit){return cg('alloy4:'+r+':'+w+':'+style+':'+fit,()=
       blade(a,[[.206,0,k*.73,.64],[.41,0,k,.737],[.793,0,k*.69,.834],[.947,0,k*.86,.884]]);
     }
   }
-  return {rim:mergeG(paint),dark:mergeG(shadow),rotor:mergeG(metal),brake:mergeG(brake)};
+  return {rim:mergeWheel108(paint),dark:mergeWheel108(shadow),rotor:mergeWheel108(metal),brake:mergeWheel108(brake)};
 })}
 function wheelGeo(r,w,st,fit=st){return cg(`whl${r},${w},${st},${fit}`,()=>{const h=w/2,ri=rimRadius(r,fit);  // road wheels: bigger rims, lower-profile tyres like modern cars
   // Width-scaled shoulders avoid an inverted tread on narrow classic wheels.
@@ -3730,8 +3798,8 @@ function roadLight(v){
 function buildCar(id,color){
 
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);
-  const paint=rimify(HI()?new THREE.MeshPhysicalMaterial({color,roughness:.38,metalness:.20,clearcoat:.52,clearcoatRoughness:.24,envMapIntensity:.72})
-    :new THREE.MeshStandardMaterial({color,roughness:.3,metalness:.21,envMapIntensity:.7}),.095);
+  const paint=rimify(HI()?new THREE.MeshPhysicalMaterial({color,roughness:.31,metalness:.18,clearcoat:.70,clearcoatRoughness:.17,envMapIntensity:.80})
+    :new THREE.MeshStandardMaterial({color,roughness:.28,metalness:.19,envMapIntensity:.76}),.095);
   const P=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;body.add(o);return o};
   const wheels=[];
   const wst=id==='e55'?'amg':id==='w210'?'classic':id==='bolt'?'carrera':['bug','monster','dozer','magnet'].includes(id)?'off':['spring','van','rod'].includes(id)?'steel':['hatch','cube'].includes(id)?'mesh':id==='storm'?'shelby':'std';
@@ -5459,6 +5527,61 @@ const LIGHTS={moon:[0x9aa4c0,0x262630,.32,0xffffff,1.4],crater:[0xffc8a0,0xff5a2
 // split toning per location: [shadow tint, highlight tint]
 const GRADE={menu:[[.01,-.01,.04],[.03,.01,-.01]],moon:[[-.01,0,.04],[.02,.02,.01]],crater:[[.03,-.015,.02],[.04,.012,-.03]],beach:[[-.02,.01,.035],[.03,.02,-.02]],city:[[.01,-.02,.06],[.035,0,.02]],
   bridge:[[-.016,.005,.024],[.044,.023,-.01]],pinball:[[.03,-.02,.07],[.02,0,.03]],toys:[[.008,0,.012],[.020,.012,-.008]],parking:[[-.01,0,.04],[.02,.02,0]],office:[[-.02,0,.06],[.03,.015,-.01]],lab:[[-.02,.03,.01],[.0,.035,-.02]],kitchen:[[.02,0,.02],[.04,.02,-.02]],garage:[[-.01,0,.04],[.03,.02,-.01]],market:[[-.01,0,.03],[.03,.02,-.01]],build:[[.0,0,.035],[.04,.02,-.02]],farm:[[-.012,.003,.022],[.024,.012,-.018]],mill:[[-.018,.006,.028],[.024,.013,-.012]],vine:[[-.008,.003,.022],[.026,.012,-.022]],soccer:[[-.015,.01,.035],[.03,.02,-.01]],bomb:[[.03,-.02,.02],[.04,0,-.02]]};
+// PATY Signature: forged enamel against weathered diorama materials,
+ // copper key + blue-slate bounce. Map families keep their own visual identity.
+const STYLE108={
+ menu:[0xc4d8ec,0x697381,0xffe4c4,.08,.08,.025,1.02,0.04,.16],
+ parking:[0xb6d5f1,0x536e82,0xffe2bf,.30,.32,.11,1.03,.10,.27],
+ office:[0xc0d9eb,0x566879,0xffe2c7,.27,.25,.13,1.03,.10,.25],
+ lab:[0xc3e6e5,0x496b66,0xe3ffdc,.15,.25,.12,1.08,.08,.23],
+ garage:[0xc2d7ed,0x666d79,0xffddbc,.30,.28,.13,1.05,.10,.25],
+ market:[0xc7d9e8,0x707078,0xffe8cd,.25,.20,.12,1.04,.08,.22],
+ build:[0xbdd5e8,0x7d7770,0xffc99b,.24,.25,.17,1.03,.11,.25],
+ ztown:[0xb8d0d6,0x596c73,0xffd1ac,.28,.32,.17,1.06,.08,.24],
+ zyard:[0xb8cad0,0x716b64,0xffc99a,.26,.27,.17,1.06,.07,.24],
+ bridge:[0xb3d1e5,0x74767e,0xffc39a,.28,.24,.10,1.025,.07,.24],
+ farm:[0xbcd8ed,0x8c785f,0xffce9e,.20,.18,.10,1.035,.07,.24],
+ mill:[0xb8d5e8,0x827264,0xffd0a4,.20,.20,.10,1.035,.075,.24],
+ vine:[0xc1d4df,0x917563,0xffc895,.18,.19,.10,1.035,.075,.24],
+ toys:[0xe6d9cd,0x8a706b,0xffca9b,.16,.17,.08,1.01,.08,.20],
+ kitchen:[0xe6e1d6,0x8b7c77,0xffd5a5,.20,.15,.14,1.04,.08,.20],
+ beach:[0xb7e3ed,0xb49b88,0xffdda0,.22,.21,.10,1.025,.08,.20],
+ city:[0xb7cceb,0x576a89,0xffc49a,.30,.26,.12,1.055,.08,.26],
+ pinball:[0xc0d8ff,0x4e476f,0xffd8bf,.16,.11,.08,1.07,.06,.24],
+ grave:[0xaec8e3,0x606f83,0xd1e4ff,.19,.17,.05,1.04,.045,.24],
+ crater:[0xffc6a9,0x705065,0xffcb95,.13,.23,.09,1.04,.06,.24],
+ moon:[0xa8c6e7,0x3c465e,0xeaf0ff,.12,.17,.08,1.02,.08,.25],
+ soccer:[0xcddef1,0x687d80,0xffe0b0,.18,.16,.10,1.02,.056,.17],
+ bomb:[0xd0c2cf,0x63586e,0xffbc92,.20,.18,.10,1.04,.05,.22]
+};
+const style108Sky=new THREE.Color(),style108Ground=new THREE.Color(),style108Key=new THREE.Color();
+function signatureGrade108(key){
+ const p=STYLE108[key]||STYLE108.menu;
+ // Last style step is after room/farm special light setup. Keep the shadow
+ // projection and all existing lights, including zero-radiance baked sun.
+ if(key!=='menu'){
+  hemi.color.lerp(style108Sky.setHex(p[0]),Math.min(.62,p[3]*1.65));
+  hemi.groundColor.lerp(style108Ground.setHex(p[1]),Math.min(.60,p[4]*1.55));
+  const keyMix=Math.min(.48,p[5]*2.65);
+  sun.color.lerp(style108Key.setHex(p[2]),keyMix);
+  if(sunS.intensity>0)sunS.color.lerp(style108Key,keyMix);
+  // Maintain the fill on dark and indoor arenas; outdoor dioramas gain a
+  // stronger key-to-fill ratio, without adding lights.
+  const day=['toys','farm','mill','vine','beach','bridge','build','soccer','kitchen'].includes(key);
+  if(day)hemi.intensity*=.91;
+  const energy=p[6]*(day?1.045:1.02);
+  sun.intensity*=energy;sunS.intensity*=energy;
+ }
+ if(typeof FX!=='undefined'&&FX){
+  const u=FX.comp.uniforms;
+  u.con.value=Math.min(.42,u.con.value+p[7]*1.58);
+  // Cool shadows, honeyed highlights; night/moon preserve cooler highlights.
+  const cold=['moon','grave','lab'].includes(key);
+  u.tSh.value.lerp(new THREE.Vector3(-.060,.033,.078),.55);
+  u.tHi.value.lerp(new THREE.Vector3(cold?.012:.078,cold?.026:.033,cold?.045:-.042),.58);
+  u.signature108.value.set(key==='menu'?0:1,p[8],cold?.72:1);
+ }
+}
 // the PMREM environment works as a strong ambient on matte decor: keep it for glossy things, cut it on rough surfaces
 // and keep albedo under real-world white (~.8): pure-white paint, tiles and counters only showed as flat burnt patches
 const WHITE=.8,capC=c=>{const m=Math.max(c.r,c.g,c.b);if(m>WHITE)c.multiplyScalar(WHITE/m)};
@@ -5708,7 +5831,7 @@ function weatherMaterial(m,key){
  // One material may be shared by multiple map groups. Bind the active
  // profile as a shared uniform (no proliferation of clones or programs).
  const amount=m.roughness<.4?.4:1;
- const road=m.userData.roadPBR101||0,lod=terrainLod102.supported&&!road;out.customProgramCacheKey=()=> (road?'arenaMineral2-asphalt101':'arenaMineral2')+(lod?'-terrainLOD102':'')+'-profile106';
+ const road=m.userData.roadPBR101||0,lod=terrainLod102.supported&&!road;out.customProgramCacheKey=()=> (road?'arenaMineral2-asphalt101':'arenaMineral2')+(lod?'-terrainLOD102':'')+'-profile106-signature108';
  out.onBeforeCompile=s=>{
   s.uniforms.grainAtlas={value:mineralTile()};
   s.uniforms.terrainK=terrain106.params;
@@ -5724,7 +5847,13 @@ function weatherMaterial(m,key){
     float grit=dot(vec4(bed.rg*terrainResponse106.x,grain.rg*terrainResponse106.y),vec4(.54,.44,.28,.84));
     float luma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
     float pasture=terrainK.y*smoothstep(.01,.14,diffuseColor.g-diffuseColor.r);
-    vec3 surface=mix(vec3(luma),diffuseColor.rgb,.80);
+    float chroma108=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
+    float chromaKeep108=smoothstep(.035,.31,chroma108);
+    vec3 surface=mix(vec3(luma),diffuseColor.rgb,mix(.68,.92,chromaKeep108));
+    // Patina in the existing macro grain: cool mineral pores, warm raised dust.
+    // It scales with rough/grain response, not an added texture or overlay.
+    vec3 patina108=mix(vec3(.81,1.02,1.15),vec3(1.13,1.025,.85),smoothstep(-.28,.32,bed.r+.23*grain.g));
+    surface=mix(surface,surface*patina108,(1.-chromaKeep108)*strength106*.38);
     surface=mix(surface,luma*mix(vec3(.64,1.03,.39),vec3(1.13,1.01,.57),smoothstep(-.32,.42,bed.r+.23*grain.g)),pasture*.72);
     float dune=sin(21.*patchUV.y+3.*patchUV.x+11.*bed.r+grain.r)*.058*terrainK.z;
     diffuseColor.rgb=max(vec3(.0),surface*(.96+strength106*(grit+dune))*(1.-.16*pasture));
@@ -5884,6 +6013,7 @@ function setArena(m,map){terrainLod102.blend.value=0;setTerrain106(m==='derby'?m
     henShadowFocus94(0,0,0);
     henGrade94(map)
   }
+  signatureGrade108(m==='derby'?map:m||'menu');
   mapTextureBudget102.visit(m==='derby'?mapGroups[map]:m==='bomb'?bombArena:m==='soccer'?field:null);document.body.className=m==='derby'?'map-'+map:(m||'');bakeShadows();scene.fog=m?new THREE.Fog(m==='derby'?FOGS[map]:FOG[m],85,190):null;clearSkids()}
 // ---- skid marks: a ring buffer of dark quads on the ground
 const SKN=700,skidIM=new THREE.InstancedMesh(new THREE.PlaneGeometry(.22,1).rotateX(-Math.PI/2),
@@ -6160,7 +6290,7 @@ function stepParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=
 const GH=44;
 const MAPS={grave:{n:'Кладовище',em:'🪦',shrink:'☠ Туман наступає! Рухайся до центру'},crater:{n:'Кратер',em:'🌋',shrink:'Арена звужується!'},beach:{n:'Пляж',em:'🏝️',shrink:'Приплив! Острів меншає'},
   city:{n:'Дах міста',em:'🏙️',shrink:'Дах обвалюється!'},ztown:{n:'Мертве місто',em:'🏚️',shrink:''},bridge:{n:'Зламаний міст',em:'🌉',shrink:'Міст руйнується!'},
-  pinball:{n:'Пінбол',em:'🎯',shrink:'Діра розширюється!'},toys:{n:'Дитяча кімната',em:'🧸',shrink:'Стіл звужується! Стережись краю'},
+  pinball:{n:'Пінбол',em:'🎯',shrink:'Діра розширюється!'},toys:{n:'Дитяча кімната',em:'🧸',shrink:'Безпечна зона звужується!'},
   parking:{n:'Паркінг',em:'🅿️',shrink:''},office:{n:'Офіс',em:'🏢',shrink:''},lab:{n:'Лабораторія',em:'🧪',shrink:''},kitchen:{n:'Кухня',em:'🍳',shrink:''},garage:{n:'Автосервіс',em:'🔧',shrink:''},market:{n:'Супермаркет',em:'🛒',shrink:''},build:{n:'Будмайданчик',em:'🏗️',shrink:''},moon:{n:'Місяць',em:'🌙',shrink:'Метеорити кришать краї плато!'},
   farm:{n:'Ферма',em:'🐔',shrink:'',hens:1},mill:{n:'Млин біля річки',em:'🌾',shrink:'',hens:1},vine:{n:'Виноградник',em:'🍇',shrink:'',hens:1}};
 const MAPKEYS=Object.keys(MAPS).filter(k=>!MAPS[k].hens);   // hens-only farms are not derby arenas
@@ -6234,6 +6364,18 @@ const FEAT={
 // The source layout is never mutated. Expand anchors, not the toys, ramps,
  // car hulls or train wagons. Choose the same layout on both online peers.
 const TOY_FEATURES_BASE=FEAT.toys;
+// Printed street centres and half widths in the original 48 x 38 mat units.
+// The same layout drives road paint and the host's initial loose-prop clearance.
+// Side streets run BETWEEN the rocket stacks and the village, not under houses.
+const TOY_PRINT_ROADS108=[
+ [-23.0,0,23.0,0,2.52],[0,-18.0,0,18.0,2.52],
+ [-11.5,-13.7,-11.5,13.7,1.52],[11.5,-13.7,11.5,13.7,1.52]
+];
+function toyPrintRoad108(x,z,r=0,k=1){
+ const s=toyScale73*k;
+ return TOY_PRINT_ROADS108.some(([a,b,c,d,hw])=>laneDistance(x,z,a*s,b*s,c*s,d*s)<hw*s+r)
+   ||laneDistance(x,z,18*s,-3.4*s,18*s,0)<.875*s+r;
+}
 function toyFeatures73(scale,bridge90=true){
  const b=TOY_FEATURES_BASE,move=rows=>rows.map(([x,z,...rest])=>[x*scale,z*scale,...rest]);
  const ramps=move(b.ramps),obst=move(b.obst);
@@ -6682,7 +6824,14 @@ const CITYS=20/17,cityTop=new THREE.Group();cityTop.scale.set(CITYS,1,CITYS);
    x.strokeStyle='rgba(25,25,30,.55)';x.lineWidth=3;for(let i=1;i<8;i++){x.beginPath();x.moveTo(i*128+rnd(-2,2),0);for(let k=1;k<=16;k++)x.lineTo(i*128+rnd(-2,2),k*64);x.stroke();x.beginPath();x.moveTo(0,i*128);for(let k=1;k<=16;k++)x.lineTo(k*64,i*128+rnd(-2,2));x.stroke()}
    x.strokeStyle='rgba(20,20,25,.4)';x.lineWidth=4;for(let i=0;i<10;i++){let px=Math.random()*1024,py=Math.random()*1024;x.beginPath();x.moveTo(px,py);for(let j=0;j<8;j++){px+=rnd(-30,30);py+=rnd(-30,30);x.lineTo(px,py)}x.stroke()}
    for(const [dx,dy] of [[300,300],[724,724],[300,724],[724,300]]){x.fillStyle='#2a2c33';x.beginPath();x.arc(dx,dy,16,0,7);x.fill();x.strokeStyle='#8a8f9c';x.lineWidth=2;for(let k=-2;k<=2;k++){x.beginPath();x.moveTo(dx-12,dy+k*5);x.lineTo(dx+12,dy+k*5);x.stroke()}}
-   x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=5;for(const sy of [0,1])for(let i=0;i<9;i++){const xx=150+i*80,y0=sy?780:60;x.beginPath();x.moveTo(xx,y0);x.lineTo(xx,y0+180);x.stroke()}
+   // Roof access is a helipad/service deck. Mark the real equipment
+   // footprints instead of imaginary parking bays underneath the jump ramps.
+   const u=a=>(a+20)*1024/40;
+   for(const [a,b,r,kind] of FEAT.city.obst){
+     const d=(r+.46)*1024/40,px=u(a),py=u(b);
+     x.fillStyle=kind==='pl'?'#747769':'#77777a';x.fillRect(px-d,py-d,d*2,d*2);
+     x.strokeStyle='#e7c86d';x.lineWidth=3.0;x.setLineDash([12,7]);x.strokeRect(px-d,py-d,d*2,d*2);x.setLineDash([]);
+   }
    x.fillStyle='#7d786f';x.fillRect(0,0,1024,60);x.fillRect(0,964,1024,60);x.fillRect(0,0,60,1024);x.fillRect(964,0,60,1024);for(let i=0;i<9000;i++){const px=Math.random()*1024,py=Math.random()*1024;if(px>60&&px<964&&py>60&&py<964)continue;x.fillStyle=`rgba(${Math.random()<.5?'30,28,26':'200,195,185'},.5)`;x.fillRect(px,py,3,3)}
    for(const [cx,cy,sx,sy] of [[60,60,1,1],[964,60,-1,1],[60,964,1,-1],[964,964,-1,-1]]){x.save();x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+sx*150,cy);x.lineTo(cx,cy+sy*150);x.closePath();x.clip();for(let k=-8;k<12;k++){x.fillStyle=k%2?'rgba(255,210,63,.55)':'rgba(20,20,20,.5)';x.beginPath();x.moveTo(cx+sx*k*22,cy);x.lineTo(cx+sx*(k*22+22),cy);x.lineTo(cx,cy+sy*(k*22+22));x.lineTo(cx,cy+sy*k*22);x.fill()}x.restore()}
    x.strokeStyle='#ffd23f';x.lineWidth=14;x.strokeRect(14,14,996,996);x.setLineDash([30,22]);x.lineWidth=6;x.strokeRect(46,46,932,932);x.setLineDash([]);
@@ -7494,25 +7643,71 @@ function toyTableVisual73(k){
  const mat=canvasTex(1024,800,(x)=>{x.fillStyle='#8cae73';x.fillRect(0,0,1024,800);texNoise(x,1024,800,9000,.05);
    // river and pond
    x.fillStyle='#79adc5';x.beginPath();x.moveTo(0,620);x.bezierCurveTo(200,560,300,720,520,680);x.bezierCurveTo(700,650,800,760,1024,700);x.lineTo(1024,760);x.bezierCurveTo(800,800,700,700,520,730);x.bezierCurveTo(300,770,200,610,0,680);x.fill();
-   // roads
-   x.fillStyle='#626566';const road=(x0,y0,w,h)=>x.fillRect(x0,y0,w,h);road(0,330,1024,90);road(470,0,90,800);road(120,90,90,330);road(820,380,90,420);
-   x.strokeStyle='#ffffff';x.lineWidth=5;x.setLineDash([26,20]);x.beginPath();x.moveTo(0,375);x.lineTo(1024,375);x.moveTo(515,0);x.lineTo(515,800);x.moveTo(165,90);x.lineTo(165,330);x.moveTo(865,420);x.lineTo(865,800);x.stroke();x.setLineDash([]);
-   x.fillStyle='#fff';for(let i=0;i<6;i++){x.fillRect(420+i*0,340+i*13,40,7);x.fillRect(570,340+i*13,40,7)}
-   // houses, park, parking, trees
-   const house=(hx,hy,c,r)=>{x.fillStyle=c;x.fillRect(hx,hy,70,60);x.fillStyle=r;x.beginPath();x.moveTo(hx-8,hy);x.lineTo(hx+35,hy-34);x.lineTo(hx+78,hy);x.fill();x.fillStyle='#fff8d0';x.fillRect(hx+10,hy+14,16,16);x.fillRect(hx+44,hy+14,16,16);x.fillStyle='#8a5a30';x.fillRect(hx+28,hy+34,14,26)};
-   house(250,160,'#ffd23f','#ff3b5c');house(650,120,'#a0e0ff','#ff8a3d');house(760,180,'#fff','#b36bff');house(300,470,'#ffccaa','#ff3b5c');
-   for(let i=0;i<26;i++){const tx=Math.random()*1024,ty=Math.random()*800;if((ty>320&&ty<430)||(tx>460&&tx<570))continue;x.fillStyle='#3f9a4a';x.beginPath();x.arc(tx,ty,16,0,7);x.fill();x.fillStyle='#57b85e';x.beginPath();x.arc(tx-4,ty-4,9,0,7);x.fill()}
-   x.fillStyle='#e8e0c8';x.fillRect(880,40,120,120);x.strokeStyle='#fff';x.lineWidth=4;for(let i=0;i<4;i++){x.beginPath();x.moveTo(890+i*30,50);x.lineTo(890+i*30,100);x.stroke()}
-   x.fillStyle='#ff3b5c';x.font='bold 40px sans-serif';x.fillText('P',925,145);
-   // Crossroads, railway crossings and checkerboard start lines.
-   x.setLineDash([]);x.fillStyle='#565e63';road(0,346,1024,108);road(458,0,108,800);
-   for(const s of [-1,1]){
-     x.fillStyle='#ffcb48';road(0,398+s*49,1024,4);road(510+s*49,0,4,800);
-     for(let i=0;i<8;i++)for(let j=0;j<2;j++){
-       x.fillStyle=(i+j)%2?'#fff5dc':'#192439';
-       road(512+s*(316+11*j)-5,356+11*i,11,11);road(468+11*i,400+s*(222+11*j)-5,11,11);
+   // Authored streets, plots, driveways and park greenery share exact
+   // coordinates with FEAT.toys. Canvas top maps to world -Z.
+   const U=u=>(u+24)*1024/48,V=v=>(v+19)*800/38,SU=1024/48,SV=800/38;
+   const boxInk=(a,b,c,d,col)=>{x.fillStyle=col;x.fillRect(U(a),V(b),(c-a)*SU,(d-b)*SV)};
+   const strip=(a,b,c,d,w,col,dash=[])=>{
+     x.save();x.translate(U(0),V(0));x.scale(SU,SV);x.strokeStyle=col;
+     x.lineWidth=w;x.lineCap='butt';x.lineJoin='round';x.setLineDash(dash);
+     x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke();x.restore();
+   };
+   // A grass/brick plot belongs to each real 3-D property, not an unrelated
+   // second cartoon house. The front path turns toward the nearest street.
+   const lots=TOY_FEATURES_BASE.obst.filter(o=>['cottage','castle','station','shop'].includes(o[3]));
+   for(const [a,b,r,kind] of lots){
+     const pad=r+.15,sg=Math.sign(a),sz=Math.sign(b),front=b-sz*pad,near=Math.abs(a)>10?sg*11.5:0;
+     boxInk(a-pad,b-pad,a+pad,b+pad,'#d7cdb5');
+     boxInk(a-pad+.16,b-pad+.16,a+pad-.16,b+pad-.16,kind==='station'||kind==='shop'?'#bab9af':'#a6b27c');
+     strip(a,front,a,front-sz*.56,.53,'#e1d4b5');
+     strip(a,front-sz*.56,near,front-sz*.56,.53,'#e1d4b5');
+   }
+   // The pine print sits under its physical tree, and soft grass patterns
+   // remain only in the open lawn (never under roads, ramps or house pads).
+   const R=surfaceSeed('toy108:plots');
+   const blocked=(a,b,pad=.64)=>TOY_PRINT_ROADS108.some(([ax,az,bx,bz,hw])=>laneDistance(a,b,ax,az,bx,bz)<hw+pad)
+      ||TOY_FEATURES_BASE.obst.some(([ox,oz,r])=>Math.hypot(a-ox,b-oz)<r+pad+.28);
+   for(const [a,b,r,kind] of TOY_FEATURES_BASE.obst){
+     if(kind==='pine'){
+       x.fillStyle='#648953';x.beginPath();x.ellipse(U(a),V(b),r*SU*1.14,r*SV*1.14,0,0,Math.PI*2);x.fill();
      }
-     x.fillStyle='#fff5dc';for(let i=0;i<6;i++){road(512+s*(103+33*i),398,17,4);road(510,400+s*(79+23*i),4,13)}
+   }
+   for(let i=0;i<35;i++){
+     const a=R()*44-22,b=R()*34-17;if(blocked(a,b,.8)||b>10.2&&b<16.9)continue;
+     x.fillStyle='#6b9b59';x.beginPath();x.ellipse(U(a),V(b),.65*SU,.65*SV,0,0,Math.PI*2);x.fill();
+     x.fillStyle='#87b475';x.beginPath();x.ellipse(U(a-.12),V(b-.10),.28*SU,.28*SV,0,0,Math.PI*2);x.fill();
+   }
+   // Parking lot needs a driveway, clear stalls and a pedestrian link.
+   // The northeast plot is free of a house/portal and is joined by a short
+   // printed entrance to the main street. Keep its asphalt separate from grass.
+   const pa=18.0,pb=-5.0;
+   boxInk(pa-2.7,pb-1.6,pa+2.7,pb+1.6,'#a4a4a0');
+   strip(pa,pb+1.6,pa,0,1.75,'#626568');
+   for(let i=-2;i<=2;i++)strip(pa+i*.9,pb-1.48,pa+i*.9,pb-.41,.065,'#f4eedc');
+   x.fillStyle='#f8efd9';x.font='bold 22px Arial';x.textAlign='center';x.fillText('P',U(pa),V(pb+.78));x.textAlign='start';
+   // Single road network: shoulders first, then road surfaces. Draw no
+   // dividing stripe through intersections or village lots.
+   for(const [a,b,c,d,hw] of TOY_PRINT_ROADS108)strip(a,b,c,d,hw*2+.23,'#d6b774');
+   for(const [a,b,c,d,hw] of TOY_PRINT_ROADS108)strip(a,b,c,d,hw*2,'#565d63');
+   const paintLane=(a,b,c,d,hw)=>{
+     const h=b===d,L=Math.hypot(c-a,d-b),u=(c-a)/L,v=(d-b)/L;
+     // Keep centre/edge paint out of crosswalk intersections.
+     let t=.35;
+     while(t<L-.35){
+       const A=a+t*u,B=b+t*v,T=Math.min(L-.35,t+.88),C=a+T*u,D=b+T*v,mid=(t+T)/2,X=a+mid*u,Z=b+mid*v;
+       const cross=TOY_PRINT_ROADS108.some(([ax,az,bx,bz,w])=>(az===bz)!==h&&laneDistance(X,Z,ax,az,bx,bz)<w+.85);
+       if(!cross){
+         strip(A,B,C,D,.075,'#fff3d3');
+         for(const s of [-1,1])strip(A-v*s*(hw-.12),B+u*s*(hw-.12),C-v*s*(hw-.12),D+u*s*(hw-.12),.065,'#e7bf60');
+       }
+       t+=1.72;
+     }
+   };
+   for(const q of TOY_PRINT_ROADS108)paintLane(...q);
+   // Zebra crossings immediately before the main / side junctions.
+   for(const a of [-11.5,0,11.5])for(const s of [-1,1])for(let i=-2;i<=2;i++){
+      const hw=a===0?2.16:1.26;
+      boxInk(a+i*hw/2.5-.105,s*3.1-.29,a+i*hw/2.5+.105,s*3.1+.29,'#fff2dc');
    }
    x.strokeStyle='#ffd23f';x.lineWidth=14;x.strokeRect(7,7,1010,786);x.strokeStyle='#ff3b5c';x.lineWidth=5;x.setLineDash([18,14]);x.strokeRect(22,22,980,756);x.setLineDash([]);toyWeave72(x,1024,800)});
  const wood=(c1,c2,n)=>canvasTex(512,512,(x)=>{for(let i=0;i<n;i++){x.fillStyle=i%2?c1:c2;x.fillRect(0,i*512/n,512,512/n);x.fillStyle='rgba(0,0,0,.12)';x.fillRect(0,i*512/n,512,2);
@@ -8044,6 +8239,7 @@ function parkEdge(x,z,noGap){let e=Math.min(PKX-Math.abs(x),PKZ-Math.abs(z));
   if(PKS.B===2)e=Math.min(e,x-PKCUT);else if(!noGap)e=Math.min(e,Math.max(Math.abs(x-PKH.x)-PKH.hw,Math.abs(z)-PKH.hd));
   if(PKS.A===2)e=Math.min(e,Math.max(PKCUT-x,z+PKAISLE));if(PKS.C===2)e=Math.min(e,Math.max(PKCUT-x,PKAISLE-z));
   if(PKS.lift)e=Math.min(e,Math.max(Math.abs(x-PKL.x)-PKL.hw,Math.abs(z)-PKL.hd));return e}
+const pkBayClear108=(x,z)=>Math.abs(Math.abs(z)-PKCOLZ)>2.9||!PKCOL.some(c=>Math.abs(c-x)<.05);
 const PKFLOOR=()=>cg('pkFloor',()=>{const tex=canvasTex(PKX*64,PKZ*64,(x,w,h)=>{const P=v=>(v+PKX)*32,Q=v=>(v+PKZ)*32;
   x.fillStyle='#868780';x.fillRect(0,0,w,h);blotch(x,w,h,90,['rgba(0,0,0,.1)','rgba(255,250,240,.06)','rgba(60,50,40,.08)'],20,140);texNoise(x,w,h,110000,.09);
   // power-trowel swirls of the polished slab
@@ -8055,11 +8251,21 @@ const PKFLOOR=()=>cg('pkFloor',()=>{const tex=canvasTex(PKX*64,PKZ*64,(x,w,h)=>{
   x.strokeStyle='rgba(20,20,22,.3)';x.lineWidth=7;for(let i=0;i<22;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,40+Math.random()*120,a,a+.9);x.stroke()}
   // painted bays: accessible (blue) and electric charging (green)
   const bay=(bx,z0,z1,col,ic)=>{x.fillStyle=col;x.fillRect(P(bx-1.25),Q(Math.min(z0,z1)),80,Math.abs(z1-z0)*32);x.fillStyle='rgba(255,255,255,.85)';x.font='bold 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(ic,P(bx),Q((z0+z1)/2))};
-  bay(12.25,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(9.75,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(-6.25,12.8,17.6,'rgba(40,170,90,.7)','⚡');bay(-3.75,12.8,17.6,'rgba(40,170,90,.7)','⚡');
+  bay(4.75,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(9.75,-5.1,-9.8,'rgba(40,110,210,.75)','♿');bay(-6.25,12.8,17.6,'rgba(40,170,90,.7)','⚡');bay(-3.75,12.8,17.6,'rgba(40,170,90,.7)','⚡');
   // zone colour strips at the edge of each row, parking bays, numbers
   x.fillStyle='rgba(220,60,60,.55)';x.fillRect(P(PKCUT),Q(-PKZ),P(PKX)-P(PKCUT),10);x.fillStyle='rgba(60,190,90,.55)';x.fillRect(P(PKCUT),Q(PKZ)-10,P(PKX)-P(PKCUT),10);
   x.strokeStyle='#eeeeea';x.lineWidth=4;x.fillStyle='#eeeeea';x.font='bold 24px Arial';x.textAlign='center';x.textBaseline='middle';let n=1;
-  for(const s of [-1,1])for(const [z0,z1] of PKVISROWS){for(const bx of PKBAYS){x.beginPath();x.moveTo(P(bx-1.25),Q(s*z0));x.lineTo(P(bx-1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z0));x.stroke();
+  for(const s of [-1,1])for(const [z0,z1] of PKVISROWS){for(const bx of PKBAYS){
+    if(!pkBayClear108(bx,s*(z0+z1)/2)){
+      // Service pocket around the concrete column. This is intentionally
+      // not a parking place; the existing collision/column stays unchanged.
+      const ax=P(bx-1.16),az=Q(Math.min(s*z0,s*z1)),ww=2.32*32,hh=(z1-z0)*32;
+      x.save();x.beginPath();x.rect(ax,az,ww,hh);x.clip();
+      x.fillStyle='rgba(56,58,56,.37)';x.fillRect(ax,az,ww,hh);
+      x.strokeStyle='rgba(242,192,60,.72)';x.lineWidth=5;
+      for(let j=-hh;j<ww;j+=20){x.beginPath();x.moveTo(ax+j,az+hh);x.lineTo(ax+j+hh,az);x.stroke()}
+      x.restore();continue
+    }x.beginPath();x.moveTo(P(bx-1.25),Q(s*z0));x.lineTo(P(bx-1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z1));x.lineTo(P(bx+1.25),Q(s*z0));x.stroke();
     x.fillStyle='rgba(238,238,234,.7)';x.fillText((s<0?'A':'C')+(n++%40+1),P(bx),Q(s*(z0<6?z0+.8:z1-.7)))}}
   // Wide main boulevard, two clear parallel bypasses and the central perpendicular cross aisle.
   x.setLineDash([40,30]);x.strokeStyle='#f2d22e';x.lineWidth=5;
@@ -8209,7 +8415,7 @@ function parkStart(S){const root=S.root;PKS.B=PKS.A=PKS.C=0;PKS.lift=0;
     S.obst.push({x:PKSTAIR[0]+1.95,z:PKSTAIR[1]+1.05,r:.45,g:new THREE.Group(),on:true})}
   // wheel stops at the head of every bay (one merged mesh per row zone, they fall with the floor) and two speed bumps on the drive
   {const wsM=cg('pkWS',()=>std(0xd8d4ca,{roughness:.8})),wsY=cg('pkWSY',()=>std(0xe8c21e,{roughness:.6}));
-    for(const [k,s] of [['A',-1],['C',1]]){const P1=[],P2=[];for(const bx of PKBAYS)for(const zh of PKROWS.map(q=>q[1]-.55)){
+    for(const [k,s] of [['A',-1],['C',1]]){const P1=[],P2=[];for(const bx of PKBAYS)for(const row of PKROWS){if(!pkBayClear108(bx,s*(row[0]+row[1])/2))continue;const zh=row[1]-.55;
         P1.push([new THREE.BoxGeometry(1.5,.13,.24),new THREE.Matrix4().makeTranslation(bx,.065,s*zh)]);for(const sx of [-.5,.5])P2.push([new THREE.BoxGeometry(.22,.135,.245),new THREE.Matrix4().makeTranslation(bx+sx,.066,s*zh)])}
       const a=new THREE.Mesh(mergeG(P1),wsM),b=new THREE.Mesh(mergeG(P2),wsY);a.receiveShadow=b.receiveShadow=true;Z[k].add(a,b)}
     const bm=cg('pkBump',()=>new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(16,256,(x)=>{for(let i=0;i<8;i++){x.fillStyle=i%2?'#161616':'#f0c419';x.fillRect(0,i*32,16,32)}})}));
@@ -11371,6 +11577,7 @@ function mapStart(map,mode){
   // identities separate from static arena animations so repeated matches do
   // not retain detached scenes or execute invisible effects indefinitely.
   S.matchAnimations=mapAnim.slice(anim0);
+  if(map==='toys'&&G.toyZone108)toyZoneBuild108(S);
   return S}
 function mapClear(){if(!MP)return;
   if(MP.matchAnimations?.length){const owned=new Set(MP.matchAnimations);
@@ -11383,6 +11590,64 @@ const mpos=(o,k)=>MP.f.sc?[o.bx*k,o.bz*k]:[o.bx,o.bz];
 // Use the replicated table radius as the clock. Pausing, spectating or
 // joining late then gives the same poses without extra network messages.
 let TOY_MIN=.4/toyScale73,TOY_RATE=.21*(1-TOY_MIN)/.6;
+// Safe zone uses a separate scalar, never the physical table/track/deck k.
+// One mesh, no dynamic geometry updates, no post-process or fullscreen mask.
+function toyZoneBuild108(S){
+ const pos=[],rgb=[],dark=new THREE.Color(0x291e23),amber=new THREE.Color(0xff5634),light=new THREE.Color(0xffda73);
+ const quad=(x0,z0,x1,z1,y,c)=>{pos.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0);for(let i=0;i<6;i++)rgb.push(c.r,c.g,c.b)};
+ // Broad, contrasting vermilion inner edge with inward yellow guide dashes.
+ // All strips fit inside the rectangle, and remain depth-tested by real cars.
+ const side=(lo,hi,axis,sign,w0,w1,y,c)=>axis===0?quad(lo,Math.min(sign*w0,sign*w1),hi,Math.max(sign*w0,sign*w1),y,c):quad(Math.min(sign*w0,sign*w1),lo,Math.max(sign*w0,sign*w1),hi,y,c);
+ for(let axis=0;axis<2;axis++)for(const sign of [-1,1]){
+  const n=axis===0?28:22;
+  side(-1,1,axis,sign,.965,1,.10,dark);
+  side(-.98,.98,axis,sign,.978,.993,.112,amber);
+  for(let i=0;i<n;i++){const a=-.965+(i+.13)*1.93/n,b=-.965+(i+.62)*1.93/n;
+   side(a,b,axis,sign,.966,.978,.114,light)}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+ const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const m=new THREE.Mesh(geo,mat);m.name='toy-safe-zone108';m.userData.keep=true;m.visible=false;m.renderOrder=2;
+ S.root.add(m);S.toyZoneMesh108=m;toyZoneVisual108(S,1)
+}
+function toyZoneEdge108(x,z,k=G?.toyZoneK108??1){return Math.min(PLAY_X*k-Math.abs(x),PLAY_Z*k-Math.abs(z))}
+function toyZoneVisual108(S,k=G?.toyZoneK108??1){
+ const m=S?.toyZoneMesh108;if(!m)return;
+ m.visible=k<.99999;m.scale.set(PLAY_X*k,1,PLAY_Z*k)
+}
+function toyZoneTick108(dt){
+ if(!G?.toyZone108||G.resp||G.state!=='play'||!MP)return;
+ // Same start delay and final fighting area as before, but no scaling or falling
+ // at the zone edge. Calculate from authoritative match time (not wall clocks).
+ const k=G.toyZoneK108=Math.max(TOY_MIN,1-Math.max(0,G.T-15)*TOY_RATE/R0);
+ if(k>=1)return;
+ if(!G.shrinkMsg){G.shrinkMsg=true;flash('Безпечна зона звужується! Поза межею втрачаєш HP',1.8,true)}
+}
+function toyZoneDamage108(dt){
+ if(!G?.toyZone108||G.resp||G.state!=='play'||G.toyZoneK108>=1)return;
+ // Damage in equal half-second ticks for all cars: human, remote humans, bots.
+ // Brief crossing of the line does not repeatedly erase earned exposure.
+ for(const c of G.cars){
+  if(!c.alive||c.falling)continue;
+  const outside=toyZoneEdge108(c.x,c.z)<0;
+  let exposure=c.toyZoneClock108||0;
+  if(!outside){c.toyZoneClock108=Math.max(0,exposure-dt*1.5);continue}
+  exposure+=dt;
+  if(exposure>=.5-1e-8){exposure=Math.max(0,exposure-.5);const old=c.hp,oldHurt=hurtT;
+   c.toyZoneLoss108=true;try{damage(c,6,null)}finally{c.toyZoneLoss108=false}
+   if(c.player&&c.hp<old)hurtT=Math.max(oldHurt,.12);
+  }
+  c.toyZoneClock108=exposure
+ }
+}
+function toyZoneWarning108(p){
+ if(!G?.toyZone108||G.resp||!p?.alive||p.falling||G.tut&&G.tut.step<2)return '';
+ if(G.toyZoneK108>=1)return G.state==='play'&&G.T>=0?'Зона через '+Math.max(1,Math.ceil(15-G.T))+' с':'';
+ if(toyZoneEdge108(p.x,p.z)>=0)return G.toyZoneK108<=TOY_MIN+1e-6?'Фінальна зона':'Зона звужується';
+ const k=G.toyZoneK108,dx=clamp(p.x,-PLAY_X*k,PLAY_X*k)-p.x,dz=clamp(p.z,-PLAY_Z*k,PLAY_Z*k)-p.z;
+ const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(Math.atan2(dx,-dz)*4/Math.PI)+8)%8];
+ return '⚠ Поза зоною · '+arrow+' '+Math.max(1,Math.ceil(Math.hypot(dx,dz)))+' м'
+}
 function toyDrop(o,k,release,kind){
   const age=(release-k)*R0/TOY_RATE,g=o.g;
   const inner=kind==='rings'||kind==='rocket',rocket=kind==='rocket';
@@ -11449,7 +11714,14 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
   for(const o of S.obst)if(o.palm&&o.g.userData.lm){const shade=o.g.userData.shade;shade.visible=mapEdge('beach',k,o.x+shade.userData.dx,o.z+shade.userData.dz)>3;
     const gp=o.g.position;let near=false;for(const c of G.cars)if(c.alive&&Math.hypot(c.x-gp.x,c.z-gp.z)<3.4){near=true;break}
     for(const m of o.g.userData.lm){m.opacity+=((near?.3:1)-m.opacity)*Math.min(1,dt*8);m.depthWrite=m.opacity>.95}}
-  if(S.map==='toys'){playroomStep(S,k);toyBridgeUpdate80(S,k);toyRobotUpdate89(S,t,k)}
+  if(S.map==='toys'){
+    if(G.toyZone108){
+      // These fixtures are static at full table size. No 120 Hz scaling or
+      // global re-layout after the match starts; train/robots keep moving.
+      if(!S.toyZoneStatic108){playroomStep(S,1);toyBridgeUpdate80(S,1);S.toyZoneStatic108=true}
+      toyRobotUpdate89(S,t,1);toyZoneVisual108(S)
+    }else{playroomStep(S,k);toyBridgeUpdate80(S,k);toyRobotUpdate89(S,t,k)}
+  }
   else{
   for(const tp of S.tele){[tp.x,tp.z]=mpos(tp,k);tp.on=mapEdge(S.map,k,tp.x,tp.z)>(S.map==='grave'?2.2:1.4);tp.g.visible=tp.on;tp.g.position.set(tp.x,0,tp.z)}
   for(const fz of S.fires){[fz.x,fz.z]=mpos(fz,k);const ok=mapEdge(S.map,k,fz.x,fz.z)>.5;const cyc=(t+fz.ph)%6;fz.on=ok&&(!fz.pulse||cyc<3.5);fz.warn=ok&&fz.pulse&&cyc>5.2;fz.g.visible=ok;fz.g.position.set(fz.x,0,fz.z)}
@@ -11475,22 +11747,23 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
     s.a+=s.wNow*dt;s.hl=Math.max(1.5,s.base*k);s.g.rotation.y=s.a-Math.PI/2;s.bar.scale.x=s.hl*2;s.bar.material.map?.repeat.set(Math.max(1,Math.round(s.hl)),1)}
   // pickups
   if(G.state==='play'){S.pickT-=dt;if(S.pickT<=0&&S.picks.length<(G.wk==='chaos'?6:3)){S.pickT=rnd(4,7)/(G.wk==='chaos'?3:1);spawnPick()}}
-  for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
+  for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)||(G.toyZone108&&!(G.online&&NET.role==='client')&&toyZoneEdge108(p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
 }
 const pickupBounds={kitchen:[32,24],garage:[GX,GZ+GA],market:[MX,MZ+MG],build:[BX,BZ],office:[OX,OZ],lab:[LX,LZ],moon:[MR,MR],bridge:[BRIDGE_X94,BRIDGE_Z94],parking:[PKX,PKZ],toys:[PLAY_X,PLAY_Z],beach:[BA,BB],city:[20,20],crater:[R0,R0]};
 function randomSpot(){
-  const bounds=MP&&pickupBounds[MP.map]||[20,24],scale=MP?.f?.sc?MP.k:1;
+  const bounds=MP&&pickupBounds[MP.map]||[20,24],scale=G.toyZone108?G.toyZoneK108:MP?.f?.sc?MP.k:1;
   for(let n=0;n<40;n++){let x,z;
   if(G.mode==='soccer'){x=rnd(-12,12);z=rnd(-19,19)}else if(G.mode==='bomb'){const a=rnd(0,7),r=rnd(0,G.Rw-3);x=Math.sin(a)*r;z=Math.cos(a)*r}
   else if(MP.map==='pinball'){x=rnd(-12,12);z=rnd(-18,12);if(MP.pin&&MP.pin.bumps.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5))continue;if(MP.pin&&MP.pin.saucers&&MP.pin.saucers.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue}
   else if(circuits[MP.map]){const tr=circuits[MP.map];[x,z]=tr.sample(Math.random()*tr.len,rnd(-3,3))}
   else if(MP.hens){const s=henSpot();if(s)return s;continue}
   else{const zb=isZ(MP.map),ZH=zHalf(MP.map)*MP.k;x=zb?rnd(-ZH+3,ZH-3):rnd(-1,1)*bounds[0]*scale;z=zb?rnd(-ZH+3,ZH-3):rnd(-1,1)*bounds[1]*scale;if(mapEdge(MP.map,MP.k,x,z)<2.5)continue;if(zb&&zIn(x,z,1.8))continue;}
+  if(G.toyZone108&&toyZoneEdge108(x,z)<2.5)continue;
   if(MP.map==='ztown'&&tramLane(x,z,1.7))continue;
   if(MP.lab&&(LAB_SHIELD.some(([a,b])=>Math.hypot(a-x,b-z)<2.4)||LAB_BOOST.some(([a,b,dx,dz])=>Math.abs((x-a)*dx+(z-b)*dz)<3.6&&Math.abs((x-a)*dz-(z-b)*dx)<1.9)))continue;
   if(G.mode==='derby'&&(driveRoom(MP,x,z,null,true)<1.25||(n<24&&MP.ramps.some(r=>rampLane(r,x,z,.45)))))continue;
   return [x,z]}return null}
-function spawnPick(at){const s=at||randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
+function spawnPick(at){const s=at&&(!G.toyZone108||toyZoneEdge108(at[0],at[1])>=2.5)?at:randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
   if(net&&['banana','mirror','cake','rocket','gum'].includes(kind))kind='boost';
   const g=new THREE.Group();g.position.set(s[0],0,s[1]);scene.add(g);
   const b=kind==='cake'?new THREE.Mesh(cakeGeo(),cakeMaterial79()):new THREE.Mesh(box(.85,.85,.85),new THREE.MeshStandardMaterial({map:iconTex(kind),roughness:.35,emissive:{hp:0x330000,boost:0x332200,shield:0x002233,giant:0x220033,oil:0x111111,spring:0x113311,banana:0x332a00,mirror:0x002a2a,cake:0x331a2a,rocket:0x1a1033,gum:0x331a2a}[kind]}));if(kind==='cake')b.scale.setScalar(1.20);b.position.y=.9;b.castShadow=true;g.add(b);
@@ -12118,6 +12391,8 @@ function startGrid(S,cars){
 const throughRoutes={
   grave:[[0,-35,0,35],[-34,0,34,0],[-21,-23,-15,-9],[21,23,15,9]],
   office:OFLANES,
+  city:[[0,-15,0,-6.8],[0,6.8,0,15]],
+  ztown:[[0,-49,0,-7.2],[0,7.2,0,49],[-49,0,-7.2,0],[7.2,0,49,0]],
   garage:[[-19,4,19,4],[-7,-11,-7,2]],
   zyard:YARD_AISLES,
   market:[[-22,-3.75,22,-3.75],[-22,7.5,22,7.5],[0,6,0,17]],
@@ -12130,6 +12405,7 @@ const throughRoutes={
   bridge:BRIDGE_LANES94.flatMap(x=>[[x,5.6,x,38],[x,-5.6,x,-38]])
 };
 function blockedLane(S,cars,x,z,r){
+  if(S.map==='toys'&&toyPrintRoad108(x,z,r+.23,S.k||1))return true;
   if(S.hens&&(henBarnReserve94(S.map,x,z,r+.8)||henSolid94(S.map,x,z,r+.8)))return true;
   if(S.lab){
     if(LAB_LOOP.some(([a,b],i)=>laneDistance(x,z,a,b,...LAB_LOOP[(i+1)%4])<3.55+r))return true;
@@ -12218,7 +12494,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
       // plants: corners, doors, meeting rooms (a random half of the candidates)
       for(const [x,z] of shuffle([[-23.8,-9.3],[23.8,9.3],[-23.8,9.6],[23.8,-9.6],[-2.1,-12.3],[2.1,-12.3],[14.2,-17],[-14.2,17.3],[-24,-18.1],[24,18.1],[-16,-10.7],[16,10.7],[-24,-0.8],[24,.8]]).slice(0,ri(7,10)))if(ok(x,z,.4,1))out.push([x,z,'plant',.5])}
   if(key==='parking'){const bays=shuffle(PKBAYS.flatMap(x=>PKROWS.flatMap(([a,b])=>[-1,1].map(s=>[x,s*(a+b)/2]))));let n=0;
-      const nP=ri(4,6);for(const [x,z] of bays){if(n>=nP)break;if(ok(x,z,.2)&&!out.some(q=>Math.abs(q[0]-x)<2.3&&Math.abs(q[1]-z)<4)){out.push([x,z,'parked',1.4]);n++}}
+      const nP=ri(4,6);for(const [x,z] of bays){if(n>=nP)break;if(pkBayClear108(x,z)&&ok(x,z,.2)&&!out.some(q=>Math.abs(q[0]-x)<2.3&&Math.abs(q[1]-z)<4)){out.push([x,z,'parked',1.4]);n++}}
       for(let i=0;i<5;i++){const z=-9.5+i*.95;if(ok(-20.9,z,.5,2))out.push([-20.9,z,'cart',.5,Math.PI/2])}}
   if(key==='ztown')for(let k=0;k<4;k++){
     const a=k*Math.PI/2;
@@ -12561,7 +12837,7 @@ function mapVisual(t,dt){groundShadows(MP);if(!MP)return;
   if(MP.map==='crater')derbyTop.scale.set(k,1,k);
   if(MP.map==='beach'){beachTop.scale.set(BA*k,1,BB*k);beachWater.uA.value=BA*k;beachWater.uB.value=BB*k}
   if(MP.map==='city')cityTop.scale.set(k*CITYS,1,k*CITYS);
-  if(MP.map==='toys')toyTableVisual73(k);
+  if(MP.map==='toys'&&!G.toyZone108)toyTableVisual73(k);
   if(MP.map==='bridge'){const L=bridgeLength94(k);for(const h of bridgeHalves)h.scale.z=(L-BRIDGE_GAP94)/(BRIDGE_Z94-BRIDGE_GAP94)}
   if(MP.pin){const P=MP.pin;pbLayout(pbGap(k));pinDisplay(P);
     for(const f of P.flips){f.g.position.set(f.px,0,f.pz);f.g.rotation.y=f.ang}
@@ -12751,7 +13027,7 @@ MAPS.sprint={n:'Автодром',em:'🏁'};MAPS.afterdark={n:'Неоновий
 // Match bots only use models that have finished loading, never small placeholder bodies.
 function readyCar(id){return !!(CAR[id]&&(CAR[id].builtIn||GLB[id]))}
 function pickReadyBot(){return pick(CARS.filter(c=>readyCar(c.id))).id}
-function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true){
+function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true,toyZone108=true){
   if(!RACE_ENABLED&&mode==='race'){mode='derby';forceMap=null}
   if(mode==='race')forceMap=raceTracks.includes(forceMap)?forceMap:raceTracks.includes(save.track)?save.track:pick(raceTracks);
   clearMatch();slowMo=0;slowC=null;toyLayout73(toyLayout,bridge90);
@@ -12763,6 +13039,10 @@ function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true){
   if(mk==='hens'&&!HENMAPS.includes(forceMap))forceMap=HENMAPS.includes(save.hmap)?save.hmap:pick(HENMAPS);
   G.map=mode==='derby'?(mk==='race'?forceMap:mk==='zombie'?(ZMAPS[forceMap]?forceMap:ZMAPS[save.zmap]?save.zmap:pick(ZKEYS)):MAPS[forceMap]&&!raceTracks.includes(forceMap)?forceMap:save.map==='random'||!MAPS[save.map]||raceTracks.includes(save.map)?pick(MAPKEYS):save.map):null;
   if(G.map==='moon')G.grav=11;
+  // Stable physical table; the safe zone is independent of the arena radius.
+  // Legacy hosts can explicitly request their original shrinking geometry.
+  G.toyZone108=G.map==='toys'&&G.mode==='derby'&&!G.resp&&toyZone108===true;
+  G.toyZoneK108=1;
   setArena(mode,G.map);MP=mapStart(G.map,mode);const nb=G.tut?2:save.bots,spots=mode==='derby'?mapSpawns(G.map,nb+1):null;
   const names=shuffle(NAMES.slice());
   const pid=save.sel;
@@ -12786,12 +13066,13 @@ function startMatch(mode,auto,forceMap,toyLayout=TOY_ROUTE80,bridge90=true){
   if(mode==='derby'&&!G.race&&!G.zom&&!G.flag)startGrid(MP,G.cars);
   if(MP&&!(typeof NET!=='undefined'&&NET.role==='client'))propsInit(MP,randomProps(MP,mode));if(MP&&MP.root)decorEnv(MP.root);rpReset();G.xm=null;if(G.map!=='grave'&&XMAS()&&!G.tut&&!(typeof NET!=='undefined'&&NET.role))xmasInit();G.birds=null;if(G.mode==='derby'&&MP&&['beach','city','bridge','build','parking','farm','mill','vine'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))birdsInit();if(!G.chk)G.hens=null;if(!G.race&&!G.chk&&G.mode==='derby'&&!G.tut&&MP&&!isZ(MP.map)&&!['kitchen','toys','pinball','moon'].includes(MP.map)&&!(typeof NET!=='undefined'&&NET.role))hensInit();G.onlyBlackout82=G.mode!=='derby'||G.chk||G.allGiant;G.evq=!G.tut&&!(typeof NET!=='undefined'&&NET.role)?{at:G.onlyBlackout82?rnd(22,31):rnd(12,19)}:null;
   G.player=G.cars[0];if(G.chk)hensInit();
-  {const el=$('mapHint');el.classList.remove('on');clearTimeout(el._t);if(!auto&&G.map&&FEAT[G.map]){save.mh=save.mh||{};const key=G.map+(G.map==='lab'?':ring':'')+(G.mk!==G.mode?':'+G.mk:'')+(G.chk&&HENMAPS.includes(G.map)?':yard94':'');
+  {const el=$('mapHint');el.classList.remove('on');clearTimeout(el._t);if(!auto&&G.map&&FEAT[G.map]){save.mh=save.mh||{};const key=G.map+(G.map==='lab'?':ring':'')+(G.mk!==G.mode?':'+G.mk:'')+(G.chk&&HENMAPS.includes(G.map)?':yard94':'')+(G.toyZone108?':zone108':'');
     if(!G.tut&&(save.mh[key]||0)<3){save.mh[key]=(save.mh[key]||0)+1;persist();const f=FEAT[G.map],L=[];
       if(G.race)L.push('🏁 3 кола · їдь крізь золоті ворота');
       if(G.map==='ztown')L.push('Світла розмітка веде на дах','Трамвай курсує між зупинками','Тримай газ на JUMP для другого стрибка');
       if(G.map==='lab')L.push('⚡ Їдь за стрілками для розгону','🛡 Сині станції дають короткий щит','↪ Зовнішнє кільце об’їжджає басейн');
       if(G.map==='grave'&&!G.resp)L.push('☠ Фіолетова межа звужується');
+      if(G.toyZone108)L.push('⚠ Через 15 с зона звужується, поза межею втрачаєш HP','Стіл, міст і проїзди залишаються на місці');
       if(G.map==='bridge')L.push('🌉 прогалина посередині, перестрибуй трамплінами');if(G.map==='farm')L.push('🐔 заганяй курей у свій курник через ворота','🦆 ставок посередині = виліт','🟫 у грязюці машинку заносить','🌾 скирти й трактор — укриття');if(G.map==='vine')L.push('🐔 заганяй курей у свій курник через ворота','🍇 ряди лози — довгі коридори, проходи лише в кількох місцях','🛣️ центральна алея веде просто до воріт');if(G.map==='mill')L.push('🐔 заганяй курей у свій курник через ворота','🌉 річку переїжджай мостами, вода = виліт','🐔 курку теж женуть через міст','🟫 мокрий берег слизький');if(G.map==='moon')L.push('🌙 низька гравітація: трампліни кидають далеко','🚀 катапульти підкидають у небо','🕳️ провали й край плато = виліт');if(G.map==='build')L.push('🕳️ шахта ліфта й сходовий проріз = виліт','🏗️ кран розгойдує бадью з бетоном','🧱 краї без огорожі = обрив');if(G.map==='market')L.push('🛗 ескалатори біля перил = виліт','🚚 ворота складу відчиняються, за ними обрив','🛒 візки легко розлітаються');if(G.map==='garage')L.push('🕳️ оглядові ями = виліт','⬆️ підйомник кидає вгору, коли блимає','🚪 ворота відчиняються, за ними обрив');if(G.map==='pinball')L.push('🎯 Збивай бічні мішені','⚡ Запали три верхні лампи для турборежиму');if(G.map==='office')L.push('🪟 скло б\'ється від удару','🌃 розбиті вікна = вихід у прірву','💧 кулери розливають воду');if(G.map==='kitchen')L.push('🚰 мийка з водою = провалля','🔥 газова плита по черзі палає','🥖 дошки-трампліни: перестрибуй між стільницею й островом, підлога = виліт');if(G.map==='lab')L.push('☣ не падай у резервуари з кислотою','🧪 колби розбиваються й розливають отруту','💨 жовте кільце = зараз вирветься газ');if(G.map==='parking')L.push('🧱 зони обвалюються по черзі','🛗 ліфт опускається','🚧 шлагбаум закривається','🛢️ на оливі слизько');
       if(G.chk&&HENMAPS.includes(G.map))L.splice(2,0,'🚪 Сарай має наскрізний проїзд, дах стає прозорим');
       if(f.tele&&f.tele.length)L.push(G.map==='grave'?'🔴 Пентаграми телепортують':'🌀 телепорти');if(f.fire&&f.fire.length)L.push(G.map==='toys'?'🧱 лего-купи палять':'🔥 вогонь пече');
@@ -13393,6 +13674,22 @@ function thinkDerby(c,dt){dt0=dt;
       const dx=r.x+u*(lined?along+5:-5)-c.x,dz=r.z+v*(lined?along+5:-5)-c.z;
       const length=Math.hypot(dx,dz)||1;
       ix=dx/length;iz=dz/length;dash=false
+    }
+  }
+  // The safe zone is not a collider. Seek its interior when predicted
+  // position is near/outside, but leave existing obstacle routing in charge.
+  if(G.toyZone108&&G.toyZoneK108<1&&!c.air&&c.y<2){
+    const k=G.toyZoneK108,pad=Math.min(3.2,Math.max(1.6,c.hl+.4)),
+      zx=PLAY_X*k-pad,zz=PLAY_Z*k-pad,px=c.x+c.vx*.55,pz=c.z+c.vz*.55,
+      e=toyZoneEdge108(px,pz),cur=toyZoneEdge108(c.x,c.z);
+    if(Math.min(e,cur)<pad){
+      // Nearest safe point, with a deeper target on the endangered axis.
+      const tx=clamp(px,-zx,zx)-c.x,tz=clamp(pz,-zz,zz)-c.z;
+      let dx=tx,dz=tz;if(Math.hypot(dx,dz)<.75){dx=-c.x;dz=-c.z}
+      const l=Math.hypot(dx,dz)||1,w=clamp((pad-Math.min(e,cur))/Math.max(.5,pad),.2,1);
+      ix=ix*(1-w)+dx/l*w;iz=iz*(1-w)+dz/l*w;
+      if(cur<0){ix=dx/l;iz=dz/l;ai.wT=0;ai.back=0;ai.charge=0}
+      if(toyZoneEdge108(c.x+fx*6,c.z+fz*6)<pad||cur<0)dash=false
     }
   }
   steer(c,ix,iz,dash,dt);
@@ -14077,7 +14374,7 @@ function rpToyNodes90(S){
  if(!S||S.map!=='toys')return null;
  const n=[],add=o=>{if(o?.isObject3D&&!n.includes(o))n.push(o)};
  add(S.train?.g);for(const w of S.train?.wag||[])add(w.g);
- add(S.toyBridge80?.g);add(S.spin?.g);add(S.spin?.bar);add(S.spin?.cap);
+ add(S.toyBridge80?.g);add(S.spin?.g);add(S.spin?.bar);add(S.spin?.cap);add(S.toyZoneMesh108);
  for(const a of [S.ramps,S.obst,S.tele,S.fires,S.props])for(const q of a||[]){add(q.g);if(a===S.props)add(q.b)}
  for(const r of S.robots89||[]){add(r.g);add(r.pose);for(const o of r.legs)add(o);for(const o of r.arms)add(o)}
  return n
@@ -14336,7 +14633,7 @@ function stepFlyers(dt){for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.
   for(const a of f.d.arms)a.rotation.x=f.d.chute.visible?-2.6:-1.5+Math.sin(f.t*20)*.8;
   if(f.t>7||f.g.position.y<-30){scene.remove(f.g);flyers.splice(i,1)}}}
 function eliminate(c,how){G.elim.push(c);memeElim(c,how);
-  let msg=how==='boom'?`${c.name} вибухнув`:how==='wreck'?`${c.name} згорів`:`${c.name} впав`;
+  let msg=how==='boom'?`${c.name} вибухнув`:how==='wreck'?(c.toyZoneLoss108?`${c.name} вибув поза зоною`:`${c.name} згорів`):`${c.name} впав`;
   if(how!=='boom'&&c.hitBy&&G.T-c.hitAt<4&&rival93(c,c.hitBy)){if(c.hitBy.kos!=null&&G.cars.includes(c.hitBy)){c.hitBy.kos++;comboHit(c.hitBy);if(c.hitBy.cos&&c.hitBy.cos.boom)boomFx(c.x,c.z,c.hitBy.cos.boom)}msg=how==='wreck'?`${c.hitBy.name} знищив ${c.name}`:`${c.hitBy.name} скинув ${c.name}`;
     if(c.hitByProp){msg+=' предметом';if(c.hitBy.player&&!G.auto){G.bonus=(G.bonus||0)+15;flash('Влучно предметом! +15',1,true);SFX.coin()}}
     if(!c.hitBy.player&&Math.random()<.5)say(c.hitBy,pick(SAY.ko));if(!c.hitBy.player&&Math.random()<.5)emote(c.hitBy,pick(['😂','😎','🤡']));if(c.hitBy.player&&!G.auto)emoOffer()}
@@ -14639,7 +14936,8 @@ function step(dt){
   if(live)G.T+=dt;if(G.tut&&G.tut.step<2)G.T=0;
   if(G.state==='count'){G.cd-=dt;if(G.cd<1.6&&!G.taunt){G.taunt=1;const bots=G.cars.filter(c=>!c.player);if(bots.length&&Math.random()<.5){G.sayG=-9;say(pick(bots),pick(SAY.start))}}if(G.cd<=0){G.state='play';flash('Вперед!',.7);const g=G;setTimeout(()=>{if(G===g&&G.mode==='derby')comm(pick(COMM.start),false,true)},1100)}}
   if(G.hill&&live)hillStep(dt);if(G.stars)starsStep(dt,live);if(G.xstep)G.xstep(dt,live);
-  if(m==='derby'&&live&&!G.resp&&G.map!=='ztown'&&G.map!=='parking'){const toys=G.map==='toys',rmin=toys?R0*TOY_MIN:G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-(toys?TOY_RATE:.3)*dt);if(!G.shrinkMsg){G.shrinkMsg=true;if(MAPS[G.map].shrink)flash(MAPS[G.map].shrink,1.6,true)}}}
+  if(G.toyZone108){if(live)toyZoneTick108(dt)}
+  else if(m==='derby'&&live&&!G.resp&&G.map!=='ztown'&&G.map!=='parking'){const toys=G.map==='toys',rmin=toys?R0*TOY_MIN:G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-(toys?TOY_RATE:.3)*dt);if(!G.shrinkMsg){G.shrinkMsg=true;if(MAPS[G.map].shrink)flash(toys?'Стіл звужується! Стережись краю':MAPS[G.map].shrink,1.6,true)}}}
   if(MP)mapUpdate(dt,G.R/R0);
   if(m==='bomb'){const alive=G.cars.filter(c=>c.alive&&!c.falling).length,tgt=clamp(6+1.7*alive,9,RB);if(G.Rw>tgt)G.Rw=Math.max(tgt,G.Rw-.8*dt);
     if(live){if(!G.holder){G.nextBomb-=dt;if(G.nextBomb<=0)giveBomb()}
@@ -14678,6 +14976,7 @@ function step(dt){
       flash(team===0?'ГОЛ!':'Гол суперника',1.8,team!==0);SFX.goal();confetti(b.x,b.z,team?0xff3b5c:0x4d7cff);G.state='goal';G.goalT=2.4;if(team===0)buzz(60)}}
   if(m==='bomb')for(const c of cs)if(c.alive&&!c.falling)ringWall(c,G.Rw);
   if(m==='derby')for(const c of cs)if(c.alive&&!c.falling&&!c.air&&c.y<.05&&mapEdge(G.map,G.R/R0,c.x,c.z)<-.15){c.falling=true;c.vy=2;eliminate(c)}
+  if(G.toyZone108&&live)toyZoneDamage108(dt);
   if(m!=='soccer'&&G.state==='play'&&!G.resp){const left=cs.filter(c=>c.alive&&!c.falling);
     if(left.length<=1&&G.player.alive&&!G.player.falling){G.state='won';const g=G;setTimeout(()=>{if(G===g)finish(true)},slowMo>0?1900:800)}
     else if(G.auto&&left.length<=1){G.state='won';finish(false)}
@@ -16743,6 +17042,7 @@ function actionHUD(p,ghost){
   if(txt.textContent!==(extra||action))txt.textContent=extra||action;
   if(button.getAttribute('aria-label')!==txt.textContent)button.setAttribute('aria-label',txt.textContent);
   button.classList.toggle('hasItem',!!extra);
+  const zone=toyZoneWarning108(p);if(!ghost&&zone)active.unshift(zone);
   const el=$('effects'),msg=active.join('  ·  ');if(el.textContent!==msg)el.textContent=msg
 }
 function hud(dt=1/60){
@@ -16964,7 +17264,7 @@ function frame(now){
     mapVisual(now/1000,dt);
     if(G.mode==='bomb'){bombWall.scale.set(G.Rw/RB,1,G.Rw/RB);const u=G.holder?clamp(1-G.bombT/5,0,1):0,on=Math.sin(now/(90+260*(1-u)))>0;
       lampMat.color.setHex(on?0xff3020:0x5a1410);GLOW.red.opacity=on?1:.15;bombLamps.forEach(l=>l.position.set(Math.sin(l.userData.a)*(G.Rw+.9),0,Math.cos(l.userData.a)*(G.Rw+.9)))}
-    if(G.mode==='derby'&&!G.race&&!isZ(G.map)&&(G.skidCull=(G.skidCull||0)-dt)<=0){G.skidCull=.5;cullSkids(G.R)}
+    if(G.mode==='derby'&&!G.race&&!isZ(G.map)&&!G.toyZone108&&(G.skidCull=(G.skidCull||0)-dt)<=0){G.skidCull=.5;cullSkids(G.R)}
     if(G.mode==='soccer'){const j=G.state==='goal'?Math.abs(Math.sin(now/120))*.5:Math.abs(Math.sin(now/400))*.04;crowd.forEach((g,i)=>g.position.y=i?j:Math.abs(Math.sin(now/120+1))*(G.state==='goal'?.5:.04))}
     hud(dt)}
   for(const m of deco){const f=m.userData.flag;if(f===m){m.rotation.y=Math.sin(now/260+m.userData.p)*.35;continue}
@@ -16981,7 +17281,7 @@ function frame(now){
 }
 
 // ---------- post: bloom + colour grading (only on high graphics) ----------
-var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w=0,h=0;
+var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w=0,h=0,inkReady108=false;
   const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);quad.frustumCulled=false;qs.add(quad);
   const VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
   // Luminance alone misses saturated neon. Admit high chroma highlights,
@@ -16994,14 +17294,33 @@ var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w
     void main(){vec3 c=texture2D(tD,vUv).rgb*.227;c+=(texture2D(tD,vUv+dir*1.38).rgb+texture2D(tD,vUv-dir*1.38).rgb)*.316;c+=(texture2D(tD,vUv+dir*3.23).rgb+texture2D(tD,vUv-dir*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`});
   // One existing composite, with split toning protected at black and white,
   // smoother soft-knee bloom, and an independently blended rainy grade.
-  const comp=new THREE.ShaderMaterial({uniforms:{tD:{value:null},tB:{value:null},sat:{value:1.14},con:{value:.28},ex:{value:1},bloom:{value:.75},tSh:{value:new THREE.Vector3()},tHi:{value:new THREE.Vector3()},wet101:{value:0},dark101:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD,tB;uniform float ex,sat,con,bloom,wet101,dark101;uniform vec3 tSh,tHi;varying vec2 vUv;
+  const comp=new THREE.ShaderMaterial({uniforms:{tD:{value:null},tB:{value:null},sat:{value:1.14},con:{value:.28},ex:{value:1},bloom:{value:.75},tSh:{value:new THREE.Vector3()},tHi:{value:new THREE.Vector3()},wet101:{value:0},dark101:{value:0},signature108:{value:new THREE.Vector3(0,.25,1)},graphicPixel108:{value:new THREE.Vector2()},graphicInk108:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD,tB;uniform float ex,sat,con,bloom,wet101,dark101;uniform vec3 tSh,tHi,signature108;uniform vec2 graphicPixel108;uniform float graphicInk108;varying vec2 vUv;
     void main(){vec4 tex=texture2D(tD,vUv);vec3 c=tex.rgb*ex;vec3 bl=texture2D(tB,vUv).rgb;
-      float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat*(1.-wet101*.065));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),con);
+      float l=dot(c,vec3(.299,.587,.114));
+      float chroma108=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+      float vivid108=smoothstep(.085,.42,chroma108);
+      float style108=signature108.x*(1.-dark101);
+      // Less saturated neutral scenery, richer enamel colours and safety markings.
+      c=mix(vec3(l),c,sat*(1.-wet101*.065)*mix(1.,mix(.80,1.125,vivid108),style108));
+      c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),con);
       float preserve=smoothstep(.012,.14,l)*(1.-smoothstep(.81,1.12,l));vec3 tone=mix(tSh,tHi,smoothstep(.12,.85,l));
-      tone=mix(tone,vec3(-.018,.006,.036),wet101*.65);c+=tone*preserve*(1.-dark101);
+      tone=mix(tone,vec3(-.018,.006,.036),wet101*.65);c+=tone*preserve*(1.-dark101)*mix(1.,1.-.69*vivid108,style108);
+      // A deliberately strong copper/petrol split for neutral scenery;
+      // vivid cars and hazard markings retain their identities.
+      vec3 forge108=mix(vec3(.80,.97,1.12),vec3(1.105,1.015,.865),smoothstep(.22,.68,l));
+      c=mix(c,c*forge108,style108*.64*(1.-.65*vivid108)*preserve);
+      // Fine screen-space contour only at the optional highest preset,
+      // in the existing composite. Two additional lookups, no new pass/RT.
+      if(graphicInk108>.001){
+        float gx=dot(texture2D(tD,vUv+vec2(graphicPixel108.x,0.)).rgb,vec3(.299,.587,.114))*ex;
+        float gy=dot(texture2D(tD,vUv+vec2(0.,graphicPixel108.y)).rgb,vec3(.299,.587,.114))*ex;
+        float boundary108=max(abs(l-gx),abs(l-gy));
+        float e108=smoothstep(.09,.30,boundary108)*smoothstep(.035,.22,l)*(1.-smoothstep(.77,1.0,l));
+        c=mix(c,c*vec3(.46,.58,.67),e108*graphicInk108*(1.-dark101));
+      }
       // Screen blending and shoulder roll-off retain coloured halos without white clipping.
       vec3 halo=bl*bloom*(.64+.16*wet101);c=1.-(1.-c)*exp(-halo);
-      vec2 d=vUv-.5;c*=1.-dot(d,d)*.25;gl_FragColor=vec4(clamp(c,0.,1.),tex.a);}`});
+      vec2 d=vUv-.5;float rim108=smoothstep(.10,.51,dot(d,d));c*=1.-mix(dot(d,d)*.25,rim108*signature108.y*.23,style108);gl_FragColor=vec4(clamp(c,0.,1.),tex.a);}`});
   const mk=(W,H,ms)=>{const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:!!ms,stencilBuffer:false};const t=ms&&W2&&THREE.WebGLMultisampleRenderTarget&&window.__msaa?new THREE.WebGLMultisampleRenderTarget(W,H,o):new THREE.WebGLRenderTarget(W,H,o);
     t.texture.encoding=THREE.sRGBEncoding;if(ms&&t.samples!==undefined)t.samples=PR>=1.5?2:4;return t};
   const pass=(m,src,dst)=>{quad.material=m;m.uniforms.tD.value=src.texture;renderer.setRenderTarget(dst);renderer.render(qs,qc)};
@@ -17010,6 +17329,11 @@ var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w
     renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,cam);
     const wet101=weatherWet101(),dark101=G?.ev?.kind==='blackout'&&!G.ev.done?blackoutStrength82(G.ev):0;
     comp.uniforms.wet101.value=wet101;comp.uniforms.dark101.value=dark101;
+    const target108=save.cap===1?30:60;
+    if(save.gfx!==2||dark101>.05||perf.fps<target108*.78)inkReady108=false;
+    else if(perf.fps>target108*.95)inkReady108=true;
+    comp.uniforms.graphicInk108.value=inkReady108?.70:0;
+    comp.uniforms.graphicPixel108.value.set(Math.min(1.65,PR)/w,Math.min(1.65,PR)/h);
     bright.uniforms.threshold.value=dark101>.05?.90:wet101>.05||WXS?.kind==='night'||['city','pinball','lab'].includes(G?.map)?.78:.87;
     pass(bright,rt,a);for(let i=0;i<2;i++){blur.uniforms.dir.value.set((i+1)/(w>>2),0);pass(blur,a,b);blur.uniforms.dir.value.set(0,(i+1)/(h>>2));pass(blur,b,a)}
     quad.material=comp;comp.uniforms.tD.value=rt.texture;comp.uniforms.tB.value=a.texture;renderer.setRenderTarget(null);renderer.render(qs,qc)}}})();
@@ -17306,6 +17630,67 @@ function prepareShadow88(c){
  });
  shadowCars88.set(c,list)
 }
+// When no stock index stream was found (custom rims), reconstruct the
+// lathe with fewer angular slices using exact vertices from the original
+// merged triangle sequence. Every spoke and all axial profile rows remain;
+// only microscopic bolts may disappear at the distant tier. No mesh/normal/
+// color reconstruction, remeshing library, or extra vertex buffers.
+const rimIndex108=new WeakMap(),rimLODGeos108=[null,new WeakMap(),new WeakMap()];
+function wheelFallbackIndex108(g,level){
+ let rows=rimIndex108.get(g);
+ if(!rows){rows=[null,undefined,undefined];rimIndex108.set(g,rows)}
+ if(rows[level]!==undefined)return rows[level];
+ const plan=wheelPlan108.get(g),nv=g.attributes.position.count;
+ if(!plan||g.index||g.groups.length)return rows[level]=null;
+ const ix=[];
+ for(const p of plan){
+  const {start,count,n,rows:r}=p;
+  if(!n||!r){
+   if(level===2&&p.micro)continue;
+   for(let j=0;j<count;j++)ix.push(start+j);
+   continue
+  }
+  const rings=Math.min(n,Math.max(level===1?10:7,Math.ceil(n*(level===1?.54:.32))));
+  const slice=(a,b)=>{
+   // Three r128 LatheGeometry emits s,a,l / a,o,l. Pick a
+   // representative original nonindexed vertex for each grid corner.
+   const last=b===r-1,row=last?b-1:b,col=a===n?a-1:a;
+   return start+(col*(r-1)+row)*6+(a===n?(last?4:1):(last?2:0))
+  };
+  for(let i=0;i<rings;i++){
+   const a=Math.round(i*n/rings),b=Math.round((i+1)*n/rings);
+   for(let j=0;j<r-1;j++){
+    const s=slice(a,j),v=slice(b,j),l=slice(a,j+1),o=slice(b,j+1);
+    ix.push(s,v,l,v,o,l)
+   }
+  }
+ }
+ if(!ix.length||ix.length>=nv)return rows[level]=null;
+ return rows[level]=(nv<=65536?new Uint16Array(ix):new Uint32Array(ix))
+}
+function wheelFallbackVariant108(g,level){
+ const cache=rimLODGeos108[level];
+ if(cache.has(g))return cache.get(g);
+ return indexedVariant88(g,wheelFallbackIndex108(g,level),cache)
+}
+// Only the new economy tier—not the existing LOD—is restricted more
+// tightly: preserve any damaged/airborne/critical car and all remote humans.
+function economyBot108(c){
+ return botLOD91(c)&&(!G.online||typeof NET!=='undefined'&&NET.role==='host')&&!c.net&&!c.dents?.length&&!(c.hp<c.maxHp*.8)&&!c.magT
+}
+const economy108={game:null,far:new WeakMap(),rim:0,tier:0,tri:0};
+function economyLevel108(c,px,level){
+ if(economy108.game!==G){economy108.game=G;economy108.far=new WeakMap()}
+ if(!economyBot108(c)||level>=2){economy108.far.delete(c);return level}
+ const d=Math.hypot(c.x-G.player.x,c.z-G.player.z),old=economy108.far.get(c)||false;
+ // Existing LOD2 only had a modest size threshold. Allow it slightly
+ // earlier for multiple healthy, distant bots; nearby cars stay unchanged.
+ const dense=dense88.visible>=5,enter=dense?143:121,exit=dense?160:137;
+ const atDistance=dense?7.5:10,far=old?(px<exit&&d>atDistance-1.6):(px<enter&&d>atDistance);
+ economy108.far.set(c,far);
+ if(far){economy108.tier++;return 2}
+ return level
+}
 // Count actually in/near the camera bounds (not all off-screen participants).
 // Use projected size in CSS pixels, with hysteresis so the quality setting
 // doesn't oscillate at screen boundaries. Never adjust the player.
@@ -17319,7 +17704,7 @@ function denseMeasure88(){
   dense88.sphere.center.copy(c.g.position);dense88.sphere.center.y+=c.v.top*.5;dense88.sphere.radius=r+.5;
   if(carView71.frustum.intersectsSphere(dense88.sphere))n++
  }
- dense88.visible=n;dense88.forced=0;dense88.shadows=0;
+ dense88.visible=n;dense88.forced=0;dense88.shadows=0;economy108.rim=economy108.tier=economy108.tri=0;
  if(slowMo>0||G.auto||!G.player){dense88.active=false;return false}
  if(n>=4)dense88.active=true;else if(n<=2)dense88.active=false;
  return dense88.active
@@ -17360,19 +17745,27 @@ function carLODRender(draw){
    const depth=-carLODPos.z-radius;
    const px=depth>0?innerHeight*cam.projectionMatrix.elements[5]*radius/depth:Infinity;
    swapShadow88(c,px,swaps,geos);
-   if(!carLODData)continue;
+   if(!carLODData&&!economyBot108(c))continue;
    const distanceLevel=carLODLevel(c,px);
    // Keep the existing size hysteresis and dense/far budget. Only step regular
    // nearby opponents down by one tier; do not alter models or physics.
    const baseLevel=botLOD91(c)?Math.max(1,distanceLevel):distanceLevel,
-     level=budgetBot88(c,px,baseLevel);if(!level)continue;
+     oldLevel=budgetBot88(c,px,baseLevel),level=economyLevel108(c,px,oldLevel);if(!level)continue;
    let list=carLODMeshes.get(c.v);
    if(!list){list=lodMeshes(c.v);carLODMeshes.set(c.v,list)}
    for(const o of list){
     // Dent simulation owns its full geometry. A detached/deformed panel does
     // not inherit a stale reduced mesh; a missing topology also stays full.
     if(!lodEligible(o)||!carLODVisible(o,c.g))continue;
-    const g=o.geometry,base=baseLevel?carLODVariant(g,baseLevel):g,lod=level>baseLevel?denseVariant88(g):base;if(lod===g)continue;
+    const g=o.geometry,base=carLODData&&baseLevel?carLODVariant(g,baseLevel):g;
+    let lod=carLODData&&level>baseLevel?denseVariant88(g):base;
+    // The existing offline simplifier wins when its approved stream is
+    // present. The new fallback fills missing tuned-wheel entries only.
+    if(lod===g&&economyBot108(c)&&wheelPlan108.has(g)){
+      const q=wheelFallbackVariant108(g,level);
+      if(q!==g){lod=q;economy108.rim++;economy108.tri+=((g.index?.count||g.attributes.position.count)-q.index.count)/3}
+    }
+    if(lod===g)continue;
     swaps.push(o);geos.push(g);o.geometry=lod
    }
   }
@@ -18004,7 +18397,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnlin
     <button class="btn alt" id="oCreate">➕ Кімната для друзів</button>
     <div class="ojoin"><input id="oCode" maxlength="256" placeholder="КОД" aria-label="Код кімнати" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="btn alt" id="oJoin">Увійти</button></div><p class="onlineHint">Створи приватну кімнату для друзів або знайди швидку гру. Вільні місця займуть боти.</p><button type="button" id="oProfile">Редагувати профіль</button>
   </div>
-  <div id="oLobby" class="hide"><h2 id="oTitle"></h2><div id="oCodeBox"></div><p id="oSub"></p><div class="olist" id="oList"></div>
+  <div id="oLobby" class="hide"><h2 id="oTitle"></h2><div id="oCodeBox"></div><p id="oSub"></p><p id="oPing108" role="status" aria-live="polite" style="font-size:13px;font-weight:700;color:#b9ddf9;min-height:18px;margin:4px 0"></p><div class="olist" id="oList"></div>
     <button class="btn" id="oStart">Почати</button>
     <button class="btn alt" id="oInvite">📨 Запросити друга</button>
   </div>
@@ -18032,7 +18425,7 @@ function renderOnline(){
   let rows=L.players.map((p,i)=>`<div class="${i===L.me?'me':''}"><span>${i===0?'👑 ':''}${esc(p.nick)}${i===L.me?' (ти)':''}</span><small>${esc(CAR[p.car]?CAR[p.car].n:'')}</small></div>`);
   for(let i=L.players.length;i<L.cap;i++)rows.push('<div class="bot"><span>🤖 бот</span><small>вільне місце</small></div>');
   $('oList').innerHTML=rows.join('');
-  const host=NET.role==='host';$('oStart').classList.toggle('hide',!host);
+  pingRefresh108();const host=NET.role==='host';$('oStart').classList.toggle('hide',!host);
   $('oStart').textContent=L.players.length<L.cap?'Почати з ботами':'Почати';
   $('oInvite').classList.toggle('hide',!!L.quick);
   if(!host)oStatus(NET.phase!=='lobby'?'':L.quick?'Гра почнеться автоматично':'Чекаємо, поки 👑 почне гру…')}
@@ -18122,7 +18515,7 @@ function hello(c){return new Promise((res,rej)=>{let done=false,timer;
   const h=d=>{if(d&&(d.t==='lobby'||d.t==='no'))fin(true,d)},lost=()=>fin(false,{type:'hello-closed'});
   const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);c.off('data',h);c.off('close',lost);c.off('error',lost);(ok?res:rej)(v)};
   c.on('data',h);c.on('close',lost);c.on('error',lost);timer=setTimeout(()=>fin(false,{type:'hello-timeout'}),8000);
-  try{c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,toyBridge90:1,bridge94:2,resume93:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)})}catch(_){lost()}})}
+  try{c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,toyBridge90:1,toyZone108:1,bridge94:2,resume93:1,ping108:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)})}catch(_){lost()}})}
 function netErr(e){const t=e&&e.type;return t==='turn-code'?'Невірний бета-код мережі. Перевір код PATY-… [TURN]':t==='turn-expired'?'Мережевий бета-доступ закінчився. Потрібен новий код. [TURN]':t==='turn-rate'?'Забагато запитів до мережі. Зачекайте хвилину. [TURN]':t==='turn-offline'?'Не вдалося отримати доступ до ретранслятора. Перевір інтернет і спробуй знову. [TURN]':t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':(t==='dial'||t==='webrtc')?'Не вдалося встановити з’єднання з кімнатою. Перевірте, що обидва ввели бета-код, або спробуйте одну Wi‑Fi мережу. [RTC]':(t==='hello-timeout'||t==='hello-closed')?'З’єднання встановлено, але кімната не відповіла. Нехай господар залишиться в лобі. [LOBBY]':
   t==='network'||t==='server-error'||t==='socket-error'||t==='timeout'?'Немає зв\'язку з сервером гри. Спробуй ще раз.':t==='browser-incompatible'?'Цей браузер не підтримує онлайн-гру.':'Помилка з\'єднання. Спробуй ще раз.'}
 const noTxt={full:'Кімната заповнена',started:'Гра вже йде, спробуй пізніше',version:'У друга інша версія гри. Оновіть гру обидва.'};
@@ -18189,7 +18582,7 @@ function startHost(peer,code,quick,mk){
 function lobbyMsg(me){return {t:'lobby',mk:NET.mk,cap:NET.cap,code:NET.code,quick:NET.quick,me:me||0,resumeTicket93:NET.players[me]?.ticket93||undefined,cd:NET.qT?Math.max(0,Math.ceil((NET.qT-performance.now())/1000)):0,
   players:NET.players.map(p=>({nick:p.nick,car:p.car}))}}
 function hostBroadcastLobby(){NET.players.forEach((p,i)=>{if(p.conn&&p.conn.open)p.conn.send(lobbyMsg(i))});if(!$('mOnline').classList.contains('hide'))renderOnline()}
-function hostLobbyTick(){if(NET.role!=='host')return;hostPrune93();if(NET.phase!=='lobby')return;
+function hostLobbyTick(){if(NET.role!=='host')return;hostPrune93();pingTick108();if(NET.phase!=='lobby')return;
   if(NET.quick){const n=NET.players.length;
     if(n>=NET.cap&&(!NET.qT||NET.qT-performance.now()>3000))NET.qT=performance.now()+3000;
     else if(n>=2&&!NET.qT)NET.qT=performance.now()+12000;else if(n<2)NET.qT=null;
@@ -18201,19 +18594,20 @@ function hostMsg(c,d){if(!d||NET.role!=='host')return;
   if(d.t==='hi'){if(p)return;
     const no=why=>{try{c.send({t:'no',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500)};
     if(d.v!==NET_V)return no('version');if(NET.phase!=='lobby')return no('started');if(NET.players.length>=NET.cap)return no('full');
-    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,rv:d.rv===1,toyXL:d.toyXL===1,toyRoute80:d.toyRoute80===1,toyBridge90:d.toyBridge90===1,bridge94:d.bridge94===2,ticket93:d.resume93===1?netTicket93():null,x:0,z:0,d:0,a:0,dash:false,ab:false});
+    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,rv:d.rv===1,toyXL:d.toyXL===1,toyRoute80:d.toyRoute80===1,toyBridge90:d.toyBridge90===1,toyZone108:d.toyZone108===1,bridge94:d.bridge94===2,ticket93:d.resume93===1?netTicket93():null,pingCap108:d.ping108===1,x:0,z:0,d:0,a:0,dash:false,ab:false});
     SFX.coin();hostBroadcastLobby();return}
   if(!p)return;
   if(d.t==='ready'){if(NET.phase!=='end'||d.r!==NET.round||!p.rv||typeof d.on!=='boolean')return;
     p.ready=d.on;hostRematch();return}
   if(d.t==='in'){if(NET.phase!=='match'||(p.rv&&d.r!==NET.round))return;p.inputAt=performance.now();p.x=clamp(+d.x||0,-1.5,1.5);p.z=clamp(+d.z||0,-1.5,1.5);if(d.d>p.d){p.d=d.d;p.dash=true}if(d.a>p.a){p.a=d.a;p.ab=true}}
-  else if(d.t==='p')c.send({t:'P',c:d.c});
+  else if(d.t==='p'&&Number.isFinite(d.c)&&d.c>=0)try{c.send({t:'P',c:d.c})}catch(_){}
+  else if(d.t==='P'&&p.pingCap108){pingMeasure108(p,d.c);pingRefresh108()}
   else if(d.t==='bye')hostDrop(c)}
 function hostResume93(c,d){
   if(NET.players.some(q=>q.conn===c))return;
   const p=netTicketValid93(d.ticket)&&d.r===NET.round&&NET.phase==='match'&&G&&NET.players.find(q=>q.ticket93===d.ticket&&q.car_&&(!q.detached93||q.detached93>performance.now()));
   if(!p){try{c.send({t:'resumeNo93'})}catch(_){}setTimeout(()=>{try{c.close()}catch(_){}},300);return}
-  const prev=p.conn;p.conn=c;p.detached93=0;netZero93(p);p.car_.net=p;
+  const prev=p.conn;p.conn=c;p.detached93=0;clearPing108(p);netZero93(p);p.car_.net=p;
   if(prev!==c)try{prev.close()}catch(_){}
   try{c.send({t:'resumeOK93',r:NET.round,d:p.d,a:p.a})}catch(_){hostDrop(c,true);return}
   feed(`${p.nick} повернувся до матчу`);showBadge()
@@ -18248,34 +18642,77 @@ function hostStart(again=false){if(NET.role!=='host'||(again?NET.phase!=='end':N
   // seats: host is seat 0; in football humans alternate between the teams
   const seat=[];NET.players.forEach((p,i)=>{seat.push(soccer?(i%2?half+(i>>1):(i>>1)):i)});
   const roster=Array(n).fill(null);NET.players.forEach((p,i)=>{if(i>0)roster[seat[i]]={nick:p.nick,car:p.car,col:p.col}});
-  const bridgeOK=NET.players.slice(1).every(p=>p.bridge94===true),NETMAPS=onlineMapKeys93().filter(k=>k!=='bridge'||bridgeOK);
+  const bridgeOK=NET.players.slice(1).every(p=>p.bridge94===true),toyZoneOK=NET.players.slice(1).every(p=>p.toyZone108===true),NETMAPS=onlineMapKeys93().filter(k=>(k!=='bridge'||bridgeOK)&&(k!=='toys'||toyZoneOK));
   const requested=again&&NET.roundMap!=null?NET.roundMap:save.map;
   const map=mk==='soccer'||mk==='bomb'?null:(requested==='random'||!NETMAPS.includes(requested)?pick(NETMAPS):requested);
-  const bridgeFallback=!!map&&requested==='bridge'&&!bridgeOK;
+  const bridgeFallback=!!map&&requested==='bridge'&&!bridgeOK,toyFallback=!!map&&requested==='toys'&&!toyZoneOK;
   NET.roundMap=map;NET.round=(NET.round||0)+1;NET.readyState=null;resetControls();
   close('mOnline');close('mEnd');NET.phase='match';NET.qT=null;NET.ended=false;NET.over=false;NET.elimN=0;NET.ev=[];NET.lastSnap=0;
   const toyXL=map==='toys'&&NET.players.slice(1).every(p=>p.toyXL===true)?1:0;
   const toyRoute80=toyXL&&NET.players.slice(1).every(p=>p.toyRoute80===true)?1:0;
   const toyBridge90=toyRoute80&&NET.players.slice(1).every(p=>p.toyBridge90===true)?1:0;
-  netBuild({mk,map,n,roster,toyXL,toyRoute80,toyBridge90},0);
+  const toyZone108=map==='toys'&&toyZoneOK?1:0;
+  netBuild({mk,map,n,roster,toyXL,toyRoute80,toyBridge90,toyZone108},0);
   G.cars[0].name=save.nick||'Гравець';
   NET.players.forEach((p,i)=>{p.ready=false;p.x=p.z=p.d=p.a=0;p.dash=p.ab=false;p.inputAt=performance.now();if(i>0){const c=G.cars[seat[i]];c.net=p;p.car_=c}});
   const full=G.cars.map(c=>({nick:c.name,car:c.id,col:c.col}));
   const ph=MP?MP.fires.map(f=>r2(f.ph)):[];
-  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph,toyXL,toyRoute80,toyBridge90,bridge94:map==='bridge'?2:0})});
-  showBadge();if(bridgeFallback)toast('Для нового мосту онови гру всім учасникам. Обрано сумісну карту.')}
+  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph,toyXL,toyRoute80,toyBridge90,toyZone108,bridge94:map==='bridge'?2:0})});
+  showBadge();if(bridgeFallback)toast('Для нового мосту онови гру всім учасникам. Обрано сумісну карту.');if(toyFallback)toast('Для нової зони дитячої кімнати онови гру всім учасникам. Обрано сумісну карту.')}
 // build a match from a roster; seat myIdx is this device's car
 function netBuild(cfg,myIdx){
   const keep={bots:save.bots,team:save.team};
   if(cfg.mk==='soccer')save.team=cfg.n/2;else save.bots=cfg.n-1;
   try{tutNext=false}catch(e){} // never turn an online match into the tutorial
-  try{startMatch(cfg.mk,false,cfg.map||undefined,cfg.toyRoute80===1?TOY_ROUTE80:cfg.toyXL===1?TOY_GROW:1,cfg.toyBridge90===1)}finally{save.bots=keep.bots;save.team=keep.team}
+  try{startMatch(cfg.mk,false,cfg.map||undefined,cfg.toyRoute80===1?TOY_ROUTE80:cfg.toyXL===1?TOY_GROW:1,cfg.toyBridge90===1,cfg.toyZone108===1)}finally{save.bots=keep.bots;save.team=keep.team}
   for(let i=0;i<G.cars.length;i++){const r=cfg.roster[i];if(!r)continue;const o=G.cars[i],isMe=i===myIdx;
     const c=newCar(CAR[r.car]?r.car:'bolt',r.col,r.nick,isMe,o.team,i);c.x=o.x;c.z=o.z;c.a=o.a;c.name=r.nick;scene.remove(o.g);G.cars[i]=c}
   G.player=G.cars[myIdx];G.online=true;
   const ab=G.player.ab;$('abil').classList.toggle('hide',!ab);if(ab)$('abTxt').textContent=AB[ab].em+' '+AB[ab].n;
   $('pRestart').classList.add('hide')}
-function showBadge(){const b=$('netBadge');b.classList.remove('hide');b.textContent=NET.role==='host'?`🌐 ти господар · ${NET.players.filter(p=>!p.detached93).length} гравц.`:'🌐 онлайн'}
+// Actual data-channel round trip: p/P echoes a local monotonic timestamp.
+// No server RTT assumption, seed value, clock sync or unbounded probe list.
+function clearPing108(p){p.pingPending108=null;p.pingAt108=-Infinity;p.pingValue108=null;p.pingSentAt108=-Infinity}
+function pingSend108(p,c,now){
+ if(!c?.open||now-(p.pingSentAt108??-Infinity)<2000)return;
+ if(p.pingPending108!=null&&now-p.pingPending108<8000)return;
+ p.pingPending108=now;p.pingSentAt108=now;
+ try{c.send({t:'p',c:now})}catch(_){p.pingPending108=null}
+}
+function pingMeasure108(p,stamp){
+ const now=performance.now(),sample=now-stamp;
+ if(!Number.isFinite(stamp)||p.pingPending108!==stamp||sample<0||sample>8000)return false;
+ p.pingPending108=null;
+ p.pingValue108=Number.isFinite(p.pingValue108)&&now-(p.pingAt108??-Infinity)<8000?p.pingValue108*.7+sample*.3:sample;
+ p.pingAt108=now;return true
+}
+function pingValid108(p,now){return Number.isFinite(p?.pingValue108)&&now-(p.pingAt108??-Infinity)<8000}
+function pingInfo108(){
+ const now=performance.now(),n=v=>Math.max(1,Math.round(v))+' мс';
+ if(NET.role==='client'){const valid=!NET.reconnecting93&&NET.conn?.open&&pingValid108(NET,now);
+  return {compact:valid?n(NET.pingValue108):'—',long:'Пінг до господаря: '+(valid?n(NET.pingValue108):'— (чекаємо вимірювання)')}}
+ if(NET.role==='host'){
+  const players=NET.players.filter(p=>p.conn?.open&&!p.detached93),measured=players.filter(p=>pingValid108(p,now));
+  const worst=measured.length?Math.max(...measured.map(p=>p.pingValue108)):null;
+  return {compact:worst===null?'—':n(worst),long:players.length?'Пінг гравців: '+(worst===null?'—':('до '+n(worst)))+(measured.length<players.length?' ('+measured.length+'/'+players.length+' виміряно)':''):'Пінг: — (немає підключених гравців)'}
+ }
+ return {compact:'—',long:'Пінг: —'}
+}
+function pingRefresh108(){
+ if(!NET.role)return;
+ const info=pingInfo108(),lobby=$('oPing108');if(lobby&&lobby.textContent!==info.long)lobby.textContent=info.long;
+ const badge=$('netBadge');if(NET.phase==='match'&&!badge.classList.contains('hide')&&!NET.reconnecting93&&!NET.stalled){
+  const txt='Пінг '+info.compact+(NET.role==='host'?' · хост':'');if(badge.textContent!==txt)badge.textContent=txt;badge.title=info.long
+ }
+}
+function pingTick108(){
+ const now=performance.now();
+ if(NET.role==='host')for(const p of NET.players){if(p.pingCap108&&!p.detached93)pingSend108(p,p.conn,now)}
+ else if(NET.role==='client'&&!NET.reconnecting93)pingSend108(NET,NET.conn,now);
+ pingRefresh108()
+}
+function showBadge(){const b=$('netBadge');b.classList.remove('hide');const info=pingInfo108();b.textContent='Пінг '+info.compact+(NET.role==='host'?' · хост':'');b.title=info.long}
+
 
 // host: per-tick work after the normal simulation step
 function netOver(){const g=G;if(!g)return false;if(g.mode==='soccer')return g.time<=0;
@@ -18291,6 +18728,7 @@ function snapshot(){const g=G,ci=c=>c?g.cars.indexOf(c):-1;
       (c.alive?1:0)|(c.falling?2:0)|(c.boom?4:0)|(c.air?8:0)|(c.giant?16:0)|(c.dashT>0?32:0)|(c.magT>0?64:0),
       Math.round(c.hp),r2(c.hs||0),c.kos|0,c.goals|0,r2(Math.max(0,c.shieldT||0)),r2(Math.max(0,c.boostT)),r2(Math.max(0,c.burnT)),r2(Math.max(0,c.abCd)),r2(c.slip),
       c.onRamp&&MP?MP.ramps.indexOf(c.onRamp):-1,r2(c.vy),r2(Math.max(0,c.dashCd)),c.lost||0,c.toyBridge80?1:0])};
+  if(g.toyZone108)s.tzk108=Math.round(g.toyZoneK108*10000)/10000;
   if(g.mode==='soccer'){const b=g.ball;s.b=[r2(b.x),r2(b.z),r2(b.y),r2(b.vx),r2(b.vz)];s.sc=g.score;s.tm=r2(g.time)}
   if(g.mode==='bomb'){s.h=ci(g.holder);s.bt=r2(g.bombT)}
   if(g.resp)s.tm=r2(g.time);
@@ -18329,7 +18767,7 @@ function startClient(peer,conn,lobby){
   const room=NET;
   bindClient93(room,conn);
   peer.on('disconnected',()=>{if(NET===room)try{peer.reconnect()}catch(e){}});
-  NET.tick=setInterval(()=>{if(NET.role==='client'&&!NET.reconnecting93&&NET.conn.open)try{NET.conn.send({t:'p',c:performance.now()})}catch(_){}},2000);
+  NET.tick=setInterval(pingTick108,1000);pingTick108();
   renderOnline();open('mOnline')}
 function bindClient93(room,c){
   c.on('data',d=>{if(NET===room&&room.conn===c&&!room.reconnecting93)clientMsg(d)});
@@ -18347,7 +18785,7 @@ function resumeAsk93(c,room,ms){return new Promise((resolve,reject)=>{
 async function reconnect93(room){
   const host=room.conn?.peer,until=performance.now()+NET_RESUME_LIMIT93;
   if(!host||room.peer.destroyed)return hostGone(true);
-  const old=room.conn;room.reconnecting93=true;room.stalled=true;room.snapAt=-Infinity;
+  const old=room.conn;room.reconnecting93=true;room.stalled=true;room.snapAt=-Infinity;clearPing108(room);
   room.buf=[];room.off=null;room.last=null;room.inKey='';room.lastIn=-Infinity;
   const blocked=inputBlocked;resetControls();inputBlocked=blocked;
   $('netBadge').textContent='⌛ Повертаємось у матч…';
@@ -18365,7 +18803,7 @@ async function reconnect93(room){
       if(NET!==room){try{c.close()}catch(_){}return}
       if(!c.open)throw {type:'closed'};
       room.conn=c;room.resumeConn93=null;room.dn=data.d;room.an=data.a;
-      room.reconnecting93=false;room.resumeSnap93=true;bindClient93(room,c);
+      room.reconnecting93=false;room.resumeSnap93=true;bindClient93(room,c);pingTick108();
       const blocked=inputBlocked;resetControls();inputBlocked=blocked;
       $('netBadge').textContent='🌐 З’єднання відновлено · чекаємо дані';return
     }catch(e){try{c?.close()}catch(_){}if(NET!==room)return;room.resumeConn93=null;if(e?.type==='denied93')break}
@@ -18393,10 +18831,11 @@ function clientMsg(d){if(!d||NET.role!=='client')return;
   else if(d.t==='readyState'){if(NET.phase!=='end'||d.r!==NET.round||!Number.isInteger(d.n)||d.n<1||d.n>8||!Number.isInteger(d.ready)||d.ready<0||d.ready>d.n||typeof d.ok!=='boolean'||typeof d.me!=='boolean')return;NET.readyState=d;$('eAgain').disabled=false;rematchView(d)}
   else if(d.t==='s'){if(NET.phase==='match'&&G&&(!NET.round||d.r===NET.round))onSnap(d)}
   else if(d.t==='end'){if(G&&NET.phase==='match'&&(!NET.round||d.r===NET.round)){NET.phase='end';localEnd(d)}}
-  else if(d.t==='P')NET.rtt=NET.rtt*.7+(performance.now()-d.c)*.3}
+  else if(d.t==='p'&&Number.isFinite(d.c)&&d.c>=0)try{NET.conn.send({t:'P',c:d.c})}catch(_){}
+  else if(d.t==='P'){if(pingMeasure108(NET,d.c)){NET.rtt=NET.pingValue108;pingRefresh108()}}}
 function clientStart(d){if(d.map==='bridge'&&d.bridge94!==2){netLeave();close('mEnd');ui('home');openOnline();oStatus('Цей міст застарілий. Попроси господаря оновити гру.');return}close('mOnline');close('mEnd');NET.phase='match';NET.buf=[];NET.off=null;NET.me=d.me;NET.last=null;NET.snapAt=performance.now();NET.stalled=false;NET.round=d.r||0;NET.readyState=null;NET.dn=NET.an=NET.lastIn=0;NET.inKey='';resetControls();
   netBuild(d,d.me);if(MP&&d.ph)MP.fires.forEach((f,i)=>{if(d.ph[i]!=null)f.ph=d.ph[i]});
-  if(MP)MP.pickT=1e9;showBadge()}
+  if(MP)MP.pickT=1e9;showBadge();if(d.map==='toys'&&d.toyZone108!==1)toast('Господар має стару версію дитячої кімнати. Щоб грати із зоною, оновіть гру.')}
 
 function onSnap(s){const now=performance.now(),off=now-s.ts;
   // Old snapshots cannot steer a resumed match backwards. Reset interpolation
@@ -18407,8 +18846,10 @@ function onSnap(s){const now=performance.now(),off=now-s.ts;
   NET.buf.push(s);if(NET.buf.length>40)NET.buf.shift();const g=G,prev=NET.last;NET.last=s;
   // global state
   if(g.state!=='end'){if(g.state==='count'&&s.st==='play')flash('Вперед!',.7);g.state=s.st==='end'?'play':s.st}
-  g.cd=s.cd;g.R=s.R;g.Rw=s.Rw;g.elim=s.el.map(i=>g.cars[i]).filter(Boolean);
-  if(g.mode==='derby'&&!g.resp&&s.R<R0-.01&&!g.shrinkMsg){g.shrinkMsg=true;flash(MAPS[g.map].shrink,1.6,true)}
+  g.cd=s.cd;g.R=g.toyZone108?R0:s.R;g.Rw=s.Rw;g.elim=s.el.map(i=>g.cars[i]).filter(Boolean);
+  if(g.toyZone108&&Number.isFinite(s.tzk108)){g.toyZoneK108=clamp(s.tzk108,TOY_MIN,1);
+    if(g.toyZoneK108<.999&&!g.shrinkMsg){g.shrinkMsg=true;flash('Безпечна зона звужується! Поза межею втрачаєш HP',1.8,true)}}
+  if(!g.toyZone108&&g.mode==='derby'&&!g.resp&&s.R<R0-.01&&!g.shrinkMsg){g.shrinkMsg=true;flash(g.map==='toys'?'Стіл звужується! Стережись краю':MAPS[g.map].shrink,1.6,true)}
   if(s.sc){const my=g.player.team;for(const t of [0,1])if(s.sc[t]>g.score[t]){flash(t===my?'ГОЛ!':'Гол суперника',1.8,t!==my);SFX.goal();if(t===my)buzz(60)}g.score=s.sc.slice()}
   if(s.tm!=null)g.time=s.tm;
   if(g.mode==='bomb'){const h=s.h>=0?g.cars[s.h]:null;g.bombT=s.bt;

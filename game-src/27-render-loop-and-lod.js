@@ -352,6 +352,7 @@ function actionHUD(p,ghost){
   if(txt.textContent!==(extra||action))txt.textContent=extra||action;
   if(button.getAttribute('aria-label')!==txt.textContent)button.setAttribute('aria-label',txt.textContent);
   button.classList.toggle('hasItem',!!extra);
+  const zone=toyZoneWarning108(p);if(!ghost&&zone)active.unshift(zone);
   const el=$('effects'),msg=active.join('  ·  ');if(el.textContent!==msg)el.textContent=msg
 }
 function hud(dt=1/60){
@@ -573,7 +574,7 @@ function frame(now){
     mapVisual(now/1000,dt);
     if(G.mode==='bomb'){bombWall.scale.set(G.Rw/RB,1,G.Rw/RB);const u=G.holder?clamp(1-G.bombT/5,0,1):0,on=Math.sin(now/(90+260*(1-u)))>0;
       lampMat.color.setHex(on?0xff3020:0x5a1410);GLOW.red.opacity=on?1:.15;bombLamps.forEach(l=>l.position.set(Math.sin(l.userData.a)*(G.Rw+.9),0,Math.cos(l.userData.a)*(G.Rw+.9)))}
-    if(G.mode==='derby'&&!G.race&&!isZ(G.map)&&(G.skidCull=(G.skidCull||0)-dt)<=0){G.skidCull=.5;cullSkids(G.R)}
+    if(G.mode==='derby'&&!G.race&&!isZ(G.map)&&!G.toyZone108&&(G.skidCull=(G.skidCull||0)-dt)<=0){G.skidCull=.5;cullSkids(G.R)}
     if(G.mode==='soccer'){const j=G.state==='goal'?Math.abs(Math.sin(now/120))*.5:Math.abs(Math.sin(now/400))*.04;crowd.forEach((g,i)=>g.position.y=i?j:Math.abs(Math.sin(now/120+1))*(G.state==='goal'?.5:.04))}
     hud(dt)}
   for(const m of deco){const f=m.userData.flag;if(f===m){m.rotation.y=Math.sin(now/260+m.userData.p)*.35;continue}
@@ -590,7 +591,7 @@ function frame(now){
 }
 
 // ---------- post: bloom + colour grading (only on high graphics) ----------
-var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w=0,h=0;
+var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w=0,h=0,inkReady108=false;
   const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);quad.frustumCulled=false;qs.add(quad);
   const VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
   // Luminance alone misses saturated neon. Admit high chroma highlights,
@@ -603,14 +604,33 @@ var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w
     void main(){vec3 c=texture2D(tD,vUv).rgb*.227;c+=(texture2D(tD,vUv+dir*1.38).rgb+texture2D(tD,vUv-dir*1.38).rgb)*.316;c+=(texture2D(tD,vUv+dir*3.23).rgb+texture2D(tD,vUv-dir*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`});
   // One existing composite, with split toning protected at black and white,
   // smoother soft-knee bloom, and an independently blended rainy grade.
-  const comp=new THREE.ShaderMaterial({uniforms:{tD:{value:null},tB:{value:null},sat:{value:1.14},con:{value:.28},ex:{value:1},bloom:{value:.75},tSh:{value:new THREE.Vector3()},tHi:{value:new THREE.Vector3()},wet101:{value:0},dark101:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD,tB;uniform float ex,sat,con,bloom,wet101,dark101;uniform vec3 tSh,tHi;varying vec2 vUv;
+  const comp=new THREE.ShaderMaterial({uniforms:{tD:{value:null},tB:{value:null},sat:{value:1.14},con:{value:.28},ex:{value:1},bloom:{value:.75},tSh:{value:new THREE.Vector3()},tHi:{value:new THREE.Vector3()},wet101:{value:0},dark101:{value:0},signature108:{value:new THREE.Vector3(0,.25,1)},graphicPixel108:{value:new THREE.Vector2()},graphicInk108:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD,tB;uniform float ex,sat,con,bloom,wet101,dark101;uniform vec3 tSh,tHi,signature108;uniform vec2 graphicPixel108;uniform float graphicInk108;varying vec2 vUv;
     void main(){vec4 tex=texture2D(tD,vUv);vec3 c=tex.rgb*ex;vec3 bl=texture2D(tB,vUv).rgb;
-      float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat*(1.-wet101*.065));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),con);
+      float l=dot(c,vec3(.299,.587,.114));
+      float chroma108=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+      float vivid108=smoothstep(.085,.42,chroma108);
+      float style108=signature108.x*(1.-dark101);
+      // Less saturated neutral scenery, richer enamel colours and safety markings.
+      c=mix(vec3(l),c,sat*(1.-wet101*.065)*mix(1.,mix(.80,1.125,vivid108),style108));
+      c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),con);
       float preserve=smoothstep(.012,.14,l)*(1.-smoothstep(.81,1.12,l));vec3 tone=mix(tSh,tHi,smoothstep(.12,.85,l));
-      tone=mix(tone,vec3(-.018,.006,.036),wet101*.65);c+=tone*preserve*(1.-dark101);
+      tone=mix(tone,vec3(-.018,.006,.036),wet101*.65);c+=tone*preserve*(1.-dark101)*mix(1.,1.-.69*vivid108,style108);
+      // A deliberately strong copper/petrol split for neutral scenery;
+      // vivid cars and hazard markings retain their identities.
+      vec3 forge108=mix(vec3(.80,.97,1.12),vec3(1.105,1.015,.865),smoothstep(.22,.68,l));
+      c=mix(c,c*forge108,style108*.64*(1.-.65*vivid108)*preserve);
+      // Fine screen-space contour only at the optional highest preset,
+      // in the existing composite. Two additional lookups, no new pass/RT.
+      if(graphicInk108>.001){
+        float gx=dot(texture2D(tD,vUv+vec2(graphicPixel108.x,0.)).rgb,vec3(.299,.587,.114))*ex;
+        float gy=dot(texture2D(tD,vUv+vec2(0.,graphicPixel108.y)).rgb,vec3(.299,.587,.114))*ex;
+        float boundary108=max(abs(l-gx),abs(l-gy));
+        float e108=smoothstep(.09,.30,boundary108)*smoothstep(.035,.22,l)*(1.-smoothstep(.77,1.0,l));
+        c=mix(c,c*vec3(.46,.58,.67),e108*graphicInk108*(1.-dark101));
+      }
       // Screen blending and shoulder roll-off retain coloured halos without white clipping.
       vec3 halo=bl*bloom*(.64+.16*wet101);c=1.-(1.-c)*exp(-halo);
-      vec2 d=vUv-.5;c*=1.-dot(d,d)*.25;gl_FragColor=vec4(clamp(c,0.,1.),tex.a);}`});
+      vec2 d=vUv-.5;float rim108=smoothstep(.10,.51,dot(d,d));c*=1.-mix(dot(d,d)*.25,rim108*signature108.y*.23,style108);gl_FragColor=vec4(clamp(c,0.,1.),tex.a);}`});
   const mk=(W,H,ms)=>{const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:!!ms,stencilBuffer:false};const t=ms&&W2&&THREE.WebGLMultisampleRenderTarget&&window.__msaa?new THREE.WebGLMultisampleRenderTarget(W,H,o):new THREE.WebGLRenderTarget(W,H,o);
     t.texture.encoding=THREE.sRGBEncoding;if(ms&&t.samples!==undefined)t.samples=PR>=1.5?2:4;return t};
   const pass=(m,src,dst)=>{quad.material=m;m.uniforms.tD.value=src.texture;renderer.setRenderTarget(dst);renderer.render(qs,qc)};
@@ -619,6 +639,11 @@ var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w
     renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,cam);
     const wet101=weatherWet101(),dark101=G?.ev?.kind==='blackout'&&!G.ev.done?blackoutStrength82(G.ev):0;
     comp.uniforms.wet101.value=wet101;comp.uniforms.dark101.value=dark101;
+    const target108=save.cap===1?30:60;
+    if(save.gfx!==2||dark101>.05||perf.fps<target108*.78)inkReady108=false;
+    else if(perf.fps>target108*.95)inkReady108=true;
+    comp.uniforms.graphicInk108.value=inkReady108?.70:0;
+    comp.uniforms.graphicPixel108.value.set(Math.min(1.65,PR)/w,Math.min(1.65,PR)/h);
     bright.uniforms.threshold.value=dark101>.05?.90:wet101>.05||WXS?.kind==='night'||['city','pinball','lab'].includes(G?.map)?.78:.87;
     pass(bright,rt,a);for(let i=0;i<2;i++){blur.uniforms.dir.value.set((i+1)/(w>>2),0);pass(blur,a,b);blur.uniforms.dir.value.set(0,(i+1)/(h>>2));pass(blur,b,a)}
     quad.material=comp;comp.uniforms.tD.value=rt.texture;comp.uniforms.tB.value=a.texture;renderer.setRenderTarget(null);renderer.render(qs,qc)}}})();
