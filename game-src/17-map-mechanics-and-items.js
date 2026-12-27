@@ -574,7 +574,6 @@ function mapStart(map,mode){
     const top=kit?std(0xc89a62,{roughness:.7}):toys?std(0x536e9a,{roughness:.68,metalness:0}):std(0xffd23f,{roughness:.6}),side=toys?new THREE.MeshStandardMaterial({map:cg('pages',()=>canvasTex(64,64,(x)=>{x.fillStyle='#f4ecd8';x.fillRect(0,0,64,64);x.fillStyle='rgba(120,100,70,.35)';for(let i=0;i<32;i++)x.fillRect(0,i*2,64,1)})),roughness:.9}):std(0xd9a514,{roughness:.6});
     if(map==='ztown'||map==='grave'){top.color.setHex(0x50575a);side.color.setHex(0x353942)}
     const m=new THREE.Mesh(geo,[kit?cg('kitBoardSide',()=>std(0x9a6a3a,{roughness:.8})):side,top]);m.castShadow=m.receiveShadow=true;g.add(m);
-    const arrows=canvasTex(64,128,(x)=>{x.fillStyle=toys?'#d7b864':'#ffd23f';x.fillRect(0,0,64,128);x.fillStyle=toys?'#38362d':'#1a1a1a';for(let i=0;i<3;i++){x.beginPath();x.moveTo(8,30+i*36);x.lineTo(32,10+i*36);x.lineTo(56,30+i*36);x.lineTo(56,42+i*36);x.lineTo(32,22+i*36);x.lineTo(8,42+i*36);x.fill()}});
     if(kit){ // long cutting board propped on a stack of cookbooks: white chevrons point up the slope, handle with a hole lies on the worktop
       const wood=cg('kBoard2',()=>new THREE.MeshStandardMaterial({roughness:.7,map:canvasTex(128,256,(x,W,H)=>{x.fillStyle='#d9a866';x.fillRect(0,0,W,H);
         for(let i=0;i<46;i++){x.strokeStyle=`rgba(${110+Math.random()*40|0},70,30,${.1+Math.random()*.15})`;x.lineWidth=1+Math.random()*2;x.beginPath();const px=Math.random()*W;x.moveTo(px,0);x.bezierCurveTo(px+rnd(-8,8),H*.3,px+rnd(-8,8),H*.7,px+rnd(-5,5),H);x.stroke()}
@@ -588,12 +587,15 @@ function mapStart(map,mode){
         const c=std(cov[(Math.abs(Math.round(x*3+z))+i)%3],{roughness:.6});for(const yy of [ty+.03,ty+bh-.03]){const cv=new THREE.Mesh(box(bw,.07,bd2),c);cv.position.set(0,yy,zf+bd2/2);g.add(cv)}
         const sp=new THREE.Mesh(box(bw,bh,.08),c);sp.position.set(0,ty+bh/2,zf+bd2);g.add(sp)}
       m.visible=false;S.ramps.push({bx:x,bz:z,x,z,a,w,len,h,g,lead:g.getObjectByName('approach')});continue}
-    if(map==='ztown'||map==='grave'){
-      const c=arrows.image.getContext('2d');c.clearRect(0,0,64,128);c.lineJoin='round';
-      for(let j=0;j<3;j++){c.beginPath();c.moveTo(6,37+j*36);c.lineTo(32,14+j*36);c.lineTo(58,37+j*36);c.lineWidth=7;c.strokeStyle=map==='ztown'?'#e7d4a0':'#efc980';c.stroke()}
-      arrows.needsUpdate=true
-    }
-    const pl=new THREE.Mesh(new THREE.PlaneGeometry(w*.6,Math.hypot(len,h)*.9),new THREE.MeshBasicMaterial({map:arrows,transparent:true}));
+    const arrowStyle=toys?'toys':map==='ztown'||map==='grave'?map:'yellow';
+    const arrowMat=cg('rampArrow102:'+arrowStyle,()=>new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(64,128,c=>{
+      if(arrowStyle==='ztown'||arrowStyle==='grave'){
+       c.lineJoin='round';for(let j=0;j<3;j++){c.beginPath();c.moveTo(6,37+j*36);c.lineTo(32,14+j*36);c.lineTo(58,37+j*36);c.lineWidth=7;c.strokeStyle=arrowStyle==='ztown'?'#e7d4a0':'#efc980';c.stroke()}
+      }else{
+       c.fillStyle=toys?'#d7b864':'#ffd23f';c.fillRect(0,0,64,128);c.fillStyle=toys?'#38362d':'#1a1a1a';for(let i=0;i<3;i++){c.beginPath();c.moveTo(8,30+i*36);c.lineTo(32,10+i*36);c.lineTo(56,30+i*36);c.lineTo(56,42+i*36);c.lineTo(32,22+i*36);c.lineTo(8,42+i*36);c.fill()}
+      }
+    })}));
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(w*.6,Math.hypot(len,h)*.9),arrowMat);
     pl.rotation.x=-Math.PI/2-Math.atan2(h,len);pl.rotation.z=Math.PI;pl.position.set(0,h/2+.03,len/2);g.add(pl);
     const sl=Math.hypot(len,h);for(const sx of [-1,1]){const e=new THREE.Mesh(box(.12,.03,sl),map==='grave'?std(0xb39465):toys?std(0xffd23f):MAT.white);e.position.set(sx*(w/2-.08),h/2+.02,len/2);e.rotation.x=-Math.atan2(h,len);g.add(e)}
     const lip=new THREE.Mesh(box(w,.06,.14),toys?std(0xffd23f):std(0x1a1a1a));lip.position.set(0,h+.01,len-.07);g.add(lip);
@@ -784,7 +786,7 @@ function mapStart(map,mode){
      for(const k in v)mark(v[k],d+1)};for(const k in S)if(k!=='root')mark(S[k],0);
    const fresh=mapAnim.slice(anim0),all=[];root.traverse(o=>{if(o!==root)all.push(o)});const sn=o=>o.position.toArray().concat(o.quaternion.toArray(),o.scale.toArray(),[+o.visible]).map(v=>v.toFixed(4)).join();
    const s0=new Map(all.map(o=>[o,sn(o)]));for(const t of [1.3,4.7,9.1])for(const f of fresh)try{f(t,.016)}catch(e){}for(const o of all)if(sn(o)!==s0.get(o))o.userData.keep=true;
-   mergeDeep(root);colorMerge(root)}
+   mergeDeep(root);colorMerge(root);if(f.park)staticAO102.parkingFix(root)}
   // Match-owned callbacks capture meshes, materials and props. Keep their exact
   // identities separate from static arena animations so repeated matches do
   // not retain detached scenes or execute invisible effects indefinitely.

@@ -66,7 +66,7 @@ function rpMark(c,how){if(!G||G.auto||G.mode!=='derby'||how==='boom')return;cons
   const sp=Math.hypot(c.vx,c.vz),air=c.y>.4;let score=sp*1.2+(air?6:0)+(k?4:0)+(how==='wreck'?3:0)+(k&&k.player?7:0)+(c.player?3:0)+(c.hitByProp?4:0);
   const cap=k&&k.player?pick(['Ти — легенда!','Оце удар!','Нокаут року!']):c.hitByProp?'Влучний кидок!':how==='wreck'?pick(['Металобрухт!','Згорів дотла!']):air||sp>12?pick(['Політ року!','До побачення!','Хьюстон, у нас проблема!']):pick(['Бдищ!','Прощавай!','Оце так удар!']);
   RP.pend.push({start:RP.n-75,end:RP.n+40,mark:RP.n,score,vi:G.cars.indexOf(c),ki:k?G.cars.indexOf(k):-1,cap,who:(k?k.name+' → ':'')+c.name})}
-function rpStart(rec){const b=RP.best;if(!b||!G)return;close('mEnd');$('hud').classList.add('hide');$('mapHint').classList.remove('on');
+function rpStart(rec){const b=RP.best;if(!b||!G)return;terrainLod102.blend.value=0;close('mEnd');$('hud').classList.add('hide');$('mapHint').classList.remove('on');
   if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],toySaved:rpToyCapture90(RP.toyNodes,MP?.k||1),shade:groundShade.visible,parts:[],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x,scarSnapshot101(c.v)])};
   if(RP.play.toySaved)groundShade.visible=false;
   // End-of-match particles and flying detached panels cannot be shown over

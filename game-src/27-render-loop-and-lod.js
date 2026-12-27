@@ -284,6 +284,15 @@ function camera(dt,now){
     tz=clamp(tz,-9,10)*(1-overview)-overview*2;
     span=(portrait?13:17)*(1-overview)+(portrait?19:24)*overview
   }
+  // A modest closer driving view; keep the ball/arena overview, ghost,
+  // replay and cinematic framing. Move the follow point slightly toward the
+  // active player so a zoom does not crop the car at an edge of a large map.
+  if(pAlive&&!G.auto&&slowMo<=0){
+    const pinOverview=MP?.pin&&G.state==='count'?clamp(((G.cd||0)-.4)/1.8,0,1):0;
+    const zoom=G.mode==='soccer'?.925:MP?.pin?1-.09*(1-pinOverview):.875;
+    span*=zoom;
+    if(G.mode!=='soccer'&&!MP?.pin){tx+=(p.x-tx)*(1-zoom);tz+=(p.z-tz)*(1-zoom)}
+  }
   if(G.ghost&&!pAlive){const follow=isZ(G.map)?1:.8;tx=G.ghost.x*follow;tz=G.ghost.z*follow}
   if(slowMo>0&&slowC){const q=pAlive?p:slowC;tx=(slowC.x*2+q.x)/3;tz=(slowC.z*2+q.z)/3;span*=.78}
   camT.x+=(tx-camT.x)*Math.min(1,dt*(slowMo>0?5:3));camT.z+=(tz-camT.z)*Math.min(1,dt*(slowMo>0?5:3));
@@ -382,39 +391,158 @@ let last=performance.now(),acc=0;const H=1/120;
 // The idle probe uses the very same animation callbacks as the game, but
 // makes no GPU submissions and runs no simulation during its 2 s sample.
 let fpsProbe91=null,lastMatchPerf91=null;
-const timing93={n:0,cpu:0,submit:0,longest:0,match:null};
-function resetTiming93(){timing93.n=timing93.cpu=timing93.submit=timing93.longest=0}
-function timingFrame93(start,submit,end,elapsed){
+const timing93={n:0,cpu:0,simulation:0,submit:0,longest:0,match:null};
+function resetTiming93(){timing93.n=timing93.cpu=timing93.simulation=timing93.submit=timing93.longest=0}
+function timingFrame93(start,submit,end,elapsed,simStart=start,simEnd=start){
  if(!G||G.state!=='play')return;
  if(timing93.match!==G){timing93.match=G;resetTiming93()}
- timing93.n++;timing93.cpu+=Math.max(0,submit-start);timing93.submit+=Math.max(0,end-submit);
+ timing93.n++;timing93.cpu+=Math.max(0,submit-start);timing93.simulation+=Math.max(0,simEnd-simStart);timing93.submit+=Math.max(0,end-submit);
  timing93.longest=Math.max(timing93.longest,elapsed*1000)
 }
-function fpsLod91(){return carLODData?'готовий':carLODState91==='unavailable'||typeof DecompressionStream!=='function'?'недоступний':'очікування'}
+// GPU timing covers renderFX (scene, shadows, optional reflection and postFX).
+// At most one live query, sampled <=~1.3 Hz; poll at most 5 Hz. Never call
+// finish, read a busy query, or mistake CPU submission time for GPU execution.
+const gpuTimer102=(()=>{
+ let gl=null,ext=null,api=null,pending=null,owner=null,next=0,status='очікування',samples=[];
+ function discard(lost=false){
+  if(pending&&!lost)try{if(pending.active)api.end();api.del(pending.q)}catch(e){}
+  pending=null;
+ }
+ function init(){
+  if(gl)return !!api;
+  try{
+   gl=renderer.getContext();
+   if(renderer.capabilities.isWebGL2){
+    ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    if(ext)api={create:()=>gl.createQuery(),begin:q=>gl.beginQuery(ext.TIME_ELAPSED_EXT,q),end:()=>gl.endQuery(ext.TIME_ELAPSED_EXT),avail:q=>gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE),result:q=>gl.getQueryParameter(q,gl.QUERY_RESULT),del:q=>gl.deleteQuery(q)}
+   }else{
+    ext=gl.getExtension('EXT_disjoint_timer_query');
+    if(ext)api={create:()=>ext.createQueryEXT(),begin:q=>ext.beginQueryEXT(ext.TIME_ELAPSED_EXT,q),end:()=>ext.endQueryEXT(ext.TIME_ELAPSED_EXT),avail:q=>ext.getQueryObjectEXT(q,ext.QUERY_RESULT_AVAILABLE_EXT),result:q=>ext.getQueryObjectEXT(q,ext.QUERY_RESULT_EXT),del:q=>ext.deleteQueryEXT(q)}
+   }
+   status=api?'очікування':'не підтримується браузером'
+  }catch(e){api=null;status='недоступний'}
+  return !!api
+ }
+ function key(){return [save.gfx,save.sh,save.fx,save.cap,Math.round(PR*100),fxOff?1:0].join(':')}
+ function reset(lost=false,renew=false){discard(lost);owner=null;samples=[];next=0;if(renew){gl=ext=api=null;status='очікування'}else if(api)status='очікування'}
+ function start(g,now){
+  if(g!==owner){discard();owner=g;samples=[];next=0;if(api)status='очікування'}
+  if(!g||g.state!=='play'||RP.play||document.hidden){discard();return null}
+  if(!init())return null;
+  try{
+   if(pending&&now-pending.polled>=200){
+    pending.polled=now;
+    // A disjoint timestamp invalidates any queued measurement and its display.
+    if(gl.getParameter(ext.GPU_DISJOINT_EXT)){discard();samples=[];status='перервано (таймер GPU скинуто)';next=now+1200}
+    else if(!pending.active&&api.avail(pending.q)){
+     const ms=api.result(pending.q)/1e6,k=pending.key;discard();
+     if(Number.isFinite(ms)&&ms>0){samples.push({ms,key:k,at:now});if(samples.length>8)samples.shift();status='готовий'}
+    }else if(now-pending.at>3000){discard();samples=[];status='таймер не відповідає';next=now+1200}
+   }
+   if(!pending&&now>=next){
+    // Avoid starting a query during a disjoint interval.
+    if(gl.getParameter(ext.GPU_DISJOINT_EXT)){samples=[];status='перервано (таймер GPU скинуто)';next=now+1200;return null}
+    const q=api.create();if(!q)throw Error('GPU query unavailable');
+    pending={q,key:key(),at:now,polled:now,active:false};
+    api.begin(q);pending.active=true;next=now+800;return pending
+   }
+  }catch(e){discard();api=null;samples=[];status='недоступний'}
+  return null
+ }
+ function end(token){if(token&&token===pending&&api&&pending.active){try{api.end();pending.active=false}catch(e){discard();api=null;samples=[];status='недоступний'}}}
+ function read(g,now){const a=g===owner?samples.filter(x=>x.key===key()&&now-x.at<=4500):[];return {ms:a.length?a.reduce((s,x)=>s+x.ms,0)/a.length:null,n:a.length,state:a.length?'готовий':status==='готовий'?'очікування':status}}
+ return {start,end,read,reset};
+})();
+renderer.domElement.addEventListener('webglcontextlost',()=>gpuTimer102.reset(true,true));
+renderer.domElement.addEventListener('webglcontextrestored',()=>gpuTimer102.reset(false,true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)gpuTimer102.reset()});
+
+// Two *user-run*, stable, no-3D 30 Hz probes are enough to identify a
+// callback ceiling (not a device diagnosis). Selected 60 stays selected;
+// lower only the auto-quality decision budget, for a short visible session.
+const browserCadence102={seen:0,last:0,until:0};
+function cadenceReset102(){browserCadence102.seen=browserCadence102.last=browserCadence102.until=0}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cadenceReset102()});
+function cadenceSample102(rate,p,now){
+ const stable=rate>=27&&rate<=34&&p.intervals>20&&p.stable/p.intervals>=.9;
+ if(!stable){cadenceReset102();return false}
+ browserCadence102.seen=now-browserCadence102.last<=600000?browserCadence102.seen+1:1;
+ browserCadence102.last=now;if(browserCadence102.seen>=2)browserCadence102.until=now+600000;
+ return browserCadence102.until>now
+}
+function cadenceBudget102(cap,now=performance.now()){return cap===60&&browserCadence102.until>now?30:cap}
+
+// Per-map/shared shader uniforms, no per-object material recompile or render
+// pass. Only distant mineral texture micro-grain, never cars or PBR road maps.
+function terrainLodStep102(dt){
+ const t=terrainLod102;
+ const profile=save.gfx+':'+save.res+':'+save.cap;
+ if(t.owner!==G||t.profile!==profile){t.owner=G;t.profile=profile;t.sample=lastMatchPerf91;t.active=false;t.bad=t.good=0;t.blend.value=0}
+ if(!t.supported||!G||G.state!=='play'||RP.play||!G.player){t.blend.value=0;return}
+ // Balance/Speed explicitly choose lighter distant surfaces. For Quality
+ // allow reduction only in Auto and after multiple poor samples.
+ if(save.gfx===2||save.gfx===0){t.active=true;t.bad=t.good=0}
+ else if(save.res){t.active=false;t.bad=t.good=0}
+ else if(t.sample!==lastMatchPerf91&&lastMatchPerf91){
+  t.sample=lastMatchPerf91;const b=t.sample.budget||t.sample.target;
+  if(t.sample.fps<b*.88){t.good=0;if(++t.bad>=2){t.active=true;t.bad=0}}
+  else if(t.sample.fps>=b*.97){t.bad=0;if(++t.good>=4){t.active=false;t.good=0}}
+  else t.bad=t.good=0;
+ }
+ t.focus.value.set(G.player.x,G.player.z,camT.x,camT.z+1);
+ // Smooth transition in time as well as world distance (no texture popping).
+ const from=t.blend.value,want=t.active?1:0;const k=Math.max(0,Math.min(1,dt*2.7));
+ t.blend.value=Math.abs(want-from)<.015?want:from+(want-from)*k
+}
+function fpsLod91(){return carLODData?'готовий':carLODState91==='unavailable'?'недоступний':'очікування'}
 function fpsProbeStop91(now,reason){
  const p=fpsProbe91;if(!p)return;fpsProbe91=null;window.__fpsProbe91=false;last=now;wakeCarWork();
  const b=$('sFpsProbe91');b.disabled=false;b.textContent='Перевірити частоту';
  if(reason){$('sProbeResult91').textContent=reason;return}
- const rate=Math.round((p.n-1)*1000/Math.max(1,p.last-p.first));
- $('sProbeResult91').textContent='Браузер без 3D: '+rate+' кадрів/с · ціль гри: '+(save.cap===1?30:60)+' FPS. '+(rate<35?'Можливе обмеження браузера або пристрою.':'Якщо в матчі менше, перевіряємо навантаження гри.');
+ const rate=Math.round((p.n-1)*1000/Math.max(1,p.last-p.first));const limited=cadenceSample102(rate,p,now);
+ $('sProbeResult91').textContent='Браузер без 3D: '+rate+' кадрів/с · ціль гри: '+(save.cap===1?30:60)+' FPS. '+(rate<35?'Можливе обмеження браузера або пристрою. '+(limited?'Два стабільні тести: Авто-якість оцінюється за 30 FPS; вибрана ціль не змінена.':'Повтори тест для перевірки стабільної частоти.'):'Якщо в матчі менше, перевіряємо навантаження гри.');
 }
 function fpsProbeFrame91(now){
  const p=fpsProbe91;if(!p)return false;
  if(document.hidden||$('mSettings').classList.contains('hide')||G&&G.state!=='end'){fpsProbeStop91(now,'Тест перервано.');return false}
  if(now-p.start<300)return true; // Allow older GPU submissions to drain.
- if(!p.n)p.first=now;p.last=now;p.n++;
+ if(!p.n)p.first=now;else{const d=now-p.last;p.intervals++;if(d>=27&&d<=40)p.stable++}p.last=now;p.n++;
  if(now-p.first>=2000)fpsProbeStop91(now);
  return true
 }
 $('sFpsProbe91').onclick=()=>{
  if(fpsProbe91||document.hidden||G&&G.state!=='end')return;
- window.__fpsProbe91=true;fpsProbe91={start:performance.now(),first:0,last:0,n:0};
+ window.__fpsProbe91=true;fpsProbe91={start:performance.now(),first:0,last:0,n:0,intervals:0,stable:0};
  $('sFpsProbe91').disabled=true;$('sFpsProbe91').textContent='Вимірюємо…';$('sProbeResult91').textContent='Зачекай дві секунди, не закривай меню.'
+};
+// Optional real capability check; never selects WebGPU as game renderer.
+// A late requestDevice after timeout is destroyed as well. No startup or
+// per-frame adapter request, fingerprint logging, or persistent GPU device.
+async function webGPUProbe102(){
+ if(!navigator.gpu||typeof navigator.gpu.requestAdapter!=='function')return 'unsupported';
+ let timer=0,ended=false,device=null;
+ const work=(async()=>{
+  const adapter=await navigator.gpu.requestAdapter();if(ended)return 'timeout';
+  if(!adapter)return 'no-adapter';
+  device=await adapter.requestDevice();
+  if(ended){try{device?.destroy()}catch(e){}device=null;return 'timeout'}
+  return device?'available':'no-device'
+ })();
+ try{return await Promise.race([work,new Promise(r=>timer=setTimeout(()=>r('timeout'),4500))])}
+ catch(e){return 'denied'}
+ finally{ended=true;clearTimeout(timer);if(device){try{device.destroy()}catch(e){}device=null}}
+}
+$('sWebGPU102').onclick=async()=>{
+ if(document.hidden||G&&G.state!=='end'||$('sWebGPU102').disabled)return;
+ const b=$('sWebGPU102'),r=$('sWebGPUResult102');b.disabled=true;b.textContent='Перевіряємо…';r.textContent='Перевірка адаптера і пристрою.';
+ const result=await webGPUProbe102();
+ const messages={available:'WebGPU доступний: пристрій створено й звільнено. Це не тест продуктивності.',unsupported:'WebGPU API недоступний у цьому браузері.', 'no-adapter':'Браузер не надав адаптер WebGPU.','no-device':'Пристрій WebGPU не створено.',denied:'WebGPU не вдалося ініціалізувати.',timeout:'Перевірка WebGPU не відповіла вчасно.'};
+ r.textContent=(messages[result]||messages.denied)+' Гра продовжує працювати на WebGL.';b.disabled=false;b.textContent='Перевірити WebGPU'
 };
 function matchPerfText91(){
  const a=lastMatchPerf91;
- $('sMatchPerf91').textContent=a?'Останній матч: '+a.fps+' / '+a.target+' FPS · '+a.scale+'% · LOD: '+a.lod+' · авто в кадрі: '+a.cars:'Останній матч: ще немає даних. LOD: '+fpsLod91();
- $('sFrame93').textContent=(a&&a.cpu!=null?'Підготовка кадру: '+a.cpu.toFixed(1)+' мс · передача рендеру: '+a.submit.toFixed(1)+' мс · найдовший кадр: '+Math.round(a.longest)+' мс · довгих: '+a.slow+'. ':'')+'Втрата графіки за сеанс: '+recovery93.count+' · відновлено: '+recovery93.restored+'.';
+ $('sMatchPerf91').textContent=a?'Останній матч · '+(a.map||'')+': '+a.fps+' / '+a.target+' FPS · '+a.scale+'% · LOD: '+a.lod+' · авто в кадрі: '+a.cars+(a.budget&&a.budget!==a.target?' · Авто-бюджет: '+a.budget+' FPS (без 3D)':''):'Останній матч: ще немає даних. LOD: '+fpsLod91();
+ $('sFrame93').textContent=(a&&a.cpu!=null?'Симуляція: '+a.sim.toFixed(1)+' мс · візуальна підготовка CPU: '+Math.max(0,a.cpu-a.sim).toFixed(1)+' мс · передавання рендеру CPU: '+a.submit.toFixed(1)+' мс · GPU: '+(a.gpu!=null?a.gpu.toFixed(1)+' мс ('+a.gpuN+' вим.)':a.gpuState||'очікування')+' · дальні шейдери: '+(a.shaderLod?'LOD':'повні')+' · найдовший кадр: '+Math.round(a.longest)+' мс · довгих: '+a.slow+'. ':'')+'Втрата графіки за сеанс: '+recovery93.count+' · відновлено: '+recovery93.restored+'.';
 }
 
 function frame(now){
@@ -427,13 +555,15 @@ function frame(now){
   const elapsed=(now-last)/1000,dt=Math.min(.1,elapsed);last=now;
   const frameStart93=performance.now();
   const resized79=flushResize79();
-  if(RP.play){acc=0;rpApply(dt);renderFX();perfTick(elapsed);if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;return}
+  if(RP.play){acc=0;terrainLod102.blend.value=0;gpuTimer102.start(null,now);rpApply(dt);renderFX();perfTick(elapsed);if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;return}
   if(G?.state==='pause'){
-    if(resized79){camera(dt,now);renderFX()}
+    terrainLod102.blend.value=0;gpuTimer102.start(null,now);if(resized79){camera(dt,now);renderFX()}
     if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
     return
   }
+  const simStart102=performance.now();
   if(hitStop>0)hitStop-=dt;else if(G){acc+=dt*(slowMo>0?.28:1);if(slowMo>0)slowMo-=dt;let n=0;while(acc>=H&&n<20){step(H);acc-=H;n++}if(n>=20)acc=0}
+  const simEnd102=performance.now();
   stepParts(dt);weatherStep(dt);stepFlyers(dt);memeStep();stepBubbles(dt);stepEmos(dt);stepRings(dt);localFlashStep79(dt);
   if(flashT>0){flashT-=dt;if(flashT<=0)$('banner').textContent=''}
   if(G&&G.state==='count'){const n=Math.ceil(G.cd);if(n>0)flash(String(n),.1)}
@@ -453,8 +583,10 @@ function frame(now){
   camera(dt,now);
   rpRec(dt);rpApply(dt);
   decorFlush(now/1000,dt);
-  const submit93=performance.now();renderFX();const end93=performance.now();
-  timingFrame93(frameStart93,submit93,end93,elapsed);perfTick(elapsed);engineTick();
+  terrainLodStep102(dt);
+  const query102=gpuTimer102.start(G,performance.now());
+  const submit93=performance.now();try{renderFX()}finally{gpuTimer102.end(query102)}const end93=performance.now();
+  timingFrame93(frameStart93,submit93,end93,elapsed,simStart102,simEnd102);perfTick(elapsed);engineTick();
 }
 
 // ---------- post: bloom + colour grading (only on high graphics) ----------
@@ -505,16 +637,21 @@ function perfTick(dt){const cap=save.cap===1?30:60;
   perf.n++;perf.t+=dt;if(dt>2/cap)perf.slow++;
   if(perf.t<1.2)return;perf.fps=perf.n/perf.t;
   const slow=perf.slow;perf.n=perf.t=perf.slow=0;
-  if(playing)lastMatchPerf91={fps:Math.round(perf.fps),target:cap,scale:Math.round(PR*100),lod:fpsLod91(),cars:dense88.visible,
-    cpu:timing93.n?timing93.cpu/timing93.n:null,submit:timing93.n?timing93.submit/timing93.n:null,longest:timing93.longest,slow};
+  if(cap===60&&perf.fps>38&&browserCadence102.until>performance.now())cadenceReset102();
+  const budget=cadenceBudget102(cap);
+  if(playing){
+   const gpu=gpuTimer102.read(G,performance.now()),map=MAPS[G.map]||ZMAPS[G.map]||MODES[G.mode];
+   lastMatchPerf91={fps:Math.round(perf.fps),target:cap,budget,scale:Math.round(PR*100),lod:fpsLod91(),cars:dense88.visible,map:map?.n||G.map||G.mode,
+    cpu:timing93.n?timing93.cpu/timing93.n:null,sim:timing93.n?timing93.simulation/timing93.n:null,submit:timing93.n?timing93.submit/timing93.n:null,longest:timing93.longest,slow,gpu:gpu.ms,gpuN:gpu.n,gpuState:gpu.state,shaderLod:terrainLod102.blend.value>.01}
+  }
   resetTiming93();
   if(save.fps)$('fps').textContent=Math.round(perf.fps)+'/'+cap+' FPS · '+PR.toFixed(2)+'x'+(fxOff?' · без bloom':'')+(slow?' · '+slow+' ↘':'')+(playing&&!carLODData?(carLODState91==='unavailable'?' · LOD недост.':' · LOD…'):'');
   if(!playing||save.res){perf.good=perf.bad=0;return}
-  if(perf.fps<cap*(53/60)){perf.good=0;if(++perf.bad<2)return;perf.bad=0;
+  if(perf.fps<budget*(53/60)){perf.good=0;if(++perf.bad<2)return;perf.bad=0;
     const lo=Math.min(PRcap(),HI()?1:.85);if(PR>lo+.01){PRfail=Math.min(PRfail,PR);PR=Math.max(lo,PR-.25);resize()}
-    else if(HI()&&!fxOff&&perf.fps<cap*.75)fxOff=true;return}
+    else if(HI()&&!fxOff&&perf.fps<budget*.75)fxOff=true;return}
   perf.bad=0;
-  if(perf.fps>cap*.975){if(++perf.good>=4&&PR+.25<PRfail&&PR<PRcap()){perf.good=0;PR=Math.min(PRcap(),PR+.25);resize()}}
+  if(perf.fps>budget*.975){if(++perf.good>=4&&PR+.25<PRfail&&PR<PRcap()){perf.good=0;PR=Math.min(PRcap(),PR+.25);resize()}}
   else perf.good=0}
 // the baked sun draws only the static decor (layer 5). three r128 tests shadow casters against the camera's layers, so the bake gets its own layer-5 camera;
 // before this, cars standing anywhere at bake time were frozen into the map as dark blobs
@@ -610,8 +747,57 @@ function lodMeshes(v){
 // LOD uses precomputed index streams, not mesh generation during a match.
 // Source positions, normals, UVs and vertex colors stay byte-for-byte unchanged.
 let carLODData=null,carLODState91='pending',carLODPromise91=null;
+const carLODPrep102={path:'waiting',metrics:null,cancelled:0};
+function carLODPrepLabel102(path,metrics=null){
+ carLODPrep102.path=path;carLODPrep102.metrics=metrics;
+ const labels={waiting:'Підготовка LOD очікує меню.',worker:'LOD: підготовлено у Web Worker (фоновий потік).',menu:'LOD: сумісний режим — порціями в меню.',unavailable:'LOD недоступний; використовуються оригінальні моделі.'};
+ $('sLODWorker102').textContent=labels[path]
+}
+async function carLODUnpack102(bytes){
+ if(typeof DecompressionStream!=='function')throw Error('gzip unsupported');
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+ return new Response(stream).text()
+}
+// Runs once on already-fetched optional data. Keep original fetch bytes on
+// the main side for fallback, and transfer decoded typed-array buffers back
+// (zero extra element-by-element reconstruction on the main thread).
+const carLODWorkerSource102=()=>`${carLODIndex.toString()}\n${carLODUnpack102.toString()}\nself.onmessage=async e=>{try{
+ const t0=performance.now(),text=await carLODUnpack102(e.data),t1=performance.now(),encoded=JSON.parse(text),t2=performance.now(),transfers=[];
+ for(const [key,row] of Object.entries(encoded)){const count=Number(key.split(':',1)[0]);encoded[key]=row.map(str=>str?carLODIndex(str,count):null);for(const ix of encoded[key])if(ix)transfers.push(ix.buffer)}
+ const t3=performance.now();self.postMessage({encoded,metrics:{unpack:t1-t0,parse:t2-t1,decode:t3-t2,rows:Object.keys(encoded).length,buffers:transfers.length}},transfers)
+ }catch(e){self.postMessage({failed:true})}}`;
+function carLODWorker102(bytes){
+ if(typeof Worker!=='function'||typeof URL.createObjectURL!=='function')return Promise.resolve({kind:'fallback'});
+ return new Promise(resolve=>{
+  let worker=null,url=null,watch=0,timeout=0,done=false;
+  const finish=result=>{
+   if(done)return;done=true;clearInterval(watch);clearTimeout(timeout);document.removeEventListener('visibilitychange',check);
+   try{worker?.terminate()}catch(e){}if(url)URL.revokeObjectURL(url);resolve(result)
+  };
+  const check=()=>{if(!carMenuOpen())finish({kind:'paused'})};
+  try{
+   url=URL.createObjectURL(new Blob([carLODWorkerSource102()],{type:'text/javascript'}));worker=new Worker(url);
+   worker.onmessage=e=>{if(!carMenuOpen()){finish({kind:'paused'});return}const d=e.data;finish(d?.encoded&&!d.failed?{kind:'worker',encoded:d.encoded,metrics:d.metrics}:{kind:'fallback'})};
+   worker.onerror=()=>finish({kind:'fallback'});worker.onmessageerror=()=>finish({kind:'fallback'});
+   watch=setInterval(check,40);timeout=setTimeout(()=>finish({kind:'fallback'}),10000);document.addEventListener('visibilitychange',check);
+   const copy=bytes.slice(0);worker.postMessage(copy,[copy]);check()
+  }catch(e){finish({kind:'fallback'})}
+ })
+}
+async function carLODMain102(bytes){
+ // The previous incremental decoder remains a deterministic fallback; no
+ // optional JSON parsing/index allocation continues during a match.
+ await carMenuGate();const t0=performance.now(),unpacked=await carLODUnpack102(bytes),t1=performance.now();
+ await carMenuGate();const p0=performance.now(),encoded=JSON.parse(unpacked),parse=performance.now()-p0;
+ let decode=0;const entries=Object.entries(encoded);
+ for(let i=0;i<entries.length;i+=6){
+  await carMenuGate();const d0=performance.now();
+  for(const [key,row] of entries.slice(i,i+6)){const count=Number(key.split(':',1)[0]);encoded[key]=row.map(str=>str?carLODIndex(str,count):null)}
+  decode+=performance.now()-d0;await new Promise(resolve=>setTimeout(resolve,0))
+ }
+ return {encoded,metrics:{unpack:t1-t0,parse,decode,rows:entries.length,buffers:Object.values(encoded).reduce((n,r)=>n+r.filter(Boolean).length,0)}}
+}
 async function carLODLoad(){
- if(typeof DecompressionStream!=='function'){carLODState91='unavailable';return}
  carLODState91='loading';
  try{
   await carMenuGate();
@@ -623,22 +809,15 @@ async function carLODLoad(){
   if(!response.ok)throw Error('LOD data '+response.status);
   const bytes=await response.arrayBuffer();
   await carMenuGate();
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const unpacked=await new Response(stream).text();
-  await carMenuGate();const encoded=JSON.parse(unpacked);
-  // Decode index streams in small menu-only chunks. During gameplay the
-  // only work left is a one-time geometry fingerprint and BufferAttribute.
-  const entries=Object.entries(encoded);
-  for(let i=0;i<entries.length;i+=6){
-   await carMenuGate();
-   for(const [key,row] of entries.slice(i,i+6)){
-    const count=Number(key.split(':',1)[0]);
-    encoded[key]=row.map(str=>str?carLODIndex(str,count):null)
-   }
-   await new Promise(resolve=>setTimeout(resolve,0))
-  }
-  await carMenuGate();carLODData=encoded;carLODState91='ready';
- }catch(e){carLODState91='unavailable';console.warn('Car LOD unavailable',e)}
+  let result=await carLODWorker102(bytes);
+  // At most one restart after menu was closed while Worker was busy. If a
+  // second match starts immediately, use the existing incremental fallback.
+  if(result.kind==='paused'){carLODPrep102.cancelled++;await carMenuGate();result=await carLODWorker102(bytes)}
+  if(result.kind==='paused')carLODPrep102.cancelled++;
+  const path=result.kind==='worker'?'worker':'menu';
+  if(path==='menu')result=await carLODMain102(bytes);
+  await carMenuGate();carLODData=result.encoded;carLODState91='ready';carLODPrepLabel102(path,result.metrics)
+ }catch(e){carLODState91='unavailable';carLODPrepLabel102('unavailable');console.warn('Car LOD unavailable',e)}
 }
 setTimeout(()=>{if(!carLODPromise91)carLODPromise91=carLODLoad()},250);
 async function carLODWarm91(){if(carLODData||carLODState91==='unavailable'||!carMenuOpen())return;

@@ -5,6 +5,146 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 // Surface patina is baked into the existing albedo once, on first use.
 // Keep its random stream independent of the match and replay simulation.
 const arenaSurfaces=new Map();
+// Cached receiver-space ambient occlusion lightmaps. Static geometry is
+// captured before merging, and each map is rasterized lazily on first entry.
+// UV2 sticks to shrinking platforms. Native Three aoMap modulates indirect
+// diffuse/specular only: direct sun, headlights, emission and dynamic shadows
+// remain independent. No added render passes and no full-frame AO.
+const staticAO102=(()=>{
+ const records=new Map(),budget=2*1024*1024;let serial=0;
+ const tmp=new THREE.Vector3(),bb=new THREE.Box3(),sz=new THREE.Vector3(),p=new THREE.Vector3();
+ const existing=new Set(['beach','city','bridge','crater','parking','farm','mill','vine','toys','grave']);
+ const intensity=k=>existing.has(k)?.38:k==='pinball'?.42:.72;
+ const materials=o=>Array.isArray(o.material)?o.material:[o.material];
+ function worldBox(o){
+  const q=o.geometry;if(!q.boundingBox)q.computeBoundingBox();
+  return bb.copy(q.boundingBox).applyMatrix4(o.matrixWorld)
+ }
+ function captures(key,group,roots,manualBounds=null,extraExclude=[]){
+  const tex=arenaSurfaces.get(key),isFloorMat=m=>!!(tex&&m&&(m.map===tex||m.map?.image===tex.image)&&(m.isMeshStandardMaterial||m.isMeshLambertMaterial));
+  if(!tex&&!manualBounds)return;
+  group.updateMatrixWorld(true);
+  const rec={key,tex,receivers:[],receiverSlots:new Map(),footprints:[],atlas:null,coverage:0,ms:0,texels:0,applied:0,materials:new Set(),seen:0};
+  const bounds=new THREE.Box3().makeEmpty();
+  // Only horizontal, textured floor surfaces at playing height. Existing
+  // tiled artwork on vertical details or scenery is never treated as floor.
+  for(const root of roots){
+   root.traverse(o=>{
+    if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.visible||!materials(o).some(isFloorMat))return;
+    const b=worldBox(o);b.getSize(sz);
+    if(b.max.y<-.18||b.max.y>.24||b.min.y> .12||sz.x<3||sz.z<3||sz.y>1.6)return;
+    for(let n=o;n!==root&&n;n=n.parent)if(!n.visible||n.userData.anim)return;
+    // Keep an exact receiver mesh (not merged into decor with unrelated UVs).
+    // Top face materials of box/cylinder floors are already distinct.
+    rec.receivers.push(o);rec.receiverSlots.set(o,materials(o).map((m,i)=>isFloorMat(m)?i:-1).filter(i=>i>=0));bounds.union(b);
+    if(!o.userData.keep)o.userData.aoKeep102=true;
+    o.userData.keep=true
+   });
+  }
+  if(manualBounds)bounds.set(new THREE.Vector3(manualBounds[0],0,manualBounds[2]),new THREE.Vector3(manualBounds[1],0,manualBounds[3]));
+  if(bounds.isEmpty())return;
+  const [x0,x1,z0,z1]=[bounds.min.x,bounds.max.x,bounds.min.z,bounds.max.z];
+  if(x1-x0<2||z1-z0<2)return;
+  rec.bounds=[x0,x1,z0,z1];
+  const excluded=new Set(extraExclude);
+  // Dynamic objects marked by the normal scene optimizer or known gameplay
+  // mechanisms are skipped, including descendants. The platform root itself
+  // may shrink rigidly; objects baked into it shrink with the receiver.
+  const scan=(o,root)=>{
+   if(o!==root&&(!o.visible||o.userData.anim||o.userData.keep||excluded.has(o)))return;
+   if(o.isMesh&&!rec.receivers.includes(o)&&!o.isSkinnedMesh&&!o.isInstancedMesh&&materials(o).every(m=>m&&!m.transparent&&!m.isShaderMaterial&&!m.isMeshBasicMaterial&&m.colorWrite!==false&&!m.alphaTest)){
+    const b=worldBox(o);b.getSize(sz);
+    // Ground-contact portion only: exclude elevated roofs, overhangs,
+    // scenery below platform, flat decals, whole terrain, wide merged groups.
+    if(b.min.y>=-.18&&b.min.y<=.20&&b.max.y>=.17&&sz.x*sz.z>.008&&
+      (Math.max(sz.x,sz.z)<=15||Math.min(sz.x,sz.z)<.9&&Math.max(sz.x,sz.z)<70)&&sz.x*sz.z<100&&
+      b.max.x>x0-.9&&b.min.x<x1+.9&&b.max.z>z0-.9&&b.min.z<z1+.9){
+     // Use actual low-vertex contact footprint when the mesh is not gigantic.
+     // This prevents a top overhang or sloped body from broadening the stamp.
+     const a=o.geometry.attributes.position,y=b.min.y;let ax=b.min.x,bx=b.max.x,az=b.min.z,bz=b.max.z;
+     if(a&&a.count<2400){
+      let minx=Infinity,maxx=-Infinity,minz=Infinity,maxz=-Infinity;
+      for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(p.y>Math.max(.22,y+.18))continue;minx=Math.min(minx,p.x);maxx=Math.max(maxx,p.x);minz=Math.min(minz,p.z);maxz=Math.max(maxz,p.z)}
+      if(maxx-minx>.04&&maxz-minz>.04){ax=minx;bx=maxx;az=minz;bz=maxz}
+     }
+     const w=bx-ax,d=bz-az,h=sz.y,r=Math.min(1.05,Math.max(.28,.29+h*.09+Math.min(w,d)*.13));
+     const peak=Math.min(.40,.27+h*.025);rec.footprints.push([ax,bx,az,bz,r,peak]);
+    }
+   }
+   for(const c of o.children)scan(c,root);
+  };
+  roots.forEach(r=>scan(r,r));
+  // Receiver coordinates are authored from actual initial world geometry,
+  // not its original tiled albedo UV. The UV2 follows each moving platform
+  // or half independently, with no map-space sampling drift.
+  if(rec.footprints.length){
+   for(const o of rec.receivers){
+    const src=o.geometry,geo=src.clone(),a=geo.attributes.position,uv2=new Float32Array(a.count*2);
+    for(let i=0;i<a.count;i++){tmp.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);uv2[2*i]=(tmp.x-x0)/(x1-x0);uv2[2*i+1]=1-(tmp.z-z0)/(z1-z0)}
+    geo.setAttribute('uv2',new THREE.BufferAttribute(uv2,2));o.geometry=geo
+   }
+  }
+  records.set(key,rec)
+ }
+ function trim(active){
+  let live=[...records.values()].filter(r=>r.atlas),bytes=live.reduce((sum,r)=>sum+r.atlas.image.data.byteLength,0);
+  for(const old of live.filter(r=>r!==active).sort((a,b)=>a.seen-b.seen)){
+   if(bytes<=budget&&live.length<=3)break;
+   const tex=old.atlas;bytes-=tex.image.data.byteLength;live=live.filter(r=>r!==old);
+   for(const m of old.materials)if(m.aoMap===tex){m.aoMap=null;m.needsUpdate=true}
+   old.materials.clear();old.applied=0;old.atlas=null;tex.dispose()
+  }
+ }
+ function bake(rec){
+  if(!rec||!rec.footprints.length)return null;
+  rec.seen=++serial;if(rec.atlas)return rec.atlas;
+  const t=performance.now(),[x0,x1,z0,z1]=rec.bounds;
+  const n=Math.max(x1-x0,z1-z0)>70?512:256,sx=n/(x1-x0),sz=n/(z1-z0),field=new Uint8Array(n*n);
+  // Max rather than additive blending: adjacent pieces of the same assembly
+  // cannot accumulate into artificial black rectangles under dense scenery.
+  for(const [a,b,c,d,r,peak] of rec.footprints){
+   const u0=Math.max(0,Math.floor((a-r-x0)*sx)),u1=Math.min(n-1,Math.ceil((b+r-x0)*sx));
+   const v0=Math.max(0,Math.floor((z1-d-r)*sz)),v1=Math.min(n-1,Math.ceil((z1-c+r)*sz));
+   for(let j=v0;j<=v1;j++){const z=z1-(j+.5)/sz, dz=Math.max(c-z,z-d,0);
+    for(let i=u0;i<=u1;i++){
+     const x=x0+(i+.5)/sx,dx=Math.max(a-x,x-b,0),dist=Math.hypot(dx,dz);
+     if(dist>=r)continue;const q=1-dist/r,val=Math.round(255*peak*q*q*(3-2*q)),k=j*n+i;
+     if(val>field[k])field[k]=val
+    }
+   }
+  }
+  const bytes=new Uint8Array(n*n*4);let coverage=0,peak=0;
+  for(let i=0;i<field.length;i++){const f=field[i];if(f>2)coverage++;peak=Math.max(peak,f);bytes[i*4]=bytes[i*4+1]=bytes[i*4+2]=255-f;bytes[i*4+3]=255}
+  const ao=new THREE.DataTexture(bytes,n,n,THREE.RGBAFormat);ao.name='Baked indirect AO '+rec.key;ao.encoding=THREE.LinearEncoding;ao.wrapS=ao.wrapT=THREE.ClampToEdgeWrapping;ao.magFilter=THREE.LinearFilter;ao.minFilter=THREE.LinearMipmapLinearFilter;ao.generateMipmaps=true;ao.needsUpdate=true;
+  rec.atlas=ao;rec.coverage=coverage/field.length;rec.peak=peak/255;rec.texels=n*n;rec.ms=performance.now()-t;trim(rec);return ao
+ }
+ function bind(m,r){
+  if(!m||(!m.isMeshStandardMaterial&&!m.isMeshLambertMaterial)||m.aoMap&&m.aoMap!==r.atlas)return false;
+  const ao=bake(r);if(!ao)return false;
+  if(m.aoMap!==ao){m.aoMap=ao;m.aoMapIntensity=intensity(r.key);m.needsUpdate=true}
+  r.materials.add(m);return true
+ }
+ function activate(key){
+  const r=records.get(key);if(!r||!r.footprints.length)return;
+  r.applied=0;
+  for(const o of r.receivers)for(const i of r.receiverSlots.get(o))if(bind(materials(o)[i],r))r.applied++;
+ }
+ // Parking slabs have their existing authored full-deck UVs, no geometry
+ // mutation or procedural changes to the collapsing zones are required.
+ function parking(m){const r=records.get('parking'),ok=r&&bind(m,r);if(ok)r.applied=r.materials.size;return ok}
+ // The match-owned zone merge preserves paint UV but historically discards
+ // secondary UV. Reapply the same atlas coordinate to only its merged floors.
+ function parkingFix(root){
+  const r=records.get('parking');if(!r?.atlas)return;
+  root.traverse(o=>{
+   if(!o.isMesh||o.geometry.attributes.uv2||!o.geometry.attributes.uv||!materials(o).some(m=>m?.aoMap===r.atlas))return;
+   const geo=o.geometry.clone();geo.setAttribute('uv2',geo.attributes.uv.clone());o.geometry=geo
+  })
+ }
+ function stats(){return Object.fromEntries([...records].map(([key,r])=>[key,{receivers:r.receivers.length,footprints:r.footprints.length,baked:!!r.atlas,applied:r.applied,coverage:r.coverage,peak:r.peak||0,ms:r.ms,texels:r.texels}]))}
+ return {captures,activate,parking,parkingFix,stats}
+})();
+
 function surfaceSeed(key){
  let n=617;
  for(const ch of key)n=Math.imul(n,31)+ch.charCodeAt(0);
@@ -883,6 +1023,10 @@ function roadTile101(){return cg('pbrAsphalt101',()=>{
  return pbrTile101(d,n)
 })}
 function roadPBR101(m,k){m.userData.roadPBR101=k;return m}
+// Full near/player texture detail; optional far terrain micro-grain only.
+ // In WebGL2 gradients are evaluated before the varying branch to preserve mip
+ // selection at its edge. WebGL1 retains the original shader without a branch.
+const terrainLod102={focus:{value:new THREE.Vector4()},blend:{value:0},supported:renderer.capabilities.isWebGL2,active:false,bad:0,good:0,owner:null,sample:null};
 const arenaSkin=new WeakMap();
 function weatherMaterial(m,key){
  if(!m||(!m.isMeshStandardMaterial&&!m.isMeshLambertMaterial)||m.transparent||m.alphaTest||m.userData.keepCol||m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)return m;
@@ -892,7 +1036,7 @@ function weatherMaterial(m,key){
  const meadow=['farm','mill','vine','soccer'].includes(key);
  const polish=['lab','market','office','kitchen','toys','pinball'].includes(key);
  const amount=(polish?.29:meadow?.84:key==='beach'?.58:.62)*(m.roughness<.4?.4:1);
- const road=m.userData.roadPBR101||0;out.customProgramCacheKey=()=> road?'arenaMineral2-asphalt101':'arenaMineral2';
+ const road=m.userData.roadPBR101||0,lod=terrainLod102.supported&&!road;out.customProgramCacheKey=()=> (road?'arenaMineral2-asphalt101':'arenaMineral2')+(lod?'-terrainLOD102':'');
  out.onBeforeCompile=s=>{
   s.uniforms.grainAtlas={value:mineralTile()};
   s.uniforms.terrainK={value:new THREE.Vector3(amount,meadow?1:0,key==='beach'?1:0)};
@@ -914,6 +1058,23 @@ function weatherMaterial(m,key){
     vec2 slope=(bed.ba*.58+grain.ba*.83)*terrainK.x;
     vec3 bumpDir=mat3(viewMatrix)*vec3(slope.x,slope.x*.73+slope.y*.97,slope.y);
     normal=normalize(normal+bumpDir-normal*dot(bumpDir,normal));`)
+  if(lod){
+   s.uniforms.terrainFocus102=terrainLod102.focus;
+   s.uniforms.terrainBlend102=terrainLod102.blend;
+   s.fragmentShader='uniform vec4 terrainFocus102;uniform float terrainBlend102;\n'+s.fragmentShader.replace('vec4 grain=texture2D(grainAtlas,mat2(.8,.6,-.6,.8)*patchUV*.29)-.5;',`vec2 grainUV102=mat2(.8,.6,-.6,.8)*patchUV*.29;
+    vec4 grain;
+    if(terrainBlend102<=.001){
+      grain=texture2D(grainAtlas,grainUV102)-.5;
+    }else{
+      // Do not change nearby detail, road crack layer, texture markings,
+      // base color or coarse relief. Only distant high-frequency grain fades.
+      float terrainDist102=min(distance(terrainPos.xz,terrainFocus102.xy),distance(terrainPos.xz,terrainFocus102.zw));
+      float grainKeep102=1.-terrainBlend102*smoothstep(14.,24.,terrainDist102);
+      vec2 grainDx102=dFdx(grainUV102),grainDy102=dFdy(grainUV102);
+      grain=vec4(0.);
+      if(grainKeep102>.001)grain=(texture2DGradEXT(grainAtlas,grainUV102,grainDx102,grainDy102)-.5)*grainKeep102;
+    }`);
+  }
   if(road){
    s.uniforms.roadAtlas101={value:roadTile101()};s.uniforms.roadAmount101={value:road};
    s.fragmentShader='uniform sampler2D roadAtlas101;uniform float roadAmount101;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -986,7 +1147,44 @@ function henGrade94(map){
  u.sat.value=1.025;u.con.value=.19;u.ex.value=.98;u.bloom.value=.16;
  u.tSh.value.set(...GRADE[map][0]);u.tHi.value.set(...GRADE[map][1])
 }
-function setArena(m,map){if(m)homeCinema96.leave();henGrade94(null);toyGrade74(false);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
+const mapTextureBudget102=(()=>{
+ let active=null,history=new Map(),evicted=0,bytesEvicted=0,last={removed:0,bytes:0,hidden:0};
+ const mib=1024*1024;
+ const isCanvas=t=>!!(t?.isCanvasTexture&&t.image&&typeof t.image.getContext==='function');
+ const resident=t=>!!renderer.properties.get(t).__webglTexture;
+ function bytes(t){const {width:w,height:h}=t.image;let n=w*h*4;
+  if(t.generateMipmaps&&t.minFilter!==THREE.LinearFilter&&t.minFilter!==THREE.NearestFilter){
+   // r128 WebGL1 rounds NPOT repeat/mips down and forbids NPOT mips otherwise.
+   const pot=(x)=>(x&(x-1))===0;
+   if(renderer.capabilities.isWebGL2||(pot(w)&&pot(h))){let a=w,b=h;while(a>1||b>1){a=Math.max(1,a>>1);b=Math.max(1,b>>1);n+=a*b*4}}
+  }return n
+ }
+ function visit(next){if(next===active)return;
+  if(active){history.delete(active);history.set(active,new Set([...gpuResources([active]).tex].filter(isCanvas)))}
+  active=next;if(!next)return; // warm last map across menu/garage or instant rematch
+  history.delete(next);if(!history.size)return;
+  const maps=new Set([bombArena,field,...Object.values(mapGroups)]);
+  // Everything outside inactive arena roots plus the incoming map is still owned.
+  const keep=gpuResources(scene.children.filter(o=>!maps.has(o)||o===next)).tex;
+  const cache=new Set();for(const refs of history.values())for(const t of refs)if(!keep.has(t)&&resident(t))cache.add(t);
+  let hidden=0;for(const t of cache)hidden+=bytes(t);
+  const limit=(MOBILE?24:64)*mib;let freed=0,count=0;
+  if(hidden>limit){
+   // Dispose only old GPU backing objects; canvas pixels and all UV/material
+   // data remain intact. Three reuploads on the next loaded map's warm frame.
+   // Oldest first, prefer complete cold maps rather than churning active tiles.
+   for(const refs of history.values()){
+    if(hidden-freed<=limit)break;
+    for(const t of refs)if(cache.delete(t)){
+     freed+=bytes(t);t.dispose();count++
+    }
+   }
+  }
+  evicted+=count;bytesEvicted+=freed;last={removed:count,bytes:freed,hidden:hidden-freed};
+ }
+ return {visit,metrics:()=>({evicted,bytesEvicted,last:{...last},visited:history.size})}
+})();
+function setArena(m,map){terrainLod102.blend.value=0;if(m)homeCinema96.leave();henGrade94(null);toyGrade74(false);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
   const L=m==='derby'?LIGHTS[map]:null;hemi.color.setHex(L?L[0]:0xfff0dd);hemi.groundColor.setHex(L?L[1]:0x5a3a7a);hemi.intensity=L?L[2]:.6;sun.color.setHex(L?L[3]:0xfff2e0);const SI=L?L[4]:1.15;sun.intensity=SI*(1-SUNK);sunS.color.copy(sun.color);sunS.intensity=SI*SUNK;
   setStudioLighting(!m);
   const toyLight=m==='derby'&&map==='toys';
@@ -998,7 +1196,7 @@ function setArena(m,map){if(m)homeCinema96.leave();henGrade94(null);toyGrade74(f
   }
 
   // less flat fill, more sun: the sky light and the studio reflections used to light the maps from every side, so shadows vanished and whites burned
-  if(m){hemi.intensity*=.62;sun.intensity*=1.28;sunS.intensity*=1.28;const g=m==='derby'?mapGroups[map]:m==='bomb'?bombArena:field;if(g){finishScenery(g,m==="derby"?map:m);decorEnv(g)}}
+  if(m){hemi.intensity*=.62;sun.intensity*=1.28;sunS.intensity*=1.28;const g=m==='derby'?mapGroups[map]:m==='bomb'?bombArena:field;if(g){finishScenery(g,m==="derby"?map:m);decorEnv(g);staticAO102.activate(m==="derby"?map:m)}}
   if(typeof FX!=='undefined'&&FX){FX.comp.uniforms.sat.value=toyLight?1.08:m?.91:1.14;FX.comp.uniforms.con.value=toyLight?.24:m?.16:.28;const gr=(m==='derby'&&GRADE[map])||(m&&GRADE[m])||GRADE.menu;FX.comp.uniforms.tSh.value.set(...gr[0]);FX.comp.uniforms.tHi.value.set(...gr[1]);FX.comp.uniforms.ex.value=m==='derby'?({ztown:.98,crater:1.04,beach:.83,city:1.04,bridge:.96,pinball:.98,toys:.94,kitchen:.82,garage:.88,market:.84,build:.92,farm:.9,mill:.9,vine:.9,moon:.92,office:1.06,lab:1,parking:.89}[map]||.94):m?.92:1}
   if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.bloom.value=m==='derby'?({ztown:.08,crater:.85,pinball:.95,city:.7,bridge:.15,beach:.08,toys:.1,parking:.55,office:.45,lab:.85,kitchen:.2,garage:.3,market:.25,build:.2,farm:.08,mill:.1,vine:.08,moon:.3}[map]||.5):m?.35:.5;
   if(toyLight)toyGrade74(true);
@@ -1010,7 +1208,7 @@ function setArena(m,map){if(m)homeCinema96.leave();henGrade94(null);toyGrade74(f
     henShadowFocus94(0,0,0);
     henGrade94(map)
   }
-  document.body.className=m==='derby'?'map-'+map:(m||'');bakeShadows();scene.fog=m?new THREE.Fog(m==='derby'?FOGS[map]:FOG[m],85,190):null;clearSkids()}
+  mapTextureBudget102.visit(m==='derby'?mapGroups[map]:m==='bomb'?bombArena:m==='soccer'?field:null);document.body.className=m==='derby'?'map-'+map:(m||'');bakeShadows();scene.fog=m?new THREE.Fog(m==='derby'?FOGS[map]:FOG[m],85,190):null;clearSkids()}
 // ---- skid marks: a ring buffer of dark quads on the ground
 const SKN=700,skidIM=new THREE.InstancedMesh(new THREE.PlaneGeometry(.22,1).rotateX(-Math.PI/2),
   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),SKN);

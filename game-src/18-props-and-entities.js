@@ -110,6 +110,97 @@ const PPOOL={farm:['crate','barrel','tyres','crate','ball'],mill:['crate','barre
   bridge:['cone','cone','xbarrel','tyres','crate'],kitchen:['ball','duck','ball','duck','pin'],garage:['tyres','tyres','barrel','xbarrel','crate','cart','cone','cabinet'],market:['cart','cart','crate','ball','cone','crate','cart','ball'],build:['cone','cone','barrel','crate','tyres','xbarrel','cone','crate'],toys:['ball','brick','brick','duck','cube','cube'],
   grave:['crate','barrel','crate','xbarrel'],ztown:['barrel','crate','cone','xbarrel','tyres','barrel','crate'],zyard:['barrel','crate','xbarrel','tyres','crate','cone'],parking:['cone','cone','barrel','xbarrel','tyres','crate','cart'],lab:['barrel','barrel','xbarrel','xbarrel','crate','crate','cone','cart','chair','cabinet'],office:['chair','chair','pc','pc','plant','cooler','copier','crate','cabinet','bean'],soccer:['cone','cone','tyres','crate'],bomb:['barrel','xbarrel','crate','tyres','cone']};
 // Distances in world units. Only queried when placing objects or choosing an exit.
+// Match-local spatial index for fixed obstacle geometry. On/off state is
+// deliberately not cached: windows, gates, shelves and walls can break or
+// turn off during the same physics tick. Moving Toy Room clutter and tram
+// colliders always remain in the original live scan.
+const spatialMaps102=new WeakMap(),SPATIAL_MIN102=32,SPATIAL_COLLIDE_MIN102=60,SPATIAL_LEAF102=4,SPATIAL_EPS102=1e-8;
+const spatialWallLimit102=S=>S.map==='lab'?48:S.map==='vine'?36:SPATIAL_COLLIDE_MIN102;
+function spatialNode102(entries){
+ let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;
+ for(const p of entries){x0=Math.min(x0,p.x0);z0=Math.min(z0,p.z0);x1=Math.max(x1,p.x1);z1=Math.max(z1,p.z1)}
+ const n={x0,z0,x1,z1};
+ if(entries.length<=SPATIAL_LEAF102){n.entries=entries;return n}
+ const axis=x1-x0>=z1-z0?'cx':'cz';entries.sort((a,b)=>a[axis]-b[axis]||a.i-b.i);
+ const mid=entries.length>>>1;n.a=spatialNode102(entries.slice(0,mid));n.b=spatialNode102(entries.slice(mid));return n
+}
+function spatialIndex102(S,key){
+ const list=S[key];if(!list||list.length<SPATIAL_MIN102||key==='obst'&&S.map==='toys')return null;
+ let state=spatialMaps102.get(S);if(!state){state={};spatialMaps102.set(S,state)}
+ let entry=state[key];if(entry&&entry.list===list&&entry.length===list.length)return entry;
+ const wall=key==='walls',fixed=[],live=[];
+ for(let i=0;i<list.length;i++){
+  const p=list[i],r=p.r,x=wall?p.x1:p.x,z=wall?p.z1:p.z,u=wall?p.x2:x,v=wall?p.z2:z;
+  // Degenerate/invalid bounds must not suppress the existing exact test.
+  if((!wall&&(S.map==='toys'||p.tram))||!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(u)||!Number.isFinite(v)||!Number.isFinite(r)||r<0||(wall&&x===u&&z===v)){live.push(i);continue}
+  fixed.push({i,cx:(x+u)*.5,cz:(z+v)*.5,x0:Math.min(x,u)-r-SPATIAL_EPS102,z0:Math.min(z,v)-r-SPATIAL_EPS102,x1:Math.max(x,u)+r+SPATIAL_EPS102,z1:Math.max(z,v)+r+SPATIAL_EPS102})
+ }
+ const root=fixed.length>=SPATIAL_MIN102?spatialNode102(fixed):null;
+ // In a physically dense pile, successive contacts repeatedly invalidate
+ // the candidate region. Prefer the original loop there rather than
+ // rebuilding a neighbourhood after almost every narrowphase correction.
+ const dense=!!root&&(root.x1-root.x0)*(root.z1-root.z0)<fixed.length*8;
+ entry={list,length:list.length,wall,live,root,dense};state[key]=entry;return entry
+}
+function spatialDistance102(q,x,z){
+ const dx=x<q.x0?q.x0-x:x>q.x1?x-q.x1:0,dz=z<q.z0?q.z0-z:z>q.z1?z-q.z1:0;return dx*dx+dz*dz
+}
+// Exact signed minimum (not a truncated approximation). Descending the
+// closer bound first usually tightens the search before reaching far limbs.
+// A negative current minimum still traverses every box containing the point.
+function spatialNearest102(S,key,x,z,d){
+ const entry=spatialIndex102(S,key),list=S[key],wall=key==='walls';
+ if(!entry?.root||!Number.isFinite(x)||!Number.isFinite(z)||Number.isNaN(d)){
+  if(wall){for(const p of list)if(p.on!==false)d=Math.min(d,laneDistance(x,z,p.x1,p.z1,p.x2,p.z2)-p.r)}
+  else{for(const p of list)if(p.on!==false)d=Math.min(d,Math.hypot(x-p.x,z-p.z)-p.r)}return d
+ }
+ const metric=p=>wall?laneDistance(x,z,p.x1,p.z1,p.x2,p.z2)-p.r:Math.hypot(x-p.x,z-p.z)-p.r;
+ for(const i of entry.live){const p=list[i];if(p.on!==false)d=Math.min(d,metric(p))}
+ const visit=n=>{
+  const limit=Math.max(0,d)+SPATIAL_EPS102;if(spatialDistance102(n,x,z)>limit*limit)return;
+  if(n.entries){for(const q of n.entries){const p=list[q.i];if(p.on!==false)d=Math.min(d,metric(p))}return}
+  if(spatialDistance102(n.a,x,z)<=spatialDistance102(n.b,x,z)){visit(n.a);visit(n.b)}else{visit(n.b);visit(n.a)}
+ };visit(entry.root);return d
+}
+function spatialIds102(entry,x,z,pad,after,ids){
+ ids.length=0;const r=Math.max(0,pad)+SPATIAL_EPS102,r2=r*r;
+ for(const i of entry.live)if(i>after)ids.push(i);
+ const visit=n=>{if(spatialDistance102(n,x,z)>r2)return;
+  if(n.entries){for(const q of n.entries)if(q.i>after&&spatialDistance102(q,x,z)<=r2)ids.push(q.i);return}
+  visit(n.a);visit(n.b)
+ };visit(entry.root);ids.sort((a,b)=>a-b);return ids
+}
+function spatialNear102(S,key,x,z,pad){
+ const entry=spatialIndex102(S,key);
+ if(!entry?.root||!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(pad))return S[key]||[];
+ return spatialIds102(entry,x,z,pad,-1,[]).map(i=>entry.list[i])
+}
+// Collision resolution is ordered and can move a body into a later wall.
+// Re-query from the first unvisited original index whenever a contact has
+// moved the body; never revisit an earlier index, and never cache the pose.
+// This preserves cascading translations, glass-break order and random calls.
+function spatialOrdered102(S,key,body,kind){
+ const entry=spatialIndex102(S,key);if(!entry?.root||entry.dense)return S[key];
+ return spatialOrderedWalk102(S,key,body,kind,entry)
+}
+function* spatialOrderedWalk102(S,key,body,kind,entry){
+ const list=entry.list,pad=()=>kind===1?body.hl+body.hw:kind===2?(body.K.hw?Math.max(body.K.hw,body.K.hl):body.r):body.r;
+ let ids=[],after=-1,x=body.x,z=body.z,r=pad();
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(r)){yield* list;return}
+ spatialIds102(entry,x,z,r,after,ids);let j=0,requeries=0;
+ if(ids.length>Math.max(10,list.length*.25)){yield* list;return}
+ while(j<ids.length){after=ids[j++];yield list[after];
+  const p=pad();
+  if(entry.length!==list.length||S[key]!==list||!Number.isFinite(body.x)||!Number.isFinite(body.z)||!Number.isFinite(p)){
+   for(let i=after+1;i<S[key].length;i++)yield S[key][i];return
+  }
+  if(body.x!==x||body.z!==z||p!==r){
+   if(++requeries>3){for(let i=after+1;i<list.length;i++)yield list[i];return}
+   x=body.x;z=body.z;r=p;spatialIds102(entry,x,z,r,after,ids);j=0;
+   if(ids.length>Math.max(10,(list.length-after-1)*.25)){for(let i=after+1;i<list.length;i++)yield list[i];return}
+  }
+ }
+}
 function laneDistance(x,z,ax,az,bx,bz){
   const u=bx-ax,v=bz-az,t=clamp(((x-ax)*u+(z-az)*v)/(u*u+v*v||1),0,1);
   return Math.hypot(x-ax-t*u,z-az-t*v)
@@ -123,8 +214,8 @@ function driveRoom(S,x,z,exit,live=false){
   if(S.map==='grave')for(const [a,b,w,h] of ZD.grave.rects)d=Math.min(d,Math.max(Math.abs(x-a)-w,Math.abs(z-b)-h));
   if(S.map==='office')d=Math.min(d,Math.max(Math.abs(x)-3,Math.abs(z)-2));
   if(S.pin)d=Math.min(d,11-z,13.6-Math.abs(x),z+20);
-  for(const w of S.walls)if(w.on!==false)d=Math.min(d,laneDistance(x,z,w.x1,w.z1,w.x2,w.z2)-w.r);
-  for(const o of S.obst)if(o.on!==false)d=Math.min(d,Math.hypot(x-o.x,z-o.z)-o.r);
+  if(S.walls.length>=SPATIAL_MIN102)d=spatialNearest102(S,'walls',x,z,d);else for(const w of S.walls)if(w.on!==false)d=Math.min(d,laneDistance(x,z,w.x1,w.z1,w.x2,w.z2)-w.r);
+  if(S.map!=='toys'&&S.obst.length>=SPATIAL_MIN102)d=spatialNearest102(S,'obst',x,z,d);else for(const o of S.obst)if(o.on!==false)d=Math.min(d,Math.hypot(x-o.x,z-o.z)-o.r);
   for(const f of S.fires)if(f.g.visible)d=Math.min(d,Math.hypot(x-f.x,z-f.z)-f.r);
   for(const t of S.tele)if(t!==exit&&t.on)d=Math.min(d,Math.hypot(x-t.x,z-t.z)-1.2);
   for(const h of S.haz||[])if(h.on&&h.d)d=Math.min(d,h.d(x,z));
@@ -407,10 +498,10 @@ function propStep(S,dt){const P=S.props,edgeOk=(x,z)=>!S.map||mapEdge(S.map,S.k,
     // fire: explosive barrels go off, crates burn away
     if(S.fires)for(const f of S.fires)if(f.on&&Math.hypot(p.x-f.x,p.z-f.z)<f.r+.3){if(p.kind==='xbarrel'&&!p.fuse)p.fuse=.6;else if(p.kind==='crate'){propBreak(S,p);break}}
     if(p.dead)continue;
-    if(p.y<1.2&&!p.fall){for(const w of S.walls){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((p.x-w.x1)*ux+(p.z-w.z1)*uz)/L2,0,1),qx=w.x1+ux*q,qz=w.z1+uz*q,dx=p.x-qx,dz=p.z-qz,d=Math.hypot(dx,dz)||1,R=w.r+(p.K.hw?(Math.abs(ux)>Math.abs(uz)?p.K.hl:p.K.hw):p.r);
+    if(p.y<1.2&&!p.fall){for(const w of (S.walls.length>=SPATIAL_MIN102&&S.walls.length>=spatialWallLimit102(S)?spatialOrdered102(S,'walls',p,2):S.walls)){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((p.x-w.x1)*ux+(p.z-w.z1)*uz)/L2,0,1),qx=w.x1+ux*q,qz=w.z1+uz*q,dx=p.x-qx,dz=p.z-qz,d=Math.hypot(dx,dz)||1,R=w.r+(p.K.hw?(Math.abs(ux)>Math.abs(uz)?p.K.hl:p.K.hw):p.r);
         if(d<R&&w.glass&&p.m>=.25&&-(p.vx*dx+p.vz*dz)/d>w.th*.85){glassBreak(S,w,p.vx,p.vz,Math.hypot(p.x-G.player.x,p.z-G.player.z)<12);continue}
         if(d<R){const nx=dx/d,nz=dz/d;p.x=qx+nx*R;p.z=qz+nz*R;const vn=p.vx*nx+p.vz*nz;if(vn<0){p.vx-=(1+p.K.bo)*vn*nx;p.vz-=(1+p.K.bo)*vn*nz}}}
-      for(const o of S.obst){if(o.on===false)continue;const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1,R=o.r+p.r;if(d<R){const nx=dx/d,nz=dz/d;p.x=o.x+nx*R;p.z=o.z+nz*R;const vn=p.vx*nx+(p.vz-(o.tram?o.vz:0))*nz;if(vn<0){p.vx-=(1+p.K.bo)*vn*nx;p.vz-=(1+p.K.bo)*vn*nz}}}}
+      for(const o of (S.map!=='toys'&&S.obst.length>=SPATIAL_COLLIDE_MIN102?spatialOrdered102(S,'obst',p,0):S.obst)){if(o.on===false)continue;const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||1,R=o.r+p.r;if(d<R){const nx=dx/d,nz=dz/d;p.x=o.x+nx*R;p.z=o.z+nz*R;const vn=p.vx*nx+(p.vz-(o.tram?o.vz:0))*nz;if(vn<0){p.vx-=(1+p.K.bo)*vn*nx;p.vz-=(1+p.K.bo)*vn*nz}}}}
     if(p.y<1.2&&!p.fall){const bnc=(nx,nz)=>{const vn=p.vx*nx+p.vz*nz;if(vn<0){p.vx-=(1+p.K.bo)*vn*nx;p.vz-=(1+p.K.bo)*vn*nz}};
       if(G.mode==='bomb'){const R=G.Rw-p.r-.25,d=Math.hypot(p.x,p.z)||1;if(d>R){p.x*=R/d;p.z*=R/d;bnc(-p.x/R,-p.z/R)}}
       else if(G.mode==='soccer'){const X=F.W-p.r-.2,Z=F.L-p.r-.2;if(p.x>X){p.x=X;bnc(-1,0)}if(p.x<-X){p.x=-X;bnc(1,0)}if(p.z>Z){p.z=Z;bnc(0,-1)}if(p.z<-Z){p.z=-Z;bnc(0,1)}
@@ -477,7 +568,7 @@ function mapStep(dt){ // after cars moved, before/after collisions
     if(c.air||c.onRamp||S.ramps.length)rampStep(c,dt,c.rampPrev77);
     if(S.ramps.length){const q=c.rampSafe77||(c.rampSafe77={});q.x=c.x;q.z=c.z;q.a=c.a}
     // in the air: low barriers are jumped over, but tall solid walls (buildings, map boundary) still stop the car
-    if(c.y>.6&&!c.leaf){if(S.tram&&c.y<2.45){const T=S.tram;circleHit(c,{x:TOWN_TRAM.x,z:clamp(c.z,T.z-TOWN_TRAM.half,T.z+TOWN_TRAM.half),r:TOWN_TRAM.r},0,T.v,.28)}for(const w of S.walls)if(w.on&&w.solid&&(!w.deck||c.y<w.deck-.02)){const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((c.x-w.x1)*ux+(c.z-w.z1)*uz)/L2,0,1);WP.x=w.x1+ux*q;WP.z=w.z1+uz*q;WP.r=w.r;circleHit(c,WP,0,0,.35)}continue}
+    if(c.y>.6&&!c.leaf){if(S.tram&&c.y<2.45){const T=S.tram;circleHit(c,{x:TOWN_TRAM.x,z:clamp(c.z,T.z-TOWN_TRAM.half,T.z+TOWN_TRAM.half),r:TOWN_TRAM.r},0,T.v,.28)}for(const w of (S.walls.length>=SPATIAL_MIN102&&S.walls.length>=spatialWallLimit102(S)?spatialOrdered102(S,'walls',c,1):S.walls))if(w.on&&w.solid&&(!w.deck||c.y<w.deck-.02)){const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((c.x-w.x1)*ux+(c.z-w.z1)*uz)/L2,0,1);WP.x=w.x1+ux*q;WP.z=w.z1+uz*q;WP.r=w.r;circleHit(c,WP,0,0,.35)}continue}
     // teleports
     if(c.tpCd<=0)for(let i=0;i<S.tele.length;i++){const a=S.tele[i];if(!a.on)continue;if(Math.hypot(c.x-a.x,c.z-a.z)<(S.map==='grave'?1.85:1.2)){const b=S.tele[i^1];if(!b||!b.on)break;
       const sp=Math.hypot(c.vx,c.vz)||1;for(let n=0;n<12;n++){spawn(pGeo.cube,pMat.spark,c.x,.8,c.z,rnd(-5,5),rnd(2,6),rnd(-5,5),.5)}
@@ -495,9 +586,9 @@ function mapStep(dt){ // after cars moved, before/after collisions
     // fire
     for(const f of S.fires)if(f.on&&Math.hypot(c.x-f.x,c.z-f.z)<f.r+.4){damage(c,32*dt,null,'fire');c.burnT=.6}
     // obstacles
-    for(const o of S.obst)if(o.on&&!o.tram)circleHit(c,o,0,0,.4);
+    for(const o of (S.map!=='toys'&&S.obst.length>=SPATIAL_COLLIDE_MIN102?spatialOrdered102(S,'obst',c,1):S.obst))if(o.on&&!o.tram)circleHit(c,o,0,0,.4);
     if(S.tram){const T=S.tram;circleHit(c,{x:TOWN_TRAM.x,z:clamp(c.z,T.z-TOWN_TRAM.half,T.z+TOWN_TRAM.half),r:TOWN_TRAM.r},0,T.v,.28)}
-    for(const w of S.walls)if(w.on){
+    for(const w of (S.walls.length>=SPATIAL_MIN102&&S.walls.length>=spatialWallLimit102(S)?spatialOrdered102(S,'walls',c,1):S.walls))if(w.on){
       if(w.rail&&(Math.abs(c.x-w.x1)>9||Math.abs(c.z-w.z1)>9))continue;
       const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz,q=clamp(((c.x-w.x1)*ux+(c.z-w.z1)*uz)/L2,0,1);WP.x=w.x1+ux*q;WP.z=w.z1+uz*q;WP.r=w.r;
       if(w.curb){const dx=WP.x-c.x,dz=WP.z-c.z,d=Math.hypot(dx,dz)||1;if(d<c.hl+1&&(c.vx*dx+c.vz*dz)/d>12.5)continue}

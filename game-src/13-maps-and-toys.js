@@ -179,8 +179,8 @@ function zAvoid(c,ix,iz){return [ix,iz]} // folded into botAvoid (all maps)
 function botAvoid(c,ix,iz,dt){if(c.roof||!MP||!G)return [ix,iz];let ax=0,az=0;const zm=isZ(MP.map),look=zm?2.4:2,big=zm?2.3:1.6;let px=c.x+ix*look,pz=c.z+iz*look;
   const push=(qx,qz,r,ux,uz,w)=>{const dx=px-qx,dz=pz-qz,d=Math.hypot(dx,dz)||1,R=r+big;if(d>=R)return;const s=(R-d)/R*(w||1);ax+=dx/d*s*2.2;az+=dz/d*s*2.2;
     if(ux!=null){const l=Math.hypot(ux,uz)||1,t=(ux*ix+uz*iz)>=0?1:-1;ax+=ux/l*t*s*1.6;az+=uz/l*t*s*1.6}else{const t=(dz*ix-dx*iz)>=0?1:-1;ax+=-dz/d*t*s*.9;az+=dx/d*t*s*.9}};
-  for(const w of MP.walls){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((px-w.x1)*ux+(pz-w.z1)*uz)/L2,0,1);push(w.x1+ux*q,w.z1+uz*q,w.r,ux,uz)}
-  for(const o of MP.obst)if(o.on!==false)push(o.x,o.z,o.r);
+  for(const w of (MP.walls.length>=SPATIAL_MIN102?spatialNear102(MP,'walls',px,pz,big):MP.walls)){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((px-w.x1)*ux+(pz-w.z1)*uz)/L2,0,1);push(w.x1+ux*q,w.z1+uz*q,w.r,ux,uz)}
+  for(const o of (MP.map!=='toys'&&MP.obst.length>=SPATIAL_MIN102?spatialNear102(MP,'obst',px,pz,big):MP.obst))if(o.on!==false)push(o.x,o.z,o.r);
   if(MP.pin)for(const b of MP.pin.bumps)push(b.x,b.z,b.r+.4,null,null,1.2);
   if(MP.spin)push(0,0,MP.spin.hl*.55,null,null,Math.abs(MP.spin.wNow)>Math.abs(MP.spin.w0)*1.4?1:.5);
   if(MP.props)for(const p of MP.props)if(!p.dead&&!p.fall&&p.m>=.6)push(p.x,p.z,p.r,null,null,.7);

@@ -155,7 +155,7 @@ const p2=new THREE.Mesh(box(L,.9,.9),duct);p2.position.set(0,6.2,D-3.2);w.add(p2
 function parkStart(S){const root=S.root;PKS.B=PKS.A=PKS.C=0;PKS.lift=0;
   const tex=PKFLOOR(),fm=cg('pkFloorM',()=>weatherMaterial(new THREE.MeshStandardMaterial({map:tex,roughness:1,roughnessMap:PKROUGH(),envMapIntensity:.9}),'parking')),side=cg('pkSide',()=>std(0x6a6c70,{roughness:.95})),reb=cg('pkReb',()=>std(0x7a4a2a,{roughness:.6,metalness:.4}));
   const slab=(par,x0,x1,z0,z1)=>{const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,ge=new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),p=ge.attributes.position,uv=ge.attributes.uv;
-    for(let i=0;i<p.count;i++)uv.setXY(i,(cx+p.getX(i)+PKX)/(2*PKX),1-(cz+p.getZ(i)+PKZ)/(2*PKZ));const m=new THREE.Mesh(ge,fm);m.position.set(cx,0,cz);m.receiveShadow=true;par.add(m);
+    for(let i=0;i<p.count;i++)uv.setXY(i,(cx+p.getX(i)+PKX)/(2*PKX),1-(cz+p.getZ(i)+PKZ)/(2*PKZ));if(staticAO102.parking(fm))ge.setAttribute("uv2",uv.clone());const m=new THREE.Mesh(ge,fm);m.position.set(cx,0,cz);m.receiveShadow=true;par.add(m);
     const s=new THREE.Mesh(box(w,.7,d),side);s.position.set(cx,-.43,cz);par.add(s);return m};
   const Z={};for(const k of ['B','A','C','D'])(Z[k]=new THREE.Group(),root.add(Z[k]));
   slab(Z.B,-PKX,PKCUT,-PKZ,-PKH.hd);slab(Z.B,-PKX,PKCUT,PKH.hd,PKZ);slab(Z.B,-PKX,PKH.x-PKH.hw,-PKH.hd,PKH.hd);slab(Z.B,PKH.x+PKH.hw,PKCUT,-PKH.hd,PKH.hd);

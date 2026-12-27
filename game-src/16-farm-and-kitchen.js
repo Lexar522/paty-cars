@@ -5,7 +5,10 @@ const FK={};
 {const V3=(x,y,z)=>new THREE.Vector3(x,y,z),QE=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z)),ONE=V3(1,1,1),MX=(x,y,z,rx,ry,rz,s)=>new THREE.Matrix4().compose(V3(x,y,z),QE(rx||0,ry||0,rz||0),s||ONE);
  FK.MX=MX;
  const T=(w,h,f)=>canvasTex(w,h,f);
- FK.rep=(t,rx,ry)=>{const c=t.clone();c.needsUpdate=true;c.wrapS=c.wrapT=THREE.RepeatWrapping;c.repeat.set(rx,ry);return c};
+ const ruralRepeat102=new WeakMap();
+ FK.rep=(t,rx,ry)=>{let views=ruralRepeat102.get(t);if(!views)ruralRepeat102.set(t,views=new Map());
+  const key=rx+':'+ry;if(views.has(key))return views.get(key);
+  const c=t.clone();c.needsUpdate=true;c.wrapS=c.wrapT=THREE.RepeatWrapping;c.repeat.set(rx,ry);views.set(key,c);return c};
  // Natural grass, compact earth and the rural construction kit are painted
  // once into their existing albedo canvases. No time-varying material or pass.
  const grain94=(R,min,max)=>min+(max-min)*R();
@@ -1105,16 +1108,20 @@ function kitEdge(x,z,ng){x/=KITCHEN_SCALE;z/=KITCHEN_SCALE;const KS=sinkLocal;le
  // walls: tiled backsplash, plaster above, window over the sink, side wall with the cooker hood
  const tl=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#8a9096';x.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let c=-1;c<5;c++){const ox=r%2?32:0;x.fillStyle='#f2f6f6';x.fillRect(c*64+ox+2,r*32+2,60,28);x.fillStyle='rgba(255,255,255,.6)';x.fillRect(c*64+ox+4,r*32+4,56,4)}});
  tl.wrapS=tl.wrapT=THREE.RepeatWrapping;
- const tlB=tl.clone();tlB.needsUpdate=true;tlB.repeat.set(17,2.5);const tlR=tl.clone();tlR.needsUpdate=true;tlR.repeat.set(12,2.5);
+ // Bake the repeat/offset into each unique plane's UVs instead of uploading
+ // five copies of the same tile image. The PBR material and texels are unchanged.
+ const tileM102=new THREE.MeshStandardMaterial({map:tl,roughness:.35});
+ const tilePlane102=(w,h,rx,ry,ox=0)=>{const geo=new THREE.PlaneGeometry(w,h),uv=geo.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*rx+ox,uv.getY(i)*ry);return new THREE.Mesh(geo,tileM102)};
  const plaster=std(0xf0e2c8,{roughness:.95});
  // window wall has a real opening (x KS.x±6.5, y 2.5..11.5): the yard behind it is real geometry, not a picture
  const WX0=KS.x-6.5,WX1=KS.x+6.5,WY0=2.5,WY1=11.5;
  slab(-45,WX0,-25,-24,FY,40,plaster);slab(WX1,45,-25,-24,FY,40,plaster);slab(WX0,WX1,-25,-24,FY,WY0,plaster);slab(WX0,WX1,-25,-24,WY1,40,plaster);slab(28,29,-45,45,FY,40,plaster);
- {const tm=new THREE.MeshStandardMaterial({map:tlB,roughness:.35});for(const [x0,x1,y0,y1] of [[-32,WX0,0,9],[WX1,28,0,9],[WX0,WX1,0,WY0]]){const t2=tlB.clone();t2.needsUpdate=true;t2.repeat.set(17*(x1-x0)/60,2.5*(y1-y0)/9);t2.offset.set(17*(x0+32)/60,0);
-   const b=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,y1-y0),new THREE.MeshStandardMaterial({map:t2,roughness:.35}));b.position.set((x0+x1)/2,(y0+y1)/2,-23.95);g.add(b)}}
+ {for(const [x0,x1,y0,y1] of [[-32,WX0,0,9],[WX1,28,0,9],[WX0,WX1,0,WY0]]){
+   const b=tilePlane102(x1-x0,y1-y0,17*(x1-x0)/60,2.5*(y1-y0)/9,17*(x0+32)/60);b.position.set((x0+x1)/2,(y0+y1)/2,-23.95);g.add(b)}}
  // window reveal (the wall thickness inside the opening)
  for(const [w,h,x,y] of [[13,.1,0,-4.5],[13,.1,0,4.5],[.1,9,-6.5,0],[.1,9,6.5,0]]){const b=new THREE.Mesh(box(w||.1,h||.1,1.1),plaster);b.position.set(KS.x+x,7+y,-24.5);g.add(b)}
- const bs2=new THREE.Mesh(new THREE.PlaneGeometry(44,9),new THREE.MeshStandardMaterial({map:tlR,roughness:.35}));bs2.rotation.y=-Math.PI/2;bs2.position.set(27.95,4.5,-2);g.add(bs2);
+ const bs2=tilePlane102(44,9,12,2.5);bs2.rotation.y=-Math.PI/2;bs2.position.set(27.95,4.5,-2);g.add(bs2);
  // window: real glass with a faint reflection, the yard outside (lawn, fence, tree, shed, swing, flowers), sill with a plant
  const glass=new THREE.Mesh(new THREE.PlaneGeometry(13,9),new THREE.MeshStandardMaterial({color:0xdff2ff,transparent:true,opacity:.14,roughness:.05,metalness:.3,depthWrite:false}));glass.position.set(KS.x,7,-24.6);g.add(glass);
  const glint=new THREE.Mesh(new THREE.PlaneGeometry(2.2,12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.12,depthWrite:false}));glint.rotation.z=-.6;glint.position.set(KS.x-2,7,-24.58);g.add(glint);

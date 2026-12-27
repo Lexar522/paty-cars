@@ -4,8 +4,8 @@
 function botRoadRoom(c,x,z){
   const m=MP.map,edge=G.mode==='bomb'?G.Rw-Math.hypot(x,z):G.mode==='soccer'?Math.min(F.W-Math.abs(x),F.L-Math.abs(z)):mapEdge(m,MP.k,x,z,false);
   let d=edge;
-  for(const w of MP.walls)if(w.on!==false)d=Math.min(d,laneDistance(x,z,w.x1,w.z1,w.x2,w.z2)-w.r);
-  for(const o of MP.obst)if(o.on!==false)d=Math.min(d,Math.hypot(x-o.x,z-o.z)-o.r);
+  if(MP.walls.length>=SPATIAL_MIN102)d=spatialNearest102(MP,'walls',x,z,d);else for(const w of MP.walls)if(w.on!==false)d=Math.min(d,laneDistance(x,z,w.x1,w.z1,w.x2,w.z2)-w.r);
+  if(MP.map!=='toys'&&MP.obst.length>=SPATIAL_MIN102)d=spatialNearest102(MP,'obst',x,z,d);else for(const o of MP.obst)if(o.on!==false)d=Math.min(d,Math.hypot(x-o.x,z-o.z)-o.r);
   for(const p of MP.props||[])if(!p.dead&&!p.fall&&p.m>=1.15&&p.y<.7&&p.kind!=='xbarrel')d=Math.min(d,Math.hypot(x-p.x,z-p.z)-p.r);
   for(const h of MP.haz||[])if(h.on&&h.d&&!c.kPass)d=Math.min(d,h.d(x,z));
   if(MP.train)for(const w of MP.train.wag)d=Math.min(d,Math.hypot(x-w.x,z-w.z)-w.r);

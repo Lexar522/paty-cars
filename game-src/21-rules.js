@@ -401,8 +401,8 @@ const henGeo=()=>cg('henG',()=>{const M=(x,y,z,rx,sx,sy,sz)=>new THREE.Matrix4()
 const henM=()=>cg('henM',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8})),henGM=()=>cg('henGM',()=>new THREE.MeshStandardMaterial({vertexColors:true,color:0xffc83a,roughness:.25,metalness:.75,emissive:0x3a2600}));
 const featherM=new THREE.MeshBasicMaterial({color:0xfffaf0,side:THREE.DoubleSide}),featherGM=new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide}),featherGeo=new THREE.PlaneGeometry(.36,.15);
 // hens keep to the yard: map edge, round obstacles and every wall/fence segment block them (pens score the moment a hen is inside)
-function henOk(S,x,z){if((S.hens&&henSolid94(S.map,x,z,.32))||mapEdge(S.map,S.k,x,z)<=1.2)return false;if(S.props)for(const p of S.props)if(!p.dead&&(p.kind==='hay'||p.kind==='rbale')&&p.y<1&&Math.hypot(p.x-x,p.z-z)<p.r+.25)return false;for(const o of S.obst||[])if(Math.hypot(o.x-x,o.z-z)<o.r+.3)return false;
-  if(S.hens||G.chk)for(const w of S.walls||[]){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((x-w.x1)*ux+(z-w.z1)*uz)/L2,0,1);if(Math.hypot(x-w.x1-ux*q,z-w.z1-uz*q)<w.r+.32)return false}return true}
+function henOk(S,x,z){if((S.hens&&henSolid94(S.map,x,z,.32))||mapEdge(S.map,S.k,x,z)<=1.2)return false;if(S.props)for(const p of S.props)if(!p.dead&&(p.kind==='hay'||p.kind==='rbale')&&p.y<1&&Math.hypot(p.x-x,p.z-z)<p.r+.25)return false;for(const o of (S.map!=='toys'&&S.obst?.length>=SPATIAL_MIN102?spatialNear102(S,'obst',x,z,.3):S.obst||[]))if(Math.hypot(o.x-x,o.z-z)<o.r+.3)return false;
+  if(S.hens||G.chk)for(const w of (S.walls?.length>=SPATIAL_MIN102?spatialNear102(S,'walls',x,z,.32):S.walls||[])){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((x-w.x1)*ux+(z-w.z1)*uz)/L2,0,1);if(Math.hypot(x-w.x1-ux*q,z-w.z1-uz*q)<w.r+.32)return false}return true}
 function henSpot(prefer){const S=MP,A=S.hens.area,side=(x,z)=>S.map==='mill'?MSIDE(x,z):Math.sign(x),ok=(x,z)=>{
   if(Math.abs(x)>A[0]||Math.abs(z)>A[1]||henBarnReserve94(S.map,x,z,.7)||mapEdge(S.map,S.k,x,z)<2.2||!henOk(S,x,z)||driveRoom(S,x,z,null,true)<1.1)return false;
   if(S.hens.pens.some(p=>Math.hypot(x-p.gx,z-p.gz)<6.2))return false;
@@ -453,7 +453,7 @@ function hensStep(dt,live){const S=MP;for(const h of G.hens){h.t+=dt;
   if(h.dead)continue;
   if(G.chk&&live&&guide){h.guide=guide;h.guideAt=G.T}
   // in the hens mode a scared hen veers away from fences and walls instead of cowering in a corner
-  if(G.chk&&scare>0)for(const w of S.walls||[]){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((h.x-w.x1)*ux+(h.z-w.z1)*uz)/L2,0,1),ex=h.x-w.x1-ux*q,ez=h.z-w.z1-uz*q,d=Math.hypot(ex,ez)||1,k=w.r+2.2-d;if(k>0){fx+=ex/d*k*.6;fz+=ez/d*k*.6}}
+  if(G.chk&&scare>0)for(const w of (S.walls?.length>=SPATIAL_MIN102?spatialNear102(S,'walls',h.x,h.z,2.2):S.walls||[])){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((h.x-w.x1)*ux+(h.z-w.z1)*uz)/L2,0,1),ex=h.x-w.x1-ux*q,ez=h.z-w.z1-uz*q,d=Math.hypot(ex,ez)||1,k=w.r+2.2-d;if(k>0){fx+=ex/d*k*.6;fz+=ez/d*k*.6}}
   let vx,vz;if(h.kick>0){h.kick-=dt;vx=h.kx;vz=h.kz}else if(scare>0){const l=Math.hypot(fx,fz)||1;vx=fx/l*(G.chk?4.6:5.5);vz=fz/l*(G.chk?4.6:5.5);if(Math.random()<dt*2)SFXH.cluck(!G.player||Math.hypot(G.player.x-h.x,G.player.z-h.z)>12)}
   else{h.wT-=dt;let gp=null;if(G.chk&&G.pens)for(const P of G.pens)if(P.gx!=null&&(h.x-P.gx)*P.s<.5&&Math.hypot(h.x-P.gx,h.z-P.gz)<4.2){gp=P;break}
     // a hen that wanders up to an open gate smells the grain in the coop and trots in
@@ -516,8 +516,8 @@ function chkInit(){G.hsc=[0,0];G.hOver=false;G.hBlitz=save.hrule==='blitz';G.tim
 function penNav(c,tx,tz){if(!G.pens)return null;for(const P of G.pens){if(P.gx==null)continue;const [a,b,z0,z1]=P.rect,inR=(x,z,m)=>x>a-m&&x<b+m&&z>z0-m&&z<z1+m;
     if(inR(c.x,c.z,0)){if(inR(tx,tz,0))return null;return Math.abs(c.z-P.gz)<1.6&&(c.x-P.gx)*P.s<1.6?[P.gx-P.s*3,P.gz]:[P.gx+P.s*1.2,P.gz]}
     const beside=(c.x-P.gx)*P.s>-1&&Math.abs(c.z-P.gz)>z1-P.gz-.2&&Math.abs(c.z-P.gz)<z1-P.gz+4;if(beside&&(tx-P.gx)*P.s<0){const sz=Math.sign(c.z-P.gz);return [P.gx-P.s*2.8,P.gz+sz*(z1-P.gz+2.2)]}}return null}
-function carFree(x,z){const S=MP;if((S.hens&&henSolid94(S.map,x,z,1.1))||mapEdge(S.map,S.k,x,z)<1.4)return false;for(const o of S.obst||[])if(Math.hypot(o.x-x,o.z-z)<o.r+1.1)return false;
-  for(const w of S.walls||[]){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((x-w.x1)*ux+(z-w.z1)*uz)/L2,0,1);if(Math.hypot(x-w.x1-ux*q,z-w.z1-uz*q)<w.r+1.1)return false}return true}
+function carFree(x,z){const S=MP;if((S.hens&&henSolid94(S.map,x,z,1.1))||mapEdge(S.map,S.k,x,z)<1.4)return false;for(const o of (S.map!=='toys'&&S.obst?.length>=SPATIAL_MIN102?spatialNear102(S,'obst',x,z,1.1):S.obst||[]))if(Math.hypot(o.x-x,o.z-z)<o.r+1.1)return false;
+  for(const w of (S.walls?.length>=SPATIAL_MIN102?spatialNear102(S,'walls',x,z,1.1):S.walls||[])){if(!w.on)continue;const ux=w.x2-w.x1,uz=w.z2-w.z1,L2=ux*ux+uz*uz||1,q=clamp(((x-w.x1)*ux+(z-w.z1)*uz)/L2,0,1);if(Math.hypot(x-w.x1-ux*q,z-w.z1-uz*q)<w.r+1.1)return false}return true}
 function henHerd(h,P){if(P.gx==null)return [P.x,P.z];const front=(h.x-P.gx)*-P.s,lat=Math.abs(h.z-P.gz),zh=P.rect[3]-P.gz;if(front<.2&&lat>zh-.3)return [P.gx-P.s*2.6,P.gz+Math.sign(h.z-P.gz)*(zh+2.4)];if(front<.2||lat<1.3+front*.45)return [P.hx,P.hz];return [P.gx-P.s*Math.max(2.6,Math.min(6,front*.7)),P.gz]}
 function penScore(P,pts,h){const k=h.guide;if(k&&k.team===P.t&&G.T-h.guideAt<6){k.caught+=pts;k.hCount++;k.hs=k.caught}
   for(let i=0;i<10;i++)spawn(featherGeo,featherM,P.x,.8,P.z,rnd(-2,2),rnd(3,5),rnd(-2,2),1.2,{g:-4});confetti(P.x,P.z,TEAMC[P.t]);

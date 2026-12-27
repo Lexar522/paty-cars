@@ -70,6 +70,152 @@ function sectorizeDecor(g){
   g.remove(o);pieces.forEach(mesh=>g.add(mesh));geo.dispose()
  }
 }
+// Conservatively skip invisible static decoration in the *primary* camera draw
+// only. A proof must come from a tighter world AABB frustum or actual fully
+// opaque rectangular cover, never from a collision proxy, a guessed depth, or
+// a previous frame. Cars, moving props, sprites, open/transparent roofs, replay,
+// baked/live shadow views and mirrored wet-road captures are not culled here.
+const occ102=(()=>{
+ const data=new WeakMap(),skip=new Map(),frustum=new THREE.Frustum(),vp=new THREE.Matrix4();
+ // AABB refinement was measured on actual match camera positions. True solid
+ // cover requires separate measured savings; don't scan boxes in all maps.
+ const aabbMaps=new Set(['ztown','bridge','grave','crater','kitchen']),coverMaps=new Set([]);
+ let active=false,stats={map:'',candidates:0,occluders:0,faces:0,aabb:0,covered:0,calls:0,triangles:0,aabbCalls:0,aabbTriangles:0,coveredCalls:0,coveredTriangles:0,ms:0};
+ const matSafe=m=>!!m&&m.visible!==false&&!m.transparent&&m.opacity===1&&!m.alphaTest&&!m.alphaMap&&!m.displacementMap&&!m.clippingPlanes?.length&&m.depthWrite!==false&&m.colorWrite!==false&&!m.polygonOffset&&!m.stencilWrite&&(m.side===THREE.FrontSide||m.side===THREE.DoubleSide)&&(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshBasicMaterial);
+ function stable(g,o){let p=o;for(;p&&p!==g;p=p.parent){if(!p.visible||p.userData.keep||p.userData.anim)return false}return p===g}
+ function pose(g,o){const chain=[];for(let p=o;p;p=p.parent){chain.push([p,p.parent,p.position.clone(),p.quaternion.clone(),p.scale.clone(),p.matrix.clone()]);if(p===g)break}return chain}
+ const unchanged=chain=>chain.every(([o,parent,p,q,s,m])=>o.visible&&o.parent===parent&&o.position.equals(p)&&o.quaternion.equals(q)&&o.scale.equals(s)&&o.matrix.equals(m));
+ const shaderSafe=m=>m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile||/^arenaMineral2(?:-asphalt101)?$/.test(m.customProgramCacheKey());
+ const corners=b=>{const out=[];for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])out.push(new THREE.Vector3(x,y,z));return out};
+ const triCount=g=>Math.floor((g.index?.count||g.attributes.position.count)/3);
+ // Validate the exact geometry of a full axis-aligned local box, rather than
+ // pretending every mesh's bounding box is filled. A complete face consists of
+ // two triangles sharing its diagonal, with correct outward winding.
+ function solidBox(g){
+  if(g.type!=='BoxGeometry'||g.attributes.position?.count!==24||g.index?.count!==36||g.drawRange.start!==0||g.drawRange.count!==Infinity)return false;
+  g.computeBoundingBox();const b=g.boundingBox,lo=b.min.toArray(),hi=b.max.toArray(),p=g.attributes.position,seen=Array.from({length:6},()=>[]);
+  if(hi.some((v,i)=>!Number.isFinite(v)||v-lo[i]<.08))return false;
+  const bits=[];
+  for(let i=0;i<24;i++){let bit=0;for(let j=0;j<3;j++){const v=[p.getX(i),p.getY(i),p.getZ(i)][j];if(Math.abs(v-hi[j])<1e-5)bit|=1<<j;else if(Math.abs(v-lo[j])>1e-5)return false}bits.push(bit)}
+  for(let i=0;i<36;i+=3){
+   const ia=g.index.getX(i),ib=g.index.getX(i+1),ic=g.index.getX(i+2),a=bits[ia],b=bits[ib],c=bits[ic],same=(~((a^b)|(a^c)))&7;
+   if(same!==1&&same!==2&&same!==4)return false;
+   const axis=Math.log2(same),side=(a&same)?1:0;
+   const A=new THREE.Vector3().fromBufferAttribute(p,ia),B=new THREE.Vector3().fromBufferAttribute(p,ib),C=new THREE.Vector3().fromBufferAttribute(p,ic);
+   if(B.sub(A).cross(C.sub(A)).getComponent(axis)*(side?1:-1)<=0)return false;
+   seen[axis*2+side].push([a,b,c])
+  }
+  return seen.every(list=>{if(list.length!==2)return false;const a=list[0],b=list[1],shared=a.filter(x=>b.includes(x));return new Set([...a,...b]).size===4&&shared.length===2&&[3,5,6].includes(shared[0]^shared[1])})
+ }
+ function collectSources(g){
+  const key=Object.keys(mapGroups).find(k=>mapGroups[k]===g),audit=window.__auditOcclusion102===true;
+  if(!audit&&!aabbMaps.has(key)&&!coverMaps.has(key))return;
+  g.updateMatrixWorld(true);const sources=[];
+  if(audit||coverMaps.has(key))g.traverse(o=>{
+   if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!stable(g,o)||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return;
+   const mats=Array.isArray(o.material)?o.material:[o.material],geo=o.geometry;
+   if(!mats.every(m=>matSafe(m)&&m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile)||!solidBox(geo))return;
+   if(Array.isArray(o.material)&&(geo.groups.length!==6||geo.groups.some(q=>q.count!==6||!mats[q.materialIndex])))return;
+   const m=o.matrixWorld.clone(),e=m.elements,lo=geo.boundingBox.min.toArray(),hi=geo.boundingBox.max.toArray();
+   const w=[0,1,2].map(j=>(hi[j]-lo[j])*Math.hypot(e[j*4],e[j*4+1],e[j*4+2])),area=Math.max(w[0]*w[1],w[0]*w[2],w[1]*w[2]);
+   if(area<4||Math.min(...w)<.15||!Number.isFinite(m.determinant())||m.determinant()<=0)return;
+   const inv=m.clone().invert(),faces=[];
+   for(let axis=0;axis<3;axis++)for(let side=0;side<2;side++){
+    const u=(axis+1)%3,v=(axis+2)%3,f=side?hi[axis]:lo[axis],pts=[];
+    for(const a of [lo[u],hi[u]])for(const b of [lo[v],hi[v]]){const P=[0,0,0];P[axis]=f;P[u]=a;P[v]=b;pts.push(new THREE.Vector3(...P).applyMatrix4(m))}
+    faces.push({axis,side,u,v,f,pts})
+   }
+   sources.push({source:o,m,inv,lo,hi,area,faces,chain:null})
+  });
+  // Largest solid cover first, measured in world space; limit startup memory
+  // and work per frame. Small columns are often behind the top-down camera.
+  sources.sort((a,b)=>b.area-a.area);sources.length=Math.min(48,sources.length);
+  data.set(g,{sources,targets:[],world:g.matrixWorld.clone(),chain:pose(g,g),aabb:audit||aabbMaps.has(key),cover:audit||coverMaps.has(key)})
+ }
+ function collectTargets(g){
+  const row=data.get(g);if(!row)return;
+  g.updateMatrixWorld(true);
+  for(const s of row.sources)if(!s.source.parent)s.source=null;else s.chain=pose(g,s.source); // merged source's triangles are intact, but don't retain its old mesh
+  g.traverse(o=>{
+   if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.children.length||!o.frustumCulled||!stable(g,o)||o.layers.mask!==32||o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return;
+   const geo=o.geometry,m=o.material;if(!geo||Array.isArray(m)||!matSafe(m)||!shaderSafe(m)||m.isMeshBasicMaterial||geo.morphAttributes?.position?.length||geo.drawRange.start!==0||geo.drawRange.count!==Infinity)return;
+   const tris=triCount(geo);if(tris<120)return;
+   geo.computeBoundingBox();const b=geo.boundingBox.clone().applyMatrix4(o.matrixWorld);
+   if(b.isEmpty()||!Number.isFinite(b.min.x+b.min.y+b.min.z+b.max.x+b.max.y+b.max.z))return;
+   // Expand all faces: protects against float rounding near silhouettes.
+   b.expandByScalar(.035);
+   geo.computeBoundingSphere();const sphere=geo.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+   row.targets.push({o,b,sphere,corners:corners(b),m:o.matrixWorld.clone(),geo,tris,chain:pose(g,o)})
+  });
+  row.targets.sort((a,b)=>b.tris-a.tris);
+  row.targets.length=Math.min(row.targets.length,160)
+ }
+ const cLocal=new THREE.Vector3(),vTemp=new THREE.Vector3();
+ function collectFaces(row){
+  const out=[],c=cam.position;
+  for(const s of row.sources){
+   if(s.source&&(!unchanged(s.chain)||!s.source.matrixWorld.equals(s.m)||!(Array.isArray(s.source.material)?s.source.material:[s.source.material]).every(m=>matSafe(m)&&shaderSafe(m))))continue;
+   cLocal.copy(c).applyMatrix4(s.inv);
+   const C=cLocal.toArray(),l=s.lo,h=s.hi;
+   for(const f of s.faces){
+    const sign=f.side?1:-1,axis=f.axis;
+    if((C[axis]-f.f)*sign<.08)continue;
+    let x0=1,y0=1,x1=-1,y1=-1,good=true;
+    for(const pt of f.pts){vTemp.copy(pt).applyMatrix4(cam.matrixWorldInverse);if(vTemp.z>-cam.near-.08||vTemp.z<-cam.far+.08){good=false;break}
+     vTemp.applyMatrix4(cam.projectionMatrix);x0=Math.min(x0,vTemp.x);x1=Math.max(x1,vTemp.x);y0=Math.min(y0,vTemp.y);y1=Math.max(y1,vTemp.y)}
+    if(!good)continue;
+    const area=Math.max(0,Math.min(1,x1)-Math.max(-1,x0))*Math.max(0,Math.min(1,y1)-Math.max(-1,y0));
+    if(area>.024)out.push({s,f,C,sign,x0,x1,y0,y1,area})
+   }
+  }
+  out.sort((a,b)=>b.area-a.area);out.length=Math.min(12,out.length);return out
+ }
+ function covered(target,face){
+  const {s,f,C,sign}=face,axis=f.axis,u=f.u,v=f.v,margin=.055;
+  // All eight world-AABB vertices must be strictly behind the same solid face.
+  // Their rays intersect one convex rectangle strictly inside its perimeter.
+  // Perspective projection preserves convexity for points behind this plane;
+  // hence every point of the AABB, and every enclosed triangle, is covered.
+  const e=s.inv.elements;
+  for(const p of target.corners){
+   const x=p.x,y=p.y,z=p.z;
+   const P=[e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]];
+   if((P[axis]-f.f)*sign> -margin)return false;
+   const t=(f.f-C[axis])/(P[axis]-C[axis]);
+   if(!(t>0&&t<1))return false;
+   const U=C[u]+(P[u]-C[u])*t,V=C[v]+(P[v]-C[v])*t;
+   if(U<s.lo[u]+margin||U>s.hi[u]-margin||V<s.lo[v]+margin||V>s.hi[v]-margin)return false
+  }
+  return true
+ }
+ function draw(fn){
+  skip.clear();active=false;
+  const t=performance.now(),g=G&&mapGroups[G.map],row=g&&data.get(g);
+  stats={map:G?.map||'',candidates:row?.targets.length||0,occluders:row?.sources.length||0,faces:0,aabb:0,covered:0,calls:0,triangles:0,aabbCalls:0,aabbTriangles:0,coveredCalls:0,coveredTriangles:0,ms:0};
+  if(!row||!row.targets.length||!g.visible||!g.matrixWorld.equals(row.world)||!unchanged(row.chain)||RP.play||show.visible||window.__noOcclusion102||renderer.clippingPlanes?.length||renderer.localClippingEnabled)return fn();
+  cam.updateMatrixWorld(true);
+  vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(vp);
+  const faces=row.cover&&row.sources.length?collectFaces(row):[];stats.faces=faces.length;
+  for(const target of row.targets){
+   const {o,b,tris,sphere}=target;
+   if(!frustum.intersectsSphere(sphere))continue;
+   if(!unchanged(target.chain)||!o.matrixWorld.equals(target.m)||o.geometry!==target.geo||!matSafe(o.material)||!shaderSafe(o.material))continue;
+   if(row.aabb&&!frustum.intersectsBox(b)){skip.set(o,'aabb');stats.aabb++;continue}
+   if(faces.length&&tris>=500&&faces.some(f=>covered(target,f))){skip.set(o,'covered');stats.covered++}
+  }
+  stats.ms=performance.now()-t;
+  if(!skip.size)return fn();
+  const native=renderer.renderBufferDirect;
+  renderer.renderBufferDirect=function(camera,world,geo,mat,o,group){
+   const why=active&&camera===cam&&world===scene&&skip.get(o);
+   if(why){const tris=Math.floor((group?.count??geo.index?.count??geo.attributes.position.count)/3);stats.calls++;stats.triangles+=tris;stats[why+'Calls']++;stats[why+'Triangles']+=tris;return}
+   return native.call(this,camera,world,geo,mat,o,group)
+  };
+  active=true;try{return fn()}finally{active=false;skip.clear();renderer.renderBufferDirect=native}
+ }
+ return {collectSources,collectTargets,draw,get stats(){return stats},get inventory(){return Object.fromEntries(Object.entries(mapGroups).map(([k,g])=>[k,{sources:data.get(g)?.sources.length||0,targets:data.get(g)?.targets.length||0}]))}}
+})();
+
 // static look of the zombie maps
 // Race-only circuits: sample the same centreline for asphalt, rails, grid and timing gates.
 const circuits={};
@@ -1476,7 +1622,7 @@ for(const key of ZKEYS){if(key==='grave')continue;const g=new THREE.Group();scen
 
   floaters(g,6,town?0x2a3328:0x5a5048,ZH+14)}
 
-{const ds=new Set(deco);field.traverse(o=>{if(ds.has(o))o.userData.keep=true});mergeDeep(field)}
+{const ds=new Set(deco);field.traverse(o=>{if(ds.has(o))o.userData.keep=true});staticAO102.captures("soccer",field,[field],null,deco);mergeDeep(field)}
 // baked contact shadows: a soft dark patch under everything that stands on the play mat
 function bakeContact(g,gy){g.updateMatrixWorld(true);const bb=new THREE.Box3(),sz=new THREE.Vector3(),c=new THREE.Vector3(),add=[];
   const M=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,color:0x2a1408,opacity:.55,polygonOffset:true,polygonOffsetFactor:-2});
@@ -1538,11 +1684,20 @@ if(mapGroups.toys){bakeContact(mapGroups.toys,0);const bb=new THREE.Box3();mapGr
   const s0=new Map(all.map(o=>[o,snap(o)]));
   for(const t of [1.3,4.7,9.1,15.2,23.9])for(const f of mapAnim)try{f(t,.016)}catch(e){}
   for(const o of all)if(snap(o)!==s0.get(o))o.userData.keep=true;
+  // Capture AO lightmap sources before the static merge discards the original
+  // contact transforms. Only same-platform casters participate in shrinkable maps.
+  for(const [key,g] of Object.entries(mapGroups)){
+    const roots=key==='crater'?[derbyTop]:key==='beach'?[beachTop]:key==='city'?[cityTop]:key==='toys'?[toysTop]:key==='bridge'?bridgeHalves:[g];
+    if(key==='parking')staticAO102.captures(key,g,roots,[-PKX,PKX,-PKZ,PKZ],deco);
+    else if(key==='beach'){const scale=beachTop.scale.clone();beachTop.scale.set(BA,1,BB);staticAO102.captures(key,g,roots,null,deco);beachTop.scale.copy(scale);beachTop.updateMatrixWorld(true)}
+    else staticAO102.captures(key,g,roots,null,deco)
+  }
+  staticAO102.captures('bomb',bombArena,[bombArena],null,[...deco,bombWall,...bombLamps]);
   // everything static that is left after merging goes into the baked shadow: casts and receives, drawn only by the baked sun
-  const mark=o=>{for(const c of o.children){if(c.userData.keep||c.isSprite||c.isLight)continue;
+  const mark=o=>{for(const c of o.children){if(c.userData.keep&&!c.userData.aoKeep102||c.isSprite||c.isLight)continue;
     if(c.isMesh&&!c.isInstancedMesh&&!c.isSkinnedMesh&&!Array.isArray(c.material)&&!c.material.isShaderMaterial&&!c.material.isMeshBasicMaterial&&!c.material.transparent&&c.material.colorWrite!==false){c.castShadow=true;c.receiveShadow=true;c.layers.set(5)}
     mark(c)}};
-  groups.forEach((g,i)=>{mergeDeep(g,1);colorMerge(g,true);mark(g);if(g===mapGroups.ztown||g===mapGroups.grave)sectorizeDecor(g);g.visible=vis[i]})})();
+  groups.forEach((g,i)=>{occ102.collectSources(g);mergeDeep(g,1);colorMerge(g,true);mark(g);if(g===mapGroups.ztown||g===mapGroups.grave)sectorizeDecor(g);occ102.collectTargets(g);g.visible=vis[i]})})();
 (function toyStaticRoom76(){
  const root=mapGroups.toys;
  function visit(o,furniture=false){

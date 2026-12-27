@@ -189,7 +189,7 @@ function renderFX(){if(recovery93.lost)return;barn94View();bridgeRays95.update()
 function renderSceneFX(){if(henLightActive94())henWaterTime94.value=performance.now()*.001;if(!mapGroups.toys.visible&&!henLightActive94()&&sunS.shadow.needsUpdate&&renderer.shadowMap.enabled&&sunS.castShadow){try{scene.updateMatrixWorld();renderer.shadowMap.render([sunS],scene,bakeCam)}catch(e){console.warn(e)}sunS.shadow.needsUpdate=false}
 wetRoad101.update();
 // The default framebuffer has native edge antialiasing. Keep arena grading out of the studio.
-if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}
+return occ102.draw(()=>{if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)})}
 // Planar, not environment-map, reflections for the flat rainy city streets.
 // The real mirrored camera renders existing cars, walls and signs at a small
 // resolution and a capped cadence. The primary framebuffer/physics are untouched.
