@@ -1211,8 +1211,26 @@ function toyRail74(T){
   const o=new THREE.Mesh(geo,m);o.receiveShadow=true;group.add(o)
  };
  strip(0,1.30,.064,toyWoodMat72('oak'));
- const ties=[];for(let i=0;i<N;i++){const q=pose(i);ties.push([box(1.12,.045,.18),new THREE.Color(i%3===0?0x725039:0x9b704b),M4(q.x,.091,q.z,0,q.a,0)])}
- const tie=toyPaint74(ties);tie.castShadow=false;group.add(tie);
+ // One instanced draw, like the former merged tie mesh, but the rail bed
+ // retains a single indexed box instead of N non-indexed copies of its
+ // positions, normals, UVs and vertex colors. The painted shader is local-
+ // position independent; exact colors are supplied as instanceColor.
+ const tieSource=box(1.12,.045,.18),tieGeo=tieSource.clone();
+ const tieMat=new THREE.MeshStandardMaterial({roughness:.48,metalness:.03,envMapIntensity:.34});
+ toySurface74(tieMat,'paint');
+ const tie=new THREE.InstancedMesh(tieGeo,tieMat,N);
+ const bounds=new THREE.Box3().makeEmpty(),b=new THREE.Box3(),color=new THREE.Color();
+ if(!tieSource.boundingBox)tieSource.computeBoundingBox();
+ for(let i=0;i<N;i++){
+  const q=pose(i),m=M4(q.x,.091,q.z,0,q.a,0);
+  tie.setMatrixAt(i,m);tie.setColorAt(i,color.setHex(i%3===0?0x725039:0x9b704b));
+  bounds.union(b.copy(tieSource.boundingBox).applyMatrix4(m))
+ }
+ // r128 uses the geometry bounds; this is a private aggregate, not a
+ // mutation of the cached box shared with other toys and their colliders.
+ tieGeo.boundingBox=bounds;tieGeo.boundingSphere=bounds.getBoundingSphere(new THREE.Sphere());
+ tie.instanceMatrix.needsUpdate=true;tie.instanceColor.needsUpdate=true;
+ tie.receiveShadow=true;tie.castShadow=false;tie.userData.instancedDecor101=true;group.add(tie);
  const rail=std(0x5d6164,{metalness:.65,roughness:.36,flatShading:false});
  for(const x of [-.32,.32])strip(x,.088,.128,rail);
  return group
@@ -1409,7 +1427,7 @@ function bridgeWater94(){
   for(let i=0;i<27;i++){let x=rng()*w,y=rng()*h;c.strokeStyle=i%4?'rgba(26,27,27,.56)':'rgba(94,83,70,.55)';c.lineWidth=.9+rng()*1.5;c.beginPath();c.moveTo(x,y);for(let n=0;n<6;n++){x+=(rng()-.5)*23;y+=5+rng()*19;c.lineTo(x,y)}c.stroke()}
   for(let i=0;i<2500;i++){const x=rng()*w,y=rng()*h; if((Math.abs(x-65)<4||Math.abs(x-703)<4||Math.abs(x-258)<4||Math.abs(x-510)<4)&&rng()<.4){c.fillStyle='rgba(62,61,57,.76)';c.fillRect(x,y,1+rng()*3,1+rng()*4)}}
  });asph.wrapT=THREE.RepeatWrapping;asph.repeat.set(1,3*(BRIDGE_Z94-BRIDGE_GAP94)/25.5);arenaSurfaces.set('bridge',asph);
- const road=new THREE.MeshStandardMaterial({map:asph,roughness:.89,metalness:.015}),conc=std(0x8c8a83,{roughness:.93}),underM=std(0x56595d,{roughness:.92}),steel=std(0x3f5158,{roughness:.62,metalness:.35}),red=std(0x984f36,{roughness:.65,metalness:.28}),galv=std(0xb7bbb9,{roughness:.42,metalness:.38}),rust=std(0x6a4836,{roughness:.9}),cabM=std(0x2d3539,{roughness:.43,metalness:.64});
+ const road=roadPBR101(new THREE.MeshStandardMaterial({map:asph,roughness:.89,metalness:.015}),.8),conc=std(0x8c8a83,{roughness:.93}),underM=std(0x56595d,{roughness:.92}),steel=std(0x3f5158,{roughness:.62,metalness:.35}),red=std(0x984f36,{roughness:.65,metalness:.28}),galv=std(0xb7bbb9,{roughness:.42,metalness:.38}),rust=std(0x6a4836,{roughness:.9}),cabM=std(0x2d3539,{roughness:.43,metalness:.64});
  const amber=std(0xc3a369,{emissive:0x7a471e,emissiveIntensity:.35,roughness:.55}),mark=std(0xc7c5b5,{roughness:.87});
  const deckM=[conc,conc,road,underM,conc,conc],L=BRIDGE_Z94-BRIDGE_GAP94;
  const put=(root,m,geo,x,y,z,rx=0,ry=0,rz=0,shadow=false)=>{const a=new THREE.Mesh(geo,m);a.position.set(x,y,z);a.rotation.set(rx,ry,rz);a.castShadow=shadow;a.receiveShadow=true;root.add(a);return a};

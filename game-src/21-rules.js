@@ -7,7 +7,7 @@ let flashT=0;function flash(t,s,small){const el=$('banner');if(el.textContent!==
 const _dv=new THREE.Vector3(),_dm=new THREE.Matrix4();
 function dent(c,px,pz,imp){if(!c||!c.v||!c.maxHp||c.shieldT>0||G.mode!=='derby'||imp<9||(c.dentT||0)>G.T||!c.alive||c.falling)return;c.dentT=G.T+.18;
   const a=c.a,dx=px-c.x,dz=pz-c.z,lx=dx*Math.cos(a)-dz*Math.sin(a),lz=dx*Math.sin(a)+dz*Math.cos(a),ll=Math.hypot(lx,lz)||1,nx=-lx/ll,nz=-lz/ll;  // inward push direction (body frame)
-  const str=Math.min(.2,(imp-7)*.02),Rr=.5+Math.min(.25,imp*.012);
+  const str=Math.min(.2,(imp-7)*.02),Rr=.5+Math.min(.25,imp*.012);scarImpact101(c,lx,lz,imp);
   for(const o of c.v.body.children){if(!o.visible||!o.isMesh||o.userData.nodent||!o.geometry.attributes.position)continue;
     if(!o.userData.dent){o.geometry=o.geometry.clone();o.userData.dent=1;o.userData.orig=o.geometry.attributes.position.array.slice();
       if(c.v.id==='storm'&&o.geometry.attributes.normal)o.userData.stockNormals=o.geometry.attributes.normal.array.slice();
@@ -32,7 +32,7 @@ function dent(c,px,pz,imp){if(!c||!c.v||!c.maxHp||c.shieldT>0||G.mode!=='derby'|
     for(let i=0;i<5;i++)spawn(pGeo.cube,c.v.paint,bx,.6,bz,c.vx*.3+rnd(-4,4)-nx*2,rnd(4,8),c.vz*.3+rnd(-4,4)-nz*2,rnd(1,1.6),{g:-22});
     if(c.player||Math.hypot(c.x-G.player.x,c.z-G.player.z)<14)SFX.crash&&SFX.crash(10)}}
 window.__dent=(...a)=>dent(...a);
-function undent(c){restoreCoach(c);c.dentT=0;if(c.dents)for(const o of c.dents){const P=o.geometry.attributes.position;P.array.set(o.userData.orig);P.needsUpdate=true;
+function undent(c){scarRestore101(c.v,null);restoreCoach(c);c.dentT=0;if(c.dents)for(const o of c.dents){const P=o.geometry.attributes.position;P.array.set(o.userData.orig);P.needsUpdate=true;
     if(o.userData.stockNormals){const n=o.geometry.attributes.normal;n.array.set(o.userData.stockNormals);n.needsUpdate=true}
     else o.geometry.computeVertexNormals()}c.brk=0}
 function damage(c,amt,src){if(devSave82&&G?.devInv82&&G.player===c)return;if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=G.T>140?3:2;c.hp-=amt;

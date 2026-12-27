@@ -461,19 +461,33 @@ function frame(now){
 var FX=(()=>{const W2=renderer.capabilities.isWebGL2;let rt=null,a=null,b=null,w=0,h=0;
   const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);quad.frustumCulled=false;qs.add(quad);
   const VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-  const bright=new THREE.ShaderMaterial({uniforms:{tD:{value:null}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD;varying vec2 vUv;
-    void main(){vec3 c=texture2D(tD,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));float k=smoothstep(.93,1.,l)+smoothstep(.97,1.,max(c.r,max(c.g,c.b)))*.35;gl_FragColor=vec4(c*k,1.);}`});
+  // Luminance alone misses saturated neon. Admit high chroma highlights,
+  // but reject everyday paint and preserve detail in neutral whites.
+  const bright=new THREE.ShaderMaterial({uniforms:{tD:{value:null},threshold:{value:.84}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD;uniform float threshold;varying vec2 vUv;
+    void main(){vec3 c=texture2D(tD,vUv).rgb;float hi=max(c.r,max(c.g,c.b)),lo=min(c.r,min(c.g,c.b));float l=dot(c,vec3(.299,.587,.114));
+      float white=smoothstep(.90,1.,l);float neon=smoothstep(threshold,1.,hi)*smoothstep(.20,.64,hi-lo)*smoothstep(.21,.60,l);float k=max(white,neon*.82);
+      gl_FragColor=vec4(c*k,1.);}`});
   const blur=new THREE.ShaderMaterial({uniforms:{tD:{value:null},dir:{value:new THREE.Vector2()}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD;uniform vec2 dir;varying vec2 vUv;
     void main(){vec3 c=texture2D(tD,vUv).rgb*.227;c+=(texture2D(tD,vUv+dir*1.38).rgb+texture2D(tD,vUv-dir*1.38).rgb)*.316;c+=(texture2D(tD,vUv+dir*3.23).rgb+texture2D(tD,vUv-dir*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`});
-  const comp=new THREE.ShaderMaterial({uniforms:{tD:{value:null},tB:{value:null},sat:{value:1.14},con:{value:.28},ex:{value:1},bloom:{value:.75},tSh:{value:new THREE.Vector3()},tHi:{value:new THREE.Vector3()}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD,tB;uniform float ex, sat,con,bloom;uniform vec3 tSh,tHi;varying vec2 vUv;
-    void main(){vec3 c=texture2D(tD,vUv).rgb*ex;vec3 bl=texture2D(tB,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat);c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),con);c+=mix(tSh,tHi,smoothstep(.12,.85,l));
-     c=1.-(1.-c)*(1.-bl*bloom);vec2 d=vUv-.5;c*=1.-dot(d,d)*.45;gl_FragColor=vec4(clamp(c,0.,1.),texture2D(tD,vUv).a);}`});
+  // One existing composite, with split toning protected at black and white,
+  // smoother soft-knee bloom, and an independently blended rainy grade.
+  const comp=new THREE.ShaderMaterial({uniforms:{tD:{value:null},tB:{value:null},sat:{value:1.14},con:{value:.28},ex:{value:1},bloom:{value:.75},tSh:{value:new THREE.Vector3()},tHi:{value:new THREE.Vector3()},wet101:{value:0},dark101:{value:0}},vertexShader:VS,depthTest:false,depthWrite:false,fragmentShader:`uniform sampler2D tD,tB;uniform float ex,sat,con,bloom,wet101,dark101;uniform vec3 tSh,tHi;varying vec2 vUv;
+    void main(){vec4 tex=texture2D(tD,vUv);vec3 c=tex.rgb*ex;vec3 bl=texture2D(tB,vUv).rgb;
+      float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sat*(1.-wet101*.065));c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),con);
+      float preserve=smoothstep(.012,.14,l)*(1.-smoothstep(.81,1.12,l));vec3 tone=mix(tSh,tHi,smoothstep(.12,.85,l));
+      tone=mix(tone,vec3(-.018,.006,.036),wet101*.65);c+=tone*preserve*(1.-dark101);
+      // Screen blending and shoulder roll-off retain coloured halos without white clipping.
+      vec3 halo=bl*bloom*(.64+.16*wet101);c=1.-(1.-c)*exp(-halo);
+      vec2 d=vUv-.5;c*=1.-dot(d,d)*.25;gl_FragColor=vec4(clamp(c,0.,1.),tex.a);}`});
   const mk=(W,H,ms)=>{const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:!!ms,stencilBuffer:false};const t=ms&&W2&&THREE.WebGLMultisampleRenderTarget&&window.__msaa?new THREE.WebGLMultisampleRenderTarget(W,H,o):new THREE.WebGLRenderTarget(W,H,o);
     t.texture.encoding=THREE.sRGBEncoding;if(ms&&t.samples!==undefined)t.samples=PR>=1.5?2:4;return t};
   const pass=(m,src,dst)=>{quad.material=m;m.uniforms.tD.value=src.texture;renderer.setRenderTarget(dst);renderer.render(qs,qc)};
   return {comp,reset(){for(const t of [rt,a,b])if(t)t.dispose();rt=a=b=null;w=h=0},render(){const sz=renderer.getDrawingBufferSize(new THREE.Vector2());if(sz.x<4||sz.y<4){renderer.setRenderTarget(null);renderer.render(scene,cam);return}
     if(sz.x!==w||sz.y!==h){w=sz.x;h=sz.y;[rt,a,b].forEach(t=>t&&t.dispose());rt=mk(w,h,true);a=mk(w>>2,h>>2);b=mk(w>>2,h>>2)}
     renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,cam);
+    const wet101=weatherWet101(),dark101=G?.ev?.kind==='blackout'&&!G.ev.done?blackoutStrength82(G.ev):0;
+    comp.uniforms.wet101.value=wet101;comp.uniforms.dark101.value=dark101;
+    bright.uniforms.threshold.value=dark101>.05?.90:wet101>.05||WXS?.kind==='night'||['city','pinball','lab'].includes(G?.map)?.78:.87;
     pass(bright,rt,a);for(let i=0;i<2;i++){blur.uniforms.dir.value.set((i+1)/(w>>2),0);pass(blur,a,b);blur.uniforms.dir.value.set(0,(i+1)/(h>>2));pass(blur,b,a)}
     quad.material=comp;comp.uniforms.tD.value=rt.texture;comp.uniforms.tB.value=a.texture;renderer.setRenderTarget(null);renderer.render(qs,qc)}}})();
 let fxOff=false;

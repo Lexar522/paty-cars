@@ -185,10 +185,160 @@ function blackoutDraw82(draw){
  }
 }
 
-function renderFX(){if(recovery93.lost)return;barn94View();bridgeRays95.update();return blackoutDraw82(()=>carCullRender(()=>carLODRender(renderSceneFX)))}
+function renderFX(){if(recovery93.lost)return;barn94View();bridgeRays95.update();lightShaft101.draw();return blackoutDraw82(()=>carCullRender(()=>carLODRender(renderSceneFX)))}
 function renderSceneFX(){if(henLightActive94())henWaterTime94.value=performance.now()*.001;if(!mapGroups.toys.visible&&!henLightActive94()&&sunS.shadow.needsUpdate&&renderer.shadowMap.enabled&&sunS.castShadow){try{scene.updateMatrixWorld();renderer.shadowMap.render([sunS],scene,bakeCam)}catch(e){console.warn(e)}sunS.shadow.needsUpdate=false}
+wetRoad101.update();
 // The default framebuffer has native edge antialiasing. Keep arena grading out of the studio.
 if(!show.visible&&HI()&&save.fx!==0&&!window.__nofx&&!fxOff){try{FX.render();return}catch(e){window.__nofx=true;console.warn(e)}}renderer.setRenderTarget(null);renderer.render(scene,cam)}
+// Planar, not environment-map, reflections for the flat rainy city streets.
+// The real mirrored camera renders existing cars, walls and signs at a small
+// resolution and a capped cadence. The primary framebuffer/physics are untouched.
+const wetRoad101=(()=>{
+ const mirror=new THREE.PerspectiveCamera(),clip=new THREE.Plane(),v=new THREE.Vector4(),q=new THREE.Vector4();
+ const viewDir=new THREE.Vector3(),look=new THREE.Vector3(),roadFrustum=new THREE.Frustum(),pv=new THREE.Matrix4(),roadBox=new THREE.Box3();
+ const bias=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
+ const matrix={value:new THREE.Matrix4()},sample={value:null},amount={value:0},pixel={value:new THREE.Vector2(1,1)};
+ const fallback=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1);fallback.needsUpdate=true;sample.value=fallback;
+ const installed=new WeakSet(),size=new THREE.Vector2(),oldColor=new THREE.Color();
+ let rt=null,owner=null,last=-Infinity,lastAspect=0,broken=false;
+ const metrics={frames:0,calls:0,triangles:0,width:0,height:0,active:false,perfHeld:false};
+ let qualityGame=null,qualityCap=0,qualitySample=null,qualityHold=true,good=0,bad=0,recovering=false;
+ function qualityReady(){
+  const cap=save.cap===1?30:60;
+  if(qualityGame!==G||qualityCap!==cap){qualityGame=G;qualityCap=cap;qualitySample=lastMatchPerf91;qualityHold=true;good=bad=0;recovering=false}
+  if(!G)return false;
+  if(G.state==='pause'||G.state==='end')return !qualityHold;
+  if(G.state!=='play')return false;
+  const s=lastMatchPerf91;
+  if(s&&s!==qualitySample&&s.target===cap){
+   qualitySample=s;
+   if(s.fps>=cap*.86){good++;bad=0;if(good>=(recovering?4:2)){qualityHold=false;recovering=false}}
+   else{good=0;bad++;if(s.fps<cap*.72||bad>=2){qualityHold=true;recovering=true}}
+  }
+  return !qualityHold
+ }
+ function reset(){amount.value=0;metrics.active=false;sample.value=fallback;rt?.dispose();rt=null;last=-Infinity;lastAspect=0;owner=null;metrics.width=metrics.height=0}
+ renderer.domElement.addEventListener('webglcontextlost',reset);
+ function install(mat){
+  if(installed.has(mat))return;installed.add(mat);
+  const old=mat.onBeforeCompile,prior=mat.customProgramCacheKey();mat.onBeforeCompile=function(s,r){
+   old.call(this,s,r);
+   Object.assign(s.uniforms,{wrMatrix:matrix,wrSample:sample,wrAmount:amount,wrPixel:pixel});
+   const mineral=s.fragmentShader.includes('vec4 bed=texture2D(grainAtlas')&&s.fragmentShader.includes('vec4 grain=texture2D(grainAtlas');
+   s.vertexShader='varying vec4 wrProj; varying vec3 wrWorld; uniform mat4 wrMatrix;\n'+s.vertexShader;
+   s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    vec4 wrPoint=modelMatrix*vec4(transformed,1.);
+    wrWorld=wrPoint.xyz;wrProj=wrMatrix*wrPoint;`);
+   s.fragmentShader=`varying vec4 wrProj; varying vec3 wrWorld;
+     uniform sampler2D wrSample; uniform float wrAmount; uniform vec2 wrPixel;
+   `+s.fragmentShader;
+   s.fragmentShader=s.fragmentShader.replace('#include <tonemapping_fragment>',`#include <tonemapping_fragment>
+    if(wrAmount>.001 && wrProj.w>0.){
+     vec2 st=wrProj.xy/wrProj.w;
+     float edge=smoothstep(.008,.04,min(min(st.x,1.-st.x),min(st.y,1.-st.y)));
+     // Reuse existing terrain texture samples; no per-pixel procedural sin noise.
+     float pool=${mineral?'smoothstep(-.22,.25,bed.r+.25*grain.g)':'0.48'};
+     vec2 warp=${mineral?'grain.ba':'vec2(0.)'};
+     st+=warp*wrPixel*1.9;
+     vec4 ref=texture2D(wrSample,st)*.50;
+     ref+=texture2D(wrSample,st+vec2(wrPixel.x*1.25,wrPixel.y*.9))*.25;
+     ref+=texture2D(wrSample,st-vec2(wrPixel.x*1.25,wrPixel.y*.9))*.25;
+     float grazing=pow(1.-clamp(normalize(cameraPosition-wrWorld).y,0.,1.),2.);
+     // Patchy puddles and a subdued reflection even when viewed straight down.
+     float strength=wrAmount*(.07+.45*pool+.14*grazing);
+     gl_FragColor.rgb*=1.-wrAmount*(.06+.09*pool);
+     vec3 reflected=sRGBToLinear(vec4(clamp(ref.rgb/max(ref.a,.035),0.,1.),1.)).rgb;
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected,strength*edge*ref.a);
+    }
+    `);
+  };
+  mat.customProgramCacheKey=()=>prior+'|wet-planar101';mat.needsUpdate=true
+ }
+ function wetness(){
+  if(!G||!WXS||RP.play||show.visible||G.map!=='ztown'&&G.map!=='zyard')return 0;
+  if(G.ev?.kind==='blackout'&&!G.ev.done)return 0;
+  if(WXS.kind==='rain')return 1;
+  if(WXS.kind==='citySky'){
+   const t=G.T%60,e=(a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)};
+   return e(18,26)*(1-e(31,43))
+  }
+  return 0
+ }
+ function capture(road,now){
+  // Reflection across horizontal y=0. Oblique clip rejects everything at/below
+  // road level so the underworld, asphalt plane and its shadow decals cannot
+  // occlude the mirrored camera even while the normal camera remains above.
+  cam.updateMatrixWorld(true);
+  mirror.position.copy(cam.position);mirror.position.y*=-1;
+  cam.getWorldDirection(viewDir);viewDir.y*=-1;
+  look.copy(mirror.position).add(viewDir);
+  mirror.up.set(0,1,0).applyQuaternion(cam.quaternion);mirror.up.y*=-1;
+  mirror.lookAt(look);mirror.layers.mask=cam.layers.mask;
+  mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.updateMatrixWorld(true);
+  matrix.value.copy(bias).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse);
+  clip.setFromNormalAndCoplanarPoint(new THREE.Vector3(0,1,0),new THREE.Vector3(0,.035,0));
+  clip.applyMatrix4(mirror.matrixWorldInverse);v.set(clip.normal.x,clip.normal.y,clip.normal.z,clip.constant);
+  const p=mirror.projectionMatrix.elements;
+  q.set((Math.sign(v.x)+p[8])/p[0],(Math.sign(v.y)+p[9])/p[5],-1,(1+p[10])/p[14]);
+  const d=v.dot(q);if(!Number.isFinite(d)||Math.abs(d)<1e-5)return false;
+  v.multiplyScalar(2/d);p[2]=v.x;p[6]=v.y;p[10]=v.z+1-.0004;p[14]=v.w;
+  mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
+
+  const target=renderer.getRenderTarget(),shadowAuto=renderer.shadowMap.autoUpdate,shadowNeed=renderer.shadowMap.needsUpdate,background=scene.background,alpha=renderer.getClearAlpha(),
+   autoClear=renderer.autoClear,was=road.visible,oldAmount=amount.value,hidden=[];
+  renderer.getClearColor(oldColor);
+  const mute=o=>{if(o?.visible){o.visible=false;hidden.push(o)}};
+  try{
+   amount.value=0;road.visible=false;
+   // Screen-space labels/rain and floating sprite glows are not mirrors.
+   // Preserve neon sign faces and true car meshes, including moving obstacles.
+   mute(WXS?.rain);mute(scene.children.find(o=>o.name==='rainLightScattering101'));
+   for(const c of G.cars){
+    mute(c.arrow);mute(c.dir?.hd);mute(c.dir?.st);
+    for(const o of c.g.children)if(o.geometry?.type==='RingGeometry')mute(o);
+    c.g.traverse(o=>{if(o.isSprite)mute(o)})
+   }
+   for(const p of parts)if(p.m?.isSprite)mute(p.m);
+   scene.background=null;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;
+   renderer.autoClear=true;renderer.setClearColor(0,0);renderer.setRenderTarget(rt);
+   renderer.clear(true,true,false);renderer.render(scene,mirror);
+   metrics.frames++;metrics.calls=renderer.info.render.calls;metrics.triangles=renderer.info.render.triangles;
+   last=now;return true
+  }finally{
+   renderer.setRenderTarget(target);renderer.setClearColor(oldColor,alpha);renderer.autoClear=autoClear;
+   renderer.shadowMap.autoUpdate=shadowAuto;renderer.shadowMap.needsUpdate=shadowNeed;scene.background=background;
+   road.visible=was;amount.value=oldAmount;for(const o of hidden)o.visible=true
+  }
+ }
+ function update(){
+  const ready=qualityReady(),wet=wetness(),group=G&&mapGroups[G.map],mat=group?.userData.street;
+  metrics.perfHeld=!ready;
+  if(!ready||!wet||!mat||!HI()||save.fx===0||fxOff||broken||recovery93.blocked||document.hidden||window.__noPlanar101){
+   if(owner||rt)reset();return
+  }
+  // Existing street floor is a continuous static plane on these two maps.
+  let road=group.userData.planarRoad101;
+  if(!road){road=group.children.find(o=>o.isMesh&&o.material===mat);if(!road)return;group.userData.planarRoad101=road}
+  if(!road.visible||!group.visible||cam.position.y<.1){amount.value=0;metrics.active=false;return}
+  pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);roadFrustum.setFromProjectionMatrix(pv);
+  if(!roadFrustum.intersectsBox(roadBox.setFromObject(road))){amount.value=0;metrics.active=false;return}
+  if(owner!==G){reset();owner=G;install(mat)}
+  renderer.getDrawingBufferSize(size);
+  const cap=save.gfx===2?(MOBILE?384:512):(MOBILE?288:384),
+   ratio=Math.min(1,cap/Math.max(size.x,size.y)),w=Math.max(16,Math.round(size.x*ratio)),h=Math.max(16,Math.round(size.y*ratio));
+  if(!rt||Math.abs(lastAspect-w/h)>.06||rt.width!==w||rt.height!==h){
+   rt?.dispose();rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false});
+   rt.texture.encoding=THREE.sRGBEncoding;rt.texture.generateMipmaps=false;sample.value=rt.texture;pixel.value.set(1/w,1/h);metrics.width=w;metrics.height=h;last=-Infinity;lastAspect=w/h
+  }
+  const now=performance.now(),interval=save.gfx===2?125:200;
+  try{
+   if(now-last>=interval&&!capture(road,now)){amount.value=0;metrics.active=false;return}
+   amount.value=wet;metrics.active=true
+  }catch(e){console.warn('Planar street reflection disabled',e);broken=true;reset()}
+ }
+ return {update,metrics,reset,get target(){return rt},get active(){return metrics.active},get strength(){return amount.value}}
+})();
+
 // ================= WEATHER: some derby matches get rain (slippery), fog or night with headlight beams =================
 const WXM={grave:['night'],farm:['rain'],mill:['rain'],vine:['rain'],city:['rain','night'],parking:['rain','night'],bridge:['rain','night'],crater:['night'],ztown:['citySky'],zyard:['rain','fog','night']};
 const WXT={rain:'🌧 Дощ: дорога слизька',fog:'🌫 Туман: суперників видно пізно',night:'🌙 Ніч: світять лише фари'};
@@ -208,20 +358,20 @@ function weatherStart(){weatherEnd();if(!G||G.mode!=='derby'||G.tut||(typeof NET
     for(const c of G.cars){const b=roadLight(c.v);b.visible=false;WXS.beams.push({b,v:c.v,c})}
     weatherStep(0);return
   }
-  if(kind==='rain'){hemi.intensity*=.7;sun.intensity*=.5;sunS.intensity*=.5;scene.fog=new THREE.Fog(0x5a6470,22,90);if(window.FX)FX.comp.uniforms.ex.value*=.85;
+  if(kind==='rain'){hemi.intensity*=.7;sun.intensity*=.5;sunS.intensity*=.5;scene.fog=new THREE.Fog(0x5a6470,22,90);if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.ex.value=Math.max(.98,FX.comp.uniforms.ex.value*.98);
     const N=HI()?700:350,pos=new Float32Array(N*6),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));WXS.drops=[];
     for(let i=0;i<N;i++)WXS.drops.push([rnd(-22,22),rnd(0,16),rnd(-22,22),rnd(22,30)]);
     WXS.rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb8d0ff,transparent:true,opacity:.42,depthWrite:false}));WXS.rain.frustumCulled=false;scene.add(WXS.rain)}
-  else if(kind==='fog'){hemi.intensity*=.9;sun.intensity*=.7;sunS.intensity*=.7;scene.fog=new THREE.Fog(0xc4c8d0,12,52);if(window.FX)FX.comp.uniforms.ex.value*=.95}
+  else if(kind==='fog'){hemi.intensity*=.9;sun.intensity*=.7;sunS.intensity*=.7;scene.fog=new THREE.Fog(0xc4c8d0,12,52);if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.ex.value*=.95}
   else if(kind==='night'){
     if(isZ(G.map)){
       hemi.color.setHex(0xb5cdff);hemi.groundColor.setHex(0x596687);hemi.intensity=.85;
       sun.color.setHex(0x9ebaff);sunS.color.copy(sun.color);sun.intensity=.65*(1-SUNK);sunS.intensity=.65*SUNK;
       scene.fog=new THREE.Fog(G.map==='grave'?0x465573:0x152642,75,135);
       WXS.street=mapGroups[G.map].userData.street;WXS.street.emissiveIntensity=1;
-      if(window.FX)FX.comp.uniforms.ex.value=1.02
-    }else{hemi.intensity*=.32;sun.intensity*=.22;sunS.intensity*=.22;scene.fog=new THREE.Fog(0x0c1024,30,120);if(window.FX)FX.comp.uniforms.ex.value*=.6}
-    WXS.env=scene.environment;scene.environment=null;if(window.FX){FX.comp.uniforms.bloom.value=Math.max(FX.comp.uniforms.bloom.value,.8)}
+      if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.ex.value=1.02
+    }else{hemi.intensity*=.32;sun.intensity*=.22;sunS.intensity*=.22;scene.fog=new THREE.Fog(0x0c1024,30,120);if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.ex.value*=.86}
+    WXS.env=scene.environment;scene.environment=null;if(typeof FX!=='undefined'&&FX){FX.comp.uniforms.bloom.value=Math.max(FX.comp.uniforms.bloom.value,.8)}
     WXS.time=0;
     for(const c of G.cars){
       const v=c.v,b=roadLight(v);b.visible=!v.popup;
@@ -256,3 +406,92 @@ function weatherStep(dt){
 {const _sm=startMatch;startMatch=function(...a){weatherEnd();const r=_sm.apply(this,a);weatherStart();return r}}
 {const _cm=clearMatch;clearMatch=function(...a){weatherEnd();return _cm.apply(this,a)}}
 
+
+// Visible light scattering in rain. A camera-facing tapered volume proxy per
+// source, batched into one depth-tested draw. No extra light / shadow / post pass.
+// The strongest rain comes from weatherStart; citySky rain uses its live opacity.
+function weatherWet101(){
+ if(!WXS)return 0;
+ if(WXS.kind==='rain')return 1;
+ return WXS.kind==='citySky'&&WXS.rain?.visible?clamp(WXS.rain.material.opacity/.24,0,1):0
+}
+const lightShaft101=(()=>{
+ const MAX=18,N=MAX*6,verts=[[0,-1],[0,1],[1,1],[0,-1],[1,1],[1,-1]];
+ let mesh=null,lamps=[],state=null,next=0,cnt=0;
+ const frustum=new THREE.Frustum(),pv=new THREE.Matrix4(),sphere=new THREE.Sphere();
+ const A=new THREE.Vector3(),B=new THREE.Vector3(),side=new THREE.Vector3(),to=new THREE.Vector3(),tmp=new THREE.Vector3(),vec=new THREE.Vector3(),clr=new THREE.Color();
+ const warm=new THREE.Color(0xffeed3).convertLinearToSRGB();
+ function init(){
+  const g=new THREE.BufferGeometry();
+  for(const [name,size] of [['position',3],['uv',2],['beamColor',3],['strength',1]])g.setAttribute(name,new THREE.BufferAttribute(new Float32Array(N*size),size).setUsage(THREE.DynamicDrawUsage));
+  g.setDrawRange(0,0);
+  const m=new THREE.ShaderMaterial({transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false,
+   vertexShader:`attribute vec3 beamColor;attribute float strength;varying vec2 vUv;varying vec3 vCol;varying float vStrength;void main(){vUv=uv;vCol=beamColor;vStrength=strength;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 vUv;varying vec3 vCol;varying float vStrength;
+    void main(){float edge=pow(max(0.,1.-abs(vUv.y)*abs(vUv.y)),2.6);float fall=smoothstep(0.,.09,vUv.x)*(1.-smoothstep(.48,1.,vUv.x));float attenuation=1./(1.+vUv.x*1.8);
+      gl_FragColor=vec4(vCol,edge*fall*attenuation*vStrength);}`});
+  mesh=new THREE.Mesh(g,m);mesh.name='rainLightScattering101';mesh.frustumCulled=false;mesh.renderOrder=3;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh)
+ }
+ function clear(){if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh=null}state=null;lamps=[];next=0;cnt=0}
+ function collect(){
+  const group=mapGroups[G.map];if(!group)return;
+  group.updateMatrixWorld(true);
+  // Only actual illuminated sprites: the four roof floodlights and cold
+  // parking tubes. The ruined city has deliberately unlit street lamps.
+  if(!['city','parking'].includes(G.map))return;
+  group.traverse(o=>{
+   if(!o.isSprite||!o.visible)return;
+   o.getWorldPosition(A);
+   const roof=G.map==='city'&&o.material===GLOW.lamp&&A.y>2&&A.y<4;
+   const tube=G.map==='parking'&&o.scale.x>5&&o.scale.y>2&&A.y>5.3&&A.y<6.2;
+   if(!roof&&!tube)return;
+   const end=A.clone();end.y=.16;const k=roof?.42:.32;end.x*=1-k;end.z*=1-k;
+   lamps.push({a:A.clone(),b:end,r:roof?3.9:2.7,col:o.material.color.clone().convertLinearToSRGB(),w:roof?.24:.19})
+  })
+ }
+ function emit(a,b,ra,rb,color,strength){
+  if(cnt>=MAX)return;
+  sphere.center.copy(a).lerp(b,.5);sphere.radius=a.distanceTo(b)*.5+rb;
+  if(!frustum.intersectsSphere(sphere))return;
+  side.subVectors(b,a).normalize();
+  to.subVectors(cam.position,sphere.center).normalize();side.cross(to);
+  if(side.lengthSq()<.0001)return;side.normalize();
+  const g=mesh.geometry,P=g.attributes.position.array,U=g.attributes.uv.array,C=g.attributes.beamColor.array,S=g.attributes.strength.array;
+  for(let i=0;i<6;i++){
+   const [t,x]=verts[i],j=cnt*6+i;
+   tmp.copy(t?b:a).addScaledVector(side,(t?rb:ra)*x);
+   // No overdraw under the floor from camera-facing ribbons.
+   tmp.y=Math.max(.055,tmp.y);tmp.toArray(P,j*3);U[j*2]=t;U[j*2+1]=x;color.toArray(C,j*3);S[j]=strength
+  }
+  cnt++
+ }
+ function draw(){
+  const wet=weatherWet101(),dark=G?.ev?.kind==='blackout'&&!G.ev.done;
+  if(!G||!wet||dark||show.visible||RP.play||!HI()||save.fx===0||fxOff||window.__nofx||recovery93.lost||PR<.85){if(mesh)mesh.visible=false;return}
+  if(state!==WXS){clear();state=WXS;collect()}
+  if(!mesh)init();mesh.visible=true;
+  const now=performance.now();if(now<next)return;next=now+33;cnt=0;
+  cam.updateMatrixWorld(true);pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);frustum.setFromProjectionMatrix(pv);
+  const p=G.player;
+  // Choose close lamps and cars first; effect remains visible from the actual
+  // camera, not an unconditional full-map overlay.
+  const d=o=>(o.a.x-(p?.x||0))**2+(o.a.z-(p?.z||0))**2;
+  for(const q of lamps.slice().sort((a,b)=>d(a)-d(b)).slice(0,10))emit(q.a,q.b,.18,q.r,q.col,q.w*wet);
+  const nearest=G.cars.filter(c=>c.alive&&!c.wreck&&!c.falling&&!c.air&&!c.v.popup).sort((a,b)=>(a.x-(p?.x||0))**2+(a.z-(p?.z||0))**2-((b.x-(p?.x||0))**2+(b.z-(p?.z||0))**2)).slice(0,4);
+  for(const c of nearest){
+   if(WXS.kind==='citySky'&&!WXS.beams.some(q=>q.c===c&&q.b.visible))continue;
+   const v=c.v;c.g.updateMatrixWorld(true);
+   const glows=(GLB[v.id]?.glows||[]).filter(o=>o.kind==='head');
+   clr.copy(v.beamColor?new THREE.Color(v.beamColor).convertLinearToSRGB():warm);
+   for(const s of [-1,1]){
+    const anchor=glows.filter(o=>s*o.pos.x>0).sort((a,b)=>Math.abs(b.pos.x)-Math.abs(a.pos.x))[0]?.pos;
+    A.set(anchor?.x??s*v.hw*.66,anchor?.y??Math.max(.35,v.top*.40),Math.max(v.hl-.04,anchor?.z??v.hl)+.06);
+    B.copy(A).add(vec.set(s*.23,-.27,5.3));v.root.localToWorld(A);v.root.localToWorld(B);B.y=Math.max(.18,B.y);
+    emit(A,B,.09,.92,clr,.37*wet)
+   }
+  }
+  const g=mesh.geometry;g.setDrawRange(0,cnt*6);for(const attr of Object.values(g.attributes)){attr.updateRange.offset=0;attr.updateRange.count=cnt*6*attr.itemSize;attr.needsUpdate=true}
+ }
+ return {draw,clear,stats:()=>({visible:!!mesh?.visible,beams:cnt,lamps:lamps.length,vertices:mesh?.geometry.drawRange.count||0})}
+})();
+{const _weatherEnd101=weatherEnd;weatherEnd=function(){lightShaft101.clear();return _weatherEnd101()}}

@@ -357,13 +357,50 @@ const SHADOWM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 // cartoon silhouette: the car's merged body drawn once more, pushed out along normals, back faces only
 const OUTLINEM=new THREE.MeshBasicMaterial({color:0x160b26,side:THREE.BackSide,fog:true,polygonOffset:true,polygonOffsetFactor:6,polygonOffsetUnits:6});
 OUTLINEM.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*.02;')};
+// Small shared, mipmapped linear material atlas. No sRGB conversion for physical data.
+function pbrTile101(data,n){
+ const t=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t
+}
+function scratchTile101(){return cg('pbrScratch101',()=>{
+ const n=128,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),R=surfaceSeed('impact-scratches101');x.fillStyle='#000';x.fillRect(0,0,n,n);
+ // Scuffed clear coat under individual tapered primer/metal scratches.
+ for(let j=0;j<13;j++){const a=14+R()*40,b=12+R()*104,len=28+R()*52,k=(R()-.5)*12;
+  x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+len*.5,b+k*.35,a+len,b+k);x.lineWidth=2.2+R()*2.2;x.strokeStyle='rgb(75,75,75)';x.stroke();
+  x.beginPath();x.moveTo(a+4,b);x.quadraticCurveTo(a+len*.5,b+k*.35,a+len-3,b+k);x.lineWidth=.85+R()*1.25;x.strokeStyle=j%3?'rgb(205,205,205)':'rgb(247,247,247)';x.stroke()
+ }
+ const d=x.getImageData(0,0,n,n).data;return pbrTile101(d,n)
+})}
+function scarSnapshot101(v){const U=v?.paint?.userData.scar101;return U?U.value.flatMap(q=>q.toArray()):null}
+function scarRestore101(v,a){const U=v?.paint?.userData.scar101;if(U)U.value.forEach((q,i)=>a?q.fromArray(a,i*4):q.set(0,0,0,0))}
+function scarImpact101(c,lx,lz,imp){const U=c.v.paint?.userData.scar101;if(!U)return;
+ const r=Math.hypot(lx,lz)||1, a=U.value;
+ // A second impact on the same panel reinforces the existing scar instead of flickering.
+ const i=a.findIndex(q=>q.w>0&&Math.hypot(q.x-lx,q.y-lz)<.38);
+ if(i>=0){a[i].w=Math.min(1,a[i].w+Math.max(.15,(imp-9)*.055));return}
+ a[1].copy(a[0]);a[0].set(lx,lz,Math.atan2(lz/r,lx/r),Math.min(1,.48+(imp-9)*.06))
+}
+const scarGLSL101=`
+ float scar101=0.;
+ for(int j=0;j<2;j++){
+  vec4 hit=scarHits101[j];
+  if(hit.w>0.){
+   vec2 p=lp.xz-hit.xy;vec2 tangent=vec2(-sin(hit.z),cos(hit.z));
+   float u=dot(p,tangent)*.83+.5, v=(lp.y-.23)*1.48;
+   float local=(1.-smoothstep(.42,.88,length(p)))*smoothstep(.1,.30,abs(ln.x)+abs(ln.z));
+   if(local>.01&&u>0.&&u<1.&&v>0.&&v<1.)scar101=max(scar101,texture2D(scarAtlas101,vec2(u,v)).r*local*hit.w);
+  }
+ }
+ float primer101=smoothstep(.22,.72,scar101);
+ diffuseColor.rgb=mix(diffuseColor.rgb*(1.-scar101*.17),vec3(.39,.405,.42),primer101*.77);
+`;
 // soft rim light so cars pop off the ground
-function rimify(m,k){const rimU={value:k},L={uLiv:{value:0},uB:{value:new THREE.Vector4(0,1,1,1)},uLc:{value:new THREE.Color(0xffffff)}};m.userData.rimU=rimU;m.userData.L=L;
-  m.onBeforeCompile=sh=>{sh.uniforms.rimK=rimU;Object.assign(sh.uniforms,L);
+function rimify(m,k){const rimU={value:k},L={uLiv:{value:0},uB:{value:new THREE.Vector4(0,1,1,1)},uLc:{value:new THREE.Color(0xffffff)}};m.userData.rimU=rimU;m.userData.L=L;const scars={value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)]};m.userData.scar101=scars;
+  m.onBeforeCompile=sh=>{sh.uniforms.rimK=rimU;Object.assign(sh.uniforms,L);sh.uniforms.scarHits101=scars;sh.uniforms.scarAtlas101={value:scratchTile101()};
     sh.vertexShader='varying vec3 vLp;varying vec3 vLn;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLp=position;vLn=normal;');
-    sh.fragmentShader='uniform float rimK;uniform float uLiv;uniform vec4 uB;uniform vec3 uLc;varying vec3 vLp;varying vec3 vLn;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+LIV_GLSL).replace('#include <emissivemap_fragment>',
+    sh.fragmentShader='uniform vec4 scarHits101[2];uniform sampler2D scarAtlas101;uniform float rimK;uniform float uLiv;uniform vec4 uB;uniform vec3 uLc;varying vec3 vLp;varying vec3 vLn;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+LIV_GLSL+scarGLSL101).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.86,clamp(scar101*1.1,0.,1.));').replace('#include <emissivemap_fragment>',
   '#include <emissivemap_fragment>\n float rimF=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=mix(vec3(1.,.93,.85),diffuseColor.rgb,.6)*rimF*rimK;')};
-  m.customProgramCacheKey=()=>'rimL';return m}
+  m.customProgramCacheKey=()=>'rimL-scar101';return m}
 const LIV_GLSL=`
  vec3 lp=vLp,ln=normalize(vLn);float hh=(lp.y-uB.x)/max(.01,uB.y-uB.x),zz=lp.z/max(.1,uB.z),sd=step(.55,abs(ln.x)),lm=0.;vec3 lc=uLc;
  if(uLiv>.5&&uLiv<1.5){float ax=abs(lp.x);lm=step(.07,ax)*step(ax,.2)*step(.3,ln.y+abs(ln.z));}

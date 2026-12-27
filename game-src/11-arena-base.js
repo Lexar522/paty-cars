@@ -858,6 +858,31 @@ function mineralTile(){return cg('mineralTile',()=>{
  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;
  t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t
 })}
+// Cracks in asphalt are shallow recesses, not raised geometry. Tiles repeat seamlessly
+// in metres, independent of atlas UVs, retaining existing road markings and macro texture.
+function roadTile101(){return cg('pbrAsphalt101',()=>{
+ const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),R=surfaceSeed('crack-relief101');x.fillStyle='#000';x.fillRect(0,0,n,n);
+ for(let j=0;j<9;j++){
+  const px=R()*n,py=R()*n,a=R()*6.283,pts=[[px,py]];let u=px,v=py,b=a;
+  for(let k=0;k<8;k++){b+=(R()-.5)*1.4;const len=5+R()*13;u+=Math.cos(b)*len;v+=Math.sin(b)*len;pts.push([u,v])}
+  const strokes=[pts];for(const k of [3,6]){
+   const q=pts[k],branch=[q];let U=q[0],V=q[1],A=a+(k===3?1.1:-1.3);
+   for(let z=0;z<4;z++){A+=(R()-.5)*1.1;U+=Math.cos(A)*(4+R()*8);V+=Math.sin(A)*(4+R()*8);branch.push([U,V])}strokes.push(branch)
+  }
+  for(let ox=-n;ox<=n;ox+=n)for(let oy=-n;oy<=n;oy+=n)for(const path of strokes){
+   x.beginPath();path.forEach(([u,v],k)=>k?x.lineTo(u+ox,v+oy):x.moveTo(u+ox,v+oy));
+   x.lineJoin=x.lineCap='round';x.lineWidth=2.65;x.strokeStyle='#626262';x.stroke();x.lineWidth=1.05;x.strokeStyle='#dddddd';x.stroke()
+  }
+ }
+ const rgba=x.getImageData(0,0,n,n).data,d=new Uint8Array(n*n*4),height=new Float32Array(n*n);
+ for(let i=0;i<n*n;i++){const crack=rgba[i*4]/255,grain=R();height[i]=grain*.10-crack*.8;d[i*4]=Math.round(crack*255);d[i*4+1]=Math.round(171+grain*43+crack*39)}
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const k=(y*n+x)*4;d[k+2]=128+Math.round(100*(height[y*n+(x+1)%n]-height[y*n+(x+n-1)%n]));
+  d[k+3]=128+Math.round(100*(height[((y+1)%n)*n+x]-height[((y+n-1)%n)*n+x]));
+ }
+ return pbrTile101(d,n)
+})}
+function roadPBR101(m,k){m.userData.roadPBR101=k;return m}
 const arenaSkin=new WeakMap();
 function weatherMaterial(m,key){
  if(!m||(!m.isMeshStandardMaterial&&!m.isMeshLambertMaterial)||m.transparent||m.alphaTest||m.userData.keepCol||m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)return m;
@@ -867,7 +892,7 @@ function weatherMaterial(m,key){
  const meadow=['farm','mill','vine','soccer'].includes(key);
  const polish=['lab','market','office','kitchen','toys','pinball'].includes(key);
  const amount=(polish?.29:meadow?.84:key==='beach'?.58:.62)*(m.roughness<.4?.4:1);
- out.customProgramCacheKey=()=> 'arenaMineral2';
+ const road=m.userData.roadPBR101||0;out.customProgramCacheKey=()=> road?'arenaMineral2-asphalt101':'arenaMineral2';
  out.onBeforeCompile=s=>{
   s.uniforms.grainAtlas={value:mineralTile()};
   s.uniforms.terrainK={value:new THREE.Vector3(amount,meadow?1:0,key==='beach'?1:0)};
@@ -889,6 +914,16 @@ function weatherMaterial(m,key){
     vec2 slope=(bed.ba*.58+grain.ba*.83)*terrainK.x;
     vec3 bumpDir=mat3(viewMatrix)*vec3(slope.x,slope.x*.73+slope.y*.97,slope.y);
     normal=normalize(normal+bumpDir-normal*dot(bumpDir,normal));`)
+  if(road){
+   s.uniforms.roadAtlas101={value:roadTile101()};s.uniforms.roadAmount101={value:road};
+   s.fragmentShader='uniform sampler2D roadAtlas101;uniform float roadAmount101;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec4 road101=texture2D(roadAtlas101,terrainPos.xz*.078);float ink101=1.-smoothstep(.19,.57,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)));
+    float roadK101=roadAmount101*ink101;diffuseColor.rgb*=1.-road101.r*.43*roadK101;
+   `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,road101.g,roadK101*.45);')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    vec2 roadSlope101=(road101.ba-.5)*roadK101*.9;vec3 roadBump101=mat3(viewMatrix)*vec3(-roadSlope101.x,0.,roadSlope101.y);
+    normal=normalize(normal+roadBump101-normal*dot(roadBump101,normal));`)
+  }
  };
  return out
 }
@@ -951,7 +986,7 @@ function henGrade94(map){
  u.sat.value=1.025;u.con.value=.19;u.ex.value=.98;u.bloom.value=.16;
  u.tSh.value.set(...GRADE[map][0]);u.tHi.value.set(...GRADE[map][1])
 }
-function setArena(m,map){if(m)homeCinema96.leave();henGrade94(null);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
+function setArena(m,map){if(m)homeCinema96.leave();henGrade94(null);toyGrade74(false);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
   const L=m==='derby'?LIGHTS[map]:null;hemi.color.setHex(L?L[0]:0xfff0dd);hemi.groundColor.setHex(L?L[1]:0x5a3a7a);hemi.intensity=L?L[2]:.6;sun.color.setHex(L?L[3]:0xfff2e0);const SI=L?L[4]:1.15;sun.intensity=SI*(1-SUNK);sunS.color.copy(sun.color);sunS.intensity=SI*SUNK;
   setStudioLighting(!m);
   const toyLight=m==='derby'&&map==='toys';
@@ -964,9 +999,9 @@ function setArena(m,map){if(m)homeCinema96.leave();henGrade94(null);groundShade.
 
   // less flat fill, more sun: the sky light and the studio reflections used to light the maps from every side, so shadows vanished and whites burned
   if(m){hemi.intensity*=.62;sun.intensity*=1.28;sunS.intensity*=1.28;const g=m==='derby'?mapGroups[map]:m==='bomb'?bombArena:field;if(g){finishScenery(g,m==="derby"?map:m);decorEnv(g)}}
-  if(window.FX){FX.comp.uniforms.sat.value=toyLight?1.08:m?.91:1.14;FX.comp.uniforms.con.value=toyLight?.24:m?.16:.28;const gr=(m==='derby'&&GRADE[map])||(m&&GRADE[m])||GRADE.menu;FX.comp.uniforms.tSh.value.set(...gr[0]);FX.comp.uniforms.tHi.value.set(...gr[1]);FX.comp.uniforms.ex.value=m==='derby'?({ztown:.98,crater:1.04,beach:.83,city:1.04,bridge:.96,pinball:.98,toys:.94,kitchen:.82,garage:.88,market:.84,build:.92,farm:.9,mill:.9,vine:.9,moon:.92,office:1.06,lab:1,parking:.89}[map]||.94):m?.92:1}
-  if(window.FX)FX.comp.uniforms.bloom.value=m==='derby'?({ztown:.08,crater:.85,pinball:.95,city:.7,bridge:.15,beach:.08,toys:.1,parking:.55,office:.45,lab:.85,kitchen:.2,garage:.3,market:.25,build:.2,farm:.08,mill:.1,vine:.08,moon:.3}[map]||.5):m?.35:.5;
-  toyGrade74(toyLight);
+  if(typeof FX!=='undefined'&&FX){FX.comp.uniforms.sat.value=toyLight?1.08:m?.91:1.14;FX.comp.uniforms.con.value=toyLight?.24:m?.16:.28;const gr=(m==='derby'&&GRADE[map])||(m&&GRADE[m])||GRADE.menu;FX.comp.uniforms.tSh.value.set(...gr[0]);FX.comp.uniforms.tHi.value.set(...gr[1]);FX.comp.uniforms.ex.value=m==='derby'?({ztown:.98,crater:1.04,beach:.83,city:1.04,bridge:.96,pinball:.98,toys:.94,kitchen:.82,garage:.88,market:.84,build:.92,farm:.9,mill:.9,vine:.9,moon:.92,office:1.06,lab:1,parking:.89}[map]||.94):m?.92:1}
+  if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.bloom.value=m==='derby'?({ztown:.08,crater:.85,pinball:.95,city:.7,bridge:.15,beach:.08,toys:.1,parking:.55,office:.45,lab:.85,kitchen:.2,garage:.3,market:.25,build:.2,farm:.08,mill:.1,vine:.08,moon:.3}[map]||.5):m?.35:.5;
+  if(toyLight)toyGrade74(true);
   if(m==='derby'&&henLightMap94(map)){
     // One directional radiance term with combined depth visibility. The
     // second light stays shadow-enabled at zero radiance; no third light.

@@ -16,7 +16,32 @@ const LEDC={led_ice:0xd8f4ff,led_blue:0x4a8cff,led_yel:0xffd23a,led_pink:0xff6ad
 function ensureTune(){if(!save.tune)save.tune={own:[],car:{}}}
 const tuneFor=id=>{ensureTune();return save.tune.car[id]||(save.tune.car[id]={})};
 // rim shapes (same lip/hub as the stock wheel, different spokes)
-const TCARB=()=>cg('tCarbon',()=>std(0x16171b,{roughness:.32,metalness:.45,flatShading:false}));
+const TCARB=()=>cg('tCarbon',()=>{
+ const n=128,d=new Uint8Array(n*n*4),height=new Float32Array(n*n);
+ // Alternating 2-over/2-under diagonal twill; each bundle has fine parallel fibres.
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const a=x%16/16,b=y%16/16,warp=((Math.floor(x/16)+Math.floor(y/16))%4)<2;
+  const u=warp?a:b,v=warp?b:a;
+  height[y*n+x]=.62*Math.sin(Math.PI*u)**.7+.17*Math.sin(Math.PI*v)+.075*Math.cos(u*8*Math.PI);
+  const k=(y*n+x)*4;d[k]=Math.round(72+109*height[y*n+x]);d[k+1]=Math.round(164-78*height[y*n+x]);
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const k=(y*n+x)*4;d[k+2]=128+Math.round(48*(height[y*n+(x+1)%n]-height[y*n+(x+n-1)%n]));
+  d[k+3]=128+Math.round(48*(height[((y+1)%n)*n+x]-height[((y+n-1)%n)*n+x]));
+ }
+ const atlas=pbrTile101(d,n),m=std(0x24262a,{roughness:.36,metalness:.35,flatShading:false});
+ m.customProgramCacheKey=()=> 'carbonTwill101';m.userData.carbon101=1;
+ m.onBeforeCompile=s=>{
+  s.uniforms.carbonAtlas101={value:atlas};
+  s.vertexShader='varying vec3 carbonP101;varying vec3 carbonN101;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncarbonP101=position;carbonN101=normal;');
+  s.fragmentShader='varying vec3 carbonP101;varying vec3 carbonN101;uniform sampler2D carbonAtlas101;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec3 caN=abs(normalize(carbonN101));vec2 caP=caN.y>max(caN.x,caN.z)?carbonP101.xz:caN.x>caN.z?carbonP101.zy:carbonP101.xy;
+    vec4 ca101=texture2D(carbonAtlas101,caP*5.5);diffuseColor.rgb*=mix(.60,1.24,ca101.r);
+  `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(.19+ca101.g*.39,.18,.65);')
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    vec2 caSlope=(ca101.ba-.5)*.8;vec3 caB=vec3(caSlope,0.);normal=normalize(normal+caB-normal*dot(caB,normal));`)
+ };return m
+});
 // probe the body from above: top height at (x,z), body-local
 function bodyProbe(v){const ms=[];v.body.traverse(o=>{if(o.isMesh&&o.material===v.paint&&(!v.popup||o.parent?.parent!==v.popup.hinge))ms.push(o)});v.root.updateMatrixWorld(true);
   const rc=new THREE.Raycaster(),o=new THREE.Vector3(),d=new THREE.Vector3(0,-1,0),bb=new THREE.Box3(),tb=new THREE.Box3();

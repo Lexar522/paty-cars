@@ -38,7 +38,7 @@ function rpRec(dt){if(!G||G.auto||RP.play||!(G.state==='play'||G.state==='won'))
   if(MP?.map==='toys'&&!RP.toyNodes)RP.toyNodes=rpToyNodes90(MP);
   const toy=rpToyCapture90(RP.toyNodes,MP?.k||1);
   while(RP.acc>=1/30){RP.acc-=1/30;
-  RP.buf.push({n:RP.n++,toy,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0]})});
+  RP.buf.push({n:RP.n++,toy,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0,scarSnapshot101(c.v)]})});
   if(RP.buf.length>220)RP.buf.shift();for(let i=RP.pend.length-1;i>=0;i--)if(RP.n>=RP.pend[i].end){rpTake(RP.pend[i]);RP.pend.splice(i,1)}}}
 // Falling cars can remain marked visible below the deck until their fall finishes.
 function rpSubject(a){return !!(a&&a[8]&&a[7]>.14&&a[1]>-.65&&a.slice(0,3).every(Number.isFinite))}
@@ -67,7 +67,7 @@ function rpMark(c,how){if(!G||G.auto||G.mode!=='derby'||how==='boom')return;cons
   const cap=k&&k.player?pick(['Ти — легенда!','Оце удар!','Нокаут року!']):c.hitByProp?'Влучний кидок!':how==='wreck'?pick(['Металобрухт!','Згорів дотла!']):air||sp>12?pick(['Політ року!','До побачення!','Хьюстон, у нас проблема!']):pick(['Бдищ!','Прощавай!','Оце так удар!']);
   RP.pend.push({start:RP.n-75,end:RP.n+40,mark:RP.n,score,vi:G.cars.indexOf(c),ki:k?G.cars.indexOf(k):-1,cap,who:(k?k.name+' → ':'')+c.name})}
 function rpStart(rec){const b=RP.best;if(!b||!G)return;close('mEnd');$('hud').classList.add('hide');$('mapHint').classList.remove('on');
-  if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],toySaved:rpToyCapture90(RP.toyNodes,MP?.k||1),shade:groundShade.visible,parts:[],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x])};
+  if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],toySaved:rpToyCapture90(RP.toyNodes,MP?.k||1),shade:groundShade.visible,parts:[],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x,scarSnapshot101(c.v)])};
   if(RP.play.toySaved)groundShade.visible=false;
   // End-of-match particles and flying detached panels cannot be shown over
   // a scene from seconds earlier. Leave their state intact and restore it.
@@ -81,13 +81,13 @@ function rpStop(){const P=RP.play;if(!P)return;RP.play=null;if(P.mr&&P.mr.state!
 function rpRestore(P){
   if(P.lens){[cam.near,cam.fov]=P.lens;cam.updateProjectionMatrix()}
   if(P.toySaved)rpToyApply90(RP.toyNodes,P.toySaved);groundShade.visible=P.shade;for(const [o,v] of P.parts)o.visible=v;
-  G&&G.cars.forEach((c,i)=>{const s=P.saved[i];if(!s)return;poseCoach(c.v,c.lost||0);if(typeof wreckLook==='function')wreckLook(c,!!c.wreck);c.g.visible=s[0];c.g.position.copy(s[1]);c.g.quaternion.copy(s[2]);c.g.scale.setScalar(s[3])})
+  G&&G.cars.forEach((c,i)=>{const s=P.saved[i];if(!s)return;scarRestore101(c.v,s[4]);poseCoach(c.v,c.lost||0);if(typeof wreckLook==='function')wreckLook(c,!!c.wreck);c.g.visible=s[0];c.g.position.copy(s[1]);c.g.quaternion.copy(s[2]);c.g.scale.setScalar(s[3])})
 }
 function rpApply(dt){const P=RP.play;if(!P||!G)return;P.t+=dt*.5;const F=P.b.frames,L=F.length;let i=Math.floor(P.t*30);
   if(i>=L){if(P.rec){P.rec=false;if(P.mr&&P.mr.state!=='inactive')P.mr.stop();$('rpBtns').style.visibility='visible'}P.t=0;P.cx=P.cy=P.cz=P.d=null;i=0}
   const f=F[i],f2=F[Math.min(L-1,i+1)],u=P.t*30-i;
   if(f.toy&&f2.toy)rpToyApply90(RP.toyNodes,f.toy,f2.toy,u);
-  G.cars.forEach((c,k)=>{const a=f.c[k],b=f2.c[k];if(!a)return;const g=c.g;poseCoach(c.v,a[9]||0);if(typeof wreckLook==='function')wreckLook(c,!!a[10]);g.visible=!!a[8]&&a[1]>-.65;g.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);g.quaternion.set(a[3],a[4],a[5],a[6]);g.quaternion.slerp(_rpq.set(b[3],b[4],b[5],b[6]),u);g.scale.setScalar(a[7])});
+  G.cars.forEach((c,k)=>{const a=f.c[k],b=f2.c[k];if(!a)return;const g=c.g;scarRestore101(c.v,a[11]);poseCoach(c.v,a[9]||0);if(typeof wreckLook==='function')wreckLook(c,!!a[10]);g.visible=!!a[8]&&a[1]>-.65;g.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);g.quaternion.set(a[3],a[4],a[5],a[6]);g.quaternion.slerp(_rpq.set(b[3],b[4],b[5],b[6]),u);g.scale.setScalar(a[7])});
   const vi=P.b.vi,ki=P.b.ki;
   const vp=rpSubject(f.c[vi])?G.cars[vi]?.g.position:null,kp=rpSubject(f.c[ki])?G.cars[ki]?.g.position:null;
   const subject=vp||kp;

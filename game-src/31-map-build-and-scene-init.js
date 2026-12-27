@@ -768,7 +768,7 @@ for(const key of ZKEYS){if(key==='grave')continue;const g=new THREE.Group();scen
     // zombie hand-prints / tyre scuffs
     x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=5;for(let i=0;i<25;i++){x.beginPath();const px=Math.random()*w,py=Math.random()*h,a=Math.random()*7;x.arc(px,py,30+Math.random()*60,a,a+1.2);x.stroke()}});
   arenaSurfaces.set(key,tex);
-  const top=new THREE.Mesh(new THREE.PlaneGeometry(ZH*2,ZH*2),new THREE.MeshStandardMaterial({map:tex,roughness:.92}));top.rotation.x=-Math.PI/2;top.receiveShadow=true;top.userData.keep=true;g.add(top);
+  const top=new THREE.Mesh(new THREE.PlaneGeometry(ZH*2,ZH*2),roadPBR101(new THREE.MeshStandardMaterial({map:tex,roughness:.92}),town?1:.7));top.rotation.x=-Math.PI/2;top.receiveShadow=true;top.userData.keep=true;g.add(top);
   // The ruined city continues visually into a fogged, non-playable terrain.
   // This underlay has no collision; the existing road barrier and arena bounds remain intact.
   const underSize=town?340:ZH*2+40;
