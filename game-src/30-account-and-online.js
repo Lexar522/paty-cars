@@ -230,10 +230,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 $('play').insertAdjacentHTML('afterend','<button class="btn" id="toOnline">🌐 ОНЛАЙН</button>');
 document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnline"><div class="card">
   <div id="oMenu"><h2>Онлайн</h2><div class="acc" id="oAcc"></div>
+    <div class="turn107"><label for="oTurnCode">🔒 Мережевий бета-доступ</label><input id="oTurnCode" type="password" maxlength="64" placeholder="Код доступу PATY-…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="oTurnHint"><small id="oTurnHint">Без коду — тільки прямий зв’язок. Для тесту через різні мережі введіть однаковий бета-код.</small></div>
     <div class="oModeRow"><span>Режим онлайн</span><select id="oModeSelect" aria-label="Режим онлайн"></select></div><p id="oModeTxt"></p>
     <button class="btn" id="oQuick">⚡ Швидка гра</button>
     <button class="btn alt" id="oCreate">➕ Кімната для друзів</button>
-    <div class="ojoin"><input id="oCode" maxlength="4" placeholder="КОД" aria-label="Код кімнати" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="btn alt" id="oJoin">Увійти</button></div><p class="onlineHint">Створи приватну кімнату для друзів або знайди швидку гру. Вільні місця займуть боти.</p><button type="button" id="oProfile">Редагувати профіль</button>
+    <div class="ojoin"><input id="oCode" maxlength="256" placeholder="КОД" aria-label="Код кімнати" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="btn alt" id="oJoin">Увійти</button></div><p class="onlineHint">Створи приватну кімнату для друзів або знайди швидку гру. Вільні місця займуть боти.</p><button type="button" id="oProfile">Редагувати профіль</button>
   </div>
   <div id="oLobby" class="hide"><h2 id="oTitle"></h2><div id="oCodeBox"></div><p id="oSub"></p><div class="olist" id="oList"></div>
     <button class="btn" id="oStart">Почати</button>
@@ -244,6 +245,9 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnlin
 </div></div><div id="netBadge" class="hide"></div>`);
 {/* settings90 contains the original sAcc container directly */}
 
+const TURN_CODE_KEY107='paty_turn_beta107';
+try{$('oTurnCode').value=sessionStorage.getItem(TURN_CODE_KEY107)||''}catch(_){}
+$('oTurnCode').addEventListener('input',()=>{turnCache107=null;try{const code=$('oTurnCode').value.trim();if(/^PATY-[a-f0-9]{40}$/i.test(code))sessionStorage.setItem(TURN_CODE_KEY107,'PATY-'+code.slice(5).toLowerCase());else sessionStorage.removeItem(TURN_CODE_KEY107)}catch(_){}});
 function oStatus(t){$('oStatus').textContent=t||''}
 function openOnline(){if(devSave82){toast('Онлайн недоступний у пісочниці');return}renderOnline();open('mOnline')}
 function renderOnline(){
@@ -273,8 +277,16 @@ $('oCodeBox').addEventListener('click',async e=>{if(e.target.id!=='oCopy')return
 
 $('oQuick').onclick=()=>{SFX.click();quickMatch()};
 $('oCreate').onclick=()=>{SFX.click();createRoom()};
-$('oJoin').onclick=()=>{SFX.click();const c=$('oCode').value.trim().toUpperCase();if(c.length!==4){oStatus('Код має 4 символи');return}joinRoom(c)};
-$('oCode').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};$('oCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('oJoin').click()}};
+// Accept the four-character code even if the mobile keyboard types visibly
+// identical Ukrainian letters, or the user pastes the original invitation URL.
+function roomCode107(raw){
+  let s=String(raw||'').trim();
+  if(/^https?:\/\//i.test(s)){try{const u=new URL(s);s=u.searchParams.get('room')||u.searchParams.get('startapp')||'';s=s.replace(/^r(?=[A-Za-z0-9]{4}$)/i,'')}catch(_){return ''}}
+  s=s.normalize('NFKC').toUpperCase().replace(/[АВЕКМНРСТХУ]/g,c=>({'А':'A','В':'B','Е':'E','К':'K','М':'M','Н':'H','Р':'P','С':'C','Т':'T','Х':'X','У':'Y'})[c]).replace(/[\s​-‍-]+/g,'');
+  return /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/.test(s)?s:''
+}
+$('oJoin').onclick=()=>{SFX.click();const c=roomCode107($('oCode').value);if(!c){oStatus('Введи 4 символи з коду кімнати або встав посилання.');return}$('oCode').value=c;joinRoom(c)};
+$('oCode').oninput=e=>{const c=roomCode107(e.target.value);if(c)e.target.value=c};$('oCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('oJoin').click()}};
 $('oStart').onclick=()=>{SFX.click();if(NET.role==='host')hostStart()};
 $('oInvite').onclick=()=>{SFX.click();invite()};
 function invite(){const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L)return;
@@ -291,18 +303,45 @@ function loadPeer(){if(window.Peer)return Promise.resolve();if(peerLib)return pe
   const urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;
   return peerLib=new Promise((res,rej)=>{const next=()=>{if(i>=urls.length){peerLib=null;rej({type:'lib'});return}
     const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.Peer?res():next();s.onerror=next;document.head.appendChild(s)};next()})}
-// more ways through NAT: several STUN servers and TURN relays (TCP 443 too, for mobile networks that block UDP)
-const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},
-  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
-  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
-function peerOpts(){const h=QS.get('peer');if(!h)return {debug:0,config:{iceServers:ICE,iceCandidatePoolSize:2}};const [host,port]=h.split(':');return {host,port:+port||9000,path:'/',secure:false,debug:0,config:{iceServers:[]}}}
-function newPeer(id){return new Promise((res,rej)=>{let done=false,p;
-  try{p=id?new Peer(id,peerOpts()):new Peer(peerOpts())}catch(e){rej(e);return}
-  const fin=(ok,v)=>{if(done)return;done=true;if(!ok)try{p.destroy()}catch(_){}(ok?res:rej)(v)};
-  p.on('open',()=>fin(true,p));p.on('error',e=>fin(false,e));setTimeout(()=>fin(false,{type:'timeout'}),12000)})}
+// Direct STUN works without beta access; valid beta code enables short-lived TURN.
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+const TURN_ENDPOINT107='https://paty-cars-turn.lexar-uaco.workers.dev/ice';
+let turnCache107=null;
+async function relayICE107(){
+ const raw=$('oTurnCode').value.trim();
+ if(!raw)return ICE;
+ if(!/^PATY-[a-f0-9]{40}$/i.test(raw))throw {type:'turn-code'};
+ const code='PATY-'+raw.slice(5).toLowerCase();
+ if(turnCache107?.code===code&&Date.now()<turnCache107.exp)return turnCache107.servers;
+ const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),8000);
+ oStatus('Отримуємо доступ до мережевого ретранслятора…');
+ try{
+  const res=await fetch(TURN_ENDPOINT107,{method:'POST',headers:{Authorization:'Bearer '+code},mode:'cors',credentials:'omit',cache:'no-store',signal:ac.signal});
+  if(res.status===401)throw {type:'turn-code'};
+  if(res.status===403)throw {type:'turn-expired'};
+  if(res.status===429)throw {type:'turn-rate'};
+  if(!res.ok)throw {type:'turn-offline'};
+  const data=await res.json(), arr=data?.iceServers;
+  if(!Array.isArray(arr)||!arr.length||arr.length>8||!Number.isFinite(data.ttl)||data.ttl<180)throw {type:'turn-offline'};
+  const servers=arr.map(q=>{
+   const urls=typeof q.urls==='string'?[q.urls]:q.urls;
+   if(!Array.isArray(urls)||!urls.length||urls.length>12||!urls.every(v=>typeof v==='string'&&/^(stuns?|turns?):(?:[a-z0-9-]+[.])*cloudflare[.]com(?::[0-9]+)?(?:[?]transport=(?:tcp|udp))?$/i.test(v)))throw {type:'turn-offline'};
+   if(urls.some(v=>/^turns?:/i.test(v))){if(typeof q.username!=='string'||typeof q.credential!=='string'||!q.username||!q.credential)throw {type:'turn-offline'};return {urls,username:q.username,credential:q.credential}}
+   return {urls};
+  });
+  if(!servers.some(q=>q.urls.some(v=>/^turns?:/i.test(v))))throw {type:'turn-offline'};
+  const all=[...ICE,...servers];if($('oTurnCode').value.trim()===raw)turnCache107={code,servers:all,exp:Date.now()+Math.min(600000,(data.ttl-120)*1000)};
+  return all;
+ }catch(e){if(typeof e?.type==='string'&&e.type.startsWith('turn-'))throw e;throw {type:'turn-offline'}}finally{clearTimeout(timeout)}
+}
+async function peerOpts(){const h=QS.get('peer');if(!h)return {debug:0,config:{iceServers:await relayICE107(),iceCandidatePoolSize:2}};const [host,port]=h.split(':');return {host,port:+port||9000,path:'/',secure:false,debug:0,config:{iceServers:[]}}}
+async function newPeer(id,guard=()=>{}){const opts=await peerOpts();guard();return new Promise((res,rej)=>{let done=false,p,timer;
+  try{p=id?new Peer(id,opts):new Peer(opts)}catch(e){rej(e);return}
+  const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);if(!ok)try{p.destroy()}catch(_){}(ok?res:rej)(v)};
+  p.on('open',()=>fin(true,p));p.on('error',e=>fin(false,e));timer=setTimeout(()=>fin(false,{type:'timeout'}),12000)})}
 function dial(peer,id,timeout=16000){return new Promise((res,rej)=>{let done=false,c,timer;
-  const onErr=e=>{if(e&&e.type==='peer-unavailable'&&String(e.message||'').includes(id))fin(false,{type:'unavailable'})};
-  const onOpen=()=>fin(true,c),onError=e=>fin(false,e),onClose=()=>fin(false,{type:'dial'});
+  const onErr=e=>{if(e&&e.type==='peer-unavailable'&&String(e.message||'').includes(id))fin(false,{type:'unavailable'});else if(['network','server-error','socket-error','disconnected'].includes(e?.type))fin(false,{type:'network'})};
+  const onOpen=()=>fin(true,c),onError=e=>fin(false,{type:'dial',cause:e?.type||'channel'}),onClose=()=>fin(false,{type:'dial',cause:'closed'});
   const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);peer.off('error',onErr);
     if(c){c.off('open',onOpen);c.off('error',onError);c.off('close',onClose);if(!ok)try{c.close()}catch(_){}}
     (ok?res:rej)(v)};
@@ -311,15 +350,18 @@ function dial(peer,id,timeout=16000){return new Promise((res,rej)=>{let done=fal
   c.on('open',onOpen);c.on('error',onError);c.on('close',onClose);timer=setTimeout(()=>fin(false,{type:'dial'}),timeout);
   if(c.open)onOpen()})}
 // say hello to a host; resolves with its first answer: {t:'lobby'} or {t:'no'}
-function hello(c){return new Promise((res,rej)=>{let done=false;const h=d=>{if(done||!d||(d.t!=='lobby'&&d.t!=='no'))return;done=true;c.off('data',h);res(d)};
-  c.on('data',h);c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,toyBridge90:1,bridge94:2,resume93:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)});setTimeout(()=>{if(!done){done=true;c.off('data',h);rej({type:'timeout'})}},8000)})}
-function netErr(e){const t=e&&e.type;return t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':t==='dial'?'Кімнату знайдено, але мережа не пускає пряме з\'єднання. Спробуйте обидва через Wi‑Fi або ще раз за хвилину.':
+function hello(c){return new Promise((res,rej)=>{let done=false,timer;
+  const h=d=>{if(d&&(d.t==='lobby'||d.t==='no'))fin(true,d)},lost=()=>fin(false,{type:'hello-closed'});
+  const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);c.off('data',h);c.off('close',lost);c.off('error',lost);(ok?res:rej)(v)};
+  c.on('data',h);c.on('close',lost);c.on('error',lost);timer=setTimeout(()=>fin(false,{type:'hello-timeout'}),8000);
+  try{c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,toyBridge90:1,bridge94:2,resume93:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)})}catch(_){lost()}})}
+function netErr(e){const t=e&&e.type;return t==='turn-code'?'Невірний бета-код мережі. Перевір код PATY-… [TURN]':t==='turn-expired'?'Мережевий бета-доступ закінчився. Потрібен новий код. [TURN]':t==='turn-rate'?'Забагато запитів до мережі. Зачекайте хвилину. [TURN]':t==='turn-offline'?'Не вдалося отримати доступ до ретранслятора. Перевір інтернет і спробуй знову. [TURN]':t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':(t==='dial'||t==='webrtc')?'Не вдалося встановити з’єднання з кімнатою. Перевірте, що обидва ввели бета-код, або спробуйте одну Wi‑Fi мережу. [RTC]':(t==='hello-timeout'||t==='hello-closed')?'З’єднання встановлено, але кімната не відповіла. Нехай господар залишиться в лобі. [LOBBY]':
   t==='network'||t==='server-error'||t==='socket-error'||t==='timeout'?'Немає зв\'язку з сервером гри. Спробуй ще раз.':t==='browser-incompatible'?'Цей браузер не підтримує онлайн-гру.':'Помилка з\'єднання. Спробуй ще раз.'}
 const noTxt={full:'Кімната заповнена',started:'Гра вже йде, спробуй пізніше',version:'У друга інша версія гри. Оновіть гру обидва.'};
 let busy=false,onlineMode=null,activeOp=null;
-function busyUI(on){busy=on;for(const id of ['oQuick','oCreate','oJoin','oModeSelect','oCode','oProfile'])$(id).disabled=on;$('oClose').textContent=on?'Скасувати пошук':NET.role?'Вийти з кімнати':'Закрити'}
+function busyUI(on){busy=on;for(const id of ['oQuick','oCreate','oJoin','oModeSelect','oCode','oProfile','oTurnCode'])$(id).disabled=on;$('oClose').textContent=on?'Скасувати пошук':NET.role?'Вийти з кімнати':'Закрити'}
 function cancelBusy(){const op=activeOp;if(!op)return;activeOp=null;for(const p of op.peers)try{p.destroy()}catch(_){}busyUI(false);oStatus('')}
-async function withBusy(msg,fn){if(devSave82||busy||NET.role)return;const op={peers:new Set(),check(){if(activeOp!==this)throw {type:'cancelled'}},async peer(id){const p=await newPeer(id);if(activeOp!==this){try{p.destroy()}catch(_){}throw {type:'cancelled'}}this.peers.add(p);return p}};activeOp=op;busyUI(true);oStatus(msg);
+async function withBusy(msg,fn){if(devSave82||busy||NET.role)return;const op={peers:new Set(),check(){if(activeOp!==this)throw {type:'cancelled'}},async peer(id){const p=await newPeer(id,()=>this.check());if(activeOp!==this){try{p.destroy()}catch(_){}throw {type:'cancelled'}}this.peers.add(p);return p}};activeOp=op;busyUI(true);oStatus(msg);
   try{await fn(op)}catch(e){if(activeOp===op){console.warn(e);oStatus(netErr(e));netReset()}}finally{for(const p of op.peers)if(p!==NET.peer)try{p.destroy()}catch(_){}if(activeOp===op){activeOp=null;busyUI(false)}}}
 
 
@@ -333,8 +375,12 @@ function createRoom(){withBusy('Створюємо кімнату…',async op=>
   for(let k=0;k<5;k++){const code=[...Array(4)].map(()=>pick([...CODE_CH])).join('');
     try{const p=await op.peer(NET_PFX+'r-'+code);op.check();startHost(p,code,false,mk);oStatus('');return}catch(e){if(e.type!=='unavailable-id')throw e}}
   throw {type:'network'}})}
-function joinRoom(code){withBusy('Підключаємось…',async op=>{await loadPeer();op.check();const me=await op.peer();
-  const c=await dial(me,NET_PFX+'r-'+code);op.check();const r=await hello(c);op.check();
+function joinRoom(code){const normalized=roomCode107(code);if(!normalized){oStatus('Невірний код кімнати.');return}
+  withBusy('Зв’язок із сервером гри…',async op=>{await loadPeer();op.check();const me=await op.peer();op.check();
+  oStatus('Налагоджуємо зв’язок із '+normalized+'…');const id=NET_PFX+'r-'+normalized;let c;
+  try{c=await dial(me,id)}catch(e){op.check();if(e.type!=='dial'||me.destroyed||me.disconnected)throw e;
+    oStatus('Перша спроба не вдалася. Повторюємо один раз…');await new Promise(r=>setTimeout(r,350));op.check();c=await dial(me,id,12000)}
+  op.check();oStatus('Чекаємо підтвердження кімнати '+normalized+'…');const r=await hello(c);op.check();
   if(r.t==='no'){oStatus(noTxt[r.why]||'Не вдалося увійти');return}if(!validLobby(r))throw {type:'version'};
   startClient(me,c,r);oStatus('')})}
 function quickMatch(){const mk=selMode();withBusy('Шукаємо гру…',async op=>{await loadPeer();op.check();const me=await op.peer();
@@ -729,7 +775,7 @@ function netDrive(c,dt){const p=c.net;
 addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'bye'})}catch(e){}});
 // opened from an invite: t.me/<bot>?startapp=rCODE or ...?room=CODE
 {const sp=String((TG&&TG.initDataUnsafe&&TG.initDataUnsafe.start_param)||QS.get('room')||'').toUpperCase().replace(/^R(?=[A-Z0-9]{4}$)/,'');
-  if(/^[A-Z0-9]{4}$/.test(sp))setTimeout(()=>{openOnline();$('oCode').value=sp;joinRoom(sp)},300)}
+  if(/^[A-Z0-9]{4}$/.test(sp))setTimeout(()=>{openOnline();$('oCode').value=sp;if($('oTurnCode').value.trim())joinRoom(sp);else oStatus('Кімната '+sp+'. Введи бета-код (за наявності) і натисни Увійти.')},300)}
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
 loadCarModels();loadMapModels();
