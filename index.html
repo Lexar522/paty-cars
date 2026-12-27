@@ -1402,7 +1402,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.105',VER_D='27.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.106',VER_D='27.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -4594,6 +4594,83 @@ function surfaceSeed(key){
  for(const ch of key)n=Math.imul(n,31)+ch.charCodeAt(0);
  return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)
 }
+ // Procedural material library (106). The existing packed mineral atlas is
+// the only world-space grain sampler. Each map supplies a scale and physical
+// response, rather than inheriting the same quartz texture on every floor.
+// [kind, amount, macro frequency, fine X/Y frequencies, coarse/grain/roughness/relief responses, baked alpha]
+const PROC_MAP106={
+ grave:  ['stone', .76,.044,.33,.41, 1.16,.94,1.08,1.18,.25],
+ crater: ['basalt',.83,.038,.29,.43, 1.23,1.06,1.12,1.28,.29],
+ beach:  ['sand',  .61,.046,.26,.56, 1.03,1.02,.92,.78,.22],
+ city:   ['concrete',.64,.055,.40,.48, .9,1.03,1,.95,.23],
+ ztown:  ['asphalt',.65,.048,.29,.35, 1,.98,1.04,1.02,.14],
+ zyard:  ['asphalt',.69,.048,.30,.39, 1.05,1.04,1.1,1.08,.24],
+ bridge: ['asphalt',.62,.052,.29,.34, 1,1,1,1,.18],
+ pinball:['lacquer',.23,.072,.46,.74, .55,.65,.45,.38,.085],
+ toys:   ['cloth', .32,.069,.46,.67, .68,1.05,.72,.68,.095],
+ parking:['concrete',.59,.055,.37,.49,.93,1.08,.95,.92,.22],
+ office: ['fabric',.35,.067,.40,.63,.66,.92,.66,.57,.11],
+ lab:    ['resin', .24,.071,.48,.62,.56,.74,.50,.40,.085],
+ kitchen:['ceramic',.27,.058,.46,.46,.66,.70,.53,.44,.085],
+ garage: ['concrete',.64,.052,.39,.45,.95,1.11,1.02,1.06,.23],
+ market: ['terrazzo',.32,.072,.44,.47,.68,.95,.58,.55,.105],
+ build:  ['concrete',.78,.045,.30,.52,1.17,1.11,1.16,1.18,.27],
+ moon:   ['regolith',.76,.036,.28,.36,1.18,1.08,1.08,1.17,.23],
+ farm:   ['pasture',.86,.041,.33,.54,1.03,1.09,.94,1.02,.22],
+ mill:   ['pasture',.85,.044,.30,.50,1.07,1.01,.92,.99,.22],
+ vine:   ['soil', .86,.037,.31,.52,1.14,1.05,1.01,1.03,.22],
+ soccer: ['turf', .78,.052,.40,.62,.81,1.16,.8,.82,.16],
+ bomb:   ['plate',.63,.058,.43,.43,.91,1,.96,.96,.23],
+ sprint: ['asphalt',.60,.052,.32,.38,.95,.97,1,.95,.19],
+ afterdark:['asphalt',.61,.052,.31,.38,.95,1,1,.98,.19]
+};
+const procMap106=key=>PROC_MAP106[key]||PROC_MAP106.city;
+// Generate a small *periodic* neutral tile and composite it into existing
+// albedo, never add a GPU texture. Coarse/micro samples wrap exactly by lattice
+// interpolation, and the directional weave/ripples are integer-periodic.
+// Seeded locally so gameplay and object placement RNG remain unchanged.
+function detailTile106(key){
+ const profile=procMap106(key),kind=profile[0],N=128,R=surfaceSeed('proc106:'+key);
+ const cv=document.createElement('canvas');cv.width=cv.height=N;const c=cv.getContext('2d'),img=c.createImageData(N,N),d=img.data;
+ const grid=n=>Float32Array.from({length:n*n},()=>R()-.5);
+ const g0=grid(4),g1=grid(16),g2=grid(64);
+ const sample=(g,n,u,v)=>{
+  const x=u*n,y=v*n,i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,aa=a*a*(3-2*a),bb=b*b*(3-2*b),mask=n-1;
+  const x0=i&mask,x1=(i+1)&mask,y0=(j&mask)*n,y1=((j+1)&mask)*n;
+  return (g[y0+x0]*(1-aa)+g[y0+x1]*aa)*(1-bb)+(g[y1+x0]*(1-aa)+g[y1+x1]*aa)*bb
+ };
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const u=x/N,v=y/N,co=sample(g0,4,u,v),mi=sample(g1,16,u,v),fine=sample(g2,64,u,v);
+  let k;
+  if(kind==='cloth'||kind==='fabric'){
+   // Alternating crossing fibres, with irregular thread thickness.
+   const a=Math.sin(u*Math.PI*64+co*.8),b=Math.sin(v*Math.PI*64+mi*.8);
+   k=co*.38+mi*.28+fine*.22+(a*b)*.10+(a+b)*.05
+  }else if(kind==='pasture'||kind==='soil'||kind==='turf'){
+   const strand=sample(g2,64,u*2,v),tuft=sample(g1,16,u,v*2);
+   k=co*.65+tuft*.38+strand*.48+fine*.18
+  }else if(kind==='sand'){
+   const rip=Math.sin((v*10+u*2+co*.27+mi*.06)*Math.PI*2);
+   k=co*.46+mi*.31+fine*.62+rip*.14
+  }else if(kind==='regolith'||kind==='basalt'||kind==='asphalt'){
+   // Coarse deposits, small pitted grains and crushed aggregate.
+   const pore=Math.max(0,Math.abs(fine)-.20);
+   k=co*.62+mi*.46+fine*.74+(fine<0?-pore:pore*.4)
+  }else if(kind==='terrazzo'){
+   k=co*.32+mi*.36+fine*.68+(fine>.33?.14:fine<-.31?-.16:0)
+  }else if(kind==='concrete'||kind==='stone'){
+   const brush=sample(g1,16,u,v*3);
+   k=co*.76+mi*.30+brush*.33+fine*.45
+  }else if(kind==='plate'||kind==='lacquer'||kind==='resin'){
+   k=co*.28+sample(g1,16,u,v*4)*.36+fine*.38
+  }else{
+   k=co*.43+mi*.40+fine*.32
+  }
+  const b=Math.max(36,Math.min(220,Math.round(128+k*112))),i=(y*N+x)*4;
+  d[i]=d[i+1]=d[i+2]=b;d[i+3]=255
+ }
+ c.putImageData(img,0,0);return cv
+}
  // Painted dirt and straw lanes are finished, not covered by the generic
  // decorative coloured flecks. Pixel-level texture remains soft after mips.
  function henSurfaceFinish94(key,tex){
@@ -4616,14 +4693,21 @@ function finishSurface(key,tex=arenaSurfaces.get(key)){
  // Several scales of aggregate, mottling and dust.
  const noise=document.createElement('canvas'),p=noise.getContext('2d');
  c.globalCompositeOperation='overlay';
- for(const size of [8,36,143,512]){
+ // Retain broad mottling; replace the two generic high-frequency noise
+ // passes with a material-specific periodic bake (same final canvas).
+ for(const size of [8,36]){
   noise.width=noise.height=size;
   const pixels=p.createImageData(size,size),d=pixels.data;
   for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=R()*255;d[i+3]=255}
   p.putImageData(pixels,0,0);
-  c.globalAlpha=(key==='ztown'?.059:clean?.042:key==='soccer'?.075:natural?.135:.105)*(size===512?1.45:1);
+  c.globalAlpha=(key==='ztown'?.059:clean?.042:key==='soccer'?.075:natural?.135:.105);
   c.drawImage(noise,0,0,1024,1024)
  }
+ // Preserve the deterministic positions of all existing subsequent painted
+ // details (inspection covers, scuffs, stripes). Advance the old local RNG.
+ for(let i=0;i<143*143+512*512;i++)R();
+ c.globalAlpha=procMap106(key)[9];
+ c.fillStyle=c.createPattern(detailTile106(key),'repeat');c.fillRect(0,0,1024,1024);
  c.globalAlpha=1;c.globalCompositeOperation='source-over';
  if(key==='beach'){
   // Match the exact outline and UV scale used by the shrinking island.
@@ -5599,41 +5683,57 @@ function roadPBR101(m,k){m.userData.roadPBR101=k;return m}
  // In WebGL2 gradients are evaluated before the varying branch to preserve mip
  // selection at its edge. WebGL1 retains the original shader without a branch.
 const terrainLod102={focus:{value:new THREE.Vector4()},blend:{value:0},supported:renderer.capabilities.isWebGL2,active:false,bad:0,good:0,owner:null,sample:null};
+const terrain106={
+ key:null,profile:PROC_MAP106.city,
+ params:{value:new THREE.Vector3(.62,0,0)},uv:{value:new THREE.Vector3(.052,.29,.29)},
+ response:{value:new THREE.Vector4(1,1,1,1)}
+};
+function setTerrain106(key){
+ const p=procMap106(key),meadow=['farm','mill','vine','soccer'].includes(key);
+ terrain106.key=key;terrain106.profile=p;
+ terrain106.params.value.set(p[1],meadow?1:0,key==='beach'?1:0);
+ terrain106.uv.value.set(p[2],p[3],p[4]);
+ terrain106.response.value.set(p[5],p[6],p[7],p[8])
+}
 const arenaSkin=new WeakMap();
 function weatherMaterial(m,key){
  if(!m||(!m.isMeshStandardMaterial&&!m.isMeshLambertMaterial)||m.transparent||m.alphaTest||m.userData.keepCol||m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)return m;
  if(arenaSkin.has(m))return arenaSkin.get(m);
  // Private copy: materials used by vehicles and the showroom must stay unchanged.
  const out=m.clone();arenaSkin.set(m,out);arenaSkin.set(out,out);
- const meadow=['farm','mill','vine','soccer'].includes(key);
- const polish=['lab','market','office','kitchen','toys','pinball'].includes(key);
- const amount=(polish?.29:meadow?.84:key==='beach'?.58:.62)*(m.roughness<.4?.4:1);
- const road=m.userData.roadPBR101||0,lod=terrainLod102.supported&&!road;out.customProgramCacheKey=()=> (road?'arenaMineral2-asphalt101':'arenaMineral2')+(lod?'-terrainLOD102':'');
+ // One material may be shared by multiple map groups. Bind the active
+ // profile as a shared uniform (no proliferation of clones or programs).
+ const amount=m.roughness<.4?.4:1;
+ const road=m.userData.roadPBR101||0,lod=terrainLod102.supported&&!road;out.customProgramCacheKey=()=> (road?'arenaMineral2-asphalt101':'arenaMineral2')+(lod?'-terrainLOD102':'')+'-profile106';
  out.onBeforeCompile=s=>{
   s.uniforms.grainAtlas={value:mineralTile()};
-  s.uniforms.terrainK={value:new THREE.Vector3(amount,meadow?1:0,key==='beach'?1:0)};
+  s.uniforms.terrainK=terrain106.params;
+  s.uniforms.terrainUV106=terrain106.uv;
+  s.uniforms.terrainResponse106=terrain106.response;
+  s.uniforms.materialScale106={value:amount};
   s.vertexShader='varying vec3 terrainPos;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nterrainPos=(modelMatrix*vec4(transformed,1.)).xyz;');
-  s.fragmentShader='varying vec3 terrainPos; uniform sampler2D grainAtlas; uniform vec3 terrainK;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader='varying vec3 terrainPos; uniform sampler2D grainAtlas; uniform vec3 terrainK; uniform vec3 terrainUV106; uniform vec4 terrainResponse106; uniform float materialScale106;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec2 patchUV=terrainPos.xz+terrainPos.y*vec2(.73,.97);
-    vec4 bed=texture2D(grainAtlas,patchUV*.052)-.5;
-    vec4 grain=texture2D(grainAtlas,mat2(.8,.6,-.6,.8)*patchUV*.29)-.5;
-    float grit=dot(vec4(bed.rg,grain.rg),vec4(.54,.44,.28,.84));
+    vec4 bed=texture2D(grainAtlas,patchUV*terrainUV106.x)-.5;
+    vec4 grain=texture2D(grainAtlas,mat2(.8,.6,-.6,.8)*patchUV*terrainUV106.yz)-.5;
+    float strength106=terrainK.x*materialScale106;
+    float grit=dot(vec4(bed.rg*terrainResponse106.x,grain.rg*terrainResponse106.y),vec4(.54,.44,.28,.84));
     float luma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
     float pasture=terrainK.y*smoothstep(.01,.14,diffuseColor.g-diffuseColor.r);
     vec3 surface=mix(vec3(luma),diffuseColor.rgb,.80);
     surface=mix(surface,luma*mix(vec3(.64,1.03,.39),vec3(1.13,1.01,.57),smoothstep(-.32,.42,bed.r+.23*grain.g)),pasture*.72);
     float dune=sin(21.*patchUV.y+3.*patchUV.x+11.*bed.r+grain.r)*.058*terrainK.z;
-    diffuseColor.rgb=max(vec3(.0),surface*(.96+terrainK.x*(grit+dune))*(1.-.16*pasture));
+    diffuseColor.rgb=max(vec3(.0),surface*(.96+strength106*(grit+dune))*(1.-.16*pasture));
    `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    roughnessFactor=clamp(roughnessFactor+terrainK.x*(bed.r*.28+grain.g*.14-.06),.08,1.);`)
+    roughnessFactor=clamp(roughnessFactor+strength106*terrainResponse106.z*(bed.r*.28+grain.g*.14-.06),.08,1.);`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    vec2 slope=(bed.ba*.58+grain.ba*.83)*terrainK.x;
+    vec2 slope=(bed.ba*.58+grain.ba*.83)*strength106*terrainResponse106.w;
     vec3 bumpDir=mat3(viewMatrix)*vec3(slope.x,slope.x*.73+slope.y*.97,slope.y);
     normal=normalize(normal+bumpDir-normal*dot(bumpDir,normal));`)
   if(lod){
    s.uniforms.terrainFocus102=terrainLod102.focus;
    s.uniforms.terrainBlend102=terrainLod102.blend;
-   s.fragmentShader='uniform vec4 terrainFocus102;uniform float terrainBlend102;\n'+s.fragmentShader.replace('vec4 grain=texture2D(grainAtlas,mat2(.8,.6,-.6,.8)*patchUV*.29)-.5;',`vec2 grainUV102=mat2(.8,.6,-.6,.8)*patchUV*.29;
+   s.fragmentShader='uniform vec4 terrainFocus102;uniform float terrainBlend102;\n'+s.fragmentShader.replace('vec4 grain=texture2D(grainAtlas,mat2(.8,.6,-.6,.8)*patchUV*terrainUV106.yz)-.5;',`vec2 grainUV102=mat2(.8,.6,-.6,.8)*patchUV*terrainUV106.yz;
     vec4 grain;
     if(terrainBlend102<=.001){
       grain=texture2D(grainAtlas,grainUV102)-.5;
@@ -5756,7 +5856,7 @@ const mapTextureBudget102=(()=>{
  }
  return {visit,metrics:()=>({evicted,bytesEvicted,last:{...last},visited:history.size})}
 })();
-function setArena(m,map){terrainLod102.blend.value=0;if(m)homeCinema96.leave();henGrade94(null);toyGrade74(false);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
+function setArena(m,map){terrainLod102.blend.value=0;setTerrain106(m==='derby'?map:m);if(m)homeCinema96.leave();henGrade94(null);toyGrade74(false);groundShade.count=0;if(m)finishSurface(m==='derby'?map:m);for(const k in mapGroups)mapGroups[k].visible=m==='derby'&&k===map;bombArena.visible=m==='bomb';field.visible=m==='soccer';show.visible=!m;
   const L=m==='derby'?LIGHTS[map]:null;hemi.color.setHex(L?L[0]:0xfff0dd);hemi.groundColor.setHex(L?L[1]:0x5a3a7a);hemi.intensity=L?L[2]:.6;sun.color.setHex(L?L[3]:0xfff2e0);const SI=L?L[4]:1.15;sun.intensity=SI*(1-SUNK);sunS.color.copy(sun.color);sunS.intensity=SI*SUNK;
   setStudioLighting(!m);
   const toyLight=m==='derby'&&map==='toys';
