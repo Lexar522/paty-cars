@@ -158,16 +158,67 @@ function memeStep(){if(!memeOn())return;const m=memeState(),p=G.player,t=G.T;if(
 }
 
 const bubbles=[];
+// Speech is a screen-space billboard, like the opponent health tag. Measure
+// actual glyphs, wrap on word boundaries and never pass a squeeze width to
+// fillText. Render at 3x for crisp edges independently of game render scale.
+function speechLayout105(text,viewport=innerWidth){
+  const cv=document.createElement('canvas'),x=cv.getContext('2d');
+  const font='700 14px Rubik,Arial,sans-serif',pad=10,limit=Math.min(224,Math.max(120,Math.floor(viewport*.65)))-pad*2;
+  x.font=font;const words=String(text).trim().split(/\s+/),lines=[];let line='';
+  const push=()=>{if(line){lines.push(line);line=''}};
+  for(const word of words){
+    const candidate=line?line+' '+word:word;
+    if(x.measureText(candidate).width<=limit){line=candidate;continue}
+    push();
+    if(x.measureText(word).width<=limit){line=word;continue}
+    // An unusually long unbroken word still fits without squeezing glyphs.
+    for(const ch of Array.from(word)){if(line&&x.measureText(line+ch).width>limit)push();line+=ch}
+  }
+  push();if(!lines.length)lines.push('');
+  const widths=lines.map(t=>x.measureText(t).width);
+  const w=Math.max(52,Math.ceil(Math.max(...widths))+pad*2),row=17,body=lines.length*row+12,h=body+8,scale=3;
+  cv.width=w*scale;cv.height=h*scale;x.scale(scale,scale);x.font=font;x.lineWidth=1.2;
+  x.fillStyle='#f8fbff';x.strokeStyle='#15202de6';x.beginPath();const r=7,c=w/2;
+  x.moveTo(r+.8,.8);x.arcTo(w-.8,.8,w-.8,body-.8,r);x.arcTo(w-.8,body-.8,r,body-.8,r);
+  x.lineTo(c+6,body-.8);x.lineTo(c, h-1);x.lineTo(c-6,body-.8);
+  x.arcTo(.8,body-.8,.8,.8,r);x.arcTo(.8,.8,w-.8,.8,r);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#17212b';x.textAlign='center';x.textBaseline='middle';
+  lines.forEach((t,i)=>x.fillText(t,c,6+row*.5+i*row));
+  return {cv,w,h,body,lines,widths,limit};
+}
+function speechPlace105(b){
+  const c=b.c;
+  // Anchor the tail above the fixed derby health tag; in other modes keep
+  // a clear gap over the existing world-space nickname.
+  const fixed=c.label?.material?.sizeAttenuation===false;
+  const tagScale=clamp(innerWidth/390,.92,1.13),gap=fixed?28*tagScale+5:8;
+  b.sp.position.set(c.x,(c.y||0)+(c.v?c.v.top:1.4)+(fixed?.78:1.6),c.z);
+  const k=2/(Math.max(1,innerHeight)*Math.max(.01,Math.abs(cam.projectionMatrix.elements[5])));
+  b.sp.scale.set(b.w*k,b.h*k,1);
+  // Keep the entire line inside the viewport when the speaker is near an
+  // edge. Offset the billboard anchor, not its glyphs; the bot remains
+  // visible and the tail stays on its side of the screen.
+  const ndc=speechPoint105.copy(b.sp.position).project(cam);
+  const sx=(ndc.x+1)*innerWidth*.5,sy=(1-ndc.y)*innerHeight*.5,m=6;
+  b.sp.visible=ndc.z>=-1&&ndc.z<=1&&sx>=0&&sx<=innerWidth&&sy>=0&&sy<=innerHeight;
+  const cx=clamp(.5,(sx+b.w-innerWidth+m)/b.w,(sx-m)/b.w);
+  const cy=clamp(-gap/b.h,(m+b.h-sy)/b.h,(innerHeight-m-sy)/b.h);
+  b.sp.center.set(cx,cy);
+}
+const speechPoint105=new THREE.Vector3();
+function speechCamera105(){if(!bubbles.length)return;cam.updateMatrixWorld(true);for(const b of bubbles)speechPlace105(b)}
 function say(c,txt,force){if(!c||!G||!G.cars.includes(c)||(c.player&&!force)||G.auto&&!window.__sayTest)return;const now=G.T,local=memeOn()&&!c.player,m=local?memeState():null;
   if((c.sayT??-9)>now-(local?8:6)||(G.sayG??-9)>now-(local?6.2:3.8)||m&&m.spoken.has(txt))return;
   c.sayT=G.sayG=now;if(m)m.spoken.add(txt);
-  const W=320,H=96,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.font='bold 40px Nunito,sans-serif';const tw=Math.min(W-30,x.measureText(txt).width+44);
-  x.fillStyle='rgba(255,255,255,.95)';x.beginPath();const l=(W-tw)/2;x.moveTo(l+18,8);x.arcTo(l+tw,8,l+tw,70,18);x.arcTo(l+tw,70,l,70,18);x.lineTo(W/2+12,70);x.lineTo(W/2,90);x.lineTo(W/2-12,70);x.arcTo(l,70,l,8,18);x.arcTo(l,8,l+tw,8,18);x.fill();
-  x.fillStyle='#2a2140';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,W/2,40,tw-20);
-  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.renderOrder=20;sp.scale.set(4.4,1.32,1);scene.add(sp);
-  for(const b of bubbles)if(b.c===c)b.t=99;bubbles.push({c,sp,t:0,txt});return true}
-function stepBubbles(dt){for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.t+=dt;const c=b.c;b.sp.position.set(c.x,(c.y||0)+(c.v?c.v.top:1.4)+2.1,c.z);
-  b.sp.material.opacity=b.t<.15?b.t/.15:b.t>1.9?Math.max(0,1-(b.t-1.9)/.3):1;if(b.t>2.2||!G){scene.remove(b.sp);b.sp.material.map.dispose();b.sp.material.dispose();bubbles.splice(i,1)}}}
+  const layout=speechLayout105(txt),t=new THREE.CanvasTexture(layout.cv);t.encoding=THREE.sRGBEncoding;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,sizeAttenuation:false,toneMapped:false}));sp.renderOrder=20;scene.add(sp);
+  for(const b of bubbles)if(b.c===c)b.t=99;
+  // Long replies get enough time to read without changing the existing rate limit.
+  const hold=clamp(2+layout.lines.length*.45+String(txt).length*.018,2.4,3.8),b={c,sp,t:0,txt,w:layout.w,h:layout.h,hold};
+  speechPlace105(b);bubbles.push(b);return true}
+function stepBubbles(dt){for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];b.t+=dt;speechPlace105(b);
+  b.sp.material.opacity=b.t<.15?b.t/.15:b.t>b.hold?Math.max(0,1-(b.t-b.hold)/.3):1;
+  if(b.t>b.hold+.3||!G){scene.remove(b.sp);b.sp.material.map.dispose();b.sp.material.dispose();bubbles.splice(i,1)}}}
 // emotes: a big emoji pops over a car; the player picks one from the HUD, bots answer and react to knock-outs on their own
 const emos=[],EMO_T={};
 function emoTex(e){return EMO_T[e]||(EMO_T[e]=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.arc(64,60,52,0,7);x.fill();x.beginPath();x.moveTo(52,108);x.lineTo(64,124);x.lineTo(76,108);x.fill();

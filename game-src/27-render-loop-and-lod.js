@@ -326,7 +326,7 @@ function camera(dt,now){
   if(G.map==='toys')toyShadowFocus74(camT.x,0,camT.z);
   else if(henLightMap94(G.map))henShadowFocus94(camT.x,0,camT.z);
   else {sun.position.set(camT.x-17,21,camT.z+9);sun.target.position.set(camT.x,0,camT.z)}
-
+  speechCamera105();
 }
 
 function showCooldown(id,ring,seconds,total,length){
