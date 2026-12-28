@@ -153,8 +153,8 @@ async function localExport93(){
   if(devSave82){toast('Експорт у пісочниці вимкнено');return}
   try{
     const body=JSON.stringify(localValidate93(JSON.parse(JSON.stringify(save)),true));
-    const name='paty-cars-backup-'+new Date().toISOString().slice(0,10)+'.json',file=new File([JSON.stringify({format:'patycars-backup',schema:1,owner:SAVE_KEY,savedAt:new Date().toISOString(),body,checksum:cloudHash(body)})],name,{type:'application/json'});
-    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))try{await navigator.share({files:[file],title:'Paty Cars · резервна копія'});return}catch(e){if(e&&e.name==='AbortError')return}
+    const name='hard-rumble-backup-'+new Date().toISOString().slice(0,10)+'.json',file=new File([JSON.stringify({format:'patycars-backup',schema:1,owner:SAVE_KEY,savedAt:new Date().toISOString(),body,checksum:cloudHash(body)})],name,{type:'application/json'});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))try{await navigator.share({files:[file],title:'Hard Rumble · резервна копія'});return}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('Файл резервної копії готовий');
   }catch(_){toast('Не вдалося створити файл копії')}
 }
@@ -290,10 +290,10 @@ $('oStart').onclick=()=>{SFX.click();if(NET.role==='host')hostStart()};
 $('oInvite').onclick=()=>{SFX.click();invite()};
 function invite(){const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L)return;
   if(L.quick){toast('Це швидка гра. Для друзів створи кімнату');return}
-  const txt=`Го в Paty Cars! Кімната ${L.code}`;
+  const txt=`Го в Hard Rumble! Кімната ${L.code}`;
   if(TG){const link=`https://t.me/${BOT_NAME}?startapp=r${L.code}`;try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt));return}catch(e){}}
   const link=location.origin+location.pathname+'?room='+L.code;
-  if(navigator.share){navigator.share({title:'Paty Cars',text:txt,url:link}).catch(()=>{});return}
+  if(navigator.share){navigator.share({title:'Hard Rumble',text:txt,url:link}).catch(()=>{});return}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt+' '+link).then(()=>toast('Посилання скопійовано')).catch(()=>toast('Код кімнати: '+L.code));else toast('Код кімнати: '+L.code)}
 
 /* ---------- PeerJS transport ---------- */

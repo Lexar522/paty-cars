@@ -135,14 +135,14 @@ function rpApply(dt){const P=RP.play;if(!P||!G)return;P.t+=dt*.5;const F=P.b.fra
 }
 const _rpq=new THREE.Quaternion();
 // share: record the replay from the canvas, then hand the clip to the system share sheet (or Telegram / download as a fallback)
-function rpShare(){const b=RP.best;if(!b)return;const txt=`${b.cap} ${b.who} — Paty Cars 🚗💥`,link='https://t.me/PartyCarBot';
+function rpShare(){const b=RP.best;if(!b)return;const txt=`${b.cap} ${b.who} — Hard Rumble 🚗💥`,link='https://t.me/PartyCarBot';
   const cv=renderer.domElement,can=cv.captureStream&&window.MediaRecorder;
   const fallback=()=>{const u='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt);const tg=window.Telegram&&Telegram.WebApp;if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank')};
   if(!can){fallback();return}
   let mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));
   let mr;try{mr=new MediaRecorder(cv.captureStream(30),mime?{mimeType:mime,videoBitsPerSecond:4e6}:undefined)}catch(e){fallback();return}
   const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  mr.onstop=async()=>{const type=(mr.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm',file=new File([new Blob(chunks,{type})],'paty-cars-ko.'+ext,{type});
+  mr.onstop=async()=>{const type=(mr.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm',file=new File([new Blob(chunks,{type})],'hard-rumble-ko.'+ext,{type});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();toast('Відео збережено');setTimeout(fallback,600)};
   if(RP.play)rpStopKeep();

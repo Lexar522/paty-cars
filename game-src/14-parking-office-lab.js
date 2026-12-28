@@ -110,7 +110,7 @@ const PKFLOOR=()=>cg('pkFloorP2112',()=>{const tex=canvasTex(PKX*64,PKZ*64,(c,w,
  label(-10.7,-14.05,'A · ЕНЕРГІЯ',29,'#b1eccb');label(12.4,14.05,'C · ПАРКУВАННЯ',27,'#f4dbb7');
  label(-22,19.8,'B · СЕРВІС',32,'#c6e7ea');label(26.5,-16.3,'D · ВИХІД',32,'#dbc5ee',Math.PI/2);
  for(const [i,[x,z,hx,hz]] of PKISLAND111.entries())label(x,z+(i?1:-1)*(hz+.73),i?'ТЕХНІЧНА ЗОНА':'ПІШОХІДНА ЗОНА',25,'#d8d5c8');
- label(0,0,'P2',64,'#e5e0cb');label(0,1.75,'PATY HUB',20,'#d4d1c5');
+ label(0,0,'P2',64,'#e5e0cb');label(0,1.75,'HR HUB',20,'#d4d1c5');
  // The ring is centered precisely around the physical service rotor.
  {const t=PKROT111,R=t.r*32,cx=X(t.x),cz=Z(t.z);c.strokeStyle='#d2c17a';c.lineWidth=5;c.beginPath();c.arc(cx,cz,R+12,0,7);c.stroke();for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])arrow(t.x+Math.cos(a)*(t.r+1),t.z+Math.sin(a)*(t.r+1),a+Math.PI,'#a5e1e4',.5)}
  for(const [x,z] of [[-24.8,1.5],[24.8,1.5],[-27,-12],[25,8],[2,11],[-2,-11]]){rect(x-.7,z-.22,1.4,.44,'#364145');rect(x-.63,z-.16,1.26,.32,'#7c8584');for(let j=0;j<8;j++)rect(x-.61+j*.16,z-.15,.065,.30,'#313b40')}
@@ -195,7 +195,7 @@ function civilianDetail(add,bm,gm,wreck,variant=0){
  // electric green/blue zone accents. Skylight cutouts remain outside arena.
  for(const z of [-29.5,29.5]){bd(g,77,.7,1.2,conc,0,.4,z);for(const x of [-36,-18,0,18,36]){bd(g,1.8,5.9,1.7,conc,x,2.95,z);bd(g,1.8,.45,2,dark,x,5.85,z)}bd(g,77,.6,1.5,conc,0,5.9,z)}
  // Large P2 name and wayfinding at ends.
- bd(g,19,.58,1.8,ink,-10,5.4,-29.1);sign(g,-10,5.4,-28.15,17,1.65,'PATY  ·  HUB','P2 / МІСЬКИЙ ПАРКІНГ','#303a45');
+ bd(g,19,.58,1.8,ink,-10,5.4,-29.1);sign(g,-10,5.4,-28.15,17,1.65,'HARD RUMBLE  ·  HUB','P2 / МІСЬКИЙ ПАРКІНГ','#303a45');
  bd(g,17,.6,1.6,ink,17,5.5,-29.1);sign(g,17,5.45,-28.2,16,1.5,'ВИХІД →','D  ·  ВУЛИЦЯ / P1','#55435c');
  // Pillars have heavy steel protectors at wheel height and upper marker lamps.
  for(const [x,z] of PKCOL111){const m=z<0?gr:warm,li=z<0?lightA:lightC;bd(g,1.0,3.8,1.0,conc,x,1.9,z);bd(g,1.18,.24,1.18,edge,x,.12,z);bd(g,1.11,1.0,1.11,m,x,2.55,z);bd(g,1.15,.12,1.15,ink,x,.3,z);bd(g,1.1,.10,1.1,li,x,3.75,z);bd(g,.13,.8,.13,dark,x+.54,.85,z+.54);bd(g,.13,.8,.13,dark,x-.54,.85,z-.54)}
@@ -449,7 +449,7 @@ const SFXO={glass(v,far){const k=far?.35:1;noise(.25,Math.min(.5,.12+v*.025)*k,5
         const fr2=new THREE.Mesh(box(.86,1.1,.03),frame);fr2.position.set(px+nx,1.4,pz+nz);fr2.rotation.y=a;g.add(fr2);const ar=new THREE.Mesh(new THREE.PlaneGeometry(.74,.98),arts[(k+sd+3)%3]);ar.position.set(px+nx*1.12,1.4,pz+nz*1.12);ar.rotation.y=a+(sd<0?Math.PI:0);g.add(ar)}}}
   // ---- interior design: reception logo, bookshelf walls, big plants, kitchen, lounge, director's office, wall screens
   const white=std(0xf2efe8,{roughness:.35}),oak=oakT,blk=std(0x202228,{roughness:.4,metalness:.3});
-  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#14161c';x.fillRect(0,0,w,h);x.fillStyle='#ffd23f';x.font='900 68px Arial Black,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('PATY CORP',w/2,h/2+4);x.fillStyle='rgba(255,210,63,.35)';x.fillRect(40,h-18,w-80,4)});
+  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#14161c';x.fillRect(0,0,w,h);x.fillStyle='#ffd23f';x.font='900 68px Arial Black,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('HR INDUSTRIES',w/2,h/2+4,470);x.fillStyle='rgba(255,210,63,.35)';x.fillRect(40,h-18,w-80,4)});
   for(const s2 of [-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.85),new THREE.MeshBasicMaterial({map:logo}));m.position.set(0,.62,s2*2.03);if(s2<0)m.rotation.y=Math.PI;g.add(m)}
   const slat=new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(128,64,(x,w,h)=>{x.fillStyle='#5a3a22';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle=i%16?'#a87848':'#b88a58';x.fillRect(i,0,6,h)}})});
   for(const s2 of [-1,1]){const fw=new THREE.Mesh(box(6.2,.04,.04),slat);fw.position.set(0,1.27,s2*2.05);g.add(fw)}
@@ -727,7 +727,7 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
     const pp=new THREE.Mesh(cyl(.25,.25,hw*2,10),pipeM[0]);pp.rotation.z=Math.PI/2;pp.position.set(cx,WH+.45,cz+(cz<0?-hd+.6:hd-.6));g.add(pp)}
   // ceiling lamps (glows) over rooms
   for(const [lx,lz] of [[-10,-6],[10,-6],[-10,6],[10,6],[0,-15.5],[0,15.5],[-25,-17],[25,-17],[-25,17],[25,17],[-30,0],[30,0]]){const gl=new THREE.Sprite(glowMat(0xd8ffe8));gl.scale.setScalar(5);gl.material.opacity=.35;gl.position.set(lx,3.4,lz);g.add(gl)}
-  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#18252c';x.fillRect(0,0,w,h);x.fillStyle='#d2a345';x.fillRect(0,0,18,h);x.fillRect(w-18,0,18,h);x.fillStyle='#dae9e9';x.font='900 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('PATY / SECTOR 09',w/2,44);x.fillStyle='#9fb5bd';x.font='700 25px Arial';x.fillText('CONTAINMENT FACILITY',w/2,98)});
+  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#18252c';x.fillRect(0,0,w,h);x.fillStyle='#d2a345';x.fillRect(0,0,18,h);x.fillRect(w-18,0,18,h);x.fillStyle='#dae9e9';x.font='900 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('HR / SECTOR 09',w/2,44);x.fillStyle='#9fb5bd';x.font='700 25px Arial';x.fillText('CONTAINMENT FACILITY',w/2,98)});
   {const m=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:logo}));m.position.set(0,1.3,12.2);g.add(m);const m2=m.clone();m2.position.set(0,1.3,-12.2);m2.rotation.y=Math.PI;g.add(m2)}
   // conveyors in the corridors
   const beltT=cg('labBelt',()=>{const t=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#24262a';x.fillRect(0,0,w,h);x.fillStyle='#2e3136';for(let i=0;i<w;i+=16)x.fillRect(i,0,8,h);x.fillStyle='#f2c22e';x.beginPath();x.moveTo(20,20);x.lineTo(70,64);x.lineTo(20,108);x.lineTo(44,108);x.lineTo(94,64);x.lineTo(44,20);x.fill()});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t});

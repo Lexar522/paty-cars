@@ -1,4 +1,4 @@
-# Paty Cars: editable game sources
+# Hard Rumble: editable game sources
 
 The source is divided into 35 ordered authoring fragments in `game-src/`.
 The browser still loads the generated root `index.html`; no new network

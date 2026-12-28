@@ -431,7 +431,7 @@ let sbDraw=()=>{};
    for(const s of [0,1]){const y=s?h-i0:i0,dy=s?-1:1;
      x.strokeRect(w/2-8*S,s?y-6.5*S:y,16*S,6.5*S);x.strokeRect(w/2-4.6*S,s?y-2.6*S:y,9.2*S,2.6*S);dot(w/2,y+dy*4.6*S,.28*S);
      x.beginPath();if(s)x.arc(w/2,y-4.6*S,3.6*S,Math.PI+.75,2*Math.PI-.75);else x.arc(w/2,y+4.6*S,3.6*S,.75,Math.PI-.75);x.stroke()}
-   x.save();x.translate(w/2,h/2);x.rotate(-Math.PI/2);x.font=`900 ${1.5*S}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(255,255,255,.16)';x.fillText('PATY CARS',0,0);x.restore();
+   x.save();x.translate(w/2,h/2);x.rotate(-Math.PI/2);x.font=`900 ${1.5*S}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(255,255,255,.16)';x.fillText('HARD RUMBLE',0,0);x.restore();
    x.fillStyle='#3d5732';for(const [px,py,sx,sy] of [[0,0,1,1],[w,0,-1,1],[0,h,1,-1],[w,h,-1,-1]]){x.beginPath();x.moveTo(px,py);x.lineTo(px+sx*c,py);x.lineTo(px,py+sy*c);x.fill()}});
  const gdet=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const px=Math.random()*w,py=Math.random()*h,l=3+Math.random()*7,v=Math.random();x.strokeStyle=v<.5?`rgba(40,40,40,${.25+Math.random()*.25})`:`rgba(220,220,220,${.2+Math.random()*.25})`;x.lineWidth=1+Math.random();x.beginPath();x.moveTo(px,py);x.lineTo(px+rnd(-1.5,1.5),py-l);x.stroke()}});
  gdet.encoding=THREE.LinearEncoding;gdet.wrapS=gdet.wrapT=THREE.RepeatWrapping;
@@ -443,8 +443,8 @@ let sbDraw=()=>{};
  const roT=canvasTex(512,512,(x,w,h)=>{for(let i=0;i<16;i++){x.fillStyle=i%2?'#405b33':'#486239';x.fillRect(0,i*h/16,w,h/16+1)}for(let i=0;i<14000;i++){x.fillStyle=Math.random()<.5?'rgba(25,43,20,.16)':'rgba(145,164,119,.08)';x.fillRect(Math.random()*w,Math.random()*h,2,2+Math.random()*3)}});roT.wrapS=roT.wrapT=THREE.RepeatWrapping;roT.repeat.set(3,4);
  const base=new THREE.Mesh(box(F.W*2+18,1.2,F.L*2+9),[0,0,1,0,0,0].map(i=>i?new THREE.MeshLambertMaterial({map:roT}):new THREE.MeshLambertMaterial({color:0x3d5732})));base.position.y=-.6;base.receiveShadow=true;field.add(base);
  const rock=new THREE.Mesh(new THREE.ConeGeometry(F.L+6,18,8),std(0x5a6b7a,{roughness:1}));rock.rotation.x=Math.PI;rock.position.y=-10;rock.scale.x=.7;field.add(rock);
- const adTex=canvasTex(512,64,(x)=>{const ads=[['PATY CARS','#1a0f2e','#ffd23f'],['ТУРБО','#ff3b5c','#fff'],['ГОЛ!','#2f5bd8','#fff'],['ШИНИ+','#34d399','#1a0f2e']];
-   ads.forEach(([t,bg,fg],k)=>{x.fillStyle=bg;x.fillRect(k*128,0,128,64);x.fillStyle=fg;x.font='bold 26px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,k*128+64,33)})});
+ const adTex=canvasTex(512,64,(x)=>{const ads=[['HARD RUMBLE','#1a0f2e','#ffd23f'],['ТУРБО','#ff3b5c','#fff'],['ГОЛ!','#2f5bd8','#fff'],['ШИНИ+','#34d399','#1a0f2e']];
+   ads.forEach(([t,bg,fg],k)=>{x.fillStyle=bg;x.fillRect(k*128,0,128,64);x.fillStyle=fg;x.font='bold 26px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,k*128+64,33,116)})});
  adTex.wrapS=THREE.RepeatWrapping;
  const wallM=new THREE.MeshLambertMaterial({color:0xf2f2f7}),railM=[new THREE.MeshLambertMaterial({color:0x4d7cff}),new THREE.MeshLambertMaterial({color:0xff3b5c})];
  const wall=(x,z,len,rot,team)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
@@ -485,7 +485,7 @@ let sbDraw=()=>{};
  const sbC=document.createElement('canvas');sbC.width=512;sbC.height=160;const sbT=new THREE.CanvasTexture(sbC);sbT.encoding=THREE.sRGBEncoding;
  sbDraw=(a,b)=>{const x=sbC.getContext('2d');x.fillStyle='#0c0a18';x.fillRect(0,0,512,160);x.fillStyle='#1c1836';x.fillRect(8,8,496,144);
    x.font='900 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#8fb0ff';x.fillText('СИНІ',110,50);x.fillStyle='#ff8a9c';x.fillText('ЧЕРВОНІ',402,50);
-   x.font='900 72px sans-serif';x.fillStyle='#ffd23f';x.fillText(`${a} : ${b}`,256,96);x.font='700 20px sans-serif';x.fillStyle='rgba(255,255,255,.55)';x.fillText('PATY CARS ARENA',256,140);
+   x.font='900 72px sans-serif';x.fillStyle='#ffd23f';x.fillText(`${a} : ${b}`,256,96);x.font='700 20px sans-serif';x.fillStyle='rgba(255,255,255,.55)';x.fillText('HARD RUMBLE ARENA',256,140,470);
    x.fillStyle='#4d7cff';x.fillRect(40,78,140,10);x.fillStyle='#ff3b5c';x.fillRect(332,78,140,10);sbT.needsUpdate=true};sbDraw(0,0);
  const sbM=new THREE.MeshBasicMaterial({map:sbT,toneMapped:false}),sbF=std(0x23232c,{metalness:.5,roughness:.5});
  for(const sz of [-1,1]){const g=new THREE.Group();g.position.set(0,0,sz*(F.L+14.5));g.rotation.y=sz>0?Math.PI:0;field.add(g);g.userData.keep=true;
@@ -647,7 +647,7 @@ const show=new THREE.Group();scene.add(show);
   const brand=canvasTex(1024,192,(x,w,h)=>{
     x.fillStyle='#111d2a';x.fillRect(0,0,w,h);x.transform(1,0,-.17,1,18,0);
     x.fillStyle='#ffb52e';for(let j=0;j<3;j++)x.fillRect(49+j*41,38,25,116);
-    x.font='italic 900 126px sans-serif';x.textAlign='center';x.fillStyle='#ecf7ff';x.fillText('PATY CARS',579,141,732);
+    x.font='italic 900 126px sans-serif';x.textAlign='center';x.fillStyle='#ecf7ff';x.fillText('HARD RUMBLE',579,141,732);
   });
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.71,.508),new THREE.MeshBasicMaterial({map:brand}));
   sign.position.set(0,3.165,-4.06);show.add(sign);
@@ -789,7 +789,7 @@ const homeCinema96=(()=>{
   const hazeTex=own(canvasTex(256,128,(c,w,h)=>{const r=seeds(5031);for(let i=0;i<22;i++){const x=28+r()*200,y=28+r()*74,rad=16+r()*35,g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'rgba(232,240,244,.10)');g.addColorStop(1,'rgba(232,240,244,0)');c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2)}}));
   // Four distinct branded walls; a true closed room, not backdrop planes
   // pretending to move. All have separate cullable merged geometry.
-  const names=[['PATY CARS','UNDERGROUND','LEVEL B2   /   AFTER HOURS'],['PIT SERVICE','WORKSHOP','BAY 02   /   TOOLS & PARTS'],['MIDNIGHT CLUB','NIGHT SHIFT','BAY 03   /   MEMBERS ONLY'],['PATY CARS','EXIT / GARAGE','BAY 04   /   DRIVE SAFE']];
+  const names=[['HARD RUMBLE','UNDERGROUND','LEVEL B2   /   AFTER HOURS'],['PIT SERVICE','WORKSHOP','BAY 02   /   TOOLS & PARTS'],['MIDNIGHT CLUB','NIGHT SHIFT','BAY 03   /   MEMBERS ONLY'],['HARD RUMBLE','EXIT / GARAGE','BAY 04   /   DRIVE SAFE']];
   function signTexture(k){return own(canvasTex(768,256,(c,w,h)=>{
    c.scale(w/1024,h/320);w=1024;h=320;
    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#121a20');g.addColorStop(1,'#070d12');c.fillStyle=g;c.fillRect(0,0,w,h);

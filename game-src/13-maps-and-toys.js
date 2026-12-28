@@ -668,7 +668,7 @@ const CITYS=20/17,cityTop=new THREE.Group();cityTop.scale.set(CITYS,1,CITYS);
   g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire),new THREE.LineBasicMaterial({color:0x111111})))}
  // big neon sign behind the far edge
  {const tx=canvasTex(1024,192,x=>{x.fillStyle='#120a24';x.fillRect(0,0,1024,192);x.font='bold 130px sans-serif';x.textAlign='center';x.textBaseline='middle';
-   x.shadowColor='#ff4fd8';x.shadowBlur=30;x.fillStyle='#ffd6f6';x.fillText('PATY  CARS',512,100);x.shadowBlur=0;x.strokeStyle='#ff4fd8';x.lineWidth=8;x.strokeRect(10,10,1004,172)});
+   x.shadowColor='#ff4fd8';x.shadowBlur=30;x.fillStyle='#ffd6f6';x.fillText('HARD RUMBLE',512,100,940);x.shadowBlur=0;x.strokeStyle='#ff4fd8';x.lineWidth=8;x.strokeRect(10,10,1004,172)});
   const s=new THREE.Mesh(new THREE.PlaneGeometry(16,3),new THREE.MeshBasicMaterial({map:tx}));s.position.set(0,6.4,-23.2);g.add(s);
   const tr=std(0x3a3d46,{metalness:.5,roughness:.5});for(const sx of [-6,6]){const l=new THREE.Mesh(box(.25,9,.25),tr);l.position.set(sx,1.9,-23.4);g.add(l)}
   const gl=new THREE.Sprite(glowMat(0xff4fd8));gl.scale.set(22,6,1);gl.position.set(0,6.4,-23.5);g.add(gl)}
@@ -682,8 +682,8 @@ const CITYS=20/17,cityTop=new THREE.Group();cityTop.scale.set(CITYS,1,CITYS);
    if(i%4===1){const s=new THREE.Sprite(GLOW.red);s.position.set(b.position.x,topY+.8,b.position.z);s.scale.setScalar(1.6);g.add(s)}}
  // neon billboards hanging on the facade under the roof edge
  {const bb=(txt,c1,c2)=>canvasTex(512,128,(x)=>{const gr=x.createLinearGradient(0,0,512,0);gr.addColorStop(0,c1);gr.addColorStop(1,c2);x.fillStyle=gr;x.fillRect(0,0,512,128);
-   x.fillStyle='#fff';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,68);x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=6;x.strokeRect(6,6,500,116)});
-  for(const [txt,c1,c2,a] of [['PATY CARS','#ff3b5c','#ff8a3d',0],['TURBO','#4d7cff','#3ee0e0',Math.PI/2],['DERBY 24/7','#7b3bff','#ff4fd8',Math.PI],['NITRO','#ffd23f','#ff8a3d',-Math.PI/2]]){
+   x.fillStyle='#fff';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,68,470);x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=6;x.strokeRect(6,6,500,116)});
+  for(const [txt,c1,c2,a] of [['HARD RUMBLE','#ff3b5c','#ff8a3d',0],['TURBO','#4d7cff','#3ee0e0',Math.PI/2],['DERBY 24/7','#7b3bff','#ff4fd8',Math.PI],['NITRO','#ffd23f','#ff8a3d',-Math.PI/2]]){
    const m=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:bb(txt,c1,c2)}));const d=17.25;m.position.set(Math.sin(a)*d,-3.6,Math.cos(a)*d);m.rotation.y=a;cityTop.add(m);
    const fr=new THREE.Mesh(box(14.4,3.9,.2),std(0x1a1c24));fr.position.set(Math.sin(a)*(d-.12),-3.6,Math.cos(a)*(d-.12));fr.rotation.y=a;cityTop.add(fr)}}
  // helicopter circling around the tower
@@ -1832,7 +1832,7 @@ function pinPrint(c){
     c.restore()
   }
   c.restore();
-  text('PATY  •  MOTOR CLUB',558,15,cream);
+  text('HR  •  MOTOR CLUB',558,15,cream);
   for(const [y,col] of [[622,ink],[616,red],[612,cream]])text('TURBO 88',y,57,col);
   for(const y of [650,672,694])line(gold,6,249,y,280,y-13,311,y);
   text('D R A I N',787,17,red);

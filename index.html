@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="application-name" content="Hard Rumble">
+<meta name="apple-mobile-web-app-title" content="Hard Rumble">
 <meta name="theme-color" content="#1a0f2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Paty Cars</title>
+<title>Hard Rumble</title>
 <script src="https://telegram.org/js/telegram-web-app.js?59"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
@@ -1087,6 +1089,16 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 #mOnline #oTurnWidget108:not([hidden]){display:flex;justify-content:center;min-width:0;margin:6px auto}
 #mOnline .turn107 small{font-size:11px;line-height:1.35;color:#abb8c6;letter-spacing:0}
 </style>
+
+<style id="hardRumble113">
+/* Visible brand only: the existing Track HUD controls and their sizes are retained. */
+#home.home96>.bar .logo{font-size:clamp(15px,4vw,25px);font-weight:900;letter-spacing:-.055em;font-style:italic;display:flex;align-items:baseline;gap:3px;white-space:nowrap;margin-right:0}
+#home.home96>.bar .logo span{margin-left:0;color:#ff794b}
+#mapLoad84 .load86-logo{font-size:clamp(26px,8.2vw,52px);letter-spacing:-.055em}
+#mapLoad84 .load86-logo b{margin-right:5px}
+@media(min-width:650px) and (max-height:600px){#mapLoad84 .load86-logo{font-size:clamp(30px,5.1vw,47px)}}
+@media(max-width:350px){#home.home96>.bar .logo{display:flex;flex-direction:column;gap:0;align-items:flex-start;font-size:15px;line-height:.91;letter-spacing:-.035em}}
+</style>
 </head>
 <body>
 <div id="load">Завантаження…</div>
@@ -1098,7 +1110,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </div>
 <div id="mapLoad84" hidden role="status" aria-live="polite" aria-busy="false">
  <div class="load86-shell">
-  <header class="load86-brand"><div class="load86-kicker"><span></span> ПІДГОТОВКА ЗАЇЗДУ</div><div class="load86-logo"><b>///</b> PATY<span> CARS</span></div></header>
+  <header class="load86-brand"><div class="load86-kicker"><span></span> ПІДГОТОВКА ЗАЇЗДУ</div><div class="load86-logo"><b>///</b> HARD<span> RUMBLE</span></div></header>
   <div class="load86-visual" aria-hidden="true">
    <div class="load86-arena">
     <svg class="load86-ground" viewBox="0 0 480 306" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
@@ -1143,7 +1155,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   <section class="load86-panel">
    <div class="load86-title">Скоро на арену!</div>
    <div class="load84-name" id="load84Name"></div>
-   <div class="load86-radio"><div class="load86-radio-icon" aria-hidden="true">🎙</div><div><div class="load86-radio-label">РАДІО PATY CARS</div><div class="load84-joke" id="load84Joke"></div></div></div>
+   <div class="load86-radio"><div class="load86-radio-icon" aria-hidden="true">🎙</div><div><div class="load86-radio-label">РАДІО HARD RUMBLE</div><div class="load84-joke" id="load84Joke"></div></div></div>
    <div class="load84-bar" aria-hidden="true"><span></span><span></span><span></span></div>
    <div class="load84-stage" id="load84Stage"></div>
   </section>
@@ -1155,7 +1167,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 <!-- HOME -->
 <div id="home" class="screen hide home96">
   <header class="bar">
-    <div class="logo">PATY<span>CARS</span></div>
+    <div class="logo" aria-label="Hard Rumble">HARD<span>RUMBLE</span></div>
     <div class="topR">
       <button class="prof" id="toRank" aria-label="Ліга"><span class="plg" id="hLg">🥉</span><span class="pnm"><b id="hNick">Гравець</b><small id="hCups">🏆 0</small></span></button>
       <span class="pill"><span class="coin"></span><b class="coins">0</b></span>
@@ -1249,7 +1261,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 <!-- MODALS -->
 <div class="modal hide" id="mSettings"><div class="card settings90">
-  <header class="s90-head"><div class="s90-kicker"><span>⚙</span> PATY CARS <span class="s90-tag">ПАРАМЕТРИ</span></div><h2>Налаштування</h2><nav class="s90-tabs" aria-label="Розділи налаштувань">
+  <header class="s90-head"><div class="s90-kicker"><span>⚙</span> HARD RUMBLE <span class="s90-tag">ПАРАМЕТРИ</span></div><h2>Налаштування</h2><nav class="s90-tabs" aria-label="Розділи налаштувань">
     <button type="button" class="on" data-settings90-tab="graphics" aria-pressed="true"><span>◈</span>Графіка</button>
     <button type="button" data-settings90-tab="game" aria-pressed="false"><span>✥</span>Гра</button>
     <button type="button" data-settings90-tab="audio" aria-pressed="false"><span>♫</span>Звук</button>
@@ -1409,7 +1421,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.112',VER_D='28.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.113',VER_D='28.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -4937,7 +4949,7 @@ let sbDraw=()=>{};
    for(const s of [0,1]){const y=s?h-i0:i0,dy=s?-1:1;
      x.strokeRect(w/2-8*S,s?y-6.5*S:y,16*S,6.5*S);x.strokeRect(w/2-4.6*S,s?y-2.6*S:y,9.2*S,2.6*S);dot(w/2,y+dy*4.6*S,.28*S);
      x.beginPath();if(s)x.arc(w/2,y-4.6*S,3.6*S,Math.PI+.75,2*Math.PI-.75);else x.arc(w/2,y+4.6*S,3.6*S,.75,Math.PI-.75);x.stroke()}
-   x.save();x.translate(w/2,h/2);x.rotate(-Math.PI/2);x.font=`900 ${1.5*S}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(255,255,255,.16)';x.fillText('PATY CARS',0,0);x.restore();
+   x.save();x.translate(w/2,h/2);x.rotate(-Math.PI/2);x.font=`900 ${1.5*S}px sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(255,255,255,.16)';x.fillText('HARD RUMBLE',0,0);x.restore();
    x.fillStyle='#3d5732';for(const [px,py,sx,sy] of [[0,0,1,1],[w,0,-1,1],[0,h,1,-1],[w,h,-1,-1]]){x.beginPath();x.moveTo(px,py);x.lineTo(px+sx*c,py);x.lineTo(px,py+sy*c);x.fill()}});
  const gdet=canvasTex(256,256,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const px=Math.random()*w,py=Math.random()*h,l=3+Math.random()*7,v=Math.random();x.strokeStyle=v<.5?`rgba(40,40,40,${.25+Math.random()*.25})`:`rgba(220,220,220,${.2+Math.random()*.25})`;x.lineWidth=1+Math.random();x.beginPath();x.moveTo(px,py);x.lineTo(px+rnd(-1.5,1.5),py-l);x.stroke()}});
  gdet.encoding=THREE.LinearEncoding;gdet.wrapS=gdet.wrapT=THREE.RepeatWrapping;
@@ -4949,8 +4961,8 @@ let sbDraw=()=>{};
  const roT=canvasTex(512,512,(x,w,h)=>{for(let i=0;i<16;i++){x.fillStyle=i%2?'#405b33':'#486239';x.fillRect(0,i*h/16,w,h/16+1)}for(let i=0;i<14000;i++){x.fillStyle=Math.random()<.5?'rgba(25,43,20,.16)':'rgba(145,164,119,.08)';x.fillRect(Math.random()*w,Math.random()*h,2,2+Math.random()*3)}});roT.wrapS=roT.wrapT=THREE.RepeatWrapping;roT.repeat.set(3,4);
  const base=new THREE.Mesh(box(F.W*2+18,1.2,F.L*2+9),[0,0,1,0,0,0].map(i=>i?new THREE.MeshLambertMaterial({map:roT}):new THREE.MeshLambertMaterial({color:0x3d5732})));base.position.y=-.6;base.receiveShadow=true;field.add(base);
  const rock=new THREE.Mesh(new THREE.ConeGeometry(F.L+6,18,8),std(0x5a6b7a,{roughness:1}));rock.rotation.x=Math.PI;rock.position.y=-10;rock.scale.x=.7;field.add(rock);
- const adTex=canvasTex(512,64,(x)=>{const ads=[['PATY CARS','#1a0f2e','#ffd23f'],['ТУРБО','#ff3b5c','#fff'],['ГОЛ!','#2f5bd8','#fff'],['ШИНИ+','#34d399','#1a0f2e']];
-   ads.forEach(([t,bg,fg],k)=>{x.fillStyle=bg;x.fillRect(k*128,0,128,64);x.fillStyle=fg;x.font='bold 26px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,k*128+64,33)})});
+ const adTex=canvasTex(512,64,(x)=>{const ads=[['HARD RUMBLE','#1a0f2e','#ffd23f'],['ТУРБО','#ff3b5c','#fff'],['ГОЛ!','#2f5bd8','#fff'],['ШИНИ+','#34d399','#1a0f2e']];
+   ads.forEach(([t,bg,fg],k)=>{x.fillStyle=bg;x.fillRect(k*128,0,128,64);x.fillStyle=fg;x.font='bold 26px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,k*128+64,33,116)})});
  adTex.wrapS=THREE.RepeatWrapping;
  const wallM=new THREE.MeshLambertMaterial({color:0xf2f2f7}),railM=[new THREE.MeshLambertMaterial({color:0x4d7cff}),new THREE.MeshLambertMaterial({color:0xff3b5c})];
  const wall=(x,z,len,rot,team)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
@@ -4991,7 +5003,7 @@ let sbDraw=()=>{};
  const sbC=document.createElement('canvas');sbC.width=512;sbC.height=160;const sbT=new THREE.CanvasTexture(sbC);sbT.encoding=THREE.sRGBEncoding;
  sbDraw=(a,b)=>{const x=sbC.getContext('2d');x.fillStyle='#0c0a18';x.fillRect(0,0,512,160);x.fillStyle='#1c1836';x.fillRect(8,8,496,144);
    x.font='900 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#8fb0ff';x.fillText('СИНІ',110,50);x.fillStyle='#ff8a9c';x.fillText('ЧЕРВОНІ',402,50);
-   x.font='900 72px sans-serif';x.fillStyle='#ffd23f';x.fillText(`${a} : ${b}`,256,96);x.font='700 20px sans-serif';x.fillStyle='rgba(255,255,255,.55)';x.fillText('PATY CARS ARENA',256,140);
+   x.font='900 72px sans-serif';x.fillStyle='#ffd23f';x.fillText(`${a} : ${b}`,256,96);x.font='700 20px sans-serif';x.fillStyle='rgba(255,255,255,.55)';x.fillText('HARD RUMBLE ARENA',256,140,470);
    x.fillStyle='#4d7cff';x.fillRect(40,78,140,10);x.fillStyle='#ff3b5c';x.fillRect(332,78,140,10);sbT.needsUpdate=true};sbDraw(0,0);
  const sbM=new THREE.MeshBasicMaterial({map:sbT,toneMapped:false}),sbF=std(0x23232c,{metalness:.5,roughness:.5});
  for(const sz of [-1,1]){const g=new THREE.Group();g.position.set(0,0,sz*(F.L+14.5));g.rotation.y=sz>0?Math.PI:0;field.add(g);g.userData.keep=true;
@@ -5153,7 +5165,7 @@ const show=new THREE.Group();scene.add(show);
   const brand=canvasTex(1024,192,(x,w,h)=>{
     x.fillStyle='#111d2a';x.fillRect(0,0,w,h);x.transform(1,0,-.17,1,18,0);
     x.fillStyle='#ffb52e';for(let j=0;j<3;j++)x.fillRect(49+j*41,38,25,116);
-    x.font='italic 900 126px sans-serif';x.textAlign='center';x.fillStyle='#ecf7ff';x.fillText('PATY CARS',579,141,732);
+    x.font='italic 900 126px sans-serif';x.textAlign='center';x.fillStyle='#ecf7ff';x.fillText('HARD RUMBLE',579,141,732);
   });
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.71,.508),new THREE.MeshBasicMaterial({map:brand}));
   sign.position.set(0,3.165,-4.06);show.add(sign);
@@ -5295,7 +5307,7 @@ const homeCinema96=(()=>{
   const hazeTex=own(canvasTex(256,128,(c,w,h)=>{const r=seeds(5031);for(let i=0;i<22;i++){const x=28+r()*200,y=28+r()*74,rad=16+r()*35,g=c.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,'rgba(232,240,244,.10)');g.addColorStop(1,'rgba(232,240,244,0)');c.fillStyle=g;c.fillRect(x-rad,y-rad,rad*2,rad*2)}}));
   // Four distinct branded walls; a true closed room, not backdrop planes
   // pretending to move. All have separate cullable merged geometry.
-  const names=[['PATY CARS','UNDERGROUND','LEVEL B2   /   AFTER HOURS'],['PIT SERVICE','WORKSHOP','BAY 02   /   TOOLS & PARTS'],['MIDNIGHT CLUB','NIGHT SHIFT','BAY 03   /   MEMBERS ONLY'],['PATY CARS','EXIT / GARAGE','BAY 04   /   DRIVE SAFE']];
+  const names=[['HARD RUMBLE','UNDERGROUND','LEVEL B2   /   AFTER HOURS'],['PIT SERVICE','WORKSHOP','BAY 02   /   TOOLS & PARTS'],['MIDNIGHT CLUB','NIGHT SHIFT','BAY 03   /   MEMBERS ONLY'],['HARD RUMBLE','EXIT / GARAGE','BAY 04   /   DRIVE SAFE']];
   function signTexture(k){return own(canvasTex(768,256,(c,w,h)=>{
    c.scale(w/1024,h/320);w=1024;h=320;
    const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#121a20');g.addColorStop(1,'#070d12');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -6947,7 +6959,7 @@ const CITYS=20/17,cityTop=new THREE.Group();cityTop.scale.set(CITYS,1,CITYS);
   g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire),new THREE.LineBasicMaterial({color:0x111111})))}
  // big neon sign behind the far edge
  {const tx=canvasTex(1024,192,x=>{x.fillStyle='#120a24';x.fillRect(0,0,1024,192);x.font='bold 130px sans-serif';x.textAlign='center';x.textBaseline='middle';
-   x.shadowColor='#ff4fd8';x.shadowBlur=30;x.fillStyle='#ffd6f6';x.fillText('PATY  CARS',512,100);x.shadowBlur=0;x.strokeStyle='#ff4fd8';x.lineWidth=8;x.strokeRect(10,10,1004,172)});
+   x.shadowColor='#ff4fd8';x.shadowBlur=30;x.fillStyle='#ffd6f6';x.fillText('HARD RUMBLE',512,100,940);x.shadowBlur=0;x.strokeStyle='#ff4fd8';x.lineWidth=8;x.strokeRect(10,10,1004,172)});
   const s=new THREE.Mesh(new THREE.PlaneGeometry(16,3),new THREE.MeshBasicMaterial({map:tx}));s.position.set(0,6.4,-23.2);g.add(s);
   const tr=std(0x3a3d46,{metalness:.5,roughness:.5});for(const sx of [-6,6]){const l=new THREE.Mesh(box(.25,9,.25),tr);l.position.set(sx,1.9,-23.4);g.add(l)}
   const gl=new THREE.Sprite(glowMat(0xff4fd8));gl.scale.set(22,6,1);gl.position.set(0,6.4,-23.5);g.add(gl)}
@@ -6961,8 +6973,8 @@ const CITYS=20/17,cityTop=new THREE.Group();cityTop.scale.set(CITYS,1,CITYS);
    if(i%4===1){const s=new THREE.Sprite(GLOW.red);s.position.set(b.position.x,topY+.8,b.position.z);s.scale.setScalar(1.6);g.add(s)}}
  // neon billboards hanging on the facade under the roof edge
  {const bb=(txt,c1,c2)=>canvasTex(512,128,(x)=>{const gr=x.createLinearGradient(0,0,512,0);gr.addColorStop(0,c1);gr.addColorStop(1,c2);x.fillStyle=gr;x.fillRect(0,0,512,128);
-   x.fillStyle='#fff';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,68);x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=6;x.strokeRect(6,6,500,116)});
-  for(const [txt,c1,c2,a] of [['PATY CARS','#ff3b5c','#ff8a3d',0],['TURBO','#4d7cff','#3ee0e0',Math.PI/2],['DERBY 24/7','#7b3bff','#ff4fd8',Math.PI],['NITRO','#ffd23f','#ff8a3d',-Math.PI/2]]){
+   x.fillStyle='#fff';x.font='bold 64px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,68,470);x.strokeStyle='rgba(255,255,255,.8)';x.lineWidth=6;x.strokeRect(6,6,500,116)});
+  for(const [txt,c1,c2,a] of [['HARD RUMBLE','#ff3b5c','#ff8a3d',0],['TURBO','#4d7cff','#3ee0e0',Math.PI/2],['DERBY 24/7','#7b3bff','#ff4fd8',Math.PI],['NITRO','#ffd23f','#ff8a3d',-Math.PI/2]]){
    const m=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:bb(txt,c1,c2)}));const d=17.25;m.position.set(Math.sin(a)*d,-3.6,Math.cos(a)*d);m.rotation.y=a;cityTop.add(m);
    const fr=new THREE.Mesh(box(14.4,3.9,.2),std(0x1a1c24));fr.position.set(Math.sin(a)*(d-.12),-3.6,Math.cos(a)*(d-.12));fr.rotation.y=a;cityTop.add(fr)}}
  // helicopter circling around the tower
@@ -8111,7 +8123,7 @@ function pinPrint(c){
     c.restore()
   }
   c.restore();
-  text('PATY  •  MOTOR CLUB',558,15,cream);
+  text('HR  •  MOTOR CLUB',558,15,cream);
   for(const [y,col] of [[622,ink],[616,red],[612,cream]])text('TURBO 88',y,57,col);
   for(const y of [650,672,694])line(gold,6,249,y,280,y-13,311,y);
   text('D R A I N',787,17,red);
@@ -8420,7 +8432,7 @@ const PKFLOOR=()=>cg('pkFloorP2112',()=>{const tex=canvasTex(PKX*64,PKZ*64,(c,w,
  label(-10.7,-14.05,'A · ЕНЕРГІЯ',29,'#b1eccb');label(12.4,14.05,'C · ПАРКУВАННЯ',27,'#f4dbb7');
  label(-22,19.8,'B · СЕРВІС',32,'#c6e7ea');label(26.5,-16.3,'D · ВИХІД',32,'#dbc5ee',Math.PI/2);
  for(const [i,[x,z,hx,hz]] of PKISLAND111.entries())label(x,z+(i?1:-1)*(hz+.73),i?'ТЕХНІЧНА ЗОНА':'ПІШОХІДНА ЗОНА',25,'#d8d5c8');
- label(0,0,'P2',64,'#e5e0cb');label(0,1.75,'PATY HUB',20,'#d4d1c5');
+ label(0,0,'P2',64,'#e5e0cb');label(0,1.75,'HR HUB',20,'#d4d1c5');
  // The ring is centered precisely around the physical service rotor.
  {const t=PKROT111,R=t.r*32,cx=X(t.x),cz=Z(t.z);c.strokeStyle='#d2c17a';c.lineWidth=5;c.beginPath();c.arc(cx,cz,R+12,0,7);c.stroke();for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])arrow(t.x+Math.cos(a)*(t.r+1),t.z+Math.sin(a)*(t.r+1),a+Math.PI,'#a5e1e4',.5)}
  for(const [x,z] of [[-24.8,1.5],[24.8,1.5],[-27,-12],[25,8],[2,11],[-2,-11]]){rect(x-.7,z-.22,1.4,.44,'#364145');rect(x-.63,z-.16,1.26,.32,'#7c8584');for(let j=0;j<8;j++)rect(x-.61+j*.16,z-.15,.065,.30,'#313b40')}
@@ -8505,7 +8517,7 @@ function civilianDetail(add,bm,gm,wreck,variant=0){
  // electric green/blue zone accents. Skylight cutouts remain outside arena.
  for(const z of [-29.5,29.5]){bd(g,77,.7,1.2,conc,0,.4,z);for(const x of [-36,-18,0,18,36]){bd(g,1.8,5.9,1.7,conc,x,2.95,z);bd(g,1.8,.45,2,dark,x,5.85,z)}bd(g,77,.6,1.5,conc,0,5.9,z)}
  // Large P2 name and wayfinding at ends.
- bd(g,19,.58,1.8,ink,-10,5.4,-29.1);sign(g,-10,5.4,-28.15,17,1.65,'PATY  ·  HUB','P2 / МІСЬКИЙ ПАРКІНГ','#303a45');
+ bd(g,19,.58,1.8,ink,-10,5.4,-29.1);sign(g,-10,5.4,-28.15,17,1.65,'HARD RUMBLE  ·  HUB','P2 / МІСЬКИЙ ПАРКІНГ','#303a45');
  bd(g,17,.6,1.6,ink,17,5.5,-29.1);sign(g,17,5.45,-28.2,16,1.5,'ВИХІД →','D  ·  ВУЛИЦЯ / P1','#55435c');
  // Pillars have heavy steel protectors at wheel height and upper marker lamps.
  for(const [x,z] of PKCOL111){const m=z<0?gr:warm,li=z<0?lightA:lightC;bd(g,1.0,3.8,1.0,conc,x,1.9,z);bd(g,1.18,.24,1.18,edge,x,.12,z);bd(g,1.11,1.0,1.11,m,x,2.55,z);bd(g,1.15,.12,1.15,ink,x,.3,z);bd(g,1.1,.10,1.1,li,x,3.75,z);bd(g,.13,.8,.13,dark,x+.54,.85,z+.54);bd(g,.13,.8,.13,dark,x-.54,.85,z-.54)}
@@ -8759,7 +8771,7 @@ const SFXO={glass(v,far){const k=far?.35:1;noise(.25,Math.min(.5,.12+v*.025)*k,5
         const fr2=new THREE.Mesh(box(.86,1.1,.03),frame);fr2.position.set(px+nx,1.4,pz+nz);fr2.rotation.y=a;g.add(fr2);const ar=new THREE.Mesh(new THREE.PlaneGeometry(.74,.98),arts[(k+sd+3)%3]);ar.position.set(px+nx*1.12,1.4,pz+nz*1.12);ar.rotation.y=a+(sd<0?Math.PI:0);g.add(ar)}}}
   // ---- interior design: reception logo, bookshelf walls, big plants, kitchen, lounge, director's office, wall screens
   const white=std(0xf2efe8,{roughness:.35}),oak=oakT,blk=std(0x202228,{roughness:.4,metalness:.3});
-  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#14161c';x.fillRect(0,0,w,h);x.fillStyle='#ffd23f';x.font='900 68px Arial Black,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('PATY CORP',w/2,h/2+4);x.fillStyle='rgba(255,210,63,.35)';x.fillRect(40,h-18,w-80,4)});
+  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#14161c';x.fillRect(0,0,w,h);x.fillStyle='#ffd23f';x.font='900 68px Arial Black,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('HR INDUSTRIES',w/2,h/2+4,470);x.fillStyle='rgba(255,210,63,.35)';x.fillRect(40,h-18,w-80,4)});
   for(const s2 of [-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.85),new THREE.MeshBasicMaterial({map:logo}));m.position.set(0,.62,s2*2.03);if(s2<0)m.rotation.y=Math.PI;g.add(m)}
   const slat=new THREE.MeshStandardMaterial({roughness:.6,map:canvasTex(128,64,(x,w,h)=>{x.fillStyle='#5a3a22';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=8){x.fillStyle=i%16?'#a87848':'#b88a58';x.fillRect(i,0,6,h)}})});
   for(const s2 of [-1,1]){const fw=new THREE.Mesh(box(6.2,.04,.04),slat);fw.position.set(0,1.27,s2*2.05);g.add(fw)}
@@ -9037,7 +9049,7 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
     const pp=new THREE.Mesh(cyl(.25,.25,hw*2,10),pipeM[0]);pp.rotation.z=Math.PI/2;pp.position.set(cx,WH+.45,cz+(cz<0?-hd+.6:hd-.6));g.add(pp)}
   // ceiling lamps (glows) over rooms
   for(const [lx,lz] of [[-10,-6],[10,-6],[-10,6],[10,6],[0,-15.5],[0,15.5],[-25,-17],[25,-17],[-25,17],[25,17],[-30,0],[30,0]]){const gl=new THREE.Sprite(glowMat(0xd8ffe8));gl.scale.setScalar(5);gl.material.opacity=.35;gl.position.set(lx,3.4,lz);g.add(gl)}
-  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#18252c';x.fillRect(0,0,w,h);x.fillStyle='#d2a345';x.fillRect(0,0,18,h);x.fillRect(w-18,0,18,h);x.fillStyle='#dae9e9';x.font='900 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('PATY / SECTOR 09',w/2,44);x.fillStyle='#9fb5bd';x.font='700 25px Arial';x.fillText('CONTAINMENT FACILITY',w/2,98)});
+  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#18252c';x.fillRect(0,0,w,h);x.fillStyle='#d2a345';x.fillRect(0,0,18,h);x.fillRect(w-18,0,18,h);x.fillStyle='#dae9e9';x.font='900 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('HR / SECTOR 09',w/2,44);x.fillStyle='#9fb5bd';x.font='700 25px Arial';x.fillText('CONTAINMENT FACILITY',w/2,98)});
   {const m=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:logo}));m.position.set(0,1.3,12.2);g.add(m);const m2=m.clone();m2.position.set(0,1.3,-12.2);m2.rotation.y=Math.PI;g.add(m2)}
   // conveyors in the corridors
   const beltT=cg('labBelt',()=>{const t=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#24262a';x.fillRect(0,0,w,h);x.fillStyle='#2e3136';for(let i=0;i<w;i+=16)x.fillRect(i,0,8,h);x.fillStyle='#f2c22e';x.beginPath();x.moveTo(20,20);x.lineTo(70,64);x.lineTo(20,108);x.lineTo(44,108);x.lineTo(94,64);x.lineTo(44,20);x.fill()});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t});
@@ -9140,7 +9152,7 @@ function garEdge(x,z){let e=Math.min(GX-Math.abs(x),GZ+GA-z,z+GZ);for(const p of
    M(new THREE.PlaneGeometry(8,4),new THREE.MeshStandardMaterial({map:pb,roughness:.8}),x,5,-GZ+.02);
    M(box(1.6,.8,.9,.1),red,x+2.4,3,-GZ+1);M(cyl(.35,.35,.9,10),std(0x3a8a4a),x-2.5,2.95,-GZ+1)}
  for(const x of [-26,-14,1,15]){B(x-1.4,x+1.4,.25,4.2,-GZ,-GZ+1.8,red);B(x-1.45,x+1.45,4.2,4.4,-GZ-.02,-GZ+1.85,dk);B(x-1.3,x+1.3,4.4,4.55,-GZ+.15,-GZ+1.6,dk);for(let k=0;k<5;k++){B(x-1.35,x+1.35,.4+k*.75,.46+k*.75,-GZ+1.79,-GZ+1.84,steel);const hn=M(cyl(.045,.045,1.6,6),cg('gChrome',()=>std(0xe0e6f0,{metalness:.9,roughness:.2})),x,.78+k*.75,-GZ+1.92);hn.rotation.z=Math.PI/2}
-   for(const sx of [-1,1])for(const sz of [.3,1.5]){const w=M(cyl(.14,.14,.12,10),dk,x+sx*1.15,.14,-GZ+sz);w.rotation.z=Math.PI/2}const lb=M(new THREE.PlaneGeometry(1.4,.3),cg('gLogo',()=>new THREE.MeshBasicMaterial({map:canvasTex(128,32,(c,w,h)=>{c.fillStyle='#1a1a1e';c.fillRect(0,0,w,h);c.fillStyle='#ffd23f';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('PATY TOOLS',w/2,24)})})),x,4.05,-GZ+1.81)}
+   for(const sx of [-1,1])for(const sz of [.3,1.5]){const w=M(cyl(.14,.14,.12,10),dk,x+sx*1.15,.14,-GZ+sz);w.rotation.z=Math.PI/2}const lb=M(new THREE.PlaneGeometry(1.4,.3),cg('gLogo',()=>new THREE.MeshBasicMaterial({map:canvasTex(128,32,(c,w,h)=>{c.fillStyle='#1a1a1e';c.fillRect(0,0,w,h);c.fillStyle='#ffd23f';c.font='bold 22px sans-serif';c.textAlign='center';c.fillText('HR TOOLS',w/2,24,116)})})),x,4.05,-GZ+1.81)}
  {const tk=M(cyl(1.1,1.1,4,18),red,22,1.4,-GZ+2);tk.rotation.z=Math.PI/2;for(const sx of [-1,1]){const cp=M(new THREE.SphereGeometry(1.1,16,8,0,Math.PI*2,0,Math.PI/2),red,22+sx*2,1.4,-GZ+2);cp.rotation.z=-sx*Math.PI/2}
    M(box(2.4,1.2,1.4),dk,22.3,3.1,-GZ+2);M(cyl(.9,.9,.3,14),dk,21,4,-GZ+2);M(box(.3,1.3,1.6),cg('gGuard',()=>std(0xe8b030,{metalness:.3,roughness:.5})),23.7,3.1,-GZ+2);
    const ga=M(cyl(.28,.28,.08,16),cg('gGauge',()=>new THREE.MeshBasicMaterial({map:canvasTex(64,64,(c,w,h)=>{c.fillStyle='#f4f4f0';c.beginPath();c.arc(32,32,30,0,7);c.fill();c.strokeStyle='#1a1a1a';c.lineWidth=3;c.beginPath();c.arc(32,32,29,0,7);c.stroke();c.strokeStyle='#d8302c';c.beginPath();c.moveTo(32,32);c.lineTo(50,18);c.stroke()})})),20.6,2.8,-GZ+3.15);ga.rotation.x=Math.PI/2;
@@ -14989,14 +15001,14 @@ function rpApply(dt){const P=RP.play;if(!P||!G)return;P.t+=dt*.5;const F=P.b.fra
 }
 const _rpq=new THREE.Quaternion();
 // share: record the replay from the canvas, then hand the clip to the system share sheet (or Telegram / download as a fallback)
-function rpShare(){const b=RP.best;if(!b)return;const txt=`${b.cap} ${b.who} — Paty Cars 🚗💥`,link='https://t.me/PartyCarBot';
+function rpShare(){const b=RP.best;if(!b)return;const txt=`${b.cap} ${b.who} — Hard Rumble 🚗💥`,link='https://t.me/PartyCarBot';
   const cv=renderer.domElement,can=cv.captureStream&&window.MediaRecorder;
   const fallback=()=>{const u='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt);const tg=window.Telegram&&Telegram.WebApp;if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else window.open(u,'_blank')};
   if(!can){fallback();return}
   let mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));
   let mr;try{mr=new MediaRecorder(cv.captureStream(30),mime?{mimeType:mime,videoBitsPerSecond:4e6}:undefined)}catch(e){fallback();return}
   const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  mr.onstop=async()=>{const type=(mr.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm',file=new File([new Blob(chunks,{type})],'paty-cars-ko.'+ext,{type});
+  mr.onstop=async()=>{const type=(mr.mimeType||mime||'video/webm').split(';')[0],ext=type.includes('mp4')?'mp4':'webm',file=new File([new Blob(chunks,{type})],'hard-rumble-ko.'+ext,{type});
     try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();toast('Відео збережено');setTimeout(fallback,600)};
   if(RP.play)rpStopKeep();
@@ -18850,8 +18862,8 @@ async function localExport93(){
   if(devSave82){toast('Експорт у пісочниці вимкнено');return}
   try{
     const body=JSON.stringify(localValidate93(JSON.parse(JSON.stringify(save)),true));
-    const name='paty-cars-backup-'+new Date().toISOString().slice(0,10)+'.json',file=new File([JSON.stringify({format:'patycars-backup',schema:1,owner:SAVE_KEY,savedAt:new Date().toISOString(),body,checksum:cloudHash(body)})],name,{type:'application/json'});
-    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))try{await navigator.share({files:[file],title:'Paty Cars · резервна копія'});return}catch(e){if(e&&e.name==='AbortError')return}
+    const name='hard-rumble-backup-'+new Date().toISOString().slice(0,10)+'.json',file=new File([JSON.stringify({format:'patycars-backup',schema:1,owner:SAVE_KEY,savedAt:new Date().toISOString(),body,checksum:cloudHash(body)})],name,{type:'application/json'});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))try{await navigator.share({files:[file],title:'Hard Rumble · резервна копія'});return}catch(e){if(e&&e.name==='AbortError')return}
     const a=document.createElement('a'),url=URL.createObjectURL(file);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('Файл резервної копії готовий');
   }catch(_){toast('Не вдалося створити файл копії')}
 }
@@ -18987,10 +18999,10 @@ $('oStart').onclick=()=>{SFX.click();if(NET.role==='host')hostStart()};
 $('oInvite').onclick=()=>{SFX.click();invite()};
 function invite(){const L=NET.role==='host'?lobbyMsg():NET.lobby;if(!L)return;
   if(L.quick){toast('Це швидка гра. Для друзів створи кімнату');return}
-  const txt=`Го в Paty Cars! Кімната ${L.code}`;
+  const txt=`Го в Hard Rumble! Кімната ${L.code}`;
   if(TG){const link=`https://t.me/${BOT_NAME}?startapp=r${L.code}`;try{TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt));return}catch(e){}}
   const link=location.origin+location.pathname+'?room='+L.code;
-  if(navigator.share){navigator.share({title:'Paty Cars',text:txt,url:link}).catch(()=>{});return}
+  if(navigator.share){navigator.share({title:'Hard Rumble',text:txt,url:link}).catch(()=>{});return}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt+' '+link).then(()=>toast('Посилання скопійовано')).catch(()=>toast('Код кімнати: '+L.code));else toast('Код кімнати: '+L.code)}
 
 /* ---------- PeerJS transport ---------- */
