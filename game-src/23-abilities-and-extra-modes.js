@@ -28,9 +28,9 @@ const zoneGroup=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
   g.userData={disc,ring,wall,crown};return g})();
 function hillZone(old){let best=null;for(let n=0;n<60;n++){const s=randomSpot();if(!s)continue;const [x,z]=s;if(mapEdge(MP.map,1,x,z,1)<4.2)continue;
     if(MP.spin&&Math.hypot(x,z)<MP.spin.hl+3.2)continue;if(MP.obst.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+3.4))continue;if(MP.fires.some(f=>Math.hypot(f.x-x,f.z-z)<f.r+3.4))continue;
-    if((MP.map==='grave'||MP.map==='ztown')&&zIn(x,z,3.5))continue;
+    if((MP.map==='grave'||MP.map==='ztown')&&zIn(x,z,3.5))continue;if(MP.map==='parking'&&driveRoom(MP,x,z,null,true)<3.5)continue;
     if(MP.map==='ztown'&&(driveRoom(MP,x,z,null,true)<3.5||MP.ramps.some(r=>rampLane(r,x,z,3.3))))continue;if(MP.map==='bridge'&&Math.abs(z)<10.5)continue;if(old&&Math.hypot(old.x-x,old.z-z)<9)continue;best=[x,z];break}
-  if(!best)best=MP.map==='bridge'?[-8.5,-31.5]:MP.map==='ztown'?[0,-40]:[4,4];
+  if(!best)best=MP.map==='bridge'?[-8.5,-31.5]:MP.map==='ztown'?[0,-40]:MP.map==='parking'?[0,0]:[4,4];
   return {x:best[0],z:best[1],r:3.3,t:18,owner:null}}
 function hillStep(dt){const Z=G.zone;G.time-=dt;Z.t-=dt;
   if(Z.t<=0){G.zone=hillZone(Z);feed('Зона перемістилася!');if(!G.auto)flash('👑 Нова зона!',.8)}
@@ -50,7 +50,7 @@ function addStar(x,z,anywhere){let px=x,pz=z,vx=0,vz=0,vy=0,y=7;
 function starsStep(dt,live){const L=G.starL;if(live){G.starT-=dt;if(G.starT<=0&&L.length<8){G.starT=1.2;addStar()}}
   for(let i=L.length-1;i>=0;i--){const s=L[i];s.cd-=dt;s.vy-=22*dt;s.y+=s.vy*dt;s.x+=s.vx*dt;s.z+=s.vz*dt;
     if(s.y<.7){s.y=.7;s.vy=Math.abs(s.vy)>3?-s.vy*.35:0;s.vx*=.9;s.vz*=.9}
-    if(s.y<=.75&&(mapEdge(MP.map,G.R/R0,s.x,s.z)<.8||(MP.map==='ztown'&&(zIn(s.x,s.z,.75)||driveRoom(MP,s.x,s.z,null,true)<.8)))){const p=randomSpot();if(p){s.x=p[0];s.z=p[1];s.y=7;s.vx=s.vz=0}}
+    if(s.y<=.75&&(mapEdge(MP.map,G.R/R0,s.x,s.z)<.8||(MP.map==='parking'&&parkSolidDist111(s.x,s.z)<.7)||(MP.map==='ztown'&&(zIn(s.x,s.z,.75)||driveRoom(MP,s.x,s.z,null,true)<.8)))){const p=randomSpot();if(p){s.x=p[0];s.z=p[1];s.y=7;s.vx=s.vz=0}}
     s.g.position.set(s.x,s.y+Math.sin(G.T*3+s.ph)*.12,s.z);s.m.rotation.y+=dt*3;
     if(!live||s.cd>0||s.y>1.6)continue;
     for(const c of G.cars){if(!c.alive||c.falling||c.y>1)continue;if(Math.hypot(c.x-s.x,c.z-s.z)<c.hl*.7+.8){c.hs++;memeAction(c,'starpick',.6);scene.remove(s.g);L.splice(i,1);
@@ -113,7 +113,6 @@ function respawn(c){
   setGiant(c,false);c.giantT=0;c.shieldT=1.5;
   Object.assign(c,{alive:true,falling:false,boom:false,fallScale:1,tumX:0,tumZ:0,air:false,springJ:false,onRamp:null,hp:c.maxHp,hitBy:null,resT:null,dashCd:.5});undent(c);
   c.g.visible=true;c.g.scale.setScalar(1);c.v.paint.color.setHex(c.col);if(c.v.chromeBase&&!G.flag&&!G.chk&&!c.zombie)c.v.paint.color.lerp(new THREE.Color(0xe8eef4),.6);
-  const d=c.v.driver;if(d&&d.out){const i=flyers.findIndex(f=>f.d===d);if(i>=0){flyers.splice(i,1)}d.out=false;d.chute.visible=false;d.par.add(d.g);d.g.position.copy(d.home);d.g.rotation.copy(d.homeR);d.g.scale.setScalar(1)}
   for(let i=0;i<12;i++)spawn(pGeo.cube,pMat.spark,c.x,1,c.z,rnd(-4,4),rnd(3,7),rnd(-4,4),.5);if(c.player)flash('Знову в бій!',.6)}
 // ================= EXTRA MODES: race, capture the flag, zombies =================
 const xObjs=[];const xAdd=o=>{scene.add(o);xObjs.push(o);return o};
@@ -179,7 +178,7 @@ let dt0=1/60;
 
 // ---------- capture the flag ----------
 const TEAMC=[0x4d7cff,0xff3b5c];
-function flagInit(){let A,B;if(MP.map==='grave'){A=[0,-31];B=[0,31]}else if(MP.map==='ztown'){A=[-40,0];B=[40,0]}else if(MP.map==='bridge'){A=[0,-36.5];B=[0,36.5]}else if(MP.map==='parking'){A=[-17,-10.8];B=[19.5,11.3]}else if(MP.map==='office'){A=[-20,0];B=[20,0]}else if(MP.map==='lab'){A=[-12,-8.5];B=[12,8.5]}else if(MP.map==='garage'){A=[-21,0];B=[21,-1]}else if(MP.map==='market'){A=[-22,-15];B=[22,16]}else if(MP.map==='build'){A=[-19,-14];B=[19,13]}else{const a=rnd(0,6.28);A=rayPoint(a,4.5,MP.map==='moon'?21:14);B=rayPoint(a+Math.PI,4.5,MP.map==='moon'?21:14)}
+function flagInit(){let A,B;if(MP.map==='grave'){A=[0,-31];B=[0,31]}else if(MP.map==='ztown'){A=[-40,0];B=[40,0]}else if(MP.map==='bridge'){A=[0,-36.5];B=[0,36.5]}else if(MP.map==='parking'){A=[-21.5,-8];B=[20.7,8]}else if(MP.map==='office'){A=[-20,0];B=[20,0]}else if(MP.map==='lab'){A=[-12,-8.5];B=[12,8.5]}else if(MP.map==='garage'){A=[-21,0];B=[21,-1]}else if(MP.map==='market'){A=[-22,-15];B=[22,16]}else if(MP.map==='build'){A=[-19,-14];B=[19,13]}else{const a=rnd(0,6.28);A=rayPoint(a,4.5,MP.map==='moon'?21:14);B=rayPoint(a+Math.PI,4.5,MP.map==='moon'?21:14)}
   G.fs=[0,0];G.goal=3;G.time=150;
   G.bases=[A,B].map(([x,z],t)=>{const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,3,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TEAMC[t],transparent:true,opacity:.85}));ring.position.set(x,.06,z);xAdd(ring);
     const disc=new THREE.Mesh(new THREE.CircleGeometry(2.6,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:TEAMC[t],transparent:true,opacity:.18,depthWrite:false}));disc.position.set(x,.05,z);xAdd(disc);return {x,z}});

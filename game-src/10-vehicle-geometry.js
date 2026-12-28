@@ -1477,7 +1477,7 @@ $('gInspect').onclick=()=>{
   SFX.click();
 };
 function inspectionExtras(v,visible){
-  for(const o of [v.cosTop,v.cosGlow,v.driver?.g])if(o)o.visible=visible;
+  for(const o of [v.cosTop,v.cosGlow,v.cosHead])if(o)o.visible=visible;
 }
 function stepInspection(dt){
   if(screen!=='garage'||!showCar)return;
@@ -1566,8 +1566,8 @@ function buildCar(id,color){
         for(const sx of [-1,1])P(box(.03,h*.45,Math.min(.9,l*.5)),MAT.seat,sx*(w/2-.03),top-h*.2,dz)}
       if(o.driver){const [dx,dy,dz]=o.driver;P(box(.3,.42,.08),MAT.seat,-dx,dy+.2,dz-.16);P(box(.16,.12,.07),MAT.seat,-dx,dy+.46,dz-.17);P(box(.3,.08,.3),MAT.seat,-dx,dy+.02,dz)}
       if(l>1.6&&o.driver){const dy=o.driver[1];P(box(w*.8,.36,.1),MAT.seat,0,dy+.17,z-l/2+.22);for(const sx of [-1,1])P(box(.16,.1,.07),MAT.seat,sx*w*.25,dy+.4,z-l/2+.22)}}
-    if(o.driver){const [x,y,z]=o.driver;driver=makeDriver(color);driver.g.position.set(x,y,z);body.add(driver.g);
-      if(id!=='bug'){const sw=new THREE.Mesh(new THREE.TorusGeometry(.1,.018,5,14),MAT.black);sw.position.set(x,y+.3,z+.32);sw.rotation.x=-.5;body.add(sw);driver.wheel=sw}
+    if(o.driver){const [x,y,z]=o.driver;
+      if(id!=='bug'){const sw=new THREE.Mesh(new THREE.TorusGeometry(.1,.018,5,14),MAT.black);sw.position.set(x,y+.3,z+.32);sw.rotation.x=-.5;body.add(sw);steeringWheel=sw}
       if(!isW210(id)){P(box(.32,.42,.08),MAT.seat,x,y+.2,z-.16);P(box(.16,.12,.07),MAT.seat,x,y+.46,z-.17)}}
     if(o.skirt){const [x,y,l]=o.skirt;for(const sx of [-1,1])P(box(.05,.07,l),MAT.black,(x+.01)*sx,y,0)}
     if(o.doors){const [x,zs,y0,y1,hz]=o.doors;for(const sx of [-1,1]){for(const z of zs)P(box(.008,y1-y0-.04,.012),MAT.dark,(x-.004)*sx,(y0+y1)/2,z);
@@ -1611,10 +1611,10 @@ function buildCar(id,color){
       const g=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false,curveSegments:6});g.rotateY(Math.PI/2);g.translate(-w/2,0,0);return g});
     P(pr,MAT.black,0,y+up,z,-.06);for(const sx of [-1,1]){P(box(.025,.14,ch+.04),MAT.black,sx*w/2,y+up,z-ch/2);
       P(box(.04,up,.1),stand||MAT.black,sx*w*.32,y+up/2,z-ch*.55,-.15)}};
-  let hw,hl,top,driver=null;
+  let hw,hl,top,steeringWheel=null;
   // Interior dimensions in car space. Cache the static upholstery, binnacle and door
-  // cards in a single vertex-coloured mesh. The wheel still turns with the driver.
-  const cockpit=(xb,belt,back,front,x,y,z,steering=driver.wheel)=>{
+  // cards in a single vertex-coloured mesh. The independent steering wheel still turns.
+  const cockpit=(xb,belt,back,front,x,y,z,steering=steeringWheel)=>{
     const cabin=cg('cockpit:'+id,()=>{
       const parts=[],merc=isW210(id),classic=id==='rod'||id==='spring',sport=['bolt','gt','e55','storm'].includes(id);
       const hides={bolt:0x793329,rod:0x8c5133,spring:0x984327,w210:0x9b754e,e55:0x444651,gt:0x9a2021,storm:0x26242a,van:0xb29674};
@@ -1745,16 +1745,16 @@ function buildCar(id,color){
     }
     const [w,belt,back,front]=passengerCabin[id],x=-w*.448,y=carpetHeight(id)+.163,z=front-(id==='gp_minivan'?.69:.64);
     const wheel=P(new THREE.TorusGeometry(.111,.017,7,22),MAT.black,x,y+.276,z+.377,-.41);
-    cockpit(w,belt,back,front,x,y,z,wheel);wheel.userData.keep=true;
+    cockpit(w,belt,back,front,x,y,z,wheel);wheel.userData.keep=true;steeringWheel=wheel;
     const floor=P(box((w-.13)*2,.042,front-back),MAT.black,0,carpetHeight(id)-.032,(front+back)*.5);
     floor.userData.keep=true;floor.castShadow=false;
   }else
   if(G){const s=G.spec;for(const w of s.wheels)W(w[0],w[1],w[2],w[3],w[4]);
     for(const p of G.parts){if(p.mat.startsWith("Popup"))continue;const o=P(p.geo,glbMat(p.mat,paint));if(p.mat==='Cover'||p.mat==='Optic'){o.renderOrder=p.mat==='Cover'?3:2;o.castShadow=false;o.userData.keep=true}if(p.mat==='Swing'){o.userData.keep=true;o.name='shelbySwing'}if(p.mat==='PanelGap')o.castShadow=false;if(p.mat==='Paint')o.userData.shell=1}
     for(const g of G.glows)if(id!=='storm'||g.kind!=='tail')glow(GLOW[g.kind]||GLOW.head,g.pos.x,g.pos.y,g.pos.z,g.kind==='tail'?.236:id==='storm'?.154:.31);
-    const [dx,dy,dz]=s.driver;driver=makeDriver(color);driver.g.position.set(dx,dy,dz);body.add(driver.g);
+    const [dx,dy,dz]=s.driver;
     const st=s.steer||[dx,dy+.3,dz+.32,-.5,.1],sw=new THREE.Mesh(new THREE.TorusGeometry(st[4],st[4]*.18,6,16),MAT.black);
-    sw.position.set(st[0],st[1],st[2]);sw.rotation.x=st[3];body.add(sw);driver.wheel=sw;
+    sw.position.set(st[0],st[1],st[2]);sw.rotation.x=st[3];body.add(sw);steeringWheel=sw;
     if(s.cabin)cockpit(...s.cabin,dx,dy,dz);
     hw=s.hw;hl=s.hl;top=s.top}
   else switch(id){
@@ -2114,7 +2114,7 @@ function buildCar(id,color){
     T([-.6,.46,1.2],[.6,.46,1.2],.05);for(const sx of [-1,1])T([.5*sx,.46,1.2],[.4*sx,.62,.98],.04);
     for(const [x,z,y] of [[.76,.78,.34],[.8,-.66,.44]])for(const sx of [-1,1]){T([.45*sx,.5,z+.12],[x*.92*sx,y,z],.035,MAT.dark);T([.45*sx,.5,z-.12],[x*.92*sx,y,z],.035,MAT.dark)}
     lamp(.3,.52,1.12,.16,.08,MAT.head);lamp(.36,.6,-1.04,.14,.08,MAT.tail);
-    W(.76,.78,.34,.3,1);W(.8,-.66,.44,.42,0);D({plate:[[-1.05,.5,1]],ant:[-.46,H,-.62],driver:[0,.72,-.2]});driver.wheel=sw;hw=.98;hl=1.2;top=1.5;break}
+    W(.76,.78,.34,.3,1);W(.8,-.66,.44,.42,0);D({plate:[[-1.05,.5,1]],ant:[-.46,H,-.62],driver:[0,.72,-.2]});steeringWheel=sw;hw=.98;hl=1.2;top=1.5;break}
   case 'cube':
     B('cube',[[1.34,.3,.74,.55,.6,.57,0,0],[1.24,.28,.81,.66,.7,.68,0,0],[.85,.28,.82,.74,.72,.76,0,0],[.55,.28,.82,.78,.68,.8,1,1],
       [.02,.28,.82,.8,.65,1.34,1,0],[-.26,.28,.82,.8,.65,1.36,0,0],[-.34,.28,.82,.8,.65,1.36,1,0],[-1.02,.28,.82,.82,.66,1.34,0,1],
@@ -2212,7 +2212,7 @@ function buildCar(id,color){
     top-=drop;
   }
   const blob=new THREE.Mesh(cg('blob',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),HI()?carContact(id,hw,hl,wheels):blobMat);blob.scale.set(hw*2.9,1,hl*2.6);blob.position.y=.03;blob.renderOrder=-1;root.add(blob);
-  if(driver&&driver.wheel)driver.wheel.userData.keep=true;
+  if(steeringWheel)steeringWheel.userData.keep=true;
   // fewer draw calls: look-alike materials (e.g. the many near-blacks) become one shared material, so mergeStatic can join them
   for(const o of body.children){const m=o.material;if(!o.isMesh||!m||Array.isArray(m)||m===paint||(id==='storm'&&(m===GLBM.Band||m===GLBM.Carbon))||m.map||m.transparent||m.isShaderMaterial||!m.color||o.userData.keep)continue;
     const q=v=>Math.round(v*15),c=m.color,nb=c.r<.03&&c.g<.03&&c.b<.03&&!(m.emissive&&m.emissive.getHex()),k=nb?'nearblack|'+m.type+'|'+m.side:[m.type,q(c.r),q(c.g),q(c.b),Math.round((m.roughness||0)*4),Math.round((m.metalness||0)*4),m.emissive?m.emissive.getHex()>>4:0,m.flatShading?1:0,m.side,m.clearcoat?1:0].join('|');
@@ -2244,6 +2244,6 @@ function buildCar(id,color){
     closedCabin=P(interior,vcMat('cell',{roughness:.72,side:THREE.DoubleSide}));
     closedCabin.name='closedCabin';closedCabin.castShadow=false;closedCabin.userData.nodent=true
   }
-  return {id,root,body,wheels,hw,hl,top,paint,driver,roof,skin,plan,outline,popup,closedCabin};
+  return {id,root,body,wheels,hw,hl,top,paint,steeringWheel,roof,skin,plan,outline,popup,closedCabin};
 }
 

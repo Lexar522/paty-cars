@@ -58,7 +58,7 @@ const FEAT={
         [s*4.85,s*15.3,1.56,'station'],[-s*4.85,s*15.3,1.56,'shop'],
         [s*21,s*10.8,1,'pine'],[-s*21,s*10.8,1,'pine']])],
     pend:[],ball:1,train:{a:15,b:10.5}},
-  parking:{sc:0,tele:[],fire:[],ramps:[[-16.5,6.6,Math.PI,4.2,3.1,1.2]],obst:[],pend:[],park:1},
+  parking:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[],park:1},
   office:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[],office:1},
   lab:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[],lab:1},
   garage:{sc:0,tele:[],fire:[],ramps:[],obst:[],pend:[],garage:1},
@@ -276,8 +276,6 @@ function botAvoid(c,ix,iz,dt){if(c.roof||!MP||!G)return [ix,iz];let ax=0,az=0;co
   if(MP.props)for(const p of MP.props)if(!p.dead&&!p.fall&&p.m>=.6)push(p.x,p.z,p.r,null,null,.7);
   if(MP.lab&&c.ai&&LNAV.N.length){[ix,iz]=labSteer(c,ix,iz,dt);px=c.x+ix*look;pz=c.z+iz*look}
   if(MP.haz&&!c.kPass)for(const h of MP.haz)if(h.on){const d=h.d(px,pz);if(d<1.6){const e=.3,gx=h.d(px+e,pz)-h.d(px-e,pz),gz=h.d(px,pz+e)-h.d(px,pz-e),gl=Math.hypot(gx,gz)||1,s=(1.6-d)/1.6*1.3;ax+=gx/gl*s*2.2;az+=gz/gl*s*2.2}}
-  if(MP.pk){for(const k of ['B','A','C'])if(PKS[k]===1){const inB=k==='B'?px<PKCUT+1.5:px>PKCUT-1.5&&(k==='A'?pz<-PKAISLE+1.5:pz>PKAISLE-1.5);if(inB){ax+=k==='B'?3:(-px*.04);az+=k==='A'?3:k==='C'?-3:-pz*.1}}
-    if(G.T%24>16.5&&Math.abs(px-PKL.x)<PKL.hw+1.6&&Math.abs(pz)<PKL.hd+1.6){ax-=Math.sign(px-PKL.x||1)*2.2;az-=Math.sign(pz||1)*.8}}
   if(G.mode==='bomb'){const d=Math.hypot(px,pz),R=G.Rw-2.2;if(d>R){const s=Math.min(1.5,(d-R)/2);ax-=px/d*s*2;az-=pz/d*s*2}}
   if(G.mode==='soccer'){const X=F.W-1.6,Z=F.L-1.2;if(Math.abs(px)>X){ax-=Math.sign(px)*(Math.abs(px)-X)*.8}if(Math.abs(pz)>Z&&Math.abs(px)>F.GH){az-=Math.sign(pz)*(Math.abs(pz)-Z)*.8}}
   const x=ix+ax,z=iz+az,l=Math.hypot(x,z)||1,mag=Math.min(1,Math.hypot(ix,iz));return [x/l*mag,z/l*mag]}

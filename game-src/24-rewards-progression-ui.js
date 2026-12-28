@@ -186,7 +186,7 @@ const COS=[
   {id:'ex_rainbow',k:'exh',n:'Веселкова хмарка',em:'🌈',price:350},{id:'ex_confetti',k:'exh',n:'Конфеті',em:'🎊',price:400},{id:'ex_hearts',k:'exh',n:'Сердечка',em:'💕',price:400},
   {id:'hd_big',k:'head',n:'Великоголовий',em:'🤪',price:300},{id:'hd_huge',k:'head',n:'Голова-гігант',em:'🎃',price:550},
   {id:'fr_fire',k:'frame',n:'Вогняна рамка',em:'🔥',price:350},{id:'fr_ice',k:'frame',n:'Крижана рамка',em:'❄️',price:350},{id:'fr_neon',k:'frame',n:'Неонова рамка',em:'💠',ach:'gl20'},{id:'fr_gold',k:'frame',n:'Золота рамка',em:'🏅',ach:'cn5000'},{id:'fr_rainbow',k:'frame',n:'Веселкова рамка',em:'🌈',ach:'allm'}];
-const COSK={trail:'Слід',top:'Прикраса',glow:'Підсвітка',wheel:'Диски',boom:'Ефект скидання',exh:'Вихлоп при ривку',head:'Водій',frame:'Рамка профілю'};
+const COSK={trail:'Слід',top:'Прикраса',glow:'Підсвітка',wheel:'Диски',boom:'Ефект скидання',exh:'Вихлоп при ривку',head:'Фігурка на даху',frame:'Рамка профілю'};
 const cosOf=id=>COS.find(c=>c.id===id);
 const GLOWC={gl_cyan:0x3ee0e0,gl_pink:0xff5ac8,gl_lime:0x9dff3a,gl_gold:0xffc020};
 function ensureCos(){if(!save.cos)save.cos={own:[],trail:null,top:null,glow:null}}
@@ -289,12 +289,22 @@ function roofMounts(v,t,id){
 function dressCar(v,cos){if(!cos)return;
   for(const w of v.wheels)rimFinish(w,cos.wheel);
   if(v.cosTop){v.body.remove(v.cosTop);v.cosTop=null}if(v.cosGlow){v.root.remove(v.cosGlow);v.cosGlow=null}
-  // bobble-head: the big head rides on a spring above the roof instead of poking through it
-  if(v.driver&&v.driver.neck){const d=v.driver,S=cos.head==='hd_huge'?2.6:cos.head==='hd_big'?2:1;d.neck.scale.setScalar(S);
-    if(d.spring){d.g.remove(d.spring);d.spring=null}
-    if(S>1){const top=v.roof?v.roof.y:v.top,ny=Math.max(.36,top-d.g.position.y+.03*S+.06);d.neck.position.y=ny;
-      const sp=new THREE.Mesh(cg('bobSpring',()=>{const pts=[];for(let i=0;i<=60;i++){const t=i/60;pts.push(new THREE.Vector3(Math.cos(t*Math.PI*14)*.045,t,Math.sin(t*Math.PI*14)*.045))}return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,.012,5)}),MAT.chrome||MAT.black);
-      sp.position.y=.3;sp.scale.y=ny-.3+.02;d.g.add(sp);d.spring=sp}else d.neck.position.y=.36}
+  // Existing head cosmetics remain optional roof ornaments. No seated
+  // character, arms, torso or parachute is created, even at high quality.
+  if(v.cosHead){v.body.remove(v.cosHead);v.cosHead=null;v.cosHeadBob=null}
+  if(cos.head==='hd_big'||cos.head==='hd_huge'){
+    const q=cos.head==='hd_huge'?1.26:1,root=new THREE.Group(),bob=new THREE.Group(),headG=cg('bobRoof111',()=>vcMerge([
+      [new THREE.SphereGeometry(.20,12,10),new THREE.Color(0xe0ac69),M4(0,.14,0)],
+      [new THREE.SphereGeometry(.236,14,10,0,Math.PI*2,0,Math.PI*.6),new THREE.Color(0xffffff),M4(0,.16,0)]
+    ]));
+    root.name='roofBobble111';bob.scale.setScalar(q);bob.position.y=.24;
+    const h=new THREE.Mesh(headG,vcMat('bobRoof111',{roughness:.5}));h.castShadow=true;bob.add(h);
+    const visor=new THREE.Mesh(box(.32,.11,.06),MAT.glass);visor.position.set(0,.14,.18);bob.add(visor);
+    const base=new THREE.Mesh(cyl(.10,.12,.042,12),MAT.black);base.position.y=.018;root.add(base);
+    const spring=new THREE.Mesh(cg('bobRoofSpring111',()=>{const pts=[];for(let i=0;i<=36;i++){const t=i/36;pts.push(new THREE.Vector3(Math.cos(t*Math.PI*10)*.048,.04+t*.21,Math.sin(t*Math.PI*10)*.048))}return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,.012,5)}),MAT.chrome);root.add(spring,bob);
+    // Separate from the normal topper, the voluntary ornament attaches behind it.
+    root.position.set(0,(v.roof?v.roof.y:v.top)-.015,(v.roof?v.roof.z:0)-.46);roofMounts(v,root,'bob111');v.body.add(root);v.cosHead=root;v.cosHeadBob=bob
+  }
   if(cos.top){const t=topper(cos.top);if(v.roof)t.position.set(0,v.roof.y-.01,v.roof.z);else if(v.id==='bug'&&GLB.bug)t.position.set(0,1.426,-.65);
     else t.position.set(0,v.top-.03,cos.top==='top_ant'?0:-.15);
     if(cos.top==='top_ant')t.position.z-=.16;roofMounts(v,t,cos.top);v.body.add(t);v.cosTop=t}

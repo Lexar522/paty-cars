@@ -368,19 +368,6 @@ function loft(st0,arch,sedan=false){
     else g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
     g.computeVertexNormals();return g};
   return {paint:mk(buf.paint,2),glass:mk(buf.glass,2),dark:null,trim:mk(buf.trim,0),well:buf.well.length?mk(buf.well,2):null}}
-const SKIN=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
-function makeDriver(col){const g=new THREE.Group(),SU=new THREE.Color(0x24243a),AC=new THREE.Color(col),DK=MAT.dark.color,BK=MAT.black.color,SK=new THREE.Color(pick(SKIN)),WH=new THREE.Color(0xffffff),dm=vcMat('drv',{roughness:.5});
-  // body, head and arms are each one vertex-coloured mesh: 5 draw calls per driver instead of 11
-  g.add(new THREE.Mesh(vcMerge([[box(.3,.34,.2),SU,M4(0,.17,0)],[box(.31,.06,.21),AC,M4(0,.26,0)],[box(.28,.1,.36),DK,M4(0,.04,.2)]]),dm));
-  const neck=new THREE.Group();neck.position.y=.36;g.add(neck);
-  neck.add(new THREE.Mesh(vcMerge([[new THREE.SphereGeometry(.1,10,8),SK,M4(0,.08,0)],[new THREE.SphereGeometry(.118,12,8,0,Math.PI*2,0,Math.PI*.6),WH,M4(0,.09,0)],[box(.04,.02,.24),AC,M4(0,.205,0)]]),dm));
-  const visor=new THREE.Mesh(box(.16,.055,.03),MAT.glass);visor.position.set(0,.08,.1);neck.add(visor);
-  const arms=[];for(const sx of [-1,1]){const a=new THREE.Group();a.position.set(.15*sx,.3,0);g.add(a);a.add(new THREE.Mesh(cg('drvArm',()=>vcMerge([[box(.07,.07,.32),SU,M4(0,0,.15)],[box(.07,.07,.07),BK,M4(0,0,.32)]])),dm));a.rotation.x=.45;arms.push(a)}
-  // parachute for when the driver gets ejected
-  const chute=new THREE.Group();chute.visible=false;g.add(chute);
-  const can=new THREE.Mesh(new THREE.SphereGeometry(.9,12,6,0,Math.PI*2,0,Math.PI*.45),new THREE.MeshLambertMaterial({color:col,side:THREE.DoubleSide}));can.position.y=1.5;chute.add(can);
-  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,l=new THREE.Mesh(cyl(.006,.006,1.4,3),MAT.white);l.position.set(Math.sin(a)*.35,.95,Math.cos(a)*.35);l.rotation.set(Math.cos(a)*.45,0,-Math.sin(a)*.45);chute.add(l)}
-  return {g,neck,arms,chute}}
 // merge simple geometries (with transforms) into one, so a wheel costs only a few draw calls
 function mergeG(parts){const pos=[],nor=[],uv=[];for(const [g0,m] of parts){const g=(g0.index?g0.toNonIndexed():g0.clone());if(m)g.applyMatrix4(m);
     const P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv?g.attributes.uv.array:null;for(let i=0;i<P.length;i++){pos.push(P[i]);nor.push(N[i])}

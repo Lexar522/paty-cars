@@ -203,10 +203,11 @@ function updateCarVisual(c,dt){
   if(!c.falling&&c.y===0&&(c.slip>3.2||(c.dashT>.15))&&Math.hypot(c.vx,c.vz)>3){if(!c.skW)c.skW=[{},{}];
     const rx=Math.cos(c.a),rz=-Math.sin(c.a),bx=c.x-fx*c.hl*.62,bz=c.z-fz*c.hl*.62;
     skidW(c.skW[0],bx-rx*c.hw*.82,bz-rz*c.hw*.82);skidW(c.skW[1],bx+rx*c.hw*.82,bz+rz*c.hw*.82);if(HI()&&(c.skidT=(c.skidT||0)-dt)<=0){c.skidT=.08;if(carFxNear(c))dust(bx,bz)}}
-  const dv=c.v.driver;if(dv&&!dv.out){const st=clamp(c.w*.12,-.6,.6);if(dv.wheel)dv.wheel.rotation.z=-st*2.2;
-    dv.arms[0].rotation.y=st*.5;dv.arms[1].rotation.y=st*.5;dv.arms[0].rotation.x=.45+st*.3;dv.arms[1].rotation.x=.45-st*.3;
-    dv.neck.rotation.y=st*.8;dv.neck.rotation.z=-c.roll*2.5;dv.g.rotation.z=-c.roll*1.5;dv.neck.rotation.x=c.hitT>0?Math.sin(performance.now()/40)*.25:0;
-    if(c.cos&&c.cos.head){const t=performance.now()/1000,sp=Math.hypot(c.vx,c.vz),hb=c.cos.head==='hd_huge'?1.4:1;dv.neck.rotation.z+=(Math.sin(t*9+c.x)*(.1+Math.min(.22,sp*.018))+(c.hitT>0?Math.sin(t*28)*.4:0))*hb;dv.neck.rotation.x+=Math.sin(t*7.3+c.z)*.12*hb}}
+  // The wheel is a standalone interior part, independent of a character.
+  const st=clamp(c.w*.12,-.6,.6);if(c.v.steeringWheel)c.v.steeringWheel.rotation.z=-st*2.2;
+  if(c.v.cosHeadBob){const h=c.v.cosHeadBob,t=performance.now()/1000,sp=Math.hypot(c.vx,c.vz);
+    h.rotation.z=-c.roll*2.2+Math.sin(t*9+c.x)*(.10+Math.min(.18,sp*.015));h.rotation.x=Math.sin(t*7.3+c.z)*.10+(c.hitT>0?Math.sin(t*28)*.22:0)}
+
   if(c.hpBar){const f=clamp(c.hp/c.maxHp,0,1);c.hpBar.scale.x=1.6*f;c.hpBar.material.color.setHex(f>.6?0x34d399:f>.3?0xffd23f:0xff3b5c);c.hpBar.visible=c.hpBg.visible=!c.falling}
   if(c.label)c.label.visible=!c.falling;
   if(c.updateHealth&&!c.falling)c.updateHealth();
@@ -289,7 +290,7 @@ function camera(dt,now){
   // active player so a zoom does not crop the car at an edge of a large map.
   if(pAlive&&!G.auto&&slowMo<=0){
     const pinOverview=MP?.pin&&G.state==='count'?clamp(((G.cd||0)-.4)/1.8,0,1):0;
-    const zoom=G.mode==='soccer'?.925:MP?.pin?1-.09*(1-pinOverview):.875;
+    const zoom=G.mode==='soccer'?.90:MP?.pin?1-.13*(1-pinOverview):.82;
     span*=zoom;
     if(G.mode!=='soccer'&&!MP?.pin){tx+=(p.x-tx)*(1-zoom);tz+=(p.z-tz)*(1-zoom)}
   }
@@ -565,7 +566,7 @@ function frame(now){
   const simStart102=performance.now();
   if(hitStop>0)hitStop-=dt;else if(G){acc+=dt*(slowMo>0?.28:1);if(slowMo>0)slowMo-=dt;let n=0;while(acc>=H&&n<20){step(H);acc-=H;n++}if(n>=20)acc=0}
   const simEnd102=performance.now();
-  stepParts(dt);weatherStep(dt);stepFlyers(dt);memeStep();stepBubbles(dt);stepEmos(dt);stepRings(dt);localFlashStep79(dt);
+  stepParts(dt);weatherStep(dt);memeStep();stepBubbles(dt);stepEmos(dt);stepRings(dt);localFlashStep79(dt);
   if(flashT>0){flashT-=dt;if(flashT<=0)$('banner').textContent=''}
   if(G&&G.state==='count'){const n=Math.ceil(G.cd);if(n>0)flash(String(n),.1)}
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}

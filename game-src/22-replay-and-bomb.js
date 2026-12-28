@@ -52,7 +52,7 @@ function rpRec(dt){if(!G||G.auto||RP.play||!(G.state==='play'||G.state==='won'))
   if(MP?.map==='toys'&&!RP.toyNodes)RP.toyNodes=rpToyNodes90(MP);
   const toy=rpToyCapture90(RP.toyNodes,MP?.k||1);
   while(RP.acc>=1/30){RP.acc-=1/30;
-  RP.buf.push({n:RP.n++,toy,z109:G.arenaZone109?G.toyZoneK108:null,lab109:rpLabCapture109(MP),town:MP?.evac109?[G.T,MP.evac109.claimed]:null,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0,scarSnapshot101(c.v)]})});
+  RP.buf.push({n:RP.n++,toy,z109:G.arenaZone109?G.toyZoneK108:null,lab109:rpLabCapture109(MP),park111:MP?.rotor111?G.T:null,town:MP?.evac109?[G.T,MP.evac109.claimed]:null,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0,scarSnapshot101(c.v)]})});
   if(RP.buf.length>220)RP.buf.shift();for(let i=RP.pend.length-1;i>=0;i--)if(RP.n>=RP.pend[i].end){rpTake(RP.pend[i]);RP.pend.splice(i,1)}}}
 // Falling cars can remain marked visible below the deck until their fall finishes.
 function rpSubject(a){return !!(a&&a[8]&&a[7]>.14&&a[1]>-.65&&a.slice(0,3).every(Number.isFinite))}
@@ -82,12 +82,11 @@ function rpMark(c,how){if(!G||G.auto||G.mode!=='derby'||how==='boom')return;cons
   RP.pend.push({start:RP.n-75,end:RP.n+40,mark:RP.n,score,vi:G.cars.indexOf(c),ki:k?G.cars.indexOf(k):-1,cap,who:(k?k.name+' → ':'')+c.name})}
 function rpStart(rec){const b=RP.best;if(!b||!G)return;terrainLod102.blend.value=0;close('mEnd');$('hud').classList.add('hide');$('mapHint').classList.remove('on');
   if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],toySaved:rpToyCapture90(RP.toyNodes,MP?.k||1),z109Saved:G.arenaZone109?G.toyZoneK108:null,shade:groundShade.visible,townSaved:MP?.evac109?[G.T,MP.evac109.claimed]:null,parts:[],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x,scarSnapshot101(c.v)])};
-  RP.play.labSaved109=rpLabCapture109(MP);
+  RP.play.labSaved109=rpLabCapture109(MP);RP.play.parkSaved111=MP?.rotor111?G.T:null;
   if(RP.play.toySaved||RP.play.labSaved109)groundShade.visible=false;
   // End-of-match particles and flying detached panels cannot be shown over
   // a scene from seconds earlier. Leave their state intact and restore it.
   for(const p of parts)if(p.m){RP.play.parts.push([p.m,p.m.visible]);p.m.visible=false}
-  for(const f of flyers)if(f.g){RP.play.parts.push([f.g,f.g.visible]);f.g.visible=false}
   $('comm').classList.remove('on');$('banner').textContent='';flashT=0;toastT=0;$('toast').style.opacity=0;
   $('rpCap').textContent=b.cap;$('rpWho90').textContent=b.who;$('rpUI').classList.remove('hide');$('rpBtns').style.visibility=rec?'hidden':'visible';
   $('rpCap').style.animation='none';void $('rpCap').offsetWidth;$('rpCap').style.animation=''}
@@ -95,6 +94,7 @@ function rpStop(){const P=RP.play;if(!P)return;RP.play=null;if(P.mr&&P.mr.state!
   rpRestore(P);$('rpUI').classList.add('hide');$('hud').classList.remove('hide');if(G&&G.ghost)G.ghost.g.visible=true;open('mEnd')}
 function rpRestore(P){
   if(P.labSaved109)rpLabApply109(MP,P.labSaved109);
+  if(P.parkSaved111!=null)parkRotorVisual111(MP,P.parkSaved111);
   if(P.townSaved&&MP?.evac109){townTramUpdate(MP,P.townSaved[0]);townSupplyVisual109(MP,...P.townSaved)}
   if(P.lens){[cam.near,cam.fov]=P.lens;cam.updateProjectionMatrix()}
   if(P.toySaved)rpToyApply90(RP.toyNodes,P.toySaved);if(P.z109Saved!=null&&MP?.map!=='toys')toyZoneVisual108(MP,P.z109Saved);groundShade.visible=P.shade;for(const [o,v] of P.parts)o.visible=v;
@@ -107,6 +107,7 @@ function rpApply(dt){const P=RP.play;if(!P||!G)return;P.t+=dt*.5;const F=P.b.fra
   if(f.z109!=null&&f2.z109!=null&&MP?.map!=='toys')toyZoneVisual108(MP,f.z109+(f2.z109-f.z109)*u);
   if(f.town&&f2.town&&MP?.evac109){const t=f.town[0]+(f2.town[0]-f.town[0])*u;MP.tram.g.position.z=tramPose(t).z;townSupplyVisual109(MP,t,f.town[1])}
   if(f.lab109&&f2.lab109)rpLabApply109(MP,f.lab109,f2.lab109,u);
+  if(f.park111!=null&&f2.park111!=null)parkRotorVisual111(MP,f.park111+(f2.park111-f.park111)*u);
   G.cars.forEach((c,k)=>{const a=f.c[k],b=f2.c[k];if(!a)return;const g=c.g;scarRestore101(c.v,a[11]);poseCoach(c.v,a[9]||0);if(typeof wreckLook==='function')wreckLook(c,!!a[10]);g.visible=!!a[8]&&a[1]>-.65;g.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);g.quaternion.set(a[3],a[4],a[5],a[6]);g.quaternion.slerp(_rpq.set(b[3],b[4],b[5],b[6]),u);g.scale.setScalar(a[7])});
   const vi=P.b.vi,ki=P.b.ki;
   const vp=rpSubject(f.c[vi])?G.cars[vi]?.g.position:null,kp=rpSubject(f.c[ki])?G.cars[ki]?.g.position:null;
@@ -303,17 +304,6 @@ function xmasStep(dt,live){const X=G.xm;if(!X)return;
       if(u>1.1&&!S.gifts.length){scene.remove(S.g);X.sl=null}}}}
 function sleighBells(){for(let i=0;i<14;i++)setTimeout(()=>{tone(rnd(2000,2600),.07,'triangle',.028,rnd(1700,2300));tone(rnd(2900,3300),.05,'sine',.015,2600)},i*95+(i%2)*30)}
 function xmasClear(){const X=G&&G.xm;if(!X)return;if(X.snow)scene.remove(X.snow);if(X.sl){scene.remove(X.sl.g);for(const q of X.sl.gifts){scene.remove(q.m);if(q.rg)scene.remove(q.rg)}}G.xm=null}
-const flyers=[];
-function ejectDriver(c){const d=c.v.driver;if(!d||d.out)return;d.out=true;const g=d.g;if(!d.home){d.home=g.position.clone();d.homeR=g.rotation.clone();d.par=g.parent}scene.attach(g);
-  flyers.push({d,g,vx:c.vx*.5+rnd(-3,3),vy:rnd(13,16),vz:c.vz*.5+rnd(-3,3),sx:rnd(-8,8),sz:rnd(-8,8),t:0});if(c.player)flash('Водій вилетів!',1,true)}
-function stepFlyers(dt){for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.t+=dt;
-  if(f.vy<0&&f.t>.5&&!f.d.chute.visible){f.d.chute.visible=true;f.d.chute.scale.setScalar(.1)}
-  if(f.d.chute.visible){f.d.chute.scale.setScalar(Math.min(1,f.d.chute.scale.x+dt*3));f.vy=Math.max(f.vy-30*dt,-3);f.vx*=Math.exp(-dt);f.vz*=Math.exp(-dt);
-    f.g.rotation.x*=Math.exp(-dt*4);f.g.rotation.z*=Math.exp(-dt*4);f.g.rotation.y+=dt*.8;f.g.position.x+=Math.sin(f.t*2)*dt*.6}
-  else{f.vy-=30*dt;f.g.rotation.x+=f.sx*dt;f.g.rotation.z+=f.sz*dt}
-  f.g.position.x+=f.vx*dt;f.g.position.y+=f.vy*dt;f.g.position.z+=f.vz*dt;
-  for(const a of f.d.arms)a.rotation.x=f.d.chute.visible?-2.6:-1.5+Math.sin(f.t*20)*.8;
-  if(f.t>7||f.g.position.y<-30){scene.remove(f.g);flyers.splice(i,1)}}}
 function eliminate(c,how){G.elim.push(c);memeElim(c,how);
   let msg=how==='boom'?`${c.name} вибухнув`:how==='wreck'?(c.toyZoneLoss108?`${c.name} вибув поза зоною`:`${c.name} згорів`):`${c.name} впав`;
   if(how!=='boom'&&c.hitBy&&G.T-c.hitAt<4&&rival93(c,c.hitBy)){if(c.hitBy.kos!=null&&G.cars.includes(c.hitBy)){c.hitBy.kos++;comboHit(c.hitBy);if(c.hitBy.cos&&c.hitBy.cos.boom)boomFx(c.x,c.z,c.hitBy.cos.boom)}msg=how==='wreck'?`${c.hitBy.name} знищив ${c.name}`:`${c.hitBy.name} скинув ${c.name}`;
@@ -356,5 +346,5 @@ function boom(){const h=G.holder;G.holder=null;h.bombBoost=1;G.bomb.parent&&G.bo
   explosion(h.x,h.z);if(!wreckStart(h,h.x,h.z,h.y,h.a,h.vx,h.vz,false))h.v.paint.color.setHex(0x222222);SFX.boom();shake=.5;if(h.player)buzz(120);
   for(const o of G.cars){if(o===h||!o.alive||o.falling)continue;const dx=o.x-h.x,dz=o.z-h.z,d=Math.hypot(dx,dz)||1;
     if(d<7){const k=(1-d/7)*16/o.m;o.vx+=dx/d*k;o.vz+=dz/d*k;o.w+=rnd(-4,4);o.hitT=.6}}
-  ejectDriver(h);h.falling=true;h.boom=true;h.vy=15;h.vx*=.3;h.vz*=.3;eliminate(h,'boom');G.nextBomb=2.2}
+  h.falling=true;h.boom=true;h.vy=15;h.vx*=.3;h.vz*=.3;eliminate(h,'boom');G.nextBomb=2.2}
 

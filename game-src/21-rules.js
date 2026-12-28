@@ -38,8 +38,8 @@ function undent(c){scarRestore101(c.v,null);restoreCoach(c);c.dentT=0;if(c.dents
 function damage(c,amt,src){if(devSave82&&G?.devInv82&&G.player===c)return;if(G.mode!=='derby'||!c.alive||c.falling||G.state!=='play'||!c.maxHp||c.shieldT>0)return;if(MP&&MP.office&&MP.ofOT)amt*=3;else if(G.mk==='derby'&&G.T>110)amt*=G.T>140?3:2;c.hp-=amt;
   if(src&&src!==c&&src.name){c.hitBy=src;c.hitAt=G.T}
   if(c.player&&amt>3){hurtT=.35}
-  if(src&&src.maxHp&&c.hp<c.maxHp*.22&&amt>5)c.hp=0; // a hard crash on a wrecked car throws the driver out
-  if(c.hp<=0){c.hp=0;ejectDriver(c);if(!wreckStart(c)){explosion(c.x,c.z);c.v.paint.color.setHex(0x222222)}SFX.boom();if(c.player)buzz(120);shake=Math.max(shake,c.player?.5:.15);
+  if(src&&src.maxHp&&c.hp<c.maxHp*.22&&amt>5)c.hp=0; // a hard crash on a wrecked car finishes it
+  if(c.hp<=0){c.hp=0;if(!wreckStart(c)){explosion(c.x,c.z);c.v.paint.color.setHex(0x222222)}SFX.boom();if(c.player)buzz(120);shake=Math.max(shake,c.player?.5:.15);
     c.falling=true;c.boom=true;c.vy=12;c.vx*=.3;c.vz*=.3;eliminate(c,'wreck')}}
 // bot speech bubbles: short lines over the car, rate-limited
 const SAY={ko:['Бувай!','Хто наступний?','Легко!','Ще один!','Я тут бос!','Лети-лети!'],fall:['Аааа!','Не честно!','Я ще повернусь!','Ой-ой-ой!','Мамо!'],

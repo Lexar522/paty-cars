@@ -199,12 +199,39 @@ function guardCart(){
 function parkMechStart(S){const T=towTruck();T.g.visible=false;S.root.add(T.g);
   const cable=new THREE.Mesh(cg('towCab',()=>new THREE.CylinderGeometry(.04,.04,1,5).translate(0,.5,0).rotateX(Math.PI/2)),std(0x1a1a1a));cable.visible=false;S.root.add(cable);
   S.tow={...T,cable,st:'off',x:0,z:0,a:0,vx:0,vz:0,r:1.05,tgt:null,cd:12,name:'Евакуатор',team:-1,kos:0,parts:[{x:0,z:0,r:1.05,vx:0,vz:0},{x:0,z:0,r:1.05,vx:0,vz:0}]};
-  const C=guardCart();S.root.add(C.g);S.guard={...C,u:rnd(0,6),x:0,z:0,vx:0,vz:0,r:.95,name:'Охоронець',team:-1,kos:0}}
-const towEdgeDir=(x,z)=>{let best=null,bd=1e9;for(let i=0;i<16;i++){const a=i/16*Math.PI*2,ex=Math.sin(a),ez=Math.cos(a);for(let d=1;d<PKX+PKZ;d+=.5)if(parkEdge(x+ex*d,z+ez*d)<0){if(d<bd){bd=d;best=[ex,ez,d]}break}}return best};
+  const C=guardCart();S.root.add(C.g);S.guard={...C,u:rnd(0,105),x:0,z:0,vx:0,vz:0,r:.95,name:'Охоронець',team:-1,kos:0}}
+// P2 dispatch vehicles follow the authored loop, not the former open central aisle.
+function parkGuardPose111(d){
+ const x=20.7,z=8,r=3.0,lx=2*(x-r),lz=2*(z-r),a=Math.PI*r/2,total=2*(lx+lz)+4*a;
+ d=((d%total)+total)%total;
+ const parts=[
+ [lx,u=>[-x+r+u,-z]],[a,u=>[x-r+r*Math.sin(u/r),-z+r-r*Math.cos(u/r)]],
+ [lz,u=>[x,-z+r+u]],[a,u=>[x-r+r*Math.cos(u/r),z-r+r*Math.sin(u/r)]],
+ [lx,u=>[x-r-u,z]],[a,u=>[-x+r-r*Math.sin(u/r),z-r+r*Math.cos(u/r)]],
+ [lz,u=>[-x,z-r-u]],[a,u=>[-x+r-r*Math.cos(u/r),-z+r-r*Math.sin(u/r)]]
+ ];
+ for(const [len,fn] of parts){if(d<=len)return fn(d);d-=len}return [-x+r,-z]
+}
+function parkTowRoom111(x,z,pad=1.25){
+ if(parkSolidDist111(x,z)<pad)return false;
+ for(const o of MP.obst)if(o.on!==false&&Math.hypot(x-o.x,z-o.z)<o.r+pad)return false;
+ for(const w of MP.walls){if(!w.on||w.curb)continue;const dx=w.x2-w.x1,dz=w.z2-w.z1,L=dx*dx+dz*dz||1,q=clamp(((x-w.x1)*dx+(z-w.z1)*dz)/L,0,1);if(Math.hypot(x-w.x1-q*dx,z-w.z1-q*dz)<w.r+pad)return false}
+ return true
+}
+function parkTowRay111(x,z,a,b,pad=1.25){const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-z)/.75));for(let i=0;i<=n;i++){const t=i/n;if(!parkTowRoom111(x+(a-x)*t,z+(b-z)*t,pad))return false}return true}
+const PKTOWCACHE111={map:null,t:-1,points:new Map()};
+function towEdgeDir(x,z){
+ const cache=PKTOWCACHE111,t=Math.floor(G.T*4);
+ if(cache.map!==MP.root.uuid||cache.t!==t){cache.map=MP.root.uuid;cache.t=t;cache.points.clear()}
+ const key=Math.round(x*2)+','+Math.round(z*2);if(cache.points.has(key))return cache.points.get(key);
+ const dirs=[];for(let i=0;i<16;i++){const a=i/16*Math.PI*2,ex=Math.sin(a),ez=Math.cos(a);for(let d=1;d<PKX+PKZ;d+=.5)if(parkEdge(x+ex*d,z+ez*d)<0){dirs.push([ex,ez,d]);break}}
+ dirs.sort((a,b)=>a[2]-b[2]);const best=dirs.find(([ex,ez,d])=>parkTowRay111(x,z,x+ex*(d+2),z+ez*(d+2),1.35))||null;
+ cache.points.set(key,best);return best
+}
 function towDrive(R,tx,tz,sp,dt,back){const dx=tx-R.x,dz=tz-R.z,d=Math.hypot(dx,dz);if(d<.15){R.vx=R.vz=0;return d}
   let ux=dx/d,uz=dz/d;// steer around columns and pillars
   for(const o of MP.obst){if(!o.on)continue;const ox=R.x-o.x,oz=R.z-o.z,od=Math.hypot(ox,oz);if(od<o.r+2.2){const k=(o.r+2.2-od)/2.2*1.6;ux+=ox/od*k;uz+=oz/od*k}}
-  const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const v=Math.min(sp,d*2.5);R.vx=ux*v;R.vz=uz*v;R.x+=R.vx*dt;R.z+=R.vz*dt;
+  const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;const v=Math.min(sp,d*2.5);R.vx=ux*v;R.vz=uz*v;const nx=R.x+R.vx*dt,nz=R.z+R.vz*dt;if(parkTowRoom111(nx,nz,1.12)){R.x=nx;R.z=nz}else R.vx=R.vz=0;
   const ta=back?Math.atan2(-ux,-uz):Math.atan2(ux,uz);R.a+=wrap(ta-R.a)*Math.min(1,dt*4);return d}
 function parkMechUpdate(S,dt){const R=S.tow,live=G.state==='play',t=G.T;
   // who has been standing still for long
@@ -212,26 +239,26 @@ function parkMechUpdate(S,dt){const R=S.tow,live=G.state==='play',t=G.T;
   R.cd-=dt;
   if(R.st==='off'&&live&&R.cd<=0){const c=G.cars.filter(c=>c.alive&&!c.falling&&c.stillT>TOW.still&&towEdgeDir(c.x,c.z)).sort((a,b)=>b.stillT-a.stillT)[0];
     if(c){const e=towEdgeDir(c.x,c.z);// drive in from the solid edge point farthest from the drop
-      let s=null,bd=-1;for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=clamp(Math.sin(a)*36,-PKX+.8,PKX-.8),z=clamp(Math.cos(a)*36,-PKZ+.8,PKZ-.8);if(parkEdge(x*.97,z*.97)<.3)continue;const d=-(x*e[0]+z*e[1]);if(d>bd){bd=d;s=[x,z]}}
+      let s=null,bd=-1;for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=clamp(Math.sin(a)*36,-PKX+.8,PKX-.8),z=clamp(Math.cos(a)*36,-PKZ+.8,PKZ-.8);if(parkEdge(x*.97,z*.97)<.3)continue;const d=-(x*e[0]+z*e[1]);if(d>bd&&parkTowRay111(x*1.25,z*1.25,c.x-e[0]*TOW.len,c.z-e[1]*TOW.len,1.35)){bd=d;s=[x,z]}}
       if(s){R.tgt=c;R.st='in';R.x=s[0]*1.25;R.z=s[1]*1.25;R.a=Math.atan2(c.x-R.x,c.z-R.z);R.g.visible=true;R.t=0;feed('🚛 Евакуатор виїхав');if(c.player){flash('🚛 Евакуатор їде по тебе! Рушай!',1.6,true);buzz(40)}else if(Math.random()<.6)say(c,'Ой, евакуатор!')}}}
   if(R.st!=='off'){R.t+=dt;const c=R.tgt;
-    if(R.st==='in'){const ok=c&&c.alive&&!c.falling;const e=ok&&towEdgeDir(c.x,c.z);
+    if(R.st==='in'){const ok=c&&c.alive&&!c.falling&&R.t<13;const e=ok&&towEdgeDir(c.x,c.z);
       if(!ok||!e||c.stillT<.2&&R.t>1.5&&Math.hypot(c.vx,c.vz)>3){R.st='out';R.tgt=null}
       else{const px=c.x-e[0]*TOW.len,pz=c.z-e[1]*TOW.len,d=towDrive(R,px,pz,TOW.sp,dt);if(d<.6){R.a+=wrap(Math.atan2(-e[0],-e[1])-R.a)*Math.min(1,dt*5);if(Math.abs(wrap(Math.atan2(-e[0],-e[1])-R.a))<.12){R.st='tow';R.e=e;R.t=0;SFXP.beep();if(c.player){flash('🪝 Тебе зачепили! Тисни ТАРАН!',1.4,true);buzz(80)}}}}}
     else if(R.st==='tow'){const ok=c&&c.alive&&!c.falling;
-      if(!ok||c.dashT>.25||R.t>9){if(ok&&c.dashT>.25){c.vx-=R.e[0]*4;c.vz-=R.e[1]*4;sparks(c.x,c.z,8);if(c.player)flash('Вирвався!',.8,true)}R.st='out';R.tgt=null;R.cd=TOW.rest}
+      if(!ok||c.dashT>.25||R.t>9||!parkTowRay111(R.x,R.z,R.x+R.e[0]*4,R.z+R.e[1]*4,1.25)){if(ok&&c.dashT>.25){c.vx-=R.e[0]*4;c.vz-=R.e[1]*4;sparks(c.x,c.z,8);if(c.player)flash('Вирвався!',.8,true)}R.st='out';R.tgt=null;R.cd=TOW.rest}
       else{const e=R.e;R.vx=e[0]*TOW.drag;R.vz=e[1]*TOW.drag;R.x+=R.vx*dt;R.z+=R.vz*dt;R.a=Math.atan2(-e[0],-e[1]);
         const hx=R.x+e[0]*2.7,hz=R.z+e[1]*2.7,cx=hx+e[0]*c.hl,cz=hz+e[1]*c.hl;c.x+=(cx-c.x)*Math.min(1,dt*8);c.z+=(cz-c.z)*Math.min(1,dt*8);c.vx=R.vx;c.vz=R.vz;c.w*=.8;c.hitBy=R;c.hitAt=G.T;
         if(Math.random()<dt*6)sparks(hx,hz,1);
         if(parkEdge(c.x+e[0]*c.hl,c.z+e[1]*c.hl)<-.2){c.vx=e[0]*9;c.vz=e[1]*9;R.st='out';R.tgt=null;R.cd=TOW.rest;if(G.player&&Math.hypot(G.player.x-c.x,G.player.z-c.z)<16)SFX.crash(8,false)}}}
     else if(R.st==='out'){const e=towEdgeDir(R.x,R.z)||[Math.sign(R.x)||1,0,20];const ex=-R.x,ez=-R.z;// leave through the nearest outer side
       const tx=Math.abs(R.x)/PKX>Math.abs(R.z)/PKZ?Math.sign(R.x)*(PKX+6):R.x,tz=Math.abs(R.x)/PKX>Math.abs(R.z)/PKZ?R.z:Math.sign(R.z)*(PKZ+6);towDrive(R,tx,tz,TOW.sp,dt);
-      if(Math.abs(R.x)>PKX+3||Math.abs(R.z)>PKZ+3){R.st='off';R.g.visible=false;R.cd=Math.max(R.cd,TOW.rest)}}
+      if(Math.abs(R.x)>PKX+3||Math.abs(R.z)>PKZ+3||R.t>27){R.st='off';R.g.visible=false;R.cd=Math.max(R.cd,TOW.rest)}}
     R.g.position.set(R.x,0,R.z);R.g.rotation.y=R.a;R.lt.material.opacity=Math.sin(t*14)>0?1:.25;R.bk.material.color.setHex(Math.sin(t*14)>0?0xffb020:0x7a4a00);
     const fx=Math.sin(R.a),fz=Math.cos(R.a);R.parts[0].x=R.x+fx*1.1;R.parts[0].z=R.z+fz*1.1;R.parts[1].x=R.x-fx*1.1;R.parts[1].z=R.z-fz*1.1;for(const p of R.parts){p.vx=R.vx;p.vz=R.vz}
     if(R.st==='tow'&&c){const hx=R.x-fx*2.6,hz=R.z-fz*2.6,dx=c.x-hx,dz=c.z-hz,l=Math.hypot(dx,dz);R.cable.visible=true;R.cable.position.set(hx,.95,hz);R.cable.scale.set(1,1,Math.max(.1,l*.6));R.cable.lookAt(c.x,.5,c.z)}else R.cable.visible=false}
   // guard cart: loop around the central aisle, the light on the roof flashes
-  const Q=S.guard;if(Q){Q.u+=dt*.42;const x=1.5+Math.sin(Q.u)*11,z=Math.cos(Q.u)*2.8,nx=1.5+Math.sin(Q.u+.05)*11,nz=Math.cos(Q.u+.05)*2.8;
+  const Q=S.guard;if(Q){Q.u+=dt*6.2;const [x,z]=parkGuardPose111(Q.u),[nx,nz]=parkGuardPose111(Q.u+.32);
     const ok=parkEdge(x,z,1)>.5;Q.vx=(x-Q.x)/dt;Q.vz=(z-Q.z)/dt;if(Math.hypot(Q.vx,Q.vz)>20){Q.vx=Q.vz=0}Q.x=x;Q.z=z;Q.on=ok;Q.g.visible=ok;Q.g.position.set(x,0,z);Q.g.rotation.y=Math.atan2(nx-x,nz-z);Q.lb.material.color.setHex(Math.sin(t*10)>0?0x2a6aff:0xff2a2a);
     if(ok&&live&&Math.random()<dt*.08){const p=G.cars.find(c=>c.alive&&!c.falling&&Math.hypot(c.x-x,c.z-z)<4);if(p&&!p.player)say(p,['Охорона!','Та я просто паркуюсь!','Не свисти!'][(Math.random()*3)|0])}}}
 // collisions with the truck and the cart, and bots fleeing the truck
@@ -809,7 +836,7 @@ let TOY_MIN=.4/toyScale73,TOY_RATE=.21*(1-TOY_MIN)/.6;
 // One mesh, no dynamic geometry updates, no post-process or fullscreen mask.
 // Only arenas with genuine historical arena shrink are eligible. Fixed
 // arenas and respawning/objective modes keep their intended mechanics.
-const ARENA_ZONES109=new Set(['grave','crater','beach','city','bridge','pinball','toys','moon']);
+const ARENA_ZONES109=new Set(['grave','crater','beach','city','bridge','pinball','toys','moon','parking']);
 function arenaZoneEligible109(mk,map){return mk!=='soccer'&&mk!=='bomb'&&!RESPM.includes(mk)&&ARENA_ZONES109.has(map)}
 function arenaZoneActive109(){return !!(G?.arenaZone109||G?.toyZone108)}
 function arenaZoneMin109(map=G?.map){
@@ -820,6 +847,7 @@ function arenaZoneMin109(map=G?.map){
  if(map==='city')return .35;
  if(map==='beach')return .27;
  if(map==='pinball')return .47;
+ if(map==='parking')return .34; // keep the central drive open in the final zone
  if(map==='bridge')return BRIDGE_MIN94/BRIDGE_Z94;
  return 2.6/R0
 }
@@ -834,6 +862,7 @@ function arenaZoneK109(t,map=G?.map){
 function arenaZoneDims109(map,k){
  switch(map){
   case 'toys':return [PLAY_X*k,PLAY_Z*k];
+  case 'parking':return [PKX*k,PKZ*k];
   case 'city':return [20*k,20*k];
   case 'grave':return [GH*k,GH*k];
   case 'bridge':return [BRIDGE_X94,bridgeLength94(k)];
@@ -1091,9 +1120,9 @@ function randomSpot(){
   if(arenaZoneActive109()&&arenaZoneEdge109(x,z)<2.5)continue;
   if(MP.map==='ztown'&&(tramLane(x,z,1.7)||TOWN109.z.some(v=>Math.hypot(x-TOWN109.x,z-v)<TOWN109.radius+1.4)))continue;
   if(MP.lab&&(LVENTS.some(([a,b])=>Math.hypot(a-x,b-z)<3.15)||LAB_SHIELD.some(([a,b])=>Math.hypot(a-x,b-z)<2.4)||LAB_BOOST.some(([a,b,dx,dz])=>Math.abs((x-a)*dx+(z-b)*dz)<3.6&&Math.abs((x-a)*dz-(z-b)*dx)<1.9)))continue;
-  if(G.mode==='derby'&&(driveRoom(MP,x,z,null,true)<1.25||(n<24&&MP.ramps.some(r=>rampLane(r,x,z,.45)))))continue;
+  if((G.mode==='derby'||MP.map==='parking')&&(driveRoom(MP,x,z,null,true)<1.25||(n<24&&MP.ramps.some(r=>rampLane(r,x,z,.45)))))continue;
   return [x,z]}return null}
-function spawnPick(at){const s=at&&(!arenaZoneActive109()||arenaZoneEdge109(at[0],at[1])>=2.5)?at:randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
+function spawnPick(at){const s=at&&(!arenaZoneActive109()||arenaZoneEdge109(at[0],at[1])>=2.5)&&(MP.map!=='parking'||driveRoom(MP,at[0],at[1],null,true)>=.8)?at:randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
   if(net&&['banana','mirror','cake','rocket','gum'].includes(kind))kind='boost';
   const g=new THREE.Group();g.position.set(s[0],0,s[1]);scene.add(g);
   const b=kind==='cake'?new THREE.Mesh(cakeGeo(),cakeMaterial79()):new THREE.Mesh(box(.85,.85,.85),new THREE.MeshStandardMaterial({map:iconTex(kind),roughness:.35,emissive:{hp:0x330000,boost:0x332200,shield:0x002233,giant:0x220033,oil:0x111111,spring:0x113311,banana:0x332a00,mirror:0x002a2a,cake:0x331a2a,rocket:0x1a1033,gum:0x331a2a}[kind]}));if(kind==='cake')b.scale.setScalar(1.20);b.position.y=.9;b.castShadow=true;g.add(b);
@@ -1204,12 +1233,14 @@ function circleHit(C,o,vx,vz,e){
 
 // Project the wheelbase onto the direction of the slope. At the toe only
 // the leading axle climbs. Above the lip, keep the tangent until release.
-function rampSample(c,r){
-  const s=Math.sin(r.a),co=Math.cos(r.a),dx=c.x-r.x,dz=c.z-r.z;
+function rampSample(c,r,x=c.x,z=c.z,a=c.a){
+  const s=Math.sin(r.a),co=Math.cos(r.a),dx=x-r.x,dz=z-r.z;
   const u=dx*s+dz*co,v=dx*co-dz*s;
-  const ray=c.a-r.a,span=(c.ride?c.ride.base*.5:c.hl*.56)*Math.abs(Math.cos(ray))+c.hw*.78*Math.abs(Math.sin(ray));
+  const ray=a-r.a,span=Math.max(.25,(c.ride?c.ride.base*.5:c.hl*.56)*Math.abs(Math.cos(ray))+c.hw*.78*Math.abs(Math.sin(ray)));
   const progress=clamp((u+span)/(2*span),0,1);
-  const height=r.h/r.len*(u<span?span*progress*progress:u);
+  // A finite, continuous suspension support surface, including the open toe
+  // and the exact lip. The same sampler is used at the previous physics pose.
+  const height=r.h/r.len*clamp(u<span?span*progress*progress:u,0,r.len);
   return {r,s,co,u,v,span,progress,height,along:c.vx*s+c.vz*co};
 }
 function rampAt(c){
@@ -1340,10 +1371,21 @@ function rampShell77(c,dt,previous=null){
   // First wall crossed determines the response, even if a high-speed
   // impact or another car has shoved the centre already into the wedge.
   const sides=[];
-  if(q.v>=b||prev.v-prev.dv>=b-.04)sides.push([1,b+q.dv-q.v]);
-  if(q.v<=-b||prev.v+prev.dv<=-b+.04)sides.push([-1,b+q.dv+q.v]);
-  if(q.u>=r.len||prev.u-prev.du>=r.len-.04)sides.push([0,r.len+q.du-q.u]);
-  if(!sides.length)continue;
+  // The preceding pose's centre can be outside even after a collision has
+  // pushed a rotated bumper into the face. The old full-hull-only test lost
+  // which face was crossed in precisely that case (including airborne cars).
+  if(q.v>=b||prev.v>=b-.04)sides.push([1,b+q.dv-q.v]);
+  if(q.v<=-b||prev.v<=-b+.04)sides.push([-1,b+q.dv+q.v]);
+  if(q.u>=r.len||prev.u>=r.len-.04)sides.push([0,r.len+q.du-q.u]);
+  if(!sides.length){
+    // Repair a genuinely embedded chassis after a large car/car or prop
+    // impulse. Do not confuse a descending top contact or open toe with a
+    // solid side: both the prior and the current support must be above it.
+    const a=rampSample(c,r,old.x,old.z,old.a),b0=rampSample(c,r);
+    if(a.height>c.y+.10&&b0.height>y+.10){
+      sides.push([1,b+q.dv-q.v],[-1,b+q.dv+q.v],[0,r.len+q.du-q.u])
+    }else continue
+  }
   // A legitimate front approach has an open toe, not a blocking wall.
   // Entry from the side/back still blocks if a corner is well past the toe.
   sides.sort((a,b)=>a[1]-b[1]);
@@ -1388,15 +1430,34 @@ function rampStep(c,dt,previous=null){
         if(c.player)SFX.hit(6);
       }
     }
-    const slopeSpeed=q?q.along*q.progress*q.r.h/q.r.len:0;
-    const touchdown=q&&oldY>=q.height-slopeSpeed*dt-.06&&c.y<=q.height&&c.vy<=slopeSpeed;
+    // Relative vertical speed against the actual sampled surface, rather
+    // than just forward velocity. Steering changes wheelbase projection and
+    // hence ride height; a fast diagonal landing can otherwise miss contact.
+    const tangent=q?q.along*q.progress*q.r.h/q.r.len:0;
+    const prior=q&&previous?rampSample(c,q.r,previous.x,previous.z,previous.a):null;
+    const priorHeight=q?(prior?prior.height:q.height-tangent*dt):0;
+    const slopeSpeed=q&&dt>0?clamp((q.height-priorHeight)/dt,-34,34):tangent;
+    const touchdown=q&&oldY>=priorHeight-.06&&c.y<=q.height&&c.vy<=slopeSpeed;
     const deck=town&&c.vy<=0&&townDeck(c.x,c.z);
     const landed=deck&&oldY>=deck[4]+.18&&c.y<=deck[4]+.2;
     if(landed||touchdown||c.y<=0){
-      const impact=Math.max(0,(touchdown?slopeSpeed:0)-c.vy);
+      const impact=Math.max(0,(touchdown?slopeSpeed:0)-c.vy),fromRamp=c.rampFlight;
       c.y=landed?deck[4]+.2:touchdown?q.height:0;c.onRamp=touchdown?q.r:null;
       if(town)c.roof=landed?deck:null;
       c.air=false;c.vy=0;c.rampFlight=false;c.landing=impact;
+      // Resolve the vertical landing load along the ramp normal, with bounded
+      // damping. A sloping deck transfers some shock into downhill motion;
+      // level ground scrubs only a small fraction of speed. Calibrated city
+      // roof landings and spring effects keep their original trajectories.
+      if(touchdown&&!landed){
+        const slope=q.r.h*q.progress/q.r.len;
+        const j=Math.min(4.5,impact*slope/(1+slope*slope)*.58);
+        c.vx-=q.s*j;c.vz-=q.co*j;
+      }else if(!landed&&!c.springJ&&fromRamp&&impact>3){
+        const keep=1-clamp((impact-3)*.005,0,.06);
+        c.vx*=keep;c.vz*=keep
+      }
+
       if(c.player&&landed&&impact>5&&memeOn()){
         const w=memeWitness(c,15);if(w)memeSay(w,'roof',.8)
       }
@@ -1436,9 +1497,22 @@ function rampStep(c,dt,previous=null){
       c.y+=t*(c.vy-.5*gravity*t);c.vy-=gravity*t;
       return;
     }
-    // Rolling off a side edge is a drop, not a boosted jump.
+    // Rolling off a side edge is a drop, not a boosted jump. Sample the
+    // exact crossing and retain the modest vertical tangent speed generated
+    // by the tyres, so a diagonal exit does not freeze or pop vertically.
     if(c.y>.045){
-      c.rampExit77=r;c.air=true;c.vy=Math.min(0,end.along*r.h/r.len);c.rampFlight=true;return;
+      let t=0,q0=end;
+      if(previous&&r.on!==false&&r.g.visible&&Math.abs(end.v)>r.w/2){
+        const prev=rampSample(c,r,previous.x,previous.z,previous.a),dv=end.v-prev.v;
+        if(Math.abs(dv)>1e-6&&Math.abs(prev.v)<=r.w/2+.03){
+          const a=clamp((Math.sign(end.v)*r.w/2-prev.v)/dv,0,1);
+          q0=rampSample(c,r,previous.x+(c.x-previous.x)*a,previous.z+(c.z-previous.z)*a,c.a);
+          c.y=q0.height;t=(1-a)*dt
+        }
+      }
+      c.rampExit77=r;c.air=true;c.vy=clamp(q0.along*q0.progress*r.h/r.len,-16,2.4);c.rampFlight=true;
+      c.y=Math.max(0,c.y+t*(c.vy-.5*gravity*t));c.vy-=gravity*t;
+      return;
     }
     c.y=0;
   }

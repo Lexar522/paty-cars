@@ -765,7 +765,7 @@ function onSnap(s){const now=performance.now(),off=now-s.ts;
 function carState(c,a){const g=G,me=c===g.player,f=a[7],alive=!!(f&1),falling=!!(f&2),boom=!!(f&4);
   if(alive&&(!c.alive||(c.falling&&!falling))){respawn(c);c.x=a[0];c.z=a[1];c.a=a[2]}
   if(falling&&!c.falling){c.falling=true;c.boom=boom;c.vx=a[4];c.vz=a[5];
-    if(boom){ejectDriver(c);const parked=wreckStart(c,a[0],a[1],a[3],a[2],a[4],a[5],g.mode!=='bomb');if(!parked||g.mode==='bomb')explosion(a[0],a[1]);if(!parked)c.v.paint.color.setHex(0x222222);SFX.boom();shake=Math.max(shake,me?.5:.15);if(me)buzz(120)}
+    if(boom){const parked=wreckStart(c,a[0],a[1],a[3],a[2],a[4],a[5],g.mode!=='bomb');if(!parked||g.mode==='bomb')explosion(a[0],a[1]);if(!parked)c.v.paint.color.setHex(0x222222);SFX.boom();shake=Math.max(shake,me?.5:.15);if(me)buzz(120)}
     else if(me)SFX.fall();
     if(me&&!g.resp)setTimeout(()=>{if(G===g&&g.state!=='end'&&NET.phase==='match')flash('Ти вибув. Дивись, хто переможе!',2.2,true)},1200)}
   if(!alive&&c.alive){c.alive=false;if(!c.wreck)c.g.visible=false}

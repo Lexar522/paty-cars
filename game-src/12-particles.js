@@ -156,7 +156,7 @@ function wreckLook(c,on){
   if(on===!!c.wreckStyle)return;
   const v=c.v,g=c.g;
   if(on){
-    const records=[],hidden=[],skip=new Set([v.cosTop,v.cosGlow,v.driver?.out?null:v.driver?.g,v.outline,c.bubble,c.magRing,c.hpBar,c.hpBg,c.label,c.arrow,c.dir?.hd,c.dir?.st]);
+    const records=[],hidden=[],skip=new Set([v.cosTop,v.cosGlow,v.cosHead,v.outline,c.bubble,c.magRing,c.hpBar,c.hpBg,c.label,c.arrow,c.dir?.hd,c.dir?.st]);
     const gKeep=new Set([v.body,...v.wheels.map(w=>w.p)]);
     for(const o of g.children)if(!gKeep.has(o)&&o.isMesh&&o.geometry?.type==='RingGeometry')skip.add(o);
     const hide=o=>{if(o?.visible){hidden.push(o);o.visible=false}};
