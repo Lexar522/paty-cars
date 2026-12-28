@@ -183,24 +183,56 @@ function townSupplyUpdate109(S,t){
   townSupplyVisual109(S,t,D.claimed)
 }
 // rect: [x,z,halfW,halfD,height,style]
+// A single town plan for road surface, road markings, and prop exclusion.
+const TOWN110_BAYS=[[-43,-12,0],[-43,-18,0],[-43,-24,0],[43,12,0],[43,18,0],[43,24,0],[-14,43,Math.PI/2],[14,-43,Math.PI/2]];
+const TOWN_ROADS110=[
+ // Four entries to a real roundabout, outer boulevard and two one-way service alleys.
+ {id:'west',w:10.4,pts:[[-53,0],[0,0]]},{id:'east',w:10.4,pts:[[0,0],[53,0]]},
+ {id:'north',w:13,pts:[[0,-53],[0,0]]},{id:'south',w:13,pts:[[0,0],[0,53]]},
+ {id:'ring',w:6.4,closed:true,pts:[[-49,-53],[49,-53],[53,-49],[53,49],[49,53],[-49,53],[-53,49],[-53,-49]]},
+ {id:'west-yard',w:4.7,pts:[[-53,-34.05],[-37,-34.05],[-13,-34.05],[0,-34.05]]},
+ {id:'east-yard',w:4.7,pts:[[53,34.05],[37,34.05],[13,34.05],[0,34.05]]},
+ {id:'west-lane',w:5.0,pts:[[-37,-53],[-37,-34.05],[-37,0]]},
+ {id:'east-lane',w:5.0,pts:[[37,53],[37,34.05],[37,0]]},
+ {id:'hospital-lane',w:4.8,pts:[[34.5,-53],[34.5,0]]},
+ {id:'market-lane',w:4.8,pts:[[-34.5,53],[-34.5,0]]}
+];
+const TOWN_ROAD_SEGS110=TOWN_ROADS110.flatMap(q=>q.pts.slice(0,q.closed?undefined:-1).map(([x,z],i)=>{const [a,b]=q.pts[(i+1)%q.pts.length];return [x,z,a,b,q.w,q.id]}));
+const TOWN_ROUND110={inner:4.15,outer:10.1};
+const townRoadDistance110=(x,z)=>Math.max(TOWN_ROUND110.inner-Math.hypot(x,z),Math.min(Math.hypot(x,z)-TOWN_ROUND110.outer,...TOWN_ROAD_SEGS110.map(([a,b,c,d,w])=>laneDistance(x,z,a,b,c,d)-w/2)));
+const townRoadClear110=(x,z,r=0)=>townRoadDistance110(x,z)>r;
+const TOWN_PLOTS110=[
+ [-24,-21,23,19,'#696b56'],[-24,-42.2,23,17,'#706c59'],[24,21,23,19,'#696b56'],[24,42.2,23,17,'#706c59'],
+ [23,-24,22,31,'#827d6b'],[-23,24,22,31,'#827d6b'],[43,-26,13,48,'#706956'],[-43,26,13,48,'#706956'],
+ [-43,-20,8.5,24,'#76796e'],[43,20,8.5,24,'#76796e']
+];
 const YARD_AISLES=[[-5.65,3.8,-5.65,10.4],[5.65,3.8,5.65,10.4],[-11.35,-3.8,-11.35,-9.6],[11.35,-3.8,11.35,-9.6]];
 const ZD=(()=>{const T=[],rot=(p,k)=>{let [x,z]=p;for(let i=0;i<k;i++)[x,z]=[z,-x];return [x,z]};
-  // Four radial runs. The last two fields describe the deck and its compass bearing.
-  const tw=[],tr=[],islands=[[0,0,2.2]];
-  for(let k=0;k<4;k++){
-    const a=Math.PI+k*Math.PI/2;
-    islands.push([...rot([7.7,7.7],k),1.43,'tree',k],[...(k===3?[9.8,33]:rot([33,-5],k)),1.79,'booth',k],
-                 [...rot([29,4],k),1.43,'tree',(k+1)%4],[...rot([50,-37],k),2.85,'ruin',k]);
-    T.push([...rot([20,-16],k),7,7,3.8,'b','jump',a],
-           [...rot([20,-37],k),7,7,3.4,'b','land',a],
-           [...rot([41,-37],k),6,6,4.35,'b','pad',a]);
-    tr.push([...rot([20,2],k),a,5.6,6,2.85],[...rot([41,-20],k),a,5.6,6,2.85]);
-  }
+  // DEAD CITY 110: two roof runs plus two different service districts.
+  // The collision footprints are the plan. No scenery extends into the road.
+  const tw=[],tr=[[-25,-5.7,Math.PI,5.6,6,2.85],[25,5.7,0,5.6,6,2.85],
+    [6.9,-25,Math.PI/2,5.6,6,2.85],[-6.9,25,-Math.PI/2,5.6,6,2.85]];
+  // Two industrial roof runs, hospital and market service ramps. Moving
+  // launch toes outside the through streets removes blocked intersections.
+  T.push([-25,-24,7,7,3.8,'b','jump',Math.PI,'depot'],
+    [-25,-42.1,7,5,3.4,'b','land',Math.PI,'warehouse'],
+    [25,24,7,7,3.8,'b','jump',0,'garage'],
+    [25,42.1,7,5,3.4,'b','land',0,'terminal'],
+    [24,-25,7,10,3.45,'b','pad',Math.PI/2,'hospital'],
+    [-24,25,7,10,3.45,'b','pad',-Math.PI/2,'market'],
+    [43,-39,4.7,8,4.6,'b','pad',0,'apartments'],
+    [-43,39,4.7,8,4.6,'b','pad',Math.PI,'apartments'],
+    [43,-14,4.7,6,3.1,'b','pad',0,'cinema'],
+    [-43,14,4.7,6,3.1,'b','pad',Math.PI,'station']);
+  const islands=[[0,0,3.1,'metro'],
+    [-13,-14,1.8,'tree'],[13,14,1.8,'tree'],[-13,14,1.5,'kiosk'],[13,-14,1.5,'kiosk'],
+    [-44,-40,2.1,'rubble'],[44,40,2.1,'rubble'],[-45,-7.7,1.35,'tree'],[45,7.7,1.35,'tree'],
+    [-18,47,1.35,'tree'],[18,-47,1.35,'tree'],[16,42,1.6,'kiosk'],[-16,-42,1.6,'kiosk']];
   const Y=[[-12,-19,7.5,5,6,'w'],[12,19,7.5,5,6,'w']];
   for(const x of [-11.3,0,11.3])Y.push([x,7,3,1.2,x?2.6:5.2,'c']);for(const x of [-17,-5.7,5.7,17])Y.push([x,-7,3,1.2,(x>0)?2.6:5.2,'c']);
   Y.push([-25,6,1.2,3,2.6,'c'],[25,-6,1.2,3,5.2,'c'],[-26,-26,3,1.2,2.6,'c'],[26,26,3,1.2,2.6,'c'],[22,-24,1.2,3,5.2,'c'],[-22,24,1.2,3,5.2,'c'],[2,-25,3,1.2,2.6,'c'],[-2,25,3,1.2,2.6,'c']);
   return {
-   ztown:{rects:T,walls:tw,ramps:tr,tele:[[-51,-51],[51,51],[51,-51],[-51,51],[0,-49],[0,49],[-49,0],[49,0]],fire:[[9,0,1],[-9,0,1],[0,-29,1.3,1],[0,29,1.3,1]],obst:islands},
+   ztown:{rects:T,walls:tw,ramps:tr,tele:[[-51,-51],[51,51],[51,-51],[-51,51],[0,-49],[0,49],[-49,0],[49,0]],fire:[[-47,-45,1.15,1],[47,45,1.15,1],[-11,36,1.1],[11,-36,1.1]],obst:islands},
    zyard:{rects:Y,walls:[[-6,-14,6,-14],[-30,14,-20,14],[20,-12,30,-12]],ramps:[[0,3.2,0,4.2,3,1.2],[0,-3.2,Math.PI,4.2,3,1.2],[-10,-10.6,Math.PI,4.2,3,1.2],[10,10.6,0,4.2,3,1.2]],
      tele:[[-ZR,-ZR],[ZR,ZR],[ZR,-ZR],[-ZR,ZR],[-ZR,0],[ZR,0]],fire:[[-20,0,1.3,1],[20,0,1.3,1],[0,-20,1.2,0],[0,20,1.2,0]],obst:[[-4,-1,.7],[4,-1,.7],[-4,1,.7],[4,1,.7]]}}})();
 // The crypts and raised burial plots share their footprints with collision and spawn checks.
@@ -228,8 +260,8 @@ const churchWalk=[
 
 LIGHTS.grave=[0xb7d4ff,0x69728d,1.18,0xa9bfff,.67];FOGS.grave=0x465573;GRADE.grave=[[0,.015,.045],[.01,.018,.02]];
 for(const k of ZKEYS){const d=ZD[k];FEAT[k]={sc:0,z:1,tele:d.tele,fire:d.fire,ramps:d.ramps,obst:d.obst,pend:[],walls:d.walls,rects:d.rects}}
-LIGHTS.ztown=[0xb6cbd0,0x57534c,1.03,0xffbc82,.99];LIGHTS.zyard=[0xd8c8a8,0x3a3020,.55,0xffd8a8,1.0];
-FOGS.ztown=0x82877e;FOGS.zyard=0x6a5a48;GRADE.ztown=[[.004,.012,.008],[.022,.003,-.015]];GRADE.zyard=[[.02,0,-.01],[.04,.015,-.03]];
+LIGHTS.ztown=[0xb3cce4,0x60666c,.85,0xffd5b5,1.22];LIGHTS.zyard=[0xd8c8a8,0x3a3020,.55,0xffd8a8,1.0];
+FOGS.ztown=0x9b8272;FOGS.zyard=0x6a5a48;GRADE.ztown=[[-.012,.003,.035],[.033,.017,-.008]];GRADE.zyard=[[.02,0,-.01],[.04,.015,-.03]];
 const zIn=(x,z,pad)=>{const f=FEAT[MP&&MP.map];if(!f||!f.rects)return false;for(const r of f.rects)if(Math.abs(x-r[0])<r[2]+pad&&Math.abs(z-r[1])<r[3]+pad)return true;return false};
 // bots: steer around buildings and barriers instead of pushing into them
 function zAvoid(c,ix,iz){return [ix,iz]} // folded into botAvoid (all maps)

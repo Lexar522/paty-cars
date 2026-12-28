@@ -290,7 +290,7 @@ const throughRoutes={
   grave:[[0,-35,0,35],[-34,0,34,0],[-21,-23,-15,-9],[21,23,15,9]],
   office:OFLANES,
   city:[[0,-15,0,-6.8],[0,6.8,0,15]],
-  ztown:[[0,-49,0,-7.2],[0,7.2,0,49],[-49,0,-7.2,0],[7.2,0,49,0]],
+  ztown:TOWN_ROAD_SEGS110.map(q=>q.slice(0,4)),
   garage:[[-19,4,19,4],[-7,-11,-7,2]],
   zyard:YARD_AISLES,
   market:[[-22,-3.75,22,-3.75],[-22,7.5,22,7.5],[0,6,0,17]],
@@ -303,6 +303,7 @@ const throughRoutes={
   bridge:BRIDGE_LANES94.flatMap(x=>[[x,5.6,x,38],[x,-5.6,x,-38]])
 };
 function blockedLane(S,cars,x,z,r){
+  if(S.map==='ztown'&&!townRoadClear110(x,z,r+.38))return true;
   if(S.map==='toys'&&toyPrintRoad108(x,z,r+.23,S.k||1))return true;
   if(S.hens&&(henBarnReserve94(S.map,x,z,r+.8)||henSolid94(S.map,x,z,r+.8)))return true;
   if(S.lab){
@@ -310,7 +311,7 @@ function blockedLane(S,cars,x,z,r){
     if(LAB_LOOP.some(([a,b],i)=>laneDistance(x,z,a,b,...LAB_LOOP[(i+1)%4])<3.55+r))return true;
     if(Math.hypot(Math.abs(x)-8,Math.abs(z)-15.5)<3.15+r)return true;
   }
-  if(isZ(S.map)&&Math.abs(Math.max(Math.abs(x),Math.abs(z))-(zHalf(S.map)-6))<1.65+r)return true;
+  if(isZ(S.map)&&S.map!=='ztown'&&Math.abs(Math.max(Math.abs(x),Math.abs(z))-(zHalf(S.map)-6))<1.65+r)return true;
   if(S.hens)for(const p of S.hens.pens)if(laneDistance(x,z,p.gx-p.s*8,p.gz,p.gx+p.s*2,p.gz)<2.7+r)return true;
   // The Office's loose-prop contact radius for long pickups exceeds their tyre width.
   const routeClear=S.map==='office'||S.map==='zyard'?2.10:S.hens?1.75:1.55;
@@ -404,16 +405,12 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
   if(key==='parking'){const bays=shuffle(PKBAYS.flatMap(x=>PKROWS.flatMap(([a,b])=>[-1,1].map(s=>[x,s*(a+b)/2]))));let n=0;
       const nP=ri(4,6);for(const [x,z] of bays){if(n>=nP)break;if(pkBayClear108(x,z)&&ok(x,z,.2)&&!out.some(q=>Math.abs(q[0]-x)<2.3&&Math.abs(q[1]-z)<4)){out.push([x,z,'parked',1.4]);n++}}
       for(let i=0;i<5;i++){const z=-9.5+i*.95;if(ok(-20.9,z,.5,2))out.push([-20.9,z,'cart',.5,Math.PI/2])}}
-  if(key==='ztown')for(let k=0;k<4;k++){
-    const a=k*Math.PI/2;
-    for(const d of [16.4,24.5]){
-      const x=d*Math.cos(a)+47.3*Math.sin(a),z=47.3*Math.cos(a)-d*Math.sin(a);
-      if(ok(x,z,1.3))out.push([x,z,'parked',1.3,a+.26])
-    }
+  if(key==='ztown')for(const [x,z,a] of TOWN110_BAYS){
+    if(ok(x,z,1.3))out.push([x,z,'parked',1.3,a]);
   }
   if(key==='ztown'&&G.zom){
     // Emergency debris near the stopped tram, not across the tram lanes or ramp approaches.
-    for(const [x,z,kind,r] of [[8.9,37.5,'cone',.4],[8.9,39.0,'cone',.4],[8.9,42.6,'tyres',.6],[10.5,43.5,'crate',.65]])
+    for(const [x,z,kind,r] of [[9.8,37.5,'cone',.4],[10.4,39.0,'cone',.4],[10.8,42.6,'tyres',.6],[10.5,45,'crate',.65]])
       if(ok(x,z,r))out.push([x,z,kind,r])
   }
   // hay: the bale walls and round bales of the farm maps are loose props that scatter when hit

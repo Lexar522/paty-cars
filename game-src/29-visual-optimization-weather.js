@@ -417,8 +417,8 @@ function weatherStart(){weatherEnd();if(!G||G.mode!=='derby'||G.tut||(typeof NET
   const kind=window.__wx!==undefined?window.__wx:G.map==='ztown'?'citySky':G.map==='grave'?'night':(Math.random()<.35?pick(opts):null);if(!kind)return;G.wx=kind;WXS={kind,beams:[]};
   if(kind==='citySky'){
     WXS.street=mapGroups.ztown.userData.street;
-    WXS.warm=new THREE.Color(0xffbb84);WXS.cool=new THREE.Color(0x9bb7cc);
-    scene.fog=new THREE.Fog(0x7d8178,85,190);
+    WXS.warm=new THREE.Color(0xffd5b5);WXS.cool=new THREE.Color(0xb6cde2);
+    scene.fog=new THREE.Fog(0x9b8272,85,190);
     const count=HI()?176:88,geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*6),3));
     WXS.drops=Array.from({length:count},()=>[rnd(-22,22),rnd(0,16),rnd(-22,22),rnd(17,23)]);
@@ -453,10 +453,10 @@ function weatherStep(dt){
     // A passing cloud bank within one 60-second chase. Grip stays predictable.
     const t=G.T%60,ease=(a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)};
     const cloud=ease(6,23)*(1-ease(36,55)),wet=ease(18,26)*(1-ease(31,43));
-    hemi.intensity=.91+cloud*.085;
+    hemi.intensity=.86+cloud*.11;
     sun.color.copy(WXS.warm).lerp(WXS.cool,cloud);sunS.color.copy(sun.color);
-    sun.intensity=(1.14-.31*cloud)*(1-SUNK);sunS.intensity=(1.14-.31*cloud)*SUNK;
-    WXS.street.emissiveIntensity=0;WXS.street.roughness=.9-wet*.17;
+    sun.intensity=(1.13-.36*cloud)*(1-SUNK);sunS.intensity=(1.13-.36*cloud)*SUNK;
+    WXS.street.emissiveIntensity=.20+.38*cloud;WXS.street.roughness=.79-wet*.21;
     WXS.rain.visible=wet>.01;WXS.rain.material.opacity=.24*wet;
     for(const {b,v,c} of WXS.beams){liftLights(v,cloud);b.visible=cloud>.75&&c.alive&&!c.falling&&!c.air}
     if(!WXS.rain.visible)return

@@ -159,7 +159,7 @@ const PROC_MAP106={
  crater: ['basalt',.83,.038,.29,.43, 1.23,1.06,1.12,1.28,.29],
  beach:  ['sand',  .61,.046,.26,.56, 1.03,1.02,.92,.78,.22],
  city:   ['concrete',.64,.055,.40,.48, .9,1.03,1,.95,.23],
- ztown:  ['asphalt',.65,.048,.29,.35, 1,.98,1.04,1.02,.14],
+ ztown:  ['asphalt',.38,.048,.29,.35, .78,.88,1.06,.81,.12],
  zyard:  ['asphalt',.69,.048,.30,.39, 1.05,1.04,1.1,1.08,.24],
  bridge: ['asphalt',.62,.052,.29,.34, 1,1,1,1,.18],
  pinball:['lacquer',.23,.072,.46,.74, .55,.65,.45,.38,.085],
@@ -265,6 +265,7 @@ function finishSurface(key,tex=arenaSurfaces.get(key)){
  c.globalAlpha=procMap106(key)[9];
  c.fillStyle=c.createPattern(detailTile106(key),'repeat');c.fillRect(0,0,1024,1024);
  c.globalAlpha=1;c.globalCompositeOperation='source-over';
+ if(key==='ztown'){c.restore();tex.needsUpdate=true;arenaSurfaces.delete(key);return}
  if(key==='beach'){
   // Match the exact outline and UV scale used by the shrinking island.
   for(const [k,col] of [[.885,'#71432824'],[.93,'#71432836'],[.974,'#fff2c458']]){
@@ -1021,7 +1022,7 @@ const STYLE108={
  garage:[0xc2d7ed,0x666d79,0xffddbc,.30,.28,.13,1.05,.10,.25],
  market:[0xc7d9e8,0x707078,0xffe8cd,.25,.20,.12,1.04,.08,.22],
  build:[0xbdd5e8,0x7d7770,0xffc99b,.24,.25,.17,1.03,.11,.25],
- ztown:[0xb8d0d6,0x596c73,0xffd1ac,.28,.32,.17,1.06,.08,.24],
+ ztown:[0xbfd9e8,0x536579,0xffd5b5,.18,.20,.13,1.025,.06,.18],
  zyard:[0xb8cad0,0x716b64,0xffc99a,.26,.27,.17,1.06,.07,.24],
  bridge:[0xb3d1e5,0x74767e,0xffc39a,.28,.24,.10,1.025,.07,.24],
  farm:[0xbcd8ed,0x8c785f,0xffce9e,.20,.18,.10,1.035,.07,.24],
@@ -1486,8 +1487,8 @@ function setArena(m,map){terrainLod102.blend.value=0;setTerrain106(m==='derby'?m
 
   // less flat fill, more sun: the sky light and the studio reflections used to light the maps from every side, so shadows vanished and whites burned
   if(m){hemi.intensity*=.62;sun.intensity*=1.28;sunS.intensity*=1.28;const g=m==='derby'?mapGroups[map]:m==='bomb'?bombArena:field;if(g){finishScenery(g,m==="derby"?map:m);decorEnv(g);staticAO102.activate(m==="derby"?map:m)}}
-  if(typeof FX!=='undefined'&&FX){FX.comp.uniforms.sat.value=toyLight?1.08:m?.91:1.14;FX.comp.uniforms.con.value=toyLight?.24:m?.16:.28;const gr=(m==='derby'&&GRADE[map])||(m&&GRADE[m])||GRADE.menu;FX.comp.uniforms.tSh.value.set(...gr[0]);FX.comp.uniforms.tHi.value.set(...gr[1]);FX.comp.uniforms.ex.value=m==='derby'?({ztown:.98,crater:1.04,beach:.83,city:1.04,bridge:.96,pinball:.98,toys:.94,kitchen:.82,garage:.88,market:.84,build:.92,farm:.9,mill:.9,vine:.9,moon:.92,office:1.06,lab:1,parking:.89}[map]||.94):m?.92:1}
-  if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.bloom.value=m==='derby'?({ztown:.08,crater:.85,pinball:.95,city:.7,bridge:.15,beach:.08,toys:.1,parking:.55,office:.45,lab:.85,kitchen:.2,garage:.3,market:.25,build:.2,farm:.08,mill:.1,vine:.08,moon:.3}[map]||.5):m?.35:.5;
+  if(typeof FX!=='undefined'&&FX){FX.comp.uniforms.sat.value=toyLight?1.08:m?.91:1.14;FX.comp.uniforms.con.value=toyLight?.24:m?.16:.28;const gr=(m==='derby'&&GRADE[map])||(m&&GRADE[m])||GRADE.menu;FX.comp.uniforms.tSh.value.set(...gr[0]);FX.comp.uniforms.tHi.value.set(...gr[1]);FX.comp.uniforms.ex.value=m==='derby'?({ztown:1.04,crater:1.04,beach:.83,city:1.04,bridge:.96,pinball:.98,toys:.94,kitchen:.82,garage:.88,market:.84,build:.92,farm:.9,mill:.9,vine:.9,moon:.92,office:1.06,lab:1,parking:.89}[map]||.94):m?.92:1}
+  if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.bloom.value=m==='derby'?({ztown:.24,crater:.85,pinball:.95,city:.7,bridge:.15,beach:.08,toys:.1,parking:.55,office:.45,lab:.85,kitchen:.2,garage:.3,market:.25,build:.2,farm:.08,mill:.1,vine:.08,moon:.3}[map]||.5):m?.35:.5;
   if(toyLight)toyGrade74(true);
   if(m==='derby'&&henLightMap94(map)){
     // One directional radiance term with combined depth visibility. The

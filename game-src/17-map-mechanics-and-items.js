@@ -674,7 +674,7 @@ function mapStart(map,mode){
     else S.obst.push({x:q.x,z:q.z,r:Math.max(q.hw,q.hd)*.92,g:o})}
   if(map==='ztown'&&G&&G.zom){
     // A little smoke above the abandoned kiosk, off the tram line.
-    let next=0;mapAnim.push(t=>{if(root.parent&&G&&G.state==='play'&&t>=next){next=t+.43;puff(9.8,2.72,33,.48,true)}})
+    let next=0;mapAnim.push(t=>{if(root.parent&&G&&G.state==='play'&&t>=next){next=t+.43;puff(42,1.8,30,.48,true)}})
   }
   if(f.rects){const r0=.45,add=(x1,z1,x2,z2,r)=>S.walls.push({x1,z1,x2,z2,r,g:new THREE.Group(),on:true,solid:1});
     for(const [x,z,hw,hd,h] of f.rects){const a=hw-r0,b=hd-r0;add(x-a,z-b,x+a,z-b,r0);add(x+a,z-b,x+a,z+b,r0);add(x+a,z+b,x-a,z+b,r0);add(x-a,z+b,x-a,z-b,r0);
@@ -1234,6 +1234,18 @@ function townDeck(x,z){
 // clear the roof at the centre of a short car but hit its wall with a
 // longer one. Keep natural sideways momentum: only a forward run on the
 // marked lane gets this local trajectory, never a side exit.
+// A zombie follows the same authored launch lane as a player. Resolve the
+// actual accessible roof, not the old radial-map coordinate assumptions.
+function townRampFor110(deck,ramps){
+ const candidate=deck[6]==='land'?ZD.ztown.rects.find(r=>r[6]==='jump'&&r[7]===deck[7]):deck;
+ if(!candidate)return null;
+ return ramps.find(q=>{
+   const a=q.a,u=Math.sin(a),v=Math.cos(a),dx=candidate[0]-q.x-u*q.len,dz=candidate[1]-q.z-v*q.len;
+   const near=dx*u+dz*v-Math.abs(u)*candidate[2]-Math.abs(v)*candidate[3];
+   const side=Math.abs(dx*v-dz*u),width=Math.abs(v)*candidate[2]+Math.abs(u)*candidate[3];
+   return Math.abs(Math.sin(a-candidate[7]))<1e-5&&Math.cos(a-candidate[7])>.99&&near>0&&near<9&&side<width-.5
+ })||null
+}
 function townLaunch(c,s,co,ox,oz,y,speed){
   const sideways=c.vx*co-c.vz*s,gravity=G.grav||30;
   const target=ZD.ztown.rects.map(r=>{

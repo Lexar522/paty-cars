@@ -203,7 +203,7 @@ function thinkDerby(c,dt){dt0=dt;
   if(c.air){ix=fx;iz=fz;dash=false}
   if(M==='ztown'&&c.zombie&&G.T>=c.zt&&!c.air&&ai.target?.roof&&ai.target.roof!==c.roof){
     const deck=ai.target.roof,a=deck[7],u=Math.sin(a),v=Math.cos(a);
-    const r=MP.ramps.find(q=>q.a===a&&(deck[6]==='pad')===(Math.abs(q.x)>35||Math.abs(q.z)>35));
+    const r=townRampFor110(deck,MP.ramps);
     if(r&&(!c.roof||c.roof[6]==='jump'&&c.roof[7]===a&&deck[6]==='land')){
       const along=(c.x-r.x)*u+(c.z-r.z)*v,side=(c.x-r.x)*v-(c.z-r.z)*u;
       const lined=c.roof||c.onRamp||along<1&&along>-8&&Math.abs(side)<1.9;
