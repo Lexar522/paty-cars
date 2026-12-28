@@ -1409,7 +1409,7 @@ const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ================= TELEGRAM =================
-const VER='0.9.97.111',VER_D='28.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
+const VER='0.9.97.112',VER_D='28.12.2026';document.querySelectorAll('.vno').forEach(e=>e.textContent=`Альфа ${VER} · ${VER_D}`);
 addEventListener('error',e=>{try{const v=document.querySelector('.ver');if(v&&!v.dataset.err){v.dataset.err=1;v.textContent='Помилка: '+String(e.message||e).slice(0,90)}}catch(_){}});
 const TG=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)?Telegram.WebApp:null;
 const tgv=v=>{try{return TG.isVersionAtLeast(v)}catch(e){return false}};
@@ -4829,7 +4829,7 @@ function finishSurface(key,tex=arenaSurfaces.get(key)){
    c.restore()
   }
   // Cast iron inspection covers with recess, lip, slots and fasteners.
-  if(['parking','city','ztown','zyard'].includes(key))for(const x of [126,898]){
+  if(['city','ztown','zyard'].includes(key))for(const x of [126,898]){
    const y=x===126?388:636;
    for(const [r,t] of [[19,'#18191bb0'],[17,'#aba8a0'],[15,'#414349']])ellipse(x,y,r,r,0,t);
    for(let j=-2;j<=2;j++){
@@ -8336,47 +8336,98 @@ const PKCLEAR111=[[[-21.5,-8],[-21.5,7]],[[-21.5,-8],[20.7,-8]],[[20.7,-8],[20.7
 const PKGAPS=[[ -26,-20,-1],[20,27,-1],[-28,-22,1],[24,29,1]];
 const parkEdge=(x,z)=>Math.min(PKX-Math.abs(x),PKZ-Math.abs(z));
 const pkBayClear108=(x,z)=>PKBAY111.some(b=>Math.abs(b[0]-x)<.05&&Math.abs(b[1]-z)<.05);
-const PKFLOOR=()=>cg('pkFloorP2111',()=>{const tex=canvasTex(PKX*64,PKZ*64,(c,w,h)=>{
+// The floor plan is derived from the exact world-space footprints of the
+// existing structures. No independent, oversized rectangular "concrete islands".
+const PKPAD112=[
+ ...PKISLAND111.map(([x,z,hx,hz],i)=>({x,z,hx,hz,type:i?'plant':'island'})),
+ ...PKCOL111.map(([x,z])=>({x,z,hx:.64,hz:.64,type:'pillar'})),
+ {x:PKSTAIR[0],z:PKSTAIR[1],hx:1.8,hz:1.65,type:'stair'},
+ {x:PKBOOTH[0],z:PKBOOTH[1],hx:.96,hz:.96,type:'booth'},
+ ...[-12.6,-8.8,-5].map(x=>({x:x-.12,z:-21.6,hx:.72,hz:.38,type:'ev'})),
+ ...[-12.7,-3.3].map(z=>({x:26.8,z,hx:.24,hz:.24,type:'gantry'})),
+ ...[10.3,18.5].map(z=>({x:-27.8,z,hx:.8,hz:1.25,type:'shelf'})),
+ ...[-27,27].flatMap(x=>[-20,20].map(z=>({x,z,hx:.16,hz:.16,type:'pole'})))
+];
+// Movable clutter begins in marked storage pockets, never in the middle of
+// the paved lanes, island aprons or parked-car stalls. It remains movable.
+const PKPROP112=[[-20.8,-17.5,2.9,3.4],[22,-18.0,2.35,3.15],[-26.7,-1.1,1.95,2.3],[26.6,-.4,1.9,2.35],[26.3,17.4,1.85,2.55]];
+const pkPropClear112=(x,z,r=0)=>PKPROP112.some(([a,b,hx,hz])=>Math.abs(x-a)+r<=hx&&Math.abs(z-b)+r<=hz);
+const PKLOWCAR112=[[-34,-21,0],[-34,-16,Math.PI],[-34,11,0],[34,-16,0],[34,18,Math.PI],[-16,26,Math.PI/2],[6,-26,Math.PI/2],[17,26,Math.PI/2]];
+// Real curbs and their ground-side marks share these exact segments and gaps.
+function pkKerbSegments112(){
+ const out=[];
+ for(const sign of [-1,1]){let x=-PKX+.2;for(const [a,b] of PKGAPS.filter(q=>q[2]===sign)){out.push([x,sign*(PKZ-.15),a,sign*(PKZ-.15)]);x=b}out.push([x,sign*(PKZ-.15),PKX-.2,sign*(PKZ-.15)])}
+ for(const sign of [-1,1])out.push([sign*(PKX-.15),-PKZ+.2,sign*(PKX-.15),PKZ-.2]);return out;
+}
+const PKFLOOR=()=>cg('pkFloorP2112',()=>{const tex=canvasTex(PKX*64,PKZ*64,(c,w,h)=>{
  const X=x=>(x+PKX)*32,Z=z=>(z+PKZ)*32;const rect=(x,z,a,b,col)=>{c.fillStyle=col;c.fillRect(X(x),Z(z),a*32,b*32)};
  const seg=(x,z,a,b,col,lw=3,dash=[])=>{c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash);c.beginPath();c.moveTo(X(x),Z(z));c.lineTo(X(a),Z(b));c.stroke();c.setLineDash([])};
  const label=(x,z,t,size=30,col='#ece6db',a=0)=>{c.save();c.translate(X(x),Z(z));c.rotate(a);c.fillStyle=col;c.font='bold '+size+'px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(t,0,0);c.restore()};
  const arrow=(x,z,a,col='#e7e5df',s=1)=>{c.save();c.translate(X(x),Z(z));c.rotate(a);c.scale(s,s);c.fillStyle=col;c.beginPath();c.moveTo(-44,-8);c.lineTo(13,-8);c.lineTo(13,-24);c.lineTo(43,0);c.lineTo(13,24);c.lineTo(13,8);c.lineTo(-44,8);c.closePath();c.fill();c.restore()};
- c.fillStyle='#9e9b91';c.fillRect(0,0,w,h);blotch(c,w,h,140,['rgba(38,33,26,.17)','rgba(255,244,218,.13)','rgba(79,67,53,.13)'],16,180);texNoise(c,w,h,145000,.13);
- // structural maintenance slab seams and dark, continuous traffic network.
- for(let x=-30;x<31;x+=6)seg(x,-23,x,23,'rgba(44,40,32,.25)',2);
- for(let z=-23;z<24;z+=5.75)seg(-30,z,30,z,'rgba(44,40,32,.25)',2);
- for(const z of [-8,8])rect(-29,z-4.1,58,8.2,'#656b6a');
- rect(-4,-22.3,8,44.6,'#656b6a');rect(-25,-13,7.3,21.5,'#656b6a');rect(17,-12.3,7.3,24.6,'#656b6a');
- // Alternate zone colors: turquoise EV, amber public, slate service,
- // purple exit strip. Clear contrasting non-driving paint.
- rect(-15.4,-22,34,8.5,'#536a66');rect(-15.4,13.9,41,8,'#766858');rect(-29.1,9.2,15,12.8,'#465b66');rect(24,-21.9,5.3,13,'#685f75');
- for(const [x,z,a,d] of PKLANES111)seg(x,z,a,d,'#d7c78c',3,[37,32]);
- for(const z of [-12.1,-3.9,3.9,12.1]){seg(-28,z,-4.2,z,'rgba(235,231,217,.76)',3);seg(4.2,z,28,z,'rgba(235,231,217,.76)',3)}
- for(const x of [-4,4]){seg(x,-22,x,-12.1,'#e1ddd1',3);seg(x,-3.9,x,3.9,'#e1ddd1',3);seg(x,12.1,x,22,'#e1ddd1',3)}
- for(const [x,z,a,col] of [[-13,-8,0],[-7,-8,0],[7,-8,0],[14,-8,0],[14,8,Math.PI],[-8,8,Math.PI],[-14,8,Math.PI],[0,-16,Math.PI/2],[0,15,-Math.PI/2],[-21.5,-3,Math.PI/2],[20.7,1,-Math.PI/2]])arrow(x,z,a,col);
- // Painted stalls, stop line and identifier: 3.2m wide, 6.1m long.
- for(const [x,z,a,n] of PKBAY111){const small=n.startsWith('V'),hw=small?1.53:1.55,hd=small?1.75:3.05;c.save();c.translate(X(x),Z(z));c.rotate(a);c.strokeStyle=n==='EV'?'#9ae7c3':'#d9d4c4';c.lineWidth=3;
- c.beginPath();c.moveTo(-hw*32,hd*32);c.lineTo(-hw*32,-hd*32);c.lineTo(hw*32,-hd*32);c.lineTo(hw*32,hd*32);c.stroke();if(n==='EV'){c.fillStyle='rgba(87,231,173,.14)';c.fillRect(-hw*32,-hd*32,hw*64,hd*64);c.font='bold 43px Arial';c.fillStyle='#8de9c3';c.textAlign='center';c.textBaseline='middle';c.fillText('⚡',0,0)}
- c.fillStyle='#e7e2d5';c.font='bold 20px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(n==='EV'?'ЗАРЯД':n,0,(hd-.42)*32);c.restore()}
- // Crosswalks, STOP gate, chevron buffer and large wayfinding labels.
- for(const x of [-18.5,18.5])for(let z=-11.2;z<-4.3;z+=.72)rect(x-.95,z,1.9,.35,'#d8dbd2');
- for(const x of [-18.5,18.5])for(let z=4.3;z<11.2;z+=.72)rect(x-.95,z,1.9,.35,'#d8dbd2');
- for(const x of [-27,24.3]){seg(x,-11.2,x,-4.8,'#eee9d9',9);label(x+(x<0?1.35:-1.35),-8,'STOP',27,'#f5e8ce',x<0?Math.PI/2:-Math.PI/2)}
- label(-10.2,-14,'A · ЕНЕРГІЯ',40,'#b1eccb');label(12.4,13.5,'C · ПАРКУВАННЯ',38,'#f4dbb7');
- label(-22,19.8,'B · СЕРВІС',38,'#c6e7ea');label(26.5,-16.3,'D · ВИХІД',34,'#dbc5ee',Math.PI/2);
- label(-9.5,-2.8,'ПІШОХІДНА ЗОНА',21,'#c7c9bd');label(9.5,2.8,'ТЕХНІЧНА ЗОНА',21,'#c7c9bd');label(0,0,'P2',64,'#e5e0cb');label(0,1.75,'PATY HUB',20,'#d4d1c5');
- for(const [x,z,hx,hz] of PKISLAND111){rect(x-hx-.38,z-hz-.35,(hx+.38)*2,(hz+.35)*2,'#c8af68');rect(x-hx-.2,z-hz-.2,(hx+.2)*2,(hz+.2)*2,'#373f45');}
- // Rotor occupies a single secondary service bay; guide paint is on the solid floor.
- {const t=PKROT111,R=t.r*32,cx=X(t.x),cz=Z(t.z);c.strokeStyle='#d2c17a';c.lineWidth=6;c.beginPath();c.arc(cx,cz,R+12,0,7);c.stroke();for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])arrow(t.x+Math.cos(a)*(t.r+1),t.z+Math.sin(a)*(t.r+1),a+Math.PI,'#a5e1e4',.7)}
- // Floor drains are explicitly drawn as gratings instead of featureless holes.
- for(const [x,z] of [[-18,-2],[18,2],[-27,-12],[25,8],[2,11],[-2,-11]]){rect(x-.7,z-.22,1.4,.44,'#364145');rect(x-.63,z-.16,1.26,.32,'#7c8584');for(let j=0;j<8;j++)rect(x-.61+j*.16,z-.15,.065,.30,'#313b40')}
- // soft baked light pools, scuffs and tire traces (no new shadow pass).
+ // One continuous asphalt/concrete driving slab, with specific marked pads
+ // only where actual objects sit. A cosmetic apron is not a fake sidewalk.
+ c.fillStyle='#656b6a';c.fillRect(0,0,w,h);
+ // Parking groups lie entirely outside the 8.2 m traffic corridors.
+ for(const [x,z,a,b,col] of [[-14.4,-22.3,10.8,7.85,'#526c67'],[3.6,-22.3,14.6,7.85,'#606867'],[-14.4,14.45,10.8,7.85,'#746857'],[3.6,14.45,20.15,7.85,'#746857'],[-29.1,9.3,11.1,12.95,'#465b66'],[24,-21.9,5.3,8.35,'#685f75']])rect(x,z,a,b,col);
+ // Reserved utility staging areas are flat paint, not new obstacles.
+ for(const [x,z,hx,hz] of PKPROP112)rect(x-hx,z-hz,hx*2,hz*2,'#777367');
+ // Slab seams and material wear behind paint.
+ for(let x=-30;x<31;x+=6)seg(x,-23,x,23,'rgba(44,40,32,.23)',2);
+ for(let z=-23;z<24;z+=5.75)seg(-30,z,30,z,'rgba(44,40,32,.23)',2);
+ blotch(c,w,h,140,['rgba(38,33,26,.17)','rgba(255,244,218,.13)','rgba(79,67,53,.13)'],16,180);texNoise(c,w,h,125000,.12);
+ // Baked light pools; deliberately behind crisp functional markings.
  for(const [x,z,col] of [[-10,-9,'252,240,191'],[10,-9,'215,239,255'],[-10,9,'255,222,164'],[10,9,'255,225,172'],[-21,13,'177,223,246'],[23,-8,'217,198,255']]){
- const g=c.createRadialGradient(X(x),Z(z),0,X(x),Z(z),190);g.addColorStop(0,'rgba('+col+',.25)');g.addColorStop(1,'rgba('+col+',0)');c.fillStyle=g;c.fillRect(X(x)-190,Z(z)-190,380,380)}
- for(let j=0;j<40;j++){const px=Math.random()*w,py=Math.random()*h,a=Math.random()*6;c.strokeStyle='rgba(27,30,31,.14)';c.lineWidth=5;c.beginPath();c.arc(px,py,35+Math.random()*90,a,a+.7);c.stroke()}
- c.strokeStyle='#c9a53b';c.lineWidth=7;c.strokeRect(12,12,w-24,h-24);
+ const g=c.createRadialGradient(X(x),Z(z),0,X(x),Z(z),190);g.addColorStop(0,'rgba('+col+',.21)');g.addColorStop(1,'rgba('+col+',0)');c.fillStyle=g;c.fillRect(X(x)-190,Z(z)-190,380,380)}
+ // Lane lines split at intersections; central passage matches the 7.2m
+ // physical gap between the islands, not an overlapping 8m painted road.
+ for(const z of [-8,8])for(const [l,r] of [[-26,-22.5],[-19.8,-4.2],[4.2,19.1],[22.3,26]])seg(l,z,r,z,'#d7c78c',3,[37,32]);
+ for(const x of [-21.5,20.7])seg(x,-3.75,x,3.75,'#d7c78c',3,[37,32]);
+ for(const [u,v] of [[-20.3,-12.1],[-3.8,-2.9],[2.9,3.8],[12.1,20.3]])seg(0,u,0,v,'#d7c78c',3,[37,32]);
+ for(const z of [-12.1,-3.9,3.9,12.1]){seg(-28,z,-25.1,z,'rgba(235,231,217,.73)',3);seg(-17.8,z,-3.6,z,'rgba(235,231,217,.73)',3);seg(3.6,z,17,z,'rgba(235,231,217,.73)',3);seg(24.4,z,28,z,'rgba(235,231,217,.73)',3)}
+ for(const x of [-3.6,3.6]){seg(x,-22,x,-12.1,'#e1ddd1',3);seg(x,12.1,x,22,'#e1ddd1',3)}
+ for(const [x,z,a] of [[-9,-8,0],[8,-8,0],[8,8,Math.PI],[-9,8,Math.PI],[0,-16,Math.PI/2],[0,15,-Math.PI/2],[-21.5,-1.7,Math.PI/2],[20.7,1.7,-Math.PI/2]])arrow(x,z,a);
+ // All stalls, stop blocks, identifiers and actual parked cars share PKBAY111.
+ for(const [x,z,a,n] of PKBAY111){const hw=1.4,hd=3.05;c.save();c.translate(X(x),Z(z));c.rotate(a);c.strokeStyle=n==='EV'?'#9ae7c3':'#d9d4c4';c.lineWidth=3;
+ c.beginPath();c.moveTo(-hw*32,hd*32);c.lineTo(-hw*32,-hd*32);c.lineTo(hw*32,-hd*32);c.lineTo(hw*32,hd*32);c.stroke();
+ if(n==='EV'){c.fillStyle='rgba(87,231,173,.14)';c.fillRect(-hw*32,-hd*32,hw*64,hd*64);c.font='bold 43px Arial';c.fillStyle='#8de9c3';c.textAlign='center';c.textBaseline='middle';c.fillText('⚡',0,0)}
+ c.fillStyle='#e7e2d5';c.font='bold 20px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(n==='EV'?'ЗАРЯД':n,0,(hd-.42)*32);c.restore()}
+ // Zebra crossings now lead from the public/EV aisle to the ends of the
+ // actual raised islands, with painted pedestrian approaches on the slab.
+ for(const [x,z,hx,hz] of PKISLAND111){
+  const px=x+Math.sign(x)*(hx-1.25);
+  for(const sign of [-1,1]){
+   for(let q=4.22;q<12.0;q+=.72)rect(px-.72,sign*q-.17,1.44,.34,'#d8dbd2');
+   seg(px-.72,sign*(hz+.23),px-.72,sign*4.05,'#c7c9bd',2,[9,7]);
+   seg(px+.72,sign*(hz+.23),px+.72,sign*4.05,'#c7c9bd',2,[9,7]);
+   seg(px-.72,sign*12.15,px-.72,sign*14.15,'#c7c9bd',2,[9,7]);
+   seg(px+.72,sign*12.15,px+.72,sign*14.15,'#c7c9bd',2,[9,7]);
+  }
+ }
+ for(const x of [-27,24.3]){seg(x,-10.7,x,-5.3,'#eee9d9',8);label(x+(x<0?1.35:-1.35),-8,'STOP',24,'#f5e8ce',x<0?Math.PI/2:-Math.PI/2)}
+ for(const [x,z,hx,hz] of PKPROP112){
+  c.strokeStyle='#c1ab72';c.lineWidth=3;c.setLineDash([12,8]);c.strokeRect(X(x-hx),Z(z-hz),hx*64,hz*64);c.setLineDash([]);
+  for(const a of [-1,1])for(const b of [-1,1]){seg(x+a*(hx-.12),z+b*(hz-.12),x+a*(hx-.42),z+b*(hz-.12),'#d0b77a',4);seg(x+a*(hx-.12),z+b*(hz-.12),x+a*(hx-.12),z+b*(hz-.42),'#d0b77a',4)}
+ }
+ // Tight footprint marks, with only a narrow safety border. Both central
+ // aprons are centered and identical; no offset rectangular background.
+ for(const {x,z,hx,hz,type} of PKPAD112){
+ const main=type==='island'||type==='plant',margin=main?.18:.12;
+ rect(x-hx-margin,z-hz-margin,2*(hx+margin),2*(hz+margin),main?'#b8a769':'#ac9d65');
+ rect(x-hx,z-hz,2*hx,2*hz,main?'#727777':'#4c5657');
+ if(main){for(let dx=-hx+.7;dx<hx;dx+=.7)seg(x+dx,z-hz,x+dx,z+hz,'rgba(37,44,43,.18)',1)}
+ }
+ // Keep labels clear of physical columns and car stalls.
+ label(-10.7,-14.05,'A · ЕНЕРГІЯ',29,'#b1eccb');label(12.4,14.05,'C · ПАРКУВАННЯ',27,'#f4dbb7');
+ label(-22,19.8,'B · СЕРВІС',32,'#c6e7ea');label(26.5,-16.3,'D · ВИХІД',32,'#dbc5ee',Math.PI/2);
+ for(const [i,[x,z,hx,hz]] of PKISLAND111.entries())label(x,z+(i?1:-1)*(hz+.73),i?'ТЕХНІЧНА ЗОНА':'ПІШОХІДНА ЗОНА',25,'#d8d5c8');
+ label(0,0,'P2',64,'#e5e0cb');label(0,1.75,'PATY HUB',20,'#d4d1c5');
+ // The ring is centered precisely around the physical service rotor.
+ {const t=PKROT111,R=t.r*32,cx=X(t.x),cz=Z(t.z);c.strokeStyle='#d2c17a';c.lineWidth=5;c.beginPath();c.arc(cx,cz,R+12,0,7);c.stroke();for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])arrow(t.x+Math.cos(a)*(t.r+1),t.z+Math.sin(a)*(t.r+1),a+Math.PI,'#a5e1e4',.5)}
+ for(const [x,z] of [[-24.8,1.5],[24.8,1.5],[-27,-12],[25,8],[2,11],[-2,-11]]){rect(x-.7,z-.22,1.4,.44,'#364145');rect(x-.63,z-.16,1.26,.32,'#7c8584');for(let j=0;j<8;j++)rect(x-.61+j*.16,z-.15,.065,.30,'#313b40')}
+ // Floor edge paint follows each actual curb and leaves every marked gap open.
+ for(const [a,b,d,e] of pkKerbSegments112()){const horizontal=b===e,dx=horizontal?0:-Math.sign(a)*.28,dz=horizontal?-Math.sign(b)*.28:0;seg(a+dx,b+dz,d+dx,e+dz,'#c9a53b',6)}
  });finishSurface('parking',tex);return tex});
-const PKROUGH=()=>cg('pkRoughP2111',()=>canvasTex(PKX*16,PKZ*16,(c,w,h)=>{c.fillStyle='#bebebe';c.fillRect(0,0,w,h);c.fillStyle='#8b8b8b';for(const z of [-8,8])c.fillRect(0,(z+PKZ-4)*8,w,64);blotch(c,w,h,31,['rgba(67,67,67,.7)','rgba(100,100,100,.5)'],4,24);texNoise(c,w,h,6000,.13)}));
+const PKROUGH=()=>cg('pkRoughP2112',()=>canvasTex(PKX*16,PKZ*16,(c,w,h)=>{c.fillStyle='#bebebe';c.fillRect(0,0,w,h);c.fillStyle='#8b8b8b';for(const z of [-8,8])c.fillRect(0,(z+PKZ-4)*8,w,64);blotch(c,w,h,31,['rgba(67,67,67,.7)','rgba(100,100,100,.5)'],4,24);texNoise(c,w,h,6000,.13)}));
 const SFXP={siren(){tone(620,.32,'sawtooth',.045,980);setTimeout(()=>tone(980,.32,'sawtooth',.045,620),330)},alarm(){tone(1250,.09,'square',.03,1250)},rumble(){noise(.8,.3,160);tone(55,.7,'triangle',.2,30)},beep(){tone(1500,.06,'square',.03,1500)}};
 function civilianDetail(add,bm,gm,wreck,variant=0){
   const profile=(name,pts,width,bev)=>cg('roadDecor/'+name,()=>{
@@ -8423,8 +8474,18 @@ function civilianDetail(add,bm,gm,wreck,variant=0){
    const tex=cg('pkSign111/'+top+'/'+bot,()=>canvasTex(512,160,(c,W,H)=>{c.fillStyle=col;c.fillRect(0,0,W,H);c.fillStyle='#dedbd0';c.fillRect(10,8,7,H-16);c.fillStyle='#f0eee3';c.font='900 48px Arial';c.textAlign='left';c.textBaseline='middle';c.fillText(top,36,55);c.font='bold 24px Arial';c.fillStyle='#d5dedf';c.fillText(bot,36,116)}));
    return add(par,new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}),x,y,z,a)};
  const line=(par,x,y,z,w,d,m)=>bd(par,w,.065,d,m,x,y,z);
- const low=canvasTex(512,512,(c,w,h)=>{c.fillStyle='#6b6d69';c.fillRect(0,0,w,h);texNoise(c,w,h,16000,.12);c.strokeStyle='rgba(233,231,211,.5)';c.lineWidth=3;for(let i=0;i<16;i++){c.beginPath();c.moveTo(i*32,0);c.lineTo(i*32,164);c.stroke();c.beginPath();c.moveTo(i*32,348);c.lineTo(i*32,512);c.stroke()}c.setLineDash([25,20]);c.strokeStyle='#c2ab60';c.beginPath();c.moveTo(0,256);c.lineTo(w,256);c.stroke()});
- low.wrapS=low.wrapT=THREE.RepeatWrapping;low.repeat.set(4,3);
+ const low=canvasTex(1248,976,(c,w,h)=>{const X=x=>(x+39)*16,Z=z=>(z+30.5)*16;
+   c.fillStyle='#646966';c.fillRect(0,0,w,h);texNoise(c,w,h,27000,.13);
+   const spots=[...PKLOWCAR112];
+   const boxOf=([x,z,a])=>[x,z,Math.abs(Math.cos(a))*1.48+Math.abs(Math.sin(a))*2.45,Math.abs(Math.sin(a))*1.48+Math.abs(Math.cos(a))*2.45];
+   for(const q of [...Array.from({length:11},(_,i)=>[-34,-26+i*5.2,0]),...Array.from({length:11},(_,i)=>[34,-26+i*5.2,0]),...Array.from({length:11},(_,i)=>[-27+i*5.2,26,Math.PI/2]),...Array.from({length:11},(_,i)=>[-27+i*5.2,-26,Math.PI/2])]){
+    const [x,z,hx,hz]=boxOf(q);
+    if(Math.abs(x)+hx>38.4||Math.abs(z)+hz>29.5||[-1,1].some(k=>Math.abs(x-k*35)<3.8+hx&&Math.abs(z-k*2)<10.9+hz)||spots.some(p=>{const [a,b,c,d]=boxOf(p);return Math.abs(a-x)<c+hx+.18&&Math.abs(b-z)<d+hz+.18}))continue;spots.push(q);
+   }
+   // Cars near the outer wall face along the aisle; rotate the bay with them.
+   for(const [x,z,a] of spots){c.save();c.translate(X(x),Z(z));c.rotate(-a);c.strokeStyle='#c1c6bd';c.lineWidth=2;c.strokeRect(-1.48*16,-2.45*16,2.96*16,4.9*16);c.restore()}
+   c.strokeStyle='#baa96d';c.lineWidth=2;c.setLineDash([25,20]);c.beginPath();c.moveTo(X(-28),Z(-20));c.lineTo(X(-28),Z(20));c.lineTo(X(28),Z(20));c.lineTo(X(28),Z(-20));c.closePath();c.stroke();c.setLineDash([]);
+ });
  const floorM=new THREE.MeshStandardMaterial({map:low,roughness:.87,color:0x9a9d97});
  for(const y of [-5.2,-10.4]){const f=add(g,new THREE.PlaneGeometry(78,61).rotateX(-Math.PI/2),floorM,0,y,0);f.receiveShadow=true;
    bd(g,78,.6,61,edge,0,y-.33,0);
@@ -8433,13 +8494,13 @@ function civilianDetail(add,bm,gm,wreck,variant=0){
  // Two wide lower connection ramps join the P1 / P0 structure outside P2.
  for(const s of [-1,1]){const r=bd(g,7.3,.46,21.5,conc,s*35,-7.8,2*s);r.rotation.x=s*.235;for(const dx of [-3.6,3.6]){const a=bd(g,.25,.58,21.5,edge,s*35+dx,-7.5,2*s);a.rotation.x=s*.235}}
  const cars=[0x96383a,0x537a9c,0x9dadae,0x3e4547,0xa98b4d].map(c=>std(c,{roughness:.5,metalness:.25}));
- for(const y of [-5.2,-10.4])for(const [x,z,a] of [[-34,-21,0],[-34,-8,Math.PI],[-34,11,0],[34,-16,0],[34,18,Math.PI],[-16,26,Math.PI/2],[6,-26,Math.PI/2],[17,26,Math.PI/2]]){const c=new THREE.Group();c.position.set(x,y,z);c.rotation.y=a;g.add(c);civilianDetail((geo,m,x,y,z)=>add(c,geo,m,x,y,z),cars[(Math.abs(x*7+z*11)|0)%5],glass,false,(Math.abs(x*7+z*11)|0)%2);mergeStatic(c)}
+ for(const y of [-5.2,-10.4])for(const [x,z,a] of PKLOWCAR112){const c=new THREE.Group();c.position.set(x,y,z);c.rotation.y=a;g.add(c);civilianDetail((geo,m,x,y,z)=>add(c,geo,m,x,y,z),cars[(Math.abs(x*7+z*11)|0)%5],glass,false,(Math.abs(x*7+z*11)|0)%2);mergeStatic(c)}
  // Perimeter frames, slatted guard panels and structural cross-beams. Low
  // at the viewing rim and no roof hanging over the gameplay area.
  for(const z of [-23.9,23.9]){bd(g,62,.45,.8,edge,0,-.12,z);
-   for(let x=-29;x<=29;x+=7.25){bd(g,.46,1.5,.46,dark,x,.75,z);bd(g,6.8,.12,.17,rail,x+3.4,1.42,z);bd(g,6.8,.11,.14,edge,x+3.4,.74,z)}
+   for(let x=-29;x<=29;x+=7.25){bd(g,.46,1.5,.46,dark,x,.75,z);const l=Math.min(6.8,30.9-x);bd(g,l,.12,.17,rail,x+l/2,1.42,z);bd(g,l,.11,.14,edge,x+l/2,.74,z)}
  }
- for(const x of [-30.7,30.7]){bd(g,.8,.45,48,edge,x,-.12,0);for(let z=-20;z<=20;z+=6.7){bd(g,.44,1.45,.44,dark,x,.73,z);bd(g,.14,.12,6.4,rail,x,1.38,z+3.2)}}
+ for(const x of [-30.7,30.7]){bd(g,.8,.45,48,edge,x,-.12,0);for(let z=-20;z<=20;z+=6.7){bd(g,.44,1.45,.44,dark,x,.73,z);const l=Math.min(6.4,23.9-z);bd(g,.14,.12,l,rail,x,1.38,z+l/2)}}
  // Terrace silhouette at north and east; a warm concrete wall contrasts
  // electric green/blue zone accents. Skylight cutouts remain outside arena.
  for(const z of [-29.5,29.5]){bd(g,77,.7,1.2,conc,0,.4,z);for(const x of [-36,-18,0,18,36]){bd(g,1.8,5.9,1.7,conc,x,2.95,z);bd(g,1.8,.45,2,dark,x,5.85,z)}bd(g,77,.6,1.5,conc,0,5.9,z)}
@@ -8562,8 +8623,7 @@ function parkStart(S){const root=S.root,tex=PKFLOOR(),fm=cg('pkFloorP2M111',()=>
  // Low wheel stops and metal curbs at edges, gaps marked as exit lanes.
  const curbM=cg('pkP2Kerb111',()=>new THREE.MeshStandardMaterial({roughness:.73,map:canvasTex(128,16,(c)=>{for(let i=0;i<8;i++){c.fillStyle=i%2?'#353b3b':'#d7c274';c.fillRect(i*16,0,16,16)}})}));
  const kerb=(x1,z1,x2,z2)=>{const L=Math.hypot(x2-x1,z2-z1),g=new THREE.Group(),m=new THREE.Mesh(box(L,.27,.25),curbM);m.position.set((x1+x2)/2,.135,(z1+z2)/2);m.rotation.y=-Math.atan2(z2-z1,x2-x1);g.add(m);root.add(g);wall(x1,z1,x2,z2,.18,true,g)};
- for(const s of [-1,1]){const gs=PKGAPS.filter(q=>q[2]===s);let x=-PKX+.2;for(const [a,b] of gs){kerb(x,s*(PKZ-.15),a,s*(PKZ-.15));x=b}kerb(x,s*(PKZ-.15),PKX-.2,s*(PKZ-.15))}
- for(const s of [-1,1])kerb(s*(PKX-.15),-PKZ+.2,s*(PKX-.15),PKZ-.2);
+ for(const q of pkKerbSegments112())kerb(...q);
  const m=cg('pkStopP2111',()=>std(0xe4c278,{roughness:.78})),pieces=[];
  for(const [x,z,a,n] of PKBAY111){if(n.startsWith('V'))continue;const zz=z+(z<0?-2.65:2.65);pieces.push([box(1.7,.12,.23),new THREE.Matrix4().makeTranslation(x,.06,zz)])}
  const stops=new THREE.Mesh(mergeG(pieces),m);stops.receiveShadow=true;root.add(stops);
@@ -12813,7 +12873,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
   const ok=(x,z,rr,nc)=>{if(mode==='soccer'){if(Math.abs(x)>F.W-2.2||Math.abs(z)>F.L-3||Math.hypot(x,z)<5.5||(Math.abs(z)>F.L-7&&Math.abs(x)<7))return false}
     else if(mode==='bomb'){if(Math.hypot(x,z)>RB-3.5||Math.hypot(x,z)<2.5)return false}
     else if(mapEdge(S.map,1,x,z,S.map!=='parking')<2.4+rr)return false;
-    if(S.map==='parking'&&parkSolidDist111(x,z)<rr+.35)return false;
+    if(S.map==='parking'&&(parkSolidDist111(x,z)<rr+.35||nc!==3&&!pkPropClear112(x,z,rr+.1)))return false;
     // The broken bridge's generic bounds use noGap for obstacle avoidance; loose props must never spawn over its missing span or across the approach.
     if(key==='bridge'&&Math.abs(z)<12+rr)return false;
     if(key==='ztown'&&(tramLane(x,z,rr+1.25)||TOWN109.z.some(v=>Math.hypot(x-TOWN109.x,z-v)<TOWN109.radius+rr+1.3)))return false;
@@ -12847,7 +12907,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
     const n=ri(g[1],g[2]),d=g[3],pts=[];
     for(let i=0;i<n;i++){let ox,oz;if(g[0]==='line'){const t=(i-(n-1)/2)*d;ox=ux*t;oz=uz*t}else if(g[0]==='grid'){const c=i%2,r=i>>1,t=(c-.5)*d,v=r*d;ox=ux*t+gx/gl*v;oz=uz*t+gz/gl*v}else{const a=i/n*Math.PI*2+rnd(0,1),r=i?d*.62:0;ox=Math.sin(a)*r;oz=Math.cos(a)*r}pts.push([p[0]+ox+rnd(-.06,.06),p[1]+oz+rnd(-.06,.06)])}
     ok.from=out.length;let k=0;for(const [x,z] of pts)if(ok(x,z,rr,2)){out.push([x,z,kind,rr+.25,g[0]==='line'||kind==='crate'?a0+rnd(-.15,.15):undefined]);k++}ok.from=null;return k};
-  const spot=rr=>{const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='moon'?26:key==='toys'?PLAY_X:key==='kitchen'?32:key==='lab'?LX:key==='parking'?PKX:key==='office'||key==='garage'||key==='market'||key==='build'?22:S.hens?FAX-4:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):key==='lab'?rnd(-LZ,LZ):key==='toys'?rnd(-PLAY_Z,PLAY_Z):key==='parking'?rnd(-PKZ,PKZ):S.hens?rnd(-FAZ+3,FAZ-3):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
+  const spot=rr=>{if(S.map==='parking'){for(let n=0;n<80;n++){const [x,z,hx,hz]=pick(PKPROP112);if(hx<=rr+.1||hz<=rr+.1)continue;const a=x+rnd(-hx+rr+.1,hx-rr-.1),b=z+rnd(-hz+rr+.1,hz-rr-.1);if(ok(a,b,rr))return [a,b]}return null}const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='moon'?26:key==='toys'?PLAY_X:key==='kitchen'?32:key==='lab'?LX:key==='parking'?PKX:key==='office'||key==='garage'||key==='market'||key==='build'?22:S.hens?FAX-4:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):key==='lab'?rnd(-LZ,LZ):key==='toys'?rnd(-PLAY_Z,PLAY_Z):key==='parking'?rnd(-PKZ,PKZ):S.hens?rnd(-FAZ+3,FAZ-3):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
   const N=key==='office'?0:key==='kitchen'?ri(5,7):key==='lab'?ri(16,21):zm?ri(22,28):mode==='soccer'?ri(6,8):mode==='bomb'?ri(7,9):key==='toys'?ri(17,21):S.hens?ri(14,17):ri(10,13);
   if(key==='kitchen'&&mode==='derby')for(const [x,z,r,type] of FEAT.kitchen.obst){
     if(type==='fc')continue;
@@ -12894,8 +12954,8 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
       // plants: corners, doors, meeting rooms (a random half of the candidates)
       for(const [x,z] of shuffle([[-23.8,-9.3],[23.8,9.3],[-23.8,9.6],[23.8,-9.6],[-2.1,-12.3],[2.1,-12.3],[14.2,-17],[-14.2,17.3],[-24,-18.1],[24,18.1],[-16,-10.7],[16,10.7],[-24,-0.8],[24,.8]]).slice(0,ri(7,10)))if(ok(x,z,.4,1))out.push([x,z,'plant',.5])}
   if(key==='parking'){const bays=shuffle(PKBAY111.filter(b=>!b[3].startsWith('V')));let n=0;
-    for(const [x,z,a] of bays){if(n>=6)break;if(ok(x,z,1.45)&&!out.some(q=>Math.abs(q[0]-x)<3.15&&Math.abs(q[1]-z)<4.2)){out.push([x,z,'parked',1.45,a]);n++}}
-    for(const [x,z,kind,r,a] of [[-25.8,17.1,'tyres',.65,0],[-26.1,9.7,'cart',.5,Math.PI/2],[25.7,-17.5,'cone',.4,0],[24.6,17.8,'cart',.5,0]])if(ok(x,z,r,2))out.push([x,z,kind,r,a])}
+    for(const [x,z,a] of bays){if(n>=6)break;if(ok(x,z,1.45,3)&&!out.some(q=>Math.abs(q[0]-x)<3.15&&Math.abs(q[1]-z)<4.2)){out.push([x,z,'parked',1.45,a]);n++}}
+    for(const [x,z,kind,r,a] of [[-20.8,-17.5,'tyres',.65,0],[-26.7,-1.1,'cart',.5,Math.PI/2],[22,-18,'cone',.4,0],[26.3,17.4,'cart',.5,0]])if(ok(x,z,r,2))out.push([x,z,kind,r,a])}
   if(key==='ztown')for(const [x,z,a] of TOWN110_BAYS){
     if(ok(x,z,1.3))out.push([x,z,'parked',1.3,a]);
   }
@@ -12909,7 +12969,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
   if(S.map==='mill')for(const [x,z] of [...MOBS.slice(4,6),...MNEWBALES94])out.push([x,z,'rbale',1.02,rnd(0,6)]);
   for(let i=0;i<N;){const kind=pick(pool),k=group(kind);i+=Math.max(1,k)}
   // Check hand-authored clusters and parked vehicles at their full collision radius too.
-  return out.filter(([x,z,kind])=>(S.map!=='parking'||parkSolidDist111(x,z)>=(PK[kind]?.r||.7)+.35)&&(mode!=='derby'||kind.startsWith('k_')||!blockedLane(S,cars,x,z,PK[kind]?.r||.7))).map(q=>q[4]!=null?[q[0],q[1],q[2],q[4]]:q.slice(0,3))}
+  return out.filter(([x,z,kind])=>(S.map!=='parking'||parkSolidDist111(x,z)>=(PK[kind]?.r||.7)+.35&&(kind==='parked'||pkPropClear112(x,z,(PK[kind]?.r||.7)+.1)))&&(mode!=='derby'||kind.startsWith('k_')||!blockedLane(S,cars,x,z,PK[kind]?.r||.7))).map(q=>q[4]!=null?[q[0],q[1],q[2],q[4]]:q.slice(0,3))}
 function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function propsInit(S,list){S.props=[];S.plist=list;
   list.forEach(([x,z,kind,rot],i)=>{const K=PK[kind]||PK.barrel,{g,b,hc,lr}=buildProp(kind,i,S.map);g.position.set(x,0,z);g.rotation.y=rot!=null?rot:kind==='parked'?(Math.random()<.5?0:Math.PI)+rnd(-.08,.08):kind==='cart'?Math.PI/2:rnd(0,6);S.root.add(g);

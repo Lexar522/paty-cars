@@ -323,7 +323,7 @@ function finishSurface(key,tex=arenaSurfaces.get(key)){
    c.restore()
   }
   // Cast iron inspection covers with recess, lip, slots and fasteners.
-  if(['parking','city','ztown','zyard'].includes(key))for(const x of [126,898]){
+  if(['city','ztown','zyard'].includes(key))for(const x of [126,898]){
    const y=x===126?388:636;
    for(const [r,t] of [[19,'#18191bb0'],[17,'#aba8a0'],[15,'#414349']])ellipse(x,y,r,r,0,t);
    for(let j=-2;j<=2;j++){

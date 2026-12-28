@@ -325,7 +325,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
   const ok=(x,z,rr,nc)=>{if(mode==='soccer'){if(Math.abs(x)>F.W-2.2||Math.abs(z)>F.L-3||Math.hypot(x,z)<5.5||(Math.abs(z)>F.L-7&&Math.abs(x)<7))return false}
     else if(mode==='bomb'){if(Math.hypot(x,z)>RB-3.5||Math.hypot(x,z)<2.5)return false}
     else if(mapEdge(S.map,1,x,z,S.map!=='parking')<2.4+rr)return false;
-    if(S.map==='parking'&&parkSolidDist111(x,z)<rr+.35)return false;
+    if(S.map==='parking'&&(parkSolidDist111(x,z)<rr+.35||nc!==3&&!pkPropClear112(x,z,rr+.1)))return false;
     // The broken bridge's generic bounds use noGap for obstacle avoidance; loose props must never spawn over its missing span or across the approach.
     if(key==='bridge'&&Math.abs(z)<12+rr)return false;
     if(key==='ztown'&&(tramLane(x,z,rr+1.25)||TOWN109.z.some(v=>Math.hypot(x-TOWN109.x,z-v)<TOWN109.radius+rr+1.3)))return false;
@@ -359,7 +359,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
     const n=ri(g[1],g[2]),d=g[3],pts=[];
     for(let i=0;i<n;i++){let ox,oz;if(g[0]==='line'){const t=(i-(n-1)/2)*d;ox=ux*t;oz=uz*t}else if(g[0]==='grid'){const c=i%2,r=i>>1,t=(c-.5)*d,v=r*d;ox=ux*t+gx/gl*v;oz=uz*t+gz/gl*v}else{const a=i/n*Math.PI*2+rnd(0,1),r=i?d*.62:0;ox=Math.sin(a)*r;oz=Math.cos(a)*r}pts.push([p[0]+ox+rnd(-.06,.06),p[1]+oz+rnd(-.06,.06)])}
     ok.from=out.length;let k=0;for(const [x,z] of pts)if(ok(x,z,rr,2)){out.push([x,z,kind,rr+.25,g[0]==='line'||kind==='crate'?a0+rnd(-.15,.15):undefined]);k++}ok.from=null;return k};
-  const spot=rr=>{const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='moon'?26:key==='toys'?PLAY_X:key==='kitchen'?32:key==='lab'?LX:key==='parking'?PKX:key==='office'||key==='garage'||key==='market'||key==='build'?22:S.hens?FAX-4:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):key==='lab'?rnd(-LZ,LZ):key==='toys'?rnd(-PLAY_Z,PLAY_Z):key==='parking'?rnd(-PKZ,PKZ):S.hens?rnd(-FAZ+3,FAZ-3):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
+  const spot=rr=>{if(S.map==='parking'){for(let n=0;n<80;n++){const [x,z,hx,hz]=pick(PKPROP112);if(hx<=rr+.1||hz<=rr+.1)continue;const a=x+rnd(-hx+rr+.1,hx-rr-.1),b=z+rnd(-hz+rr+.1,hz-rr-.1);if(ok(a,b,rr))return [a,b]}return null}const L=zm?ZH-3:mode==='soccer'?F.W:mode==='bomb'?RB:key==='moon'?26:key==='toys'?PLAY_X:key==='kitchen'?32:key==='lab'?LX:key==='parking'?PKX:key==='office'||key==='garage'||key==='market'||key==='build'?22:S.hens?FAX-4:20;for(let n=0;n<80;n++){const x=rnd(-L,L),z=mode==='soccer'?rnd(-F.L,F.L):key==='lab'?rnd(-LZ,LZ):key==='toys'?rnd(-PLAY_Z,PLAY_Z):key==='parking'?rnd(-PKZ,PKZ):S.hens?rnd(-FAZ+3,FAZ-3):rnd(-L,L);if(ok(x,z,rr))return [x,z]}return null};
   const N=key==='office'?0:key==='kitchen'?ri(5,7):key==='lab'?ri(16,21):zm?ri(22,28):mode==='soccer'?ri(6,8):mode==='bomb'?ri(7,9):key==='toys'?ri(17,21):S.hens?ri(14,17):ri(10,13);
   if(key==='kitchen'&&mode==='derby')for(const [x,z,r,type] of FEAT.kitchen.obst){
     if(type==='fc')continue;
@@ -406,8 +406,8 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
       // plants: corners, doors, meeting rooms (a random half of the candidates)
       for(const [x,z] of shuffle([[-23.8,-9.3],[23.8,9.3],[-23.8,9.6],[23.8,-9.6],[-2.1,-12.3],[2.1,-12.3],[14.2,-17],[-14.2,17.3],[-24,-18.1],[24,18.1],[-16,-10.7],[16,10.7],[-24,-0.8],[24,.8]]).slice(0,ri(7,10)))if(ok(x,z,.4,1))out.push([x,z,'plant',.5])}
   if(key==='parking'){const bays=shuffle(PKBAY111.filter(b=>!b[3].startsWith('V')));let n=0;
-    for(const [x,z,a] of bays){if(n>=6)break;if(ok(x,z,1.45)&&!out.some(q=>Math.abs(q[0]-x)<3.15&&Math.abs(q[1]-z)<4.2)){out.push([x,z,'parked',1.45,a]);n++}}
-    for(const [x,z,kind,r,a] of [[-25.8,17.1,'tyres',.65,0],[-26.1,9.7,'cart',.5,Math.PI/2],[25.7,-17.5,'cone',.4,0],[24.6,17.8,'cart',.5,0]])if(ok(x,z,r,2))out.push([x,z,kind,r,a])}
+    for(const [x,z,a] of bays){if(n>=6)break;if(ok(x,z,1.45,3)&&!out.some(q=>Math.abs(q[0]-x)<3.15&&Math.abs(q[1]-z)<4.2)){out.push([x,z,'parked',1.45,a]);n++}}
+    for(const [x,z,kind,r,a] of [[-20.8,-17.5,'tyres',.65,0],[-26.7,-1.1,'cart',.5,Math.PI/2],[22,-18,'cone',.4,0],[26.3,17.4,'cart',.5,0]])if(ok(x,z,r,2))out.push([x,z,kind,r,a])}
   if(key==='ztown')for(const [x,z,a] of TOWN110_BAYS){
     if(ok(x,z,1.3))out.push([x,z,'parked',1.3,a]);
   }
@@ -421,7 +421,7 @@ function randomProps(S,mode){const key=mode==='derby'?S.map:mode,pool=PPOOL[key]
   if(S.map==='mill')for(const [x,z] of [...MOBS.slice(4,6),...MNEWBALES94])out.push([x,z,'rbale',1.02,rnd(0,6)]);
   for(let i=0;i<N;){const kind=pick(pool),k=group(kind);i+=Math.max(1,k)}
   // Check hand-authored clusters and parked vehicles at their full collision radius too.
-  return out.filter(([x,z,kind])=>(S.map!=='parking'||parkSolidDist111(x,z)>=(PK[kind]?.r||.7)+.35)&&(mode!=='derby'||kind.startsWith('k_')||!blockedLane(S,cars,x,z,PK[kind]?.r||.7))).map(q=>q[4]!=null?[q[0],q[1],q[2],q[4]]:q.slice(0,3))}
+  return out.filter(([x,z,kind])=>(S.map!=='parking'||parkSolidDist111(x,z)>=(PK[kind]?.r||.7)+.35&&(kind==='parked'||pkPropClear112(x,z,(PK[kind]?.r||.7)+.1)))&&(mode!=='derby'||kind.startsWith('k_')||!blockedLane(S,cars,x,z,PK[kind]?.r||.7))).map(q=>q[4]!=null?[q[0],q[1],q[2],q[4]]:q.slice(0,3))}
 function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function propsInit(S,list){S.props=[];S.plist=list;
   list.forEach(([x,z,kind,rot],i)=>{const K=PK[kind]||PK.barrel,{g,b,hc,lr}=buildProp(kind,i,S.map);g.position.set(x,0,z);g.rotation.y=rot!=null?rot:kind==='parked'?(Math.random()<.5?0:Math.PI)+rnd(-.08,.08):kind==='cart'?Math.PI/2:rnd(0,6);S.root.add(g);
