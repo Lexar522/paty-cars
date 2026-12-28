@@ -1316,8 +1316,17 @@ function labStart(S){const root=S.root;LBR.on=1;S.lab=1;S.haz=[];S.labMsg={};lab
     const glow=new THREE.Sprite(glowMat(0x7aff3a));glow.scale.setScalar(4);glow.position.y=1.5;g.add(glow);
     const w=sol(x,z,x+.001,z,.95);const t={x,z,g,liq,gl2,sp,glow,w,dead:false,ph:rnd(0,7)};w.tube=t;S.tubes.push(t)}
   // gas vents
-  S.vents=LVENTS.map(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);root.add(g);const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,1.9,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xf2c22e,transparent:true,opacity:.9}));ring.position.y=.035;g.add(ring);
-    const h={x,z,on:false,gas:false,d:(px,pz)=>Math.hypot(px-x,pz-z)-1.9};S.haz.push(h);return {x,z,g,ring,h,ph:i*2.1}});
+  S.vents=LVENTS.map(([x,z],i)=>{const g=new THREE.Group();g.position.set(x,0,z);root.add(g);
+    const ring=new THREE.Mesh(cg('coolRing109',()=>new THREE.RingGeometry(1.65,2.05,32).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color:LAB_COOL[0],transparent:true,opacity:.9,depthWrite:false}));ring.position.y=.049;g.add(ring);
+    const disc=new THREE.Mesh(cg('coolDisc109',()=>new THREE.CircleGeometry(1.65,32).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({color:LAB_COOL[0],transparent:true,opacity:0,depthWrite:false}));disc.position.y=.045;g.add(disc);
+    const h={x,z,on:false,gas:false,d:(px,pz)=>Math.hypot(px-x,pz-z)-2.05};S.haz.push(h);return {x,z,g,ring,disc,h,bank:i<2?0:1,phase:0,cycle:-1,used:false}});
+  // One shared four-state world-space display for each location. Labels remain
+  // readable independently of lighting and colour; textures are cached.
+  const status=cg('coolStatus109',()=>['НОРМА','УВАГА','ПАРА','ЩИТ'].map((t,i)=>canvasTex(256,64,(c,w,h)=>{
+    c.fillStyle='#152229';c.fillRect(0,0,w,h);c.fillStyle='#'+LAB_COOL[i].toString(16).padStart(6,'0');c.fillRect(0,0,8,h);c.fillRect(w-8,0,8,h);c.font='900 42px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(t,w/2,h/2)
+  })));
+  for(const v of S.vents){const sign=new THREE.Mesh(cg('coolSign109',()=>new THREE.PlaneGeometry(3.9,.98).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:status[0]}));sign.position.set(v.x?Math.sign(v.x)*4.5:0,.055,v.x?0:Math.sign(v.z)*2.8);v.g.add(sign);v.sign=sign;v.status=status;}
+
   // overflow bands around the basins (grow late in the match)
   const om=toxMat(.88);S.over=LPITS.map(p=>{const n=64,pos=new Float32Array((n+1)*2*3),idx=[];for(let i=0;i<n;i++){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setIndex(idx);const m=new THREE.Mesh(geo,om);m.position.y=.04;m.visible=false;m.frustumCulled=false;m.renderOrder=-1;root.add(m);
@@ -1350,10 +1359,24 @@ function labUpdate(S,dt){const t=G.T,live=G.state==='play',der=G.mode==='derby'&
   for(const b of LBELT){const inB=(x,z)=>x>b.x0-.4&&x<b.x1+.4&&Math.abs(z-b.z)<1.35;for(const c of G.cars)if(c.alive&&!c.falling&&!c.air&&c.y<.3&&inB(c.x,c.z))c.x+=b.dir*4*dt;
     if(S.props)for(const p of S.props)if(!p.dead&&!p.fall&&inB(p.x,p.z))p.x+=b.dir*4*dt}
   for(const tb of S.tubes){if(!tb.dead){tb.sp.position.y=1.6+Math.sin(t*1.3+tb.ph)*.25;tb.sp.rotation.y+=dt*.6}else if(tb.sp.userData.fall){tb.sp.position.y=Math.max(.3,tb.sp.position.y-dt*5)}}
-  for(const v of S.vents){const cyc=(t+v.ph)%8,warn=cyc>4.3&&cyc<5.5,on=cyc>=5.5;v.h.on=warn||on;v.h.gas=on;v.ring.material.color.setHex(on?0x8aff3a:warn&&Math.sin(t*25)>0?0xff4a3a:0xf2c22e);
-    if(on&&Math.random()<dt*14)spawn('spr',toxSmokeM,v.x+rnd(-.8,.8),.3,v.z+rnd(-.8,.8),rnd(-.6,.6),rnd(2,4),rnd(-.6,.6),rnd(.8,1.3),{g:0,grow:2,fade:true,s:1.4});
-    if(warn&&!v.hs){v.hs=1;if(G.player&&Math.hypot(G.player.x-v.x,G.player.z-v.z)<10)SFXL.hiss(false)}if(!warn)v.hs=0;
-    if(on)for(const c of G.cars)if(c.alive&&!c.falling&&Math.hypot(c.x-v.x,c.z-v.z)<1.9+c.hw*.5){damage(c,16*dt,null,'fire');c.vx*=1-dt*1.5;c.vz*=1-dt*1.5;if(c.player&&!c.gasMsg){c.gasMsg=1;flash('☣ Отруйний газ!',.8,true)}}}
+  const q=labCoolStage(t);
+  for(const v of S.vents){
+    const phase=v.bank===q.bank?q.phase:0;if(v.cycle!==q.cycle){v.cycle=q.cycle;v.used=false}
+    const show=phase===3&&v.used?0:phase;
+    if(v.phase!==phase||v.show!==show){v.phase=phase;v.show=show;v.sign.material.map=v.status[show];v.ring.material.color.setHex(LAB_COOL[show]);v.disc.material.color.setHex(LAB_COOL[show]);
+      if(live&&phase===1&&G.player&&Math.hypot(G.player.x-v.x,G.player.z-v.z)<12){SFXL.hiss(false);flash('⚠ Продування контуру · 3 с',1.4,false)}}
+    v.h.on=phase===1||phase===2;v.h.gas=phase===2;
+    v.ring.material.opacity=phase===1?.73+.24*Math.sin(t*5):.9;v.disc.material.opacity=show===2?.29:show===1?.12:show===3?.22:0;
+    if(!live)continue;
+    if(phase===2&&Math.random()<dt*(HI()?5:2)&&G.player&&Math.hypot(G.player.x-v.x,G.player.z-v.z)<24)spawn('spr',toxSmokeM,v.x+rnd(-.6,.6),.2,v.z+rnd(-.6,.6),rnd(-.4,.4),rnd(2,3),rnd(-.4,.4),rnd(.8,1.2),{g:0,grow:1.7,fade:true,s:1.25});
+    for(const c of G.cars){if(!c.alive||c.falling||c.air||(c.y||0)>.3)continue;
+      const d=Math.hypot(c.x-v.x,c.z-v.z);
+      if(phase===2&&d<2.05){damage(c,14*dt,null,'fire');c.vx*=1-dt*.8;c.vz*=1-dt*.8}
+      if(phase===3&&!v.used&&d<1.38&&c.shieldT<=0&&t>=(c.labCoolAt||0)){
+        c.shieldT=3;c.labCoolAt=t+18;v.used=true;if(c.player){SFX.coin();flash('🛡 Резерв реактора · щит 3 с',1.4,false)}sparks(v.x,v.z,3);break
+      }
+    }
+  }
   for(let i=S.spills.length-1;i>=0;i--){const h=S.spills[i];h.life-=dt;h.r=Math.min(h.R,h.r+dt*3);const a=Math.min(1,h.life/4);h.m.scale.set(h.r,1,h.r);h.m.material.uniforms.uO.value=.85*a;
     if(h.life<=0){S.root.remove(h.m);S.spills.splice(i,1);h.on=false;S.haz.splice(S.haz.indexOf(h),1)}}
   for(const h of S.haz)if(h.on&&(h.spill||h.pit))for(const c of G.cars)if(c.alive&&!c.falling&&!c.air&&h.d(c.x,c.z)<.2){damage(c,(h.spill?20:16)*dt,h.spill&&h.by&&h.by!==c?h.by:null,'fire');c.burnT=.3;

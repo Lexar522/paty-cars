@@ -469,16 +469,31 @@ function henSpawn(h){const S=MP,live=G.hens||[];let side=0;
 // articulated hen: body with breast and layered tail, head on a neck pivot (comb, wattles, beak, eyes), two wings on shoulder hinges, two legs with toes.
 // four breeds (white, brown, black, speckled); vertex colours keep every part one draw call
 const HENBR=[{b:0xeeeae0,t:0xe2ddd0,w:0xe6e1d4,n:0xf2eee6},{b:0xa8582c,t:0x2a2420,w:0x8a4422,n:0xc8783a},{b:0x2a2a30,t:0x1a1e26,w:0x30323a,n:0x34343c},{b:0xb8b2a6,t:0x4a4640,w:0x9a948a,n:0xd0cabe,sp:1}];
+// Small closed feather volume; reused by every hen, no extra runtime mesh.
+const henFeather108=()=>cg('henFeather108',()=>{
+ const g=new THREE.BufferGeometry(),pts=[0,0,.115,0,.04,.055,0,.04,-.07,0,0,-.145,0,-.04,-.07,0,-.04,.055,.016,0,-.02,-.016,0,-.02],ix=[];
+ for(let i=0;i<6;i++)ix.push(i,6,(i+1)%6,i,(i+1)%6,7);
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.setIndex(ix);g.computeVertexNormals();return g
+});
 function henParts(br){const B=HENBR[br],M=(x,y,z,rx,ry,rz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1));
   const sph=(r,a,b)=>new THREE.SphereGeometry(r,a||12,b||9);
   const body=[[sph(.3),B.b,M(0,.46,-.02,0,0,0,1,.86,1.22)],[sph(.22),B.n,M(0,.5,.17,0,0,0,1,1.05,1)],[sph(.18,10,8),B.b,M(0,.42,-.24,0,0,0,1,.9,1)],[sph(.13,10,8),B.n,M(0,.68,.24,-.4,0,0,1,1.4,1)]];
   for(const [rx,ry,s] of [[-1.05,0,1],[-.8,.32,.85],[-.8,-.32,.85],[-1.3,.16,.8],[-1.3,-.16,.8]])body.push([sph(.16,8,6),B.t,M(Math.sin(ry)*.12,.7+s*.05,-.36,rx,ry,0,.35,1.6*s,.75)]);
-  if(B.sp)for(let k=0;k<34;k++){const v=new THREE.Vector3(rnd(-1,1),rnd(-.3,1),rnd(-1,1)).normalize();body.push([sph(.045,6,4),k%3?0x3a3630:0x26221e,M(v.x*.3*.96,.46+v.y*.258*.96,-.02+v.z*.366*.96,0,0,0,1,.45,1)])}
+  if(B.sp){const spot=cg('henSpot108',()=>new THREE.CircleGeometry(.05,7).scale(1,.66,1));
+    // Pigment patches on the plumage, not dozens of floating mini-spheres.
+    // Preserve the same random call count, and thus the match random stream.
+    for(let k=0;k<34;k++){const v=new THREE.Vector3(rnd(-1,1),rnd(-.3,1),rnd(-1,1)).normalize(),n=new THREE.Vector3(v.x/.3,v.y/.258,v.z/.366).normalize();
+      const at=new THREE.Vector3(v.x*.3*1.012,.46+v.y*.258*1.012,-.02+v.z*.366*1.012);
+      body.push([spot,k%3?0x49443e:0x32302c,new THREE.Matrix4().compose(at,new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),n),new THREE.Vector3(1,1,1))])}}
+
   const head=[[sph(.14,12,9),B.n,M(0,.08,.06)],[new THREE.ConeGeometry(.055,.15,6),0xe0a028,M(0,.06,.22,Math.PI/2)],
     [sph(.05,6,5),0xd82a24,M(0,.24,.12,0,0,0,.6,1.2,1)],[sph(.055,6,5),0xd82a24,M(0,.25,.04,0,0,0,.6,1.4,1)],[sph(.045,6,5),0xd82a24,M(0,.22,-.04,0,0,0,.6,1.2,1)],
     [sph(.04,6,5),0xd82a24,M(.025,-.03,.17,0,0,0,.7,1.5,.7)],[sph(.04,6,5),0xd82a24,M(-.025,-.03,.17,0,0,0,.7,1.5,.7)],
     [sph(.026,6,5),0x111111,M(.115,.11,.12)],[sph(.026,6,5),0x111111,M(-.115,.11,.12)],[sph(.01,4,3),0xffffff,M(.135,.12,.13)],[sph(.01,4,3),0xffffff,M(-.135,.12,.13)]];
-  const wing=[[sph(.2,10,8),B.w,M(0,-.08,-.14,0,0,0,.28,.75,1.25)],[sph(.12,8,6),B.t,M(0,-.12,-.36,-.3,0,0,.22,.6,1)]];
+  const wing=[[sph(.2,10,7),B.w,M(0,-.08,-.14,0,0,0,.28,.75,1.25)],[sph(.12,8,5),B.t,M(0,-.12,-.36,-.3,0,0,.22,.6,1)]];
+  const feather=henFeather108(),light=new THREE.Color(B.w).lerp(new THREE.Color(0xffffff),.11),dark=new THREE.Color(B.w).lerp(new THREE.Color(B.t),.6).multiplyScalar(.86);
+  for(const s of [-1,1])for(let i=0;i<3;i++)wing.push([feather,i===1?light:dark,M(s*(.055-i*.007),-.016-i*.051,-.13-i*.062,-.14-i*.13,0,0,1,.90,.94)]);
+
   const leg=[[new THREE.CylinderGeometry(.075,.05,.14,7),B.b,M(0,-.02,0)],[new THREE.CylinderGeometry(.022,.022,.24,5),0xe0a028,M(0,-.16,0)]];
   for(const a of [-.5,0,.5])leg.push([new THREE.BoxGeometry(.025,.02,.14),0xe0a028,M(Math.sin(a)*.05,-.28,Math.cos(a)*.06,0,a,0)]);leg.push([new THREE.BoxGeometry(.022,.02,.08),0xe0a028,M(0,-.28,-.05)]);
   return {body:vcGeo(body),head:vcGeo(head),wing:vcGeo(wing),leg:vcGeo(leg)}}

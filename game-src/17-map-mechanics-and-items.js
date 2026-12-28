@@ -603,7 +603,8 @@ function mapStart(map,mode){
     S.ramps.push({bx:x,bz:z,x,z,a,w,len,h,g,lead:g.getObjectByName('approach')})}
   if(map==='ztown'){
     const g=mapGroups.ztown.userData.tram,colliders=[-2.8,-.9,.9,2.8].map(dz=>({x:TOWN_TRAM.x,z:TOWN_TRAM.b+dz,r:TOWN_TRAM.r,on:true,tram:true,dz,vz:0}));
-    S.tram={g,colliders,z:TOWN_TRAM.b,v:0};S.obst.push(...colliders);townTramUpdate(S,0)
+    S.tram={g,colliders,z:TOWN_TRAM.b,v:0};S.obst.push(...colliders);townTramUpdate(S,0);
+    S.evac109={...mapGroups.ztown.userData.evac109,slot:-1,claimed:-1};townSupplyVisual109(S,0,-1)
   }
   for(const o of f.obst){if(f.z){S.obst.push({x:o[0],z:o[1],r:o[2],on:true});continue}const g=new THREE.Group();g.position.set(o[0],0,o[1]);root.add(g);
     if(map==='toys'){
@@ -791,7 +792,7 @@ function mapStart(map,mode){
   // identities separate from static arena animations so repeated matches do
   // not retain detached scenes or execute invisible effects indefinitely.
   S.matchAnimations=mapAnim.slice(anim0);
-  if(map==='toys'&&G.toyZone108)toyZoneBuild108(S);
+  if(G.arenaZone109||map==='toys'&&G.toyZone108)toyZoneBuild108(S);
   return S}
 function mapClear(){if(!MP)return;
   if(MP.matchAnimations?.length){const owned=new Set(MP.matchAnimations);
@@ -806,44 +807,158 @@ const mpos=(o,k)=>MP.f.sc?[o.bx*k,o.bz*k]:[o.bx,o.bz];
 let TOY_MIN=.4/toyScale73,TOY_RATE=.21*(1-TOY_MIN)/.6;
 // Safe zone uses a separate scalar, never the physical table/track/deck k.
 // One mesh, no dynamic geometry updates, no post-process or fullscreen mask.
+// Only arenas with genuine historical arena shrink are eligible. Fixed
+// arenas and respawning/objective modes keep their intended mechanics.
+const ARENA_ZONES109=new Set(['grave','crater','beach','city','bridge','pinball','toys','moon']);
+function arenaZoneEligible109(mk,map){return mk!=='soccer'&&mk!=='bomb'&&!RESPM.includes(mk)&&ARENA_ZONES109.has(map)}
+function arenaZoneActive109(){return !!(G?.arenaZone109||G?.toyZone108)}
+function arenaZoneMin109(map=G?.map){
+ if(map==='toys')return TOY_MIN;
+ // Avoid an impossibly small last ring for long cars. The real map remains
+ // fully driveable; the sensible final area makes the zone survivable.
+ if(map==='crater')return 9/R0; // keep room beyond the fixed 4.2m spinner and pickup margin
+ if(map==='city')return .35;
+ if(map==='beach')return .27;
+ if(map==='pinball')return .47;
+ if(map==='bridge')return BRIDGE_MIN94/BRIDGE_Z94;
+ return 2.6/R0
+}
+function arenaZoneK109(t,map=G?.map){
+ const min=arenaZoneMin109(map);
+ if(map==='toys')return Math.max(min,1-Math.max(0,t-15)*TOY_RATE/R0);
+ // Same 15s grace and ordinary/overtime cadence, including the previous
+ // pause at RMIN before 75s; map-specific minimum prevents impossible duels.
+ const r=Math.max(RMIN,R0-Math.max(0,Math.min(t,75)-15)*.3)-Math.max(0,t-75)*.3;
+ return Math.max(min,Math.min(1,r/R0))
+}
+function arenaZoneDims109(map,k){
+ switch(map){
+  case 'toys':return [PLAY_X*k,PLAY_Z*k];
+  case 'city':return [20*k,20*k];
+  case 'grave':return [GH*k,GH*k];
+  case 'bridge':return [BRIDGE_X94,bridgeLength94(k)];
+  case 'pinball':return [PB.W*k,Math.max(10,20*k)];
+  case 'beach':return [BA*k,BB*k];
+  case 'moon':return [MR*moonQ(k),MR*moonQ(k)];
+  default:return [R0*k,R0*k]
+ }
+}
+function arenaZoneRound109(map){return map==='crater'||map==='beach'||map==='moon'}
+function arenaZoneOutline109(map,a){return map==='beach'?islF(a):map==='moon'?moonRad(a)/MR:1}
+function arenaZoneEdge109(x,z,k=G?.toyZoneK108??1,map=G?.map){
+ const [sx,sz]=arenaZoneDims109(map,k);
+ if(!arenaZoneRound109(map))return Math.min(sx-Math.abs(x),sz-Math.abs(z));
+ const u=x/sx,v=z/sz,r=Math.hypot(u,v),a=Math.atan2(v,u);
+ return (arenaZoneOutline109(map,a)-r)*Math.min(sx,sz)
+}
+function toyZoneEdge108(x,z,k=G?.toyZoneK108??1){return arenaZoneEdge109(x,z,k)}
+function arenaZoneTarget109(x,z,k=G?.toyZoneK108??1,pad=0,map=G?.map){
+ const [sx,sz]=arenaZoneDims109(map,k);
+ if(arenaZoneRound109(map)){
+  const u=x/sx,v=z/sz,a=Math.atan2(v,u),r=Math.hypot(u,v),
+    limit=Math.max(.12,arenaZoneOutline109(map,a)-pad/Math.min(sx,sz));
+  if(r<=limit)return [x,z];
+  return [x*limit/r,z*limit/r]
+ }
+ let ax=clamp(x,-Math.max(.5,sx-pad),Math.max(.5,sx-pad)),az=clamp(z,-Math.max(.5,sz-pad),Math.max(.5,sz-pad));
+ // The broken bridge's real gap must never become a navigation destination.
+ if(map==='bridge'&&Math.abs(az)<BRIDGE_GAP94+2.5)az=(z<0?-1:1)*(BRIDGE_GAP94+2.5);
+ return [ax,az]
+}
 function toyZoneBuild108(S){
- const pos=[],rgb=[],dark=new THREE.Color(0x291e23),amber=new THREE.Color(0xff5634),light=new THREE.Color(0xffda73);
- const quad=(x0,z0,x1,z1,y,c)=>{pos.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0);for(let i=0;i<6;i++)rgb.push(c.r,c.g,c.b)};
- // Broad, contrasting vermilion inner edge with inward yellow guide dashes.
- // All strips fit inside the rectangle, and remain depth-tested by real cars.
- const side=(lo,hi,axis,sign,w0,w1,y,c)=>axis===0?quad(lo,Math.min(sign*w0,sign*w1),hi,Math.max(sign*w0,sign*w1),y,c):quad(Math.min(sign*w0,sign*w1),lo,Math.max(sign*w0,sign*w1),hi,y,c);
- for(let axis=0;axis<2;axis++)for(const sign of [-1,1]){
-  const n=axis===0?28:22;
-  side(-1,1,axis,sign,.965,1,.10,dark);
-  side(-.98,.98,axis,sign,.978,.993,.112,amber);
-  for(let i=0;i<n;i++){const a=-.965+(i+.13)*1.93/n,b=-.965+(i+.62)*1.93/n;
-   side(a,b,axis,sign,.966,.978,.114,light)}
+ const map=S.map,pos=[],rgb=[],wallPos=[],wallUv=[],dark=new THREE.Color(0x19151e),orange=new THREE.Color(0xff3d19),cream=new THREE.Color(0xffe786);
+ // Each strip shares its true boundary coordinates with the solid floor stripe.
+ // One batched transparent child; no extra lights, textures or render pass.
+ const wallVert=(p,y,u,v)=>{wallPos.push(p[0],y,p[1]);wallUv.push(u,v)};
+ const wallSeg=(a,b)=>{wallVert(a,0,0,0);wallVert(b,0,1,0);wallVert(b,1,1,1);wallVert(a,0,0,0);wallVert(b,1,1,1);wallVert(a,1,0,1)};
+ const vert=(x,y,z,c)=>{pos.push(x,y,z);rgb.push(c.r,c.g,c.b)};
+ const tri=(a,b,c,col)=>{for(const q of [a,b,c])vert(...q,col)};
+ const quad=(a,b,c,d,col)=>{tri(a,b,c,col);tri(a,c,d,col)};
+ const v=(p,scale,y)=>[p[0]*scale,y,p[1]*scale];
+ const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ // Thick, solid dark backing and saturated orange stripe; pale inward
+ // arrowheads show which side is safe. Small upright reflectors make the
+ // visual readable at oblique camera views. Depth-tested, no screen tint.
+ const stripe=(a,b,f0,f1,y,col)=>quad(v(a,f0,y),v(b,f0,y),v(b,f1,y),v(a,f1,y),col);
+ const side=(a,b,i)=>{
+  wallSeg(a,b);
+  stripe(a,b,.935,1,.12,dark);stripe(a,b,.967,.989,.132,orange);
+  if(i%2===0){const p=mix(a,b,.18),q=mix(a,b,.82),m=mix(a,b,.5);tri(v(p,.965,.145),v(q,.965,.145),v(m,.923,.145),cream)}
+  if(i%8===0){const p=mix(a,b,.24),q=mix(a,b,.54);quad(v(p,.98,.14),v(q,.98,.14),v(q,.98,.64),v(p,.98,.64),orange);quad(v(p,.98,.64),v(q,.98,.64),v(q,.98,.78),v(p,.98,.78),cream)}
+ };
+ if(arenaZoneRound109(map)){
+  const n=96;let a=null;
+  for(let i=0;i<=n;i++){const t=i/n*Math.PI*2,r=arenaZoneOutline109(map,t),b=[Math.cos(t)*r,Math.sin(t)*r];if(a)side(a,b,i-1);a=b}
+ }else{
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  for(let j=0;j<4;j++){// bridge ends move inward, side edges remain real edges
+   if(map==='bridge'&&j%2)continue;
+   const a=corners[j],b=corners[(j+1)%4],n=j%2?24:32;
+   for(let i=0;i<n;i++)side(mix(a,b,i/n),mix(a,b,(i+1)/n),i)
+  }
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
  const mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
- const m=new THREE.Mesh(geo,mat);m.name='toy-safe-zone108';m.userData.keep=true;m.visible=false;m.renderOrder=2;
- S.root.add(m);S.toyZoneMesh108=m;toyZoneVisual108(S,1)
+ const mesh=new THREE.Mesh(geo,mat);mesh.name='arena-safe-zone109';mesh.userData.keep=true;mesh.visible=false;mesh.renderOrder=2;
+ const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wallPos,3));wg.setAttribute('uv',new THREE.Float32BufferAttribute(wallUv,2));
+ const wm=new THREE.ShaderMaterial({
+  uniforms:{uStrength:{value:.90},uDetail:{value:1},uHot:{value:map==='crater'?1:0}},
+  transparent:true,depthTest:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,
+  vertexShader:`varying vec2 vWall;void main(){vWall=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`uniform float uStrength,uDetail,uHot;varying vec2 vWall;
+   void main(){
+    float h=vWall.y;
+    float base=1.0-smoothstep(0.0,0.27,h);
+    float crown=smoothstep(0.68,0.89,h)*(1.0-smoothstep(0.9,1.0,h));
+    float body=smoothstep(0.02,0.13,h)*(1.0-smoothstep(0.75,1.0,h));
+    // Broad soft translucent center + bright but slim upper/lower edges.
+    // A very faint horizontal energy texture is removed on low/adaptive.
+    float scan=0.0;if(uDetail>0.5)scan=0.025*(0.5+0.5*cos(h*42.0))*body;
+    float alpha=min(0.65,uStrength*(0.27*body+0.38*base+0.56*crown+scan));
+    vec3 hot=mix(vec3(1.0,0.025,0.008),vec3(1.0,0.045,0.22),uHot);
+    vec3 edge=mix(vec3(1.0,0.51,0.14),vec3(1.0,0.35,0.43),uHot);
+    vec3 col=mix(hot,edge,clamp(base*0.9+crown,0.0,1.0));
+    col=mix(col,vec3(1.0,0.78,0.67),crown*0.68);
+    gl_FragColor=vec4(col,alpha);
+    #include <encodings_fragment>
+   }`
+ });
+ const wall=new THREE.Mesh(wg,wm);wall.name='arena-safe-light-wall109';wall.userData.keep=true;wall.renderOrder=3;
+ // Child inherits the exact arena boundary scale, visibility and replay pose.
+ // Its height remains in world units independently of zone width/length.
+ mesh.add(wall);S.lightWall109=wall;
+ S.root.add(mesh);S.toyZoneMesh108=mesh;toyZoneVisual108(S,1)
 }
-function toyZoneEdge108(x,z,k=G?.toyZoneK108??1){return Math.min(PLAY_X*k-Math.abs(x),PLAY_Z*k-Math.abs(z))}
 function toyZoneVisual108(S,k=G?.toyZoneK108??1){
  const m=S?.toyZoneMesh108;if(!m)return;
- m.visible=k<.99999;m.scale.set(PLAY_X*k,1,PLAY_Z*k)
+ const [sx,sz]=arenaZoneDims109(S.map,k);
+ m.visible=k<.99999;m.scale.set(sx,1,sz);
+ const wall=S.lightWall109;
+ if(wall){
+  // Low and adaptive overload retain a readable 1.35m light wall,
+  // but use fewer shaded pixels and remove the subtle horizontal texture.
+  // Never gate by blackout: this boundary is essential gameplay information.
+  const low=save.gfx===0||fxOff;
+  const detail=low?0:1,high=save.gfx===2&&!low;
+  if(wall.userData.detail109!==detail||wall.userData.high109!==high){
+   wall.userData.detail109=detail;wall.userData.high109=high;
+   wall.scale.y=low?1.35:high?2.15:1.90;
+   wall.material.uniforms.uDetail.value=detail;
+   wall.material.uniforms.uStrength.value=low?.82:high?.97:.92
+  }
+ }
 }
 function toyZoneTick108(dt){
- if(!G?.toyZone108||G.resp||G.state!=='play'||!MP)return;
- // Same start delay and final fighting area as before, but no scaling or falling
- // at the zone edge. Calculate from authoritative match time (not wall clocks).
- const k=G.toyZoneK108=Math.max(TOY_MIN,1-Math.max(0,G.T-15)*TOY_RATE/R0);
+ if(!arenaZoneActive109()||G.resp||G.state!=='play'||!MP)return;
+ const k=G.toyZoneK108=arenaZoneK109(G.T,G.map);
  if(k>=1)return;
  if(!G.shrinkMsg){G.shrinkMsg=true;flash('Безпечна зона звужується! Поза межею втрачаєш HP',1.8,true)}
 }
 function toyZoneDamage108(dt){
- if(!G?.toyZone108||G.resp||G.state!=='play'||G.toyZoneK108>=1)return;
- // Damage in equal half-second ticks for all cars: human, remote humans, bots.
- // Brief crossing of the line does not repeatedly erase earned exposure.
+ if(!arenaZoneActive109()||G.resp||G.state!=='play'||G.toyZoneK108>=1)return;
  for(const c of G.cars){
   if(!c.alive||c.falling)continue;
-  const outside=toyZoneEdge108(c.x,c.z)<0;
+  const outside=arenaZoneEdge109(c.x,c.z)<0;
   let exposure=c.toyZoneClock108||0;
   if(!outside){c.toyZoneClock108=Math.max(0,exposure-dt*1.5);continue}
   exposure+=dt;
@@ -855,12 +970,13 @@ function toyZoneDamage108(dt){
  }
 }
 function toyZoneWarning108(p){
- if(!G?.toyZone108||G.resp||!p?.alive||p.falling||G.tut&&G.tut.step<2)return '';
+ if(!arenaZoneActive109()||G.resp||!p?.alive||p.falling||G.tut&&G.tut.step<2)return '';
  if(G.toyZoneK108>=1)return G.state==='play'&&G.T>=0?'Зона через '+Math.max(1,Math.ceil(15-G.T))+' с':'';
- if(toyZoneEdge108(p.x,p.z)>=0)return G.toyZoneK108<=TOY_MIN+1e-6?'Фінальна зона':'Зона звужується';
- const k=G.toyZoneK108,dx=clamp(p.x,-PLAY_X*k,PLAY_X*k)-p.x,dz=clamp(p.z,-PLAY_Z*k,PLAY_Z*k)-p.z;
+ if(arenaZoneEdge109(p.x,p.z)>=0)return G.toyZoneK108<=arenaZoneMin109()+1e-6?'Фінальна зона':'Зона звужується';
+ const [x,z]=arenaZoneTarget109(p.x,p.z),dx=x-p.x,dz=z-p.z;
  const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(Math.atan2(dx,-dz)*4/Math.PI)+8)%8];
- return '⚠ Поза зоною · '+arrow+' '+Math.max(1,Math.ceil(Math.hypot(dx,dz)))+' м'
+ const rate=G.mk==='derby'&&G.T>110?(G.T>140?36:24):12;
+ return '⚠ ПОЗА ЗОНОЮ · '+arrow+' '+Math.max(1,Math.ceil(Math.hypot(dx,dz)))+' м · '+(p.shieldT>0?'🛡 Щит':'−'+rate+' HP/с')
 }
 function toyDrop(o,k,release,kind){
   const age=(release-k)*R0/TOY_RATE,g=o.g;
@@ -923,8 +1039,8 @@ function playroomStep(S,k){
   }
 }
 function mapUpdate(dt,k){ // move features with the shrinking arena; timers
-  const S=MP;S.k=k;const t=G.T;
-  if(S.tram)townTramUpdate(S,t);
+  const S=MP;S.k=k;const t=G.T;if(arenaZoneActive109())toyZoneVisual108(S);
+  if(S.tram){townTramUpdate(S,t);townSupplyUpdate109(S,t)}
   for(const o of S.obst)if(o.palm&&o.g.userData.lm){const shade=o.g.userData.shade;shade.visible=mapEdge('beach',k,o.x+shade.userData.dx,o.z+shade.userData.dz)>3;
     const gp=o.g.position;let near=false;for(const c of G.cars)if(c.alive&&Math.hypot(c.x-gp.x,c.z-gp.z)<3.4){near=true;break}
     for(const m of o.g.userData.lm){m.opacity+=((near?.3:1)-m.opacity)*Math.min(1,dt*8);m.depthWrite=m.opacity>.95}}
@@ -933,7 +1049,7 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
       // These fixtures are static at full table size. No 120 Hz scaling or
       // global re-layout after the match starts; train/robots keep moving.
       if(!S.toyZoneStatic108){playroomStep(S,1);toyBridgeUpdate80(S,1);S.toyZoneStatic108=true}
-      toyRobotUpdate89(S,t,1);toyZoneVisual108(S)
+      toyRobotUpdate89(S,t,1)
     }else{playroomStep(S,k);toyBridgeUpdate80(S,k);toyRobotUpdate89(S,t,k)}
   }
   else{
@@ -961,23 +1077,23 @@ function mapUpdate(dt,k){ // move features with the shrinking arena; timers
     s.a+=s.wNow*dt;s.hl=Math.max(1.5,s.base*k);s.g.rotation.y=s.a-Math.PI/2;s.bar.scale.x=s.hl*2;s.bar.material.map?.repeat.set(Math.max(1,Math.round(s.hl)),1)}
   // pickups
   if(G.state==='play'){S.pickT-=dt;if(S.pickT<=0&&S.picks.length<(G.wk==='chaos'?6:3)){S.pickT=rnd(4,7)/(G.wk==='chaos'?3:1);spawnPick()}}
-  for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)||(G.toyZone108&&!(G.online&&NET.role==='client')&&toyZoneEdge108(p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
+  for(let i=S.picks.length-1;i>=0;i--){const p=S.picks[i];p.life-=dt;if(p.life<=0||(G.mode==='derby'&&mapEdge(S.map,k,p.x,p.z)<.8)||(arenaZoneActive109()&&G.toyZoneK108<1&&!(G.online&&NET.role==='client')&&arenaZoneEdge109(p.x,p.z)<.8)){scene.remove(p.g);S.picks.splice(i,1)}}
 }
 const pickupBounds={kitchen:[32,24],garage:[GX,GZ+GA],market:[MX,MZ+MG],build:[BX,BZ],office:[OX,OZ],lab:[LX,LZ],moon:[MR,MR],bridge:[BRIDGE_X94,BRIDGE_Z94],parking:[PKX,PKZ],toys:[PLAY_X,PLAY_Z],beach:[BA,BB],city:[20,20],crater:[R0,R0]};
 function randomSpot(){
-  const bounds=MP&&pickupBounds[MP.map]||[20,24],scale=G.toyZone108?G.toyZoneK108:MP?.f?.sc?MP.k:1;
+  const bounds=MP&&pickupBounds[MP.map]||[20,24],scale=arenaZoneActive109()?1:MP?.f?.sc?MP.k:1,zoneDims=arenaZoneActive109()?arenaZoneDims109(MP.map,G.toyZoneK108):null;
   for(let n=0;n<40;n++){let x,z;
   if(G.mode==='soccer'){x=rnd(-12,12);z=rnd(-19,19)}else if(G.mode==='bomb'){const a=rnd(0,7),r=rnd(0,G.Rw-3);x=Math.sin(a)*r;z=Math.cos(a)*r}
-  else if(MP.map==='pinball'){x=rnd(-12,12);z=rnd(-18,12);if(MP.pin&&MP.pin.bumps.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5))continue;if(MP.pin&&MP.pin.saucers&&MP.pin.saucers.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue}
+  else if(MP.map==='pinball'){x=rnd(-Math.min(12,zoneDims?.[0]??12),Math.min(12,zoneDims?.[0]??12));z=rnd(-Math.min(18,zoneDims?.[1]??18),Math.min(12,zoneDims?.[1]??12));if(MP.pin&&MP.pin.bumps.some(b=>Math.hypot(b.x-x,b.z-z)<b.r+1.5))continue;if(MP.pin&&MP.pin.saucers&&MP.pin.saucers.some(q=>Math.hypot(q.x-x,q.z-z)<2.5))continue}
   else if(circuits[MP.map]){const tr=circuits[MP.map];[x,z]=tr.sample(Math.random()*tr.len,rnd(-3,3))}
   else if(MP.hens){const s=henSpot();if(s)return s;continue}
-  else{const zb=isZ(MP.map),ZH=zHalf(MP.map)*MP.k;x=zb?rnd(-ZH+3,ZH-3):rnd(-1,1)*bounds[0]*scale;z=zb?rnd(-ZH+3,ZH-3):rnd(-1,1)*bounds[1]*scale;if(mapEdge(MP.map,MP.k,x,z)<2.5)continue;if(zb&&zIn(x,z,1.8))continue;}
-  if(G.toyZone108&&toyZoneEdge108(x,z)<2.5)continue;
-  if(MP.map==='ztown'&&tramLane(x,z,1.7))continue;
-  if(MP.lab&&(LAB_SHIELD.some(([a,b])=>Math.hypot(a-x,b-z)<2.4)||LAB_BOOST.some(([a,b,dx,dz])=>Math.abs((x-a)*dx+(z-b)*dz)<3.6&&Math.abs((x-a)*dz-(z-b)*dx)<1.9)))continue;
+  else{const zb=isZ(MP.map),ZH=zHalf(MP.map)*MP.k;x=zb?rnd(-Math.min(ZH-3,zoneDims?.[0]??ZH-3),Math.min(ZH-3,zoneDims?.[0]??ZH-3)):rnd(-1,1)*(zoneDims?Math.min(bounds[0],zoneDims[0]):bounds[0]*scale);z=zb?rnd(-Math.min(ZH-3,zoneDims?.[1]??ZH-3),Math.min(ZH-3,zoneDims?.[1]??ZH-3)):rnd(-1,1)*(zoneDims?Math.min(bounds[1],zoneDims[1]):bounds[1]*scale);if(mapEdge(MP.map,MP.k,x,z)<2.5)continue;if(zb&&zIn(x,z,1.8))continue;}
+  if(arenaZoneActive109()&&arenaZoneEdge109(x,z)<2.5)continue;
+  if(MP.map==='ztown'&&(tramLane(x,z,1.7)||TOWN109.z.some(v=>Math.hypot(x-TOWN109.x,z-v)<TOWN109.radius+1.4)))continue;
+  if(MP.lab&&(LVENTS.some(([a,b])=>Math.hypot(a-x,b-z)<3.15)||LAB_SHIELD.some(([a,b])=>Math.hypot(a-x,b-z)<2.4)||LAB_BOOST.some(([a,b,dx,dz])=>Math.abs((x-a)*dx+(z-b)*dz)<3.6&&Math.abs((x-a)*dz-(z-b)*dx)<1.9)))continue;
   if(G.mode==='derby'&&(driveRoom(MP,x,z,null,true)<1.25||(n<24&&MP.ramps.some(r=>rampLane(r,x,z,.45)))))continue;
   return [x,z]}return null}
-function spawnPick(at){const s=at&&(!G.toyZone108||toyZoneEdge108(at[0],at[1])>=2.5)?at:randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
+function spawnPick(at){const s=at&&(!arenaZoneActive109()||arenaZoneEdge109(at[0],at[1])>=2.5)?at:randomSpot();if(!s)return;const r=Math.random(),net=typeof NET!=='undefined'&&NET.role;let kind=G.mode==='derby'&&!G.stars?(r<(G.T>100&&!G.resp?.08:.26)?'hp':r<.38?'boost':r<.48?'shield':r<.57?'giant':r<.64?'oil':r<.71?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum'):(r<.22?'boost':r<.38?'shield':r<.52?'giant':r<.62?'oil':r<.7?'spring':r<.78?'banana':r<.84?'mirror':r<.9?'cake':r<.95?'rocket':'gum');
   if(net&&['banana','mirror','cake','rocket','gum'].includes(kind))kind='boost';
   const g=new THREE.Group();g.position.set(s[0],0,s[1]);scene.add(g);
   const b=kind==='cake'?new THREE.Mesh(cakeGeo(),cakeMaterial79()):new THREE.Mesh(box(.85,.85,.85),new THREE.MeshStandardMaterial({map:iconTex(kind),roughness:.35,emissive:{hp:0x330000,boost:0x332200,shield:0x002233,giant:0x220033,oil:0x111111,spring:0x113311,banana:0x332a00,mirror:0x002a2a,cake:0x331a2a,rocket:0x1a1033,gum:0x331a2a}[kind]}));if(kind==='cake')b.scale.setScalar(1.20);b.position.y=.9;b.castShadow=true;g.add(b);

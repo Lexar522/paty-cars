@@ -88,16 +88,21 @@ function toyPrintRoad108(x,z,r=0,k=1){
  return TOY_PRINT_ROADS108.some(([a,b,c,d,hw])=>laneDistance(x,z,a*s,b*s,c*s,d*s)<hw*s+r)
    ||laneDistance(x,z,18*s,-3.4*s,18*s,0)<.875*s+r;
 }
-function toyFeatures73(scale,bridge90=true){
+function toyFeatures73(scale,bridge90=true,center109=true){
  const b=TOY_FEATURES_BASE,move=rows=>rows.map(([x,z,...rest])=>[x*scale,z*scale,...rest]);
  const ramps=move(b.ramps),obst=move(b.obst);
- if(scale===TOY_ROUTE80){ramps[3][1]=bridge90?-10.3:-7;return {...b,tele:move(b.tele),fire:move(b.fire),ramps,obst,train:toyRoute80(),spin:{...b.spin}}}
+ if(scale===TOY_ROUTE80){
+   // Old peers keep their original bridge position and carousel. On the new
+   // layout the right-edge jump ramp returns to the printed east-west road.
+   if(!center109)ramps[3][1]=bridge90?-10.3:-7;
+   return {...b,tele:move(b.tele),fire:move(b.fire),ramps,obst,train:toyRoute80(center109),spin:center109?null:{...b.spin}};
+ }
  return {...b,tele:move(b.tele),fire:move(b.fire),ramps,obst,train:{a:b.train.a*scale,b:b.train.b*scale},spin:{...b.spin}};
 }
 FEAT.toys=toyFeatures73(toyScale73);
-function toyLayout73(scale,bridge90=true){
+function toyLayout73(scale,bridge90=true,center109=true){
  toyScale73=scale===1?1:scale===TOY_ROUTE80?TOY_ROUTE80:TOY_GROW;PLAY_X=24*toyScale73;PLAY_Z=19*toyScale73;
- TOY_X=PLAY_X/18;TOY_Z=PLAY_Z/14;FEAT.toys=toyFeatures73(toyScale73,bridge90);
+ TOY_X=PLAY_X/18;TOY_Z=PLAY_Z/14;FEAT.toys=toyFeatures73(toyScale73,bridge90,center109);
  // Same physical final fighting area and approximately same collapse duration.
  TOY_MIN=.4/toyScale73;TOY_RATE=.21*(1-TOY_MIN)/.6;
  pickupBounds.toys=[PLAY_X,PLAY_Z];
@@ -135,6 +140,47 @@ function townTramUpdate(S,t){
   const T=S.tram,q=tramPose(t);T.z=q.z;T.v=q.v;T.station=q.station;
   T.g.position.set(TOWN_TRAM.x,0,q.z);
   for(const o of T.colliders){o.x=TOWN_TRAM.x;o.z=q.z+o.dz;o.vz=q.v}
+}
+// City evacuation: the last streetcar constantly cycles between the two
+// stations. A single shared supply beacon opens briefly on each arrival.
+// These are drive-over rewards, not solid objects; tram collisions are unchanged.
+const TOWN109={x:-3.8,z:[TOWN_TRAM.b,TOWN_TRAM.a+6.5],radius:2.05,window:5.2};
+function townSupplyPhase109(t){
+  const half=TOWN_TRAM.dwell+TOWN_TRAM.travel,slot=Math.floor(Math.max(0,t)/half),u=Math.max(0,t)-slot*half;
+  return {slot,u,i:slot%2,active:u<TOWN109.window,warning:u>=half-2.7,next:(slot+1)%2}
+}
+function townSupplyVisual109(S,t,claimed){
+  const D=S.evac109;if(!D)return;
+  const q=townSupplyPhase109(t),h=.5+.5*Math.sin(t*7),P=tramPose(t);
+  for(let i=0;i<2;i++){
+    const p=D.pads[i],ready=q.active&&i===q.i&&claimed!==q.slot,soon=q.warning&&q.next===i;
+    p.g.visible=ready||soon;p.crate.visible=ready;
+    p.ring.material.color.setHex(ready?0x62ffcc:0xffae46);
+    p.ring.material.opacity=ready?.72+.22*h:.34+.41*h;
+    p.ring.scale.setScalar(1+(.085*h));p.crate.rotation.y=.16*Math.sin(t*2);
+  }
+  D.signal.visible=P.station===-1||q.u>TOWN_TRAM.dwell-1.6&&q.u<TOWN_TRAM.dwell;
+  D.signal.position.z=P.z;D.signal.material.opacity=.19+.26*h;
+}
+function townSupplyUpdate109(S,t){
+  const D=S.evac109;if(!D)return;
+  const q=townSupplyPhase109(t);
+  if(D.slot!==q.slot){D.slot=q.slot;if(G.state==='play'&&!G.tut&&t>1)feed('🚋 Евакуація: енергія на зупинці '+(q.i===0?'НАБЕРЕЖНА':'ЦЕНТР'))}
+  // Deterministic closest eligible car; no benefits for ghosts, roof cars,
+  // full/active boosts, or zombies. A player can pass straight through if
+  // not interested. Exposed location is outside the actual rail corridor.
+  if(q.active&&D.claimed!==q.slot&&G.state==='play'&&!G.tut){
+    let best=null,dist=TOWN109.radius;
+    for(const c of G.cars){
+      if(!c.alive||c.falling||c.air||c.y>.55||c.zombie||c.boostT>1)continue;
+      const d=Math.hypot(c.x-TOWN109.x,c.z-TOWN109.z[q.i]);
+      if(d<dist){best=c;dist=d}
+    }
+    if(best){D.claimed=q.slot;best.boostT=Math.max(best.boostT,4);
+      feed('⚡ '+best.name+' забрав аварійний заряд');if(best.player){SFX.coin();flash('⚡ Запас енергії! 4 с',1.2,true)}
+    }
+  }
+  townSupplyVisual109(S,t,D.claimed)
 }
 // rect: [x,z,halfW,halfD,height,style]
 const YARD_AISLES=[[-5.65,3.8,-5.65,10.4],[5.65,3.8,5.65,10.4],[-11.35,-3.8,-11.35,-9.6],[11.35,-3.8,11.35,-9.6]];
@@ -182,7 +228,7 @@ const churchWalk=[
 
 LIGHTS.grave=[0xb7d4ff,0x69728d,1.18,0xa9bfff,.67];FOGS.grave=0x465573;GRADE.grave=[[0,.015,.045],[.01,.018,.02]];
 for(const k of ZKEYS){const d=ZD[k];FEAT[k]={sc:0,z:1,tele:d.tele,fire:d.fire,ramps:d.ramps,obst:d.obst,pend:[],walls:d.walls,rects:d.rects}}
-LIGHTS.ztown=[0xc3c6b6,0x68675e,1.21,0xe4b080,.81];LIGHTS.zyard=[0xd8c8a8,0x3a3020,.55,0xffd8a8,1.0];
+LIGHTS.ztown=[0xb6cbd0,0x57534c,1.03,0xffbc82,.99];LIGHTS.zyard=[0xd8c8a8,0x3a3020,.55,0xffd8a8,1.0];
 FOGS.ztown=0x82877e;FOGS.zyard=0x6a5a48;GRADE.ztown=[[.004,.012,.008],[.022,.003,-.015]];GRADE.zyard=[[.02,0,-.01],[.04,.015,-.03]];
 const zIn=(x,z,pad)=>{const f=FEAT[MP&&MP.map];if(!f||!f.rects)return false;for(const r of f.rects)if(Math.abs(x-r[0])<r[2]+pad&&Math.abs(z-r[1])<r[3]+pad)return true;return false};
 // bots: steer around buildings and barriers instead of pushing into them
@@ -256,7 +302,7 @@ function sandCastle(g){const sm=cg('sandC',()=>std(0xe0bc7c,{roughness:1})),dk=c
   mapAnim.push(t=>{fl.rotation.y=Math.sin(t*3+g.position.x)*.4});
   const shell=new THREE.Mesh(new THREE.SphereGeometry(.12,8,5,0,Math.PI*2,0,Math.PI/2),cg('shellM',()=>std(0xffc0b0)));shell.scale.set(1,.5,1.3);shell.position.set(.7,.45,.45);g.add(shell)}
 const PB={W:14,top:-20,bot:20,fz:13,bump:[[-6.4,-9.6,1.36],[6.4,-9.6,1.36],[0,-13.5,1.32],[-4.3,-2.8,1.16],[4.3,-2.8,1.16],[0,4.65,1.23]],sling:[[-8.6,10.5,-.62],[8.6,10.5,.62]]};
-const pbGap=k=>3.85+(1-k)/.75*4;
+const pbGap=k=>G?.arenaZone109&&G.map==='pinball'?6:3.85+(1-k)/.75*4;
 
 const mapGroups={crater:derbyArena};
 const mapAnim=[];   // per-frame decor animations
@@ -991,8 +1037,11 @@ function toyRobotUpdate89(S,t,k){
  }
 }
 
-function toyRoute80(){
- const P=[[-28,-15],[-7,-15],[-7,-6],[5,-6],[5,-15],[21,-15],[21,18],[7,18],[7,12],[-28,12]],pts=[];
+function toyRoute80(center109=false){
+ // Single non-intersecting serpentine loop. The new inner north/south
+ // straight runs precisely through the middle of the overpass at x=0.
+ // The return arm stays outside the ramp toes and toy stacks.
+ const P=center109?[[-28,-15],[0,-15],[0,12],[18,12],[18,-15],[28,-15],[28,18],[-28,18]]:[[-28,-15],[-7,-15],[-7,-6],[5,-6],[5,-15],[21,-15],[21,18],[7,18],[7,12],[-28,12]],pts=[];
  const approach=(v,t,d)=>{const l=Math.hypot(t[0]-v[0],t[1]-v[1]);return [v[0]+(t[0]-v[0])*d/l,v[1]+(t[1]-v[1])*d/l]};
  for(let i=0;i<P.length;i++){
   const p=P[i],a=approach(p,P[(i+P.length-1)%P.length],2.6),b=approach(p,P[(i+1)%P.length],2.6);
@@ -1021,7 +1070,7 @@ function toyTrackDistance80(T,x,z){
 }
 const TOY_BRIDGE80={x:21,z:0,L:11,F:3.3,W:5.2,H:3.05};
 function toyBridgeBuild80(root){
- const B={...TOY_BRIDGE80,wide90:G?.bridge90===true,g:new THREE.Group(),on:true,k:1};if(B.wide90)B.W=7.6;root.add(B.g);B.g.userData.keep=true;
+ const B={...TOY_BRIDGE80,x:G?.toyCenter109?0:TOY_BRIDGE80.x,wide90:G?.bridge90===true,g:new THREE.Group(),on:true,k:1};if(B.wide90)B.W=7.6;root.add(B.g);B.g.userData.keep=true;
  // A wooden toy railway overpass with painted driving panels and a raised,
  // steel-framed centre span. Use six shared materials so the existing map
  // merger can batch the construction by material, not by individual screw.
@@ -1095,6 +1144,16 @@ function toyBridgeBuild80(root){
  // Small expansion seams across the toy deck: one continuous physical
  // driving surface, only markings on top (well beyond z-fighting bias).
  for(const sign of [-1,1])add(steel,.047,.016,B.W-.49,sign*F,h+.012,0,0,false);
+ if(G?.toyCenter109){
+   // A miniature bridge marker with railway symbol on the truss, not the road.
+   const signTex=cg('toyCenter109-rail-sign',()=>canvasTex(192,96,(ctx,w,h)=>{
+     ctx.fillStyle='#f0ce72';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#32434a';ctx.lineWidth=7;ctx.strokeRect(4,4,w-8,h-8);
+     ctx.fillStyle='#30434a';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText('RAIL',w/2,40);
+     ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(62,53);ctx.lineTo(62,82);ctx.moveTo(130,53);ctx.lineTo(130,82);for(let z=55;z<=80;z+=8){ctx.moveTo(50,z);ctx.lineTo(142,z)}ctx.stroke();
+   }));
+   const m=cg('toyCenter109-rail-sign-m',()=>new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));
+   for(const sg of [-1,1]){const sign=new THREE.Mesh(cg('toyCenter109-rail-sign-g',()=>new THREE.PlaneGeometry(1.25,.625)),m);sign.position.set(0,h+.25,sg*(side+.01));sign.rotation.y=sg<0?Math.PI:0;B.g.add(sign)}
+ }
  B.g.position.set(B.x,0,B.z);return B
 }
 function toyBridgeHeight80(B,u){return B.H*clamp((B.L-Math.abs(u))/(B.L-B.F),0,1)}

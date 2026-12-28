@@ -160,6 +160,10 @@ function thinkDerby(c,dt){dt0=dt;
     else if(ai.charge>0){ai.charge-=dt;if(td<7&&c.dashCd<=0&&Math.abs(wrap(Math.atan2(t.x-c.x,t.z-c.z)-c.a))<.35)dash=true}}
   // pickups: grab health when hurt, boosts when nearby
   if(!cross){let bp=null,bd=1e9;for(const p of MP.picks){const d=Math.hypot(p.x-c.x,p.z-c.z);const want=p.kind==='hp'?(c.hp<c.maxHp*.7?(weak?30:12):0):p.kind==='boost'?(c.boostT>0?0:8):p.kind==='shield'?(c.shieldT>0?0:9):(c.giant?0:10);if(d<want&&d<bd){bd=d;bp=p}}
+    if(MP.evac109&&c.boostT<=1&&!c.zombie&&!c.air&&c.y<.55){
+      const q=townSupplyPhase109(G.T),D=MP.evac109,x=TOWN109.x,z=TOWN109.z[q.i],d=Math.hypot(x-c.x,z-c.z);
+      if(q.active&&D.claimed!==q.slot&&d<bd&&d<Math.min(10,(TOWN109.window-q.u)*4.5)&&botRoadRoom(c,(x+c.x)*.5,(z+c.z)*.5)>c.hw){bp={x,z};bd=d}
+    }
     if(bp&&!(t&&Math.hypot(t.x-c.x,t.z-c.z)<4&&!weak)){ix=bp.x-c.x;iz=bp.z-c.z;const l=Math.hypot(ix,iz)||1;ix/=l;iz/=l}}
   for(const o of os){const dx=c.x-o.x,dz=c.z-o.z,d=Math.hypot(dx,dz)||1,sp=Math.hypot(o.vx,o.vz);
     if(d<6.5&&sp>9&&(o.vx*dx+o.vz*dz)/(sp*d)>.85){if(ai.dodge<=0&&ai.dodge>-.2)break;
@@ -208,20 +212,27 @@ function thinkDerby(c,dt){dt0=dt;
       ix=dx/length;iz=dz/length;dash=false
     }
   }
-  // The safe zone is not a collider. Seek its interior when predicted
-  // position is near/outside, but leave existing obstacle routing in charge.
-  if(G.toyZone108&&G.toyZoneK108<1&&!c.air&&c.y<2){
+  // Seek the safe interior, preserving the existing obstacle-routing steer.
+  if(arenaZoneActive109()&&G.toyZoneK108<1&&!c.air&&c.y<2){
     const k=G.toyZoneK108,pad=Math.min(3.2,Math.max(1.6,c.hl+.4)),
-      zx=PLAY_X*k-pad,zz=PLAY_Z*k-pad,px=c.x+c.vx*.55,pz=c.z+c.vz*.55,
-      e=toyZoneEdge108(px,pz),cur=toyZoneEdge108(c.x,c.z);
+      px=c.x+c.vx*.55,pz=c.z+c.vz*.55,e=arenaZoneEdge109(px,pz),cur=arenaZoneEdge109(c.x,c.z);
     if(Math.min(e,cur)<pad){
-      // Nearest safe point, with a deeper target on the endangered axis.
-      const tx=clamp(px,-zx,zx)-c.x,tz=clamp(pz,-zz,zz)-c.z;
-      let dx=tx,dz=tz;if(Math.hypot(dx,dz)<.75){dx=-c.x;dz=-c.z}
+      let [tx,tz]=arenaZoneTarget109(px,pz,k,pad);
+      // A bridge gap or lunar pit is still a genuine hazard. Nearest viable
+      // interior point on the same side takes priority over an abstract target.
+      if(mapEdge(M,1,tx,tz)<.5){
+        let best=Infinity,hit=null;
+        for(let i=0;i<8;i++){const a=i*Math.PI/4,x=tx+Math.cos(a)*4,z=tz+Math.sin(a)*4;
+          if(arenaZoneEdge109(x,z)<.6||mapEdge(M,1,x,z)<1.2)continue;
+          if(M==='bridge'&&c.z*z<0)continue;
+          const d=Math.hypot(x-c.x,z-c.z);if(d<best){best=d;hit=[x,z]}}
+        if(hit)[tx,tz]=hit
+      }
+      let dx=tx-c.x,dz=tz-c.z;if(Math.hypot(dx,dz)<.75){dx=-c.x;dz=-c.z}
       const l=Math.hypot(dx,dz)||1,w=clamp((pad-Math.min(e,cur))/Math.max(.5,pad),.2,1);
       ix=ix*(1-w)+dx/l*w;iz=iz*(1-w)+dz/l*w;
       if(cur<0){ix=dx/l;iz=dz/l;ai.wT=0;ai.back=0;ai.charge=0}
-      if(toyZoneEdge108(c.x+fx*6,c.z+fz*6)<pad||cur<0)dash=false
+      if(arenaZoneEdge109(c.x+fx*6,c.z+fz*6)<pad||cur<0)dash=false
     }
   }
   steer(c,ix,iz,dash,dt);

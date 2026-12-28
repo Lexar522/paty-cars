@@ -808,6 +808,19 @@ for(const key of ZKEYS){if(key==='grave')continue;const g=new THREE.Group();scen
       for(let j=0;j<16;j++){
         x.rotate(Math.PI/8);x.beginPath();x.moveTo(-.56,2.78);x.lineTo(0,j%2?4.95:4.1);x.lineTo(.56,2.78);x.fillStyle=j%2?'#ce9656':'#385354';x.fill()
       }
+      // Last evacuation line: red/white clearance stencils and distinct
+      // numbered green supply bays on the west side. Flush with asphalt.
+      for(let j=25;j<51;j+=1.3)for(const d of [-1,1]){
+        x.fillStyle='#be6e4377';x.fillRect(4.3+d*1.55-.14,j,.28,.7);
+      }
+      for(let i=0;i<2;i++){
+        const X=TOWN109.x,Z=TOWN109.z[i];x.save();x.translate(X,Z);
+        x.fillStyle='#274d48a0';x.beginPath();x.arc(0,0,2.4,0,6.29);x.fill();
+        x.lineWidth=.15;x.strokeStyle='#c2dfb6b5';x.stroke();
+        x.fillStyle='#cde6bd';x.font='bold .67px Arial';x.textAlign='center';
+        x.fillText('EVAC 0'+(i+1),0,-2.62);x.fillText('ЗАРЯД',0,2.91);
+        x.fillStyle='#c4e7b5b0';x.beginPath();x.moveTo(.23,-1.34);x.lineTo(-.77,.16);x.lineTo(-.07,.16);x.lineTo(-.33,1.37);x.lineTo(.79,-.29);x.lineTo(.06,-.29);x.closePath();x.fill();x.restore()
+      }
       // Two marked streetcar platforms, outside the running rail. No raised
       // curb in the racing lane and no prop in the train path.
       for(const [z,name] of [[TOWN_TRAM.a,'ЦЕНТР'],[TOWN_TRAM.b,'НАБЕРЕЖНА']]){
@@ -1041,9 +1054,9 @@ for(const key of ZKEYS){if(key==='grave')continue;const g=new THREE.Group();scen
     const id=kind+zone;if(decks[id])return decks[id];
     const R=surfaceSeed('roofs:'+kind),color=kind==='jump'?'#e4d7ae':kind==='land'?'#c9aa72':'#bfa393';
     const map=canvasTex(512,512,c=>{
-      c.fillStyle='#373e36';c.fillRect(0,0,512,512);
+      c.fillStyle=['#354b49','#514337','#424d3f','#484653'][zone];c.fillRect(0,0,512,512);
       for(let i=0;i<8;i++)for(let j=0;j<8;j++){
-        c.fillStyle=['#4d534a','#454b43','#505147','#4a4b41'][R()*4|0];c.fillRect(i*64+1,j*64+1,62,62)
+        c.fillStyle=[['#53605a','#45594f','#53625f','#414e48'],['#68594e','#605149','#635147','#554941'],['#52604b','#4d5949','#53634d','#485446'],['#5b5963','#4d4b58','#61606b','#484b54']][zone][R()*4|0];c.fillRect(i*64+1,j*64+1,62,62)
       }
       for(let i=0;i<170;i++){
         c.fillStyle=i%2?'#22293820':'#d7e3eb0e';c.beginPath();c.arc(R()*512,R()*512,R()*42,0,6.29);c.fill()
@@ -1071,12 +1084,14 @@ for(const key of ZKEYS){if(key==='grave')continue;const g=new THREE.Group();scen
       if(kind==='jump'){
         c.shadowBlur=0;c.shadowColor=color;
         for(let i=0;i<3;i++){c.beginPath();c.moveTo(174,100+i*55);c.lineTo(256,50+i*55);c.lineTo(338,100+i*55);c.stroke()}
-        c.font='900 48px Arial';c.textAlign='center';c.fillText('JUMP',256,290);
+        c.font='900 48px Arial';c.textAlign='center';c.fillText('JUMP',256,290);c.font='900 23px Arial';c.fillText(['МЕДПУНКТ','ВОКЗАЛ','ЕЛЕКТРО','УКРИТТЯ'][zone],256,402);
         for(const x of [142,370])c.fillRect(x,36,5,353)
       }else{
         c.beginPath();c.arc(256,256,132,0,6.29);c.stroke();
         c.lineWidth=3;c.beginPath();c.arc(256,256,147,0,6.29);c.stroke();
-        c.textAlign='center';c.font='900 156px Arial';c.fillText(kind==='pad'?'H':'02',256,310)
+        c.textAlign='center';c.font='900 156px Arial';c.fillText(kind==='pad'?'H':'02',256,310);
+        if(kind==='pad'){c.fillStyle='#ead0aa';c.font='900 29px Arial';c.fillText('EVAC  '+ 'ABCD'[zone],256,404)}
+        else{c.fillStyle='#dfd5ba';c.font='900 25px Arial';c.fillText('ПОСАДКА',256,427)}
       }
       c.shadowBlur=0;c.fillStyle=['#33494a','#624333','#3c5341','#55454d'][zone];
       for(const x of [35,411]){
@@ -1592,9 +1607,32 @@ for(const key of ZKEYS){if(key==='grave')continue;const g=new THREE.Group();scen
     // Warm weathered destination sign on the roof, readable from the chase view.
     const routeSign=cg('town-tram-route',()=>new THREE.MeshBasicMaterial({map:canvasTex(256,96,c=>{
       c.fillStyle='#293038';c.fillRect(0,0,256,96);c.strokeStyle='#c5975b';c.lineWidth=5;c.strokeRect(3,3,250,90);
-      c.fillStyle='#e4c28b';c.textAlign='center';c.font='bold 43px Arial';c.fillText('01  ЦЕНТР',128,62)
+      c.fillStyle='#ffe0a2';c.textAlign='center';c.font='bold 36px Arial';c.fillText('01  EVAC',128,45);c.font='bold 22px Arial';c.fillText('ОСТАННІЙ РЕЙС',128,76)
     })}));
     const routePlate=add(tram,new THREE.PlaneGeometry(1.7,.638).rotateX(-Math.PI/2),routeSign,0,2.645,2.53);
+    // Evacuation pack and warning strips. Shared static geometry, two
+    // permanent roots controlled by match-clock state; no per-frame allocs.
+    const padBoxes=[],evacCrate=std(0x68776a,{roughness:.7,metalness:.28}),
+      evacTrim=std(0x343d39,{roughness:.82}),evacGlow=new THREE.MeshBasicMaterial({color:0xb6f8cf});
+    for(const Z of TOWN109.z){
+      const pg=node(g,TOWN109.x,.045,Z);pg.userData.keep=true;
+      const crate=node(pg,0,0,0);crate.userData.keep=true;
+      B(crate,evacCrate,0,.49,0,1.33,.81,.95);
+      B(crate,evacTrim,0,.93,0,1.38,.12,.98);
+      for(const s of [-1,1]){B(crate,evacTrim,s*.51,.51,0,.14,.86,.98);B(crate,evacGlow,s*.53,1.002,0,.10,.018,.56)}
+      B(crate,evacGlow,0,1.005,0,.71,.025,.17);B(crate,evacGlow,0,1.007,0,.17,.025,.63);
+      const ring=new THREE.Mesh(new THREE.RingGeometry(1.84,2.02,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x62ffcc,transparent:true,opacity:.8,depthWrite:false}));
+      ring.position.y=.013;pg.add(ring);pg.visible=false;padBoxes.push({g:pg,crate,ring})
+    }
+    const warnTex=canvasTex(64,128,c=>{
+      c.clearRect(0,0,64,128);c.fillStyle='#ffae44';
+      for(let j=0;j<128;j+=16){c.fillRect(1,j,5,10);c.fillRect(58,j,5,10)}
+      for(const j of [7,110]){c.beginPath();c.moveTo(12,j+9);c.lineTo(32,j);c.lineTo(52,j+9);c.lineTo(32,j+4);c.closePath();c.fill()}
+    });
+    const signal=new THREE.Mesh(new THREE.PlaneGeometry(3.35,12.8).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({map:warnTex,color:0xffffff,transparent:true,depthWrite:false}));
+    signal.userData.keep=true;signal.position.set(TOWN_TRAM.x,.052,TOWN_TRAM.b);signal.visible=false;g.add(signal);
+    g.userData.evac109={pads:padBoxes,signal};
     // Small moored launches outside the play boundary.
     for(const x of [-35,11,39]){
       const p=node(g,x,0,ZH+6,R()*.23);

@@ -477,6 +477,10 @@ const LSEG=(()=>{const out=[];for(const [x1,z1,x2,z2] of LWL){const vert=x1===x2
   let a=lo;for(const c of cuts){out.push(vert?[x1,a,x1,c-LDW]:[a,z1,c-LDW,z1]);a=c+LDW}out.push(vert?[x1,a,x1,hi]:[a,z1,hi,z1])}return out})();
 const LTUBES=[[12.5,-8.5],[-12.5,8.5],[-30.5,-13],[-20,-22],[30.5,13],[20,22]];
 const LVENTS=[[0,-8.5],[0,8.5],[-26,-7],[26,7]];
+// Alternating coolant circuits: six seconds safe, three seconds warning, four
+// seconds purge, five seconds recovery. The recovery pad is single-use per vent.
+function labCoolStage(t){const cycle=Math.floor(Math.max(0,t)/18),p=Math.max(0,t)%18;return {cycle,bank:cycle%2,phase:p<6?0:p<9?1:p<13?2:3}}
+const LAB_COOL=[0x517584,0xffb84b,0xff6549,0x68d9f3];
 const LBELT=[{z:-15.5,x0:-5,x1:5,dir:1},{z:15.5,x0:-5,x1:5,dir:-1}];
 const LBENCH=[[-29,-25.1,0],[29,25.1,Math.PI],[20,-25.1,0],[-20,25.1,Math.PI],[-33.1,-20.8,Math.PI/2],[33.1,20.8,Math.PI/2]];
 const boxOut=(x,z,p)=>Math.hypot(Math.max(0,Math.abs(x-p.x)-p.hw),Math.max(0,Math.abs(z-p.z)-p.hd));
@@ -515,15 +519,21 @@ function kitSteer(c,ix,iz){const t=c.ai&&c.ai.target;let gx=null,gz=null;
   const ax=R.x-ux*3.4-c.x,az=R.z-uz*3.4-c.z,l=Math.hypot(ax,az)||1;if(l<1)return [ux,uz];return [ax/l,az/l]}
 function labSteer(c,ix,iz,dt){c.navT=(c.navT||0)-dt;if(c.navT<=0){c.navT=.3;const cand=[],t=c.ai&&c.ai.target;if(t&&t.alive&&!t.falling)cand.push([t.x,t.z]);if(G.zone)cand.push([G.zone.x,G.zone.z]);
     if(G.gates&&G.gates.length){const q=G.gates[c.gi%G.gates.length];if(q)cand.push([q.x,q.z])}for(const p of MP.picks)cand.push([p.x,p.z]);if(G.starL)for(const s of G.starL)cand.push([s.x,s.z]);if(G.flags){for(const f of G.flags)cand.push([f.x,f.z]);for(const b of G.bases)cand.push([b.x,b.z])}
-    const il=Math.hypot(ix,iz)||1;let goal=null,bd=.6;for(const q of cand){const dx=q[0]-c.x,dz=q[1]-c.z,l=Math.hypot(dx,dz)||1,dot=(dx*ix+dz*iz)/l/il;if(dot>bd){bd=dot;goal=q}}
+    // Bots may choose the same charged pad as the player, only if locally reachable.
+    if(MP.vents&&c.hp<c.maxHp*.85&&c.shieldT<=0&&G.T>=(c.labCoolAt||0)){
+      let best=null,dd=7;for(const v of MP.vents){const d=Math.hypot(v.x-c.x,v.z-c.z);if(v.phase===3&&!v.used&&d<dd&&labLos(c.x,c.z,v.x,v.z)){best=v;dd=d}}
+      if(best){c.navP=null;c.labCoolGoal=best;c.navT=.3;const l=dd||1;return [(best.x-c.x)/l,(best.z-c.z)/l]}
+    }
+    c.labCoolGoal=null;const il=Math.hypot(ix,iz)||1;let goal=null,bd=.6;for(const q of cand){const dx=q[0]-c.x,dz=q[1]-c.z,l=Math.hypot(dx,dz)||1,dot=(dx*ix+dz*iz)/l/il;if(dot>bd){bd=dot;goal=q}}
     c.navP=goal?labNav(c,goal[0],goal[1]):null}
+  if(c.labCoolGoal){const v=c.labCoolGoal;if(v.phase===3&&!v.used&&c.shieldT<=0){const dx=v.x-c.x,dz=v.z-c.z,l=Math.hypot(dx,dz)||1;return [dx/l,dz/l]}c.labCoolGoal=null;}
   if(c.navP){const dx=c.navP[0]-c.x,dz=c.navP[1]-c.z,l=Math.hypot(dx,dz);if(l<1.2){c.navT=0;return [ix,iz]}return [dx/l,dz/l]}return [ix,iz]}
 const toxU={uT:{value:0}};
 const TOX_FS=`uniform float uT,uO;varying vec2 vW;varying vec3 vP;${GLSL_NOISE}
  void main(){vec2 p=vW*.32;vec2 w=vec2(fbm(p+uT*.1),fbm(p+vec2(3.1,7.7)-uT*.08));p+=w*1.3;
   vec2 c=cell(p*1.4+vec2(uT*.06,-uT*.05));float bub=smoothstep(.13,.0,c.x)*(.55+.45*sin(uT*3.+c.y*23.));float rim=smoothstep(.09,.0,c.y-c.x);
-  float n=fbm(p*2.1-uT*.18);vec3 deep=vec3(.03,.28,.05),mid=vec3(.28,.95,.1),hot=vec3(.85,1.,.4);
-  vec3 col=mix(deep,mid,smoothstep(.25,.8,n));col+=hot*rim*.45+hot*bub*.8;col*=.9+.14*sin(uT*2.2+n*6.);gl_FragColor=vec4(col,uO);}`;
+  float n=fbm(p*2.1-uT*.18);vec3 deep=vec3(.025,.22,.15),mid=vec3(.20,.68,.39),hot=vec3(.70,.94,.46);
+  vec3 col=mix(deep,mid,smoothstep(.25,.8,n));col+=hot*rim*.30+hot*bub*.54;col*=.9+.14*sin(uT*2.2+n*6.);gl_FragColor=vec4(col,uO);}`;
 const toxMat=op=>new THREE.ShaderMaterial({uniforms:{uT:toxU.uT,uO:{value:op==null?1:op}},transparent:op!=null,depthWrite:op==null,vertexShader:VS_WORLD,fragmentShader:TOX_FS});
 const toxSmokeM=new THREE.SpriteMaterial({map:smokeTex,color:0x9aff6a,transparent:true,opacity:.3,depthWrite:false});
 const toxDropM=new THREE.MeshBasicMaterial({color:0x8aff3a});
@@ -539,10 +549,10 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
     for(const s of [-1,1]){x.fillStyle='#4a4f56';x.fillRect(...RR(s<0?-LCX:16,-9,s<0?-16:LCX,9));x.strokeStyle='rgba(150,158,168,.35)';x.lineWidth=2;
       for(let i=0;i<18*U;i+=12)for(let j=0;j<18*U;j+=12){const bx=P(s<0?-LCX:16)+i,by=Q(-9)+j;x.beginPath();if(((i+j)/12)%2){x.moveTo(bx,by);x.lineTo(bx+6,by+6)}else{x.moveTo(bx+6,by);x.lineTo(bx,by+6)}x.stroke()}}
     // labs: white clean-room tiles
-    for(const [x0,z0,x1,z1] of [[-LCX,-LCZ,-16,-9],[16,-LCZ,LCX,-9],[-LCX,9,-16,LCZ],[16,9,LCX,LCZ]]){x.fillStyle='#c4ccd0';x.fillRect(...RR(x0,z0,x1,z1));x.strokeStyle='rgba(120,130,140,.45)';x.lineWidth=2;
+    for(const [x0,z0,x1,z1] of [[-LCX,-LCZ,-16,-9],[16,-LCZ,LCX,-9],[-LCX,9,-16,LCZ],[16,9,LCX,LCZ]]){x.fillStyle='#8e9ca4';x.fillRect(...RR(x0,z0,x1,z1));x.strokeStyle='rgba(120,130,140,.45)';x.lineWidth=2;
       for(let i=x0;i<=x1;i++){x.beginPath();x.moveTo(P(i),Q(z0));x.lineTo(P(i),Q(z1));x.stroke()}for(let j=z0;j<=z1;j++){x.beginPath();x.moveTo(P(x0),Q(j));x.lineTo(P(x1),Q(j));x.stroke()}}
     // corridors: blue-grey epoxy, centre line
-    for(const s of [-1,1]){const z0=s<0?-19:12,z1=s<0?-12:19;x.fillStyle='#3e4a58';x.fillRect(...RR(-16,z0,16,z1));x.setLineDash([30,24]);x.strokeStyle='rgba(240,240,230,.5)';x.lineWidth=4;x.beginPath();x.moveTo(P(-16),Q(s*15.5));x.lineTo(P(16),Q(s*15.5));x.stroke();x.setLineDash([]);
+    for(const s of [-1,1]){const z0=s<0?-19:12,z1=s<0?-12:19;x.fillStyle='#35424b';x.fillRect(...RR(-16,z0,16,z1));x.setLineDash([30,24]);x.strokeStyle='rgba(240,240,230,.5)';x.lineWidth=4;x.beginPath();x.moveTo(P(-16),Q(s*15.5));x.lineTo(P(16),Q(s*15.5));x.stroke();x.setLineDash([]);
       x.strokeStyle='rgba(242,200,40,.8)';x.lineWidth=5;for(const zz of [z0+.4,z1-.4]){x.beginPath();x.moveTo(P(-16),Q(zz));x.lineTo(P(16),Q(zz));x.stroke()}}
     blotch(x,w,h,90,['rgba(0,0,0,.1)','rgba(255,255,255,.04)','rgba(60,90,40,.07)'],20,120);texNoise(x,w,h,140000,.06);
     // A continuous high-grip bypass, with matching wayfinding at the four doors from the old wings.
@@ -567,8 +577,14 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
       for(const zz of [-1.65,1.65]){x.beginPath();x.moveTo(P(s*9.15),Q(zz));x.lineTo(P(s*14.4),Q(zz));x.stroke()}
       for(const xx of [10.25,12.25,14.25]){x.beginPath();x.moveTo(P(s*(xx+.36)),Q(-.46));x.lineTo(P(s*(xx-.36)),Q(0));x.lineTo(P(s*(xx+.36)),Q(.46));x.stroke()}
     }
+    // Diegetic floor wayfinding: black/yellow hazard borders, matte epoxy,
+    // a blue coolant duct stripe and sector identifiers, not luminous clutter.
+    x.lineWidth=5;x.strokeStyle='#739ca7';x.setLineDash([14,10]);
+    for(const z of [-8.5,8.5]){x.beginPath();x.moveTo(P(-6),Q(z));x.lineTo(P(6),Q(z));x.stroke()}
+    x.setLineDash([]);x.font='800 28px Arial';x.fillStyle='#dde5e4';
+    for(const [a,b,t] of [[-11,-9.6,'01 · КОНТУР А'],[11,9.6,'02 · КОНТУР А'],[-26,-5.7,'03 · КОНТУР Б'],[26,5.7,'04 · КОНТУР Б']])x.fillText(t,P(a),Q(b));
     // basins: glow halo + hazard band
-    for(const p of LPITS){const cx=P(p.x),cz=Q(p.z),R=Math.max(p.hw,p.hd)+4;const gr=x.createRadialGradient(cx,cz,Math.min(p.hw,p.hd)*U,cx,cz,R*U);gr.addColorStop(0,'rgba(120,255,70,.4)');gr.addColorStop(1,'rgba(90,220,60,0)');x.fillStyle=gr;x.fillRect(cx-R*U,cz-R*U,R*2*U,R*2*U);
+    for(const p of LPITS){const cx=P(p.x),cz=Q(p.z),R=Math.max(p.hw,p.hd)+4;const gr=x.createRadialGradient(cx,cz,Math.min(p.hw,p.hd)*U,cx,cz,R*U);gr.addColorStop(0,'rgba(88,190,126,.25)');gr.addColorStop(1,'rgba(88,190,126,0)');x.fillStyle=gr;x.fillRect(cx-R*U,cz-R*U,R*2*U,R*2*U);
       x.save();x.beginPath();x.rect(...RR(p.x-p.hw-.9,p.z-p.hd-.9,p.x+p.hw+.9,p.z+p.hd+.9));x.rect(...RR(p.x-p.hw,p.z-p.hd,p.x+p.hw,p.z+p.hd));x.clip('evenodd');x.fillStyle='#f2c22e';x.fillRect(...RR(p.x-p.hw-1,p.z-p.hd-1,p.x+p.hw+1,p.z+p.hd+1));
       x.fillStyle='#16181a';for(let i=-80;i<80;i++){const bx=P(p.x-p.hw-1)+i*22;x.beginPath();x.moveTo(bx,Q(p.z-p.hd-1));x.lineTo(bx+11,Q(p.z-p.hd-1));x.lineTo(bx+11-400,Q(p.z-p.hd-1)+400);x.lineTo(bx-400,Q(p.z-p.hd-1)+400);x.fill()}x.restore();
       for(let i=0;i<30;i++){const a=Math.random()*7,d=(Math.max(p.hw,p.hd)+1+Math.random()*2)*U,r=4+Math.random()*12;x.fillStyle=`rgba(${100+Math.random()*60},${200+Math.random()*55},60,${.12+Math.random()*.2})`;x.beginPath();x.ellipse(cx+Math.cos(a)*d*p.hw/Math.max(p.hw,p.hd),cz+Math.sin(a)*d*p.hd/Math.max(p.hw,p.hd),r,r*.6,a,0,7);x.fill()}}
@@ -579,8 +595,8 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
       x.strokeStyle='#5a6068';x.lineWidth=4;for(let i=-4;i<=4;i++){const hh=Math.sqrt(Math.max(0,1.44-(i*.26)**2))*U;x.beginPath();x.moveTo(P(vx+i*.26),Q(vz)-hh);x.lineTo(P(vx+i*.26),Q(vz)+hh);x.stroke()}}
     // room names
     x.textAlign='center';x.textBaseline='middle';x.font='900 64px Arial Black,Arial';x.fillStyle='rgba(30,36,44,.28)';
-    for(const [t,a,b] of [['ЛАБ 1',-25,-21.5],['ЛАБ 2',25,-23.2],['ЛАБ 3',-25,23.2],['ЛАБ 4',25,21.5]])x.fillText(t,P(a),Q(b));
-    x.fillStyle='rgba(240,240,230,.16)';x.fillText('РЕАКТОР А',P(-25),Q(-6.7));x.fillText('РЕАКТОР Б',P(25),Q(6.7));x.font='900 80px Arial Black,Arial';x.fillText('ГОЛОВНИЙ ЗАЛ',P(0),Q(-9.2));
+    for(const [t,a,b] of [['БІОСЕКТОР',-25,-21.5],['КАРАНТИН',25,-23.2],['АРХІВ',-25,23.2],['ЕНЕРГОБЛОК',25,21.5]])x.fillText(t,P(a),Q(b));
+    x.fillStyle='rgba(240,240,230,.16)';x.fillText('РЕАКТОР А',P(-25),Q(-6.7));x.fillText('РЕАКТОР Б',P(25),Q(6.7));x.font='900 80px Arial Black,Arial';x.fillText('КОНТУР ОХОЛОДЖЕННЯ',P(0),Q(-10.2));
     x.font='bold 40px Arial';x.fillStyle='rgba(242,194,46,.6)';x.fillText('СЕКТОР B ▶',P(-11),Q(-15.5));x.fillText('◀ СЕКТОР C',P(11),Q(15.5))});
   const sh=new THREE.Shape();sh.moveTo(-LX,-LZ);sh.lineTo(LX,-LZ);sh.lineTo(LX,LZ);sh.lineTo(-LX,LZ);sh.lineTo(-LX,-LZ);
   for(const p of LPITS){const hp=new THREE.Path();hp.moveTo(p.x-p.hw,-(p.z-p.hd));hp.lineTo(p.x-p.hw,-(p.z+p.hd));hp.lineTo(p.x+p.hw,-(p.z+p.hd));hp.lineTo(p.x+p.hw,-(p.z-p.hd));hp.lineTo(p.x-p.hw,-(p.z-p.hd));sh.holes.push(hp)}
@@ -594,11 +610,11 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
   for(const p of LPITS){for(const [ox,oz,L,a] of [[0,-p.hd,p.hw*2,0],[0,p.hd,p.hw*2,Math.PI],[-p.hw,0,p.hd*2,Math.PI/2],[p.hw,0,p.hd*2,-Math.PI/2]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(L,1.3),shaftM);m.position.set(p.x+ox,-.65,p.z+oz);m.rotation.y=a;g.add(m)}
     const l=new THREE.Mesh(new THREE.PlaneGeometry(p.hw*2,p.hd*2).rotateX(-Math.PI/2),toxMat());l.position.set(p.x,-1.2,p.z);g.add(l);
     for(const [ox,oz,w2,d2] of [[0,-p.hd,p.hw*2+.16,.16],[0,p.hd,p.hw*2+.16,.16],[-p.hw,0,.16,p.hd*2],[p.hw,0,.16,p.hd*2]]){const r=new THREE.Mesh(box(w2,.1,d2),rimM);r.position.set(p.x+ox,.03,p.z+oz);g.add(r)}
-    const gl=new THREE.Sprite(glowMat(0x7aff3a));gl.scale.setScalar(Math.max(p.hw,p.hd)*3);gl.position.set(p.x,-.4,p.z);gl.material.opacity=.6;g.add(gl)}
+    const gl=new THREE.Sprite(glowMat(0x7aff3a));gl.scale.setScalar(Math.max(p.hw,p.hd)*3);gl.position.set(p.x,-.4,p.z);gl.material.opacity=.3;g.add(gl)}
   mapAnim.push((t,dt)=>{toxU.uT.value=t;if(!g.visible||!G||G.state==='menu')return;dt=dt||.016;for(const p of LPITS){const A=p.hw*p.hd;if(Math.random()<dt*A*.08){spawn('spr',toxSmokeM,p.x+rnd(-p.hw,p.hw)*.8,-1.6,p.z+rnd(-p.hd,p.hd)*.8,rnd(-.3,.3),rnd(1,1.8),rnd(-.3,.3),rnd(1.4,2.2),{g:0,grow:1.4,fade:true,s:2.2})}
     if(Math.random()<dt*A*.25){const bx=p.x+rnd(-p.hw,p.hw)*.85,bz=p.z+rnd(-p.hd,p.hd)*.85;for(let i=0;i<3;i++)spawn(pGeo.cube,toxDropM,bx,-1.15,bz,rnd(-1,1),rnd(2,4),rnd(-1,1),rnd(.4,.7),{g:-14})}}});
   // walls: white lab partitions with a teal top line; outer concrete with pipes
-  const wallM=std(0xdfe5e8,{roughness:.5}),baseM=std(0x3a4048,{roughness:.6}),capM=std(0x2aa8a0,{roughness:.4}),WH=2.1;
+  const wallM=std(0xc0cbd0,{roughness:.62}),baseM=std(0x303840,{roughness:.65}),capM=std(0xd2a345,{metalness:.25,roughness:.48}),WH=2.1;
   for(const [x1,z1,x2,z2] of LSEG){const L=Math.hypot(x2-x1,z2-z1);if(L<.2)continue;const a=-Math.atan2(z2-z1,x2-x1),mx=(x1+x2)/2,mz=(z1+z2)/2;
     const w=new THREE.Mesh(box(L+.3,WH,.36),wallM);w.position.set(mx,WH/2,mz);w.rotation.y=a;w.castShadow=w.receiveShadow=true;g.add(w);
     const b=new THREE.Mesh(box(L+.32,.3,.4),baseM);b.position.set(mx,.15,mz);b.rotation.y=a;g.add(b);const c=new THREE.Mesh(box(L+.34,.08,.4),capM);c.position.set(mx,WH+.04,mz);c.rotation.y=a;g.add(c)}
@@ -612,7 +628,7 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
     const pp=new THREE.Mesh(cyl(.25,.25,hw*2,10),pipeM[0]);pp.rotation.z=Math.PI/2;pp.position.set(cx,WH+.45,cz+(cz<0?-hd+.6:hd-.6));g.add(pp)}
   // ceiling lamps (glows) over rooms
   for(const [lx,lz] of [[-10,-6],[10,-6],[-10,6],[10,6],[0,-15.5],[0,15.5],[-25,-17],[25,-17],[-25,17],[25,17],[-30,0],[30,0]]){const gl=new THREE.Sprite(glowMat(0xd8ffe8));gl.scale.setScalar(5);gl.material.opacity=.35;gl.position.set(lx,3.4,lz);g.add(gl)}
-  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#0c1410';x.fillRect(0,0,w,h);x.shadowColor='#8aff4a';x.shadowBlur=24;x.fillStyle='#b8ff7a';x.font='900 70px Arial Black,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('PATY LABS',w/2,h/2+4)});
+  const logo=canvasTex(512,128,(x,w,h)=>{x.fillStyle='#18252c';x.fillRect(0,0,w,h);x.fillStyle='#d2a345';x.fillRect(0,0,18,h);x.fillRect(w-18,0,18,h);x.fillStyle='#dae9e9';x.font='900 54px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('PATY / SECTOR 09',w/2,44);x.fillStyle='#9fb5bd';x.font='700 25px Arial';x.fillText('CONTAINMENT FACILITY',w/2,98)});
   {const m=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:logo}));m.position.set(0,1.3,12.2);g.add(m);const m2=m.clone();m2.position.set(0,1.3,-12.2);m2.rotation.y=Math.PI;g.add(m2)}
   // conveyors in the corridors
   const beltT=cg('labBelt',()=>{const t=canvasTex(128,128,(x,w,h)=>{x.fillStyle='#24262a';x.fillRect(0,0,w,h);x.fillStyle='#2e3136';for(let i=0;i<w;i+=16)x.fillRect(i,0,8,h);x.fillStyle='#f2c22e';x.beginPath();x.moveTo(20,20);x.lineTo(70,64);x.lineTo(20,108);x.lineTo(44,108);x.lineTo(94,64);x.lineTo(44,20);x.fill()});t.wrapS=t.wrapT=THREE.RepeatWrapping;return t});
@@ -624,10 +640,22 @@ const SFXL={splash(far){const k=far?.35:1;noise(.5,.22*k,700);tone(180,.3,'sine'
   for(const [x,z,a] of LBENCH){const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=a;g.add(b);const top=new THREE.Mesh(box(4.2,.9,1),white);top.position.y=.45;top.castShadow=true;b.add(top);
     const hood=new THREE.Mesh(box(1.6,1.1,.9),glassM);hood.position.set(-1.1,1.45,-.05);b.add(hood);const hc=new THREE.Mesh(box(1.7,.12,1),white);hc.position.set(-1.1,2.05,-.05);b.add(hc);
     for(let i=0;i<6;i++){const f=new THREE.Mesh(cyl(.06+Math.random()*.06,.12,.3+Math.random()*.2,8),fl[i%4]);f.position.set(.2+i*.32,1.05,rnd(-.25,.25));b.add(f)}}
-  // reactor cores at the back of the wings: big vessels behind glass
-  for(const s of [-1,1]){const v=new THREE.Mesh(cyl(1.3,1.3,3,18),std(0xa8b0b8,{metalness:.7,roughness:.3}));v.position.set(s*32.3,1.5,0);v.castShadow=true;g.add(v);const ring=new THREE.Mesh(cyl(1.32,1.32,.5,18,1,true),new THREE.MeshBasicMaterial({color:0x6aff3a}));ring.position.set(s*32.3,1.9,0);g.add(ring);
-    const gl=new THREE.Sprite(glowMat(0x7aff3a));gl.scale.setScalar(5);gl.position.set(s*32.3,2,0);g.add(gl)}
-  const outF=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),std(0x1c2024,{roughness:1}));outF.position.y=-1.2;g.add(outF);
+  // Reactor vessels stay entirely inside their existing 1.4m collision radius.
+  const reactorSteel=std(0x576a75,{metalness:.58,roughness:.43}),reactorSeal=std(0x18272f,{metalness:.18,roughness:.65}),reactorCopper=std(0xb48b4e,{metalness:.55,roughness:.46});
+  for(const s of [-1,1]){const cx=s*32.3;const vessel=new THREE.Mesh(cyl(1.17,1.26,2.65,20),reactorSteel);vessel.position.set(cx,1.33,0);vessel.castShadow=true;g.add(vessel);
+    for(const y of [.22,.85,2.22,2.64]){const r=new THREE.Mesh(cyl(1.31,1.31,.18,20),reactorSeal);r.position.set(cx,y,0);g.add(r)}
+    const cap=new THREE.Mesh(cyl(.62,1.16,.52,16),reactorSteel);cap.position.set(cx,2.98,0);g.add(cap);
+    const eye=new THREE.Mesh(cyl(1.24,1.24,.31,20,1,true),new THREE.MeshBasicMaterial({color:0x68afbd}));eye.position.set(cx,1.85,0);g.add(eye);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3,h=new THREE.Mesh(cyl(.075,.075,2.15,8),reactorCopper);h.position.set(cx+Math.cos(a)*1.21,1.28,Math.sin(a)*1.21);g.add(h)}
+    const top=new THREE.Mesh(cyl(.32,.43,.27,12),reactorCopper);top.position.set(cx,3.37,0);g.add(top)
+  }
+  // Existing roofs: isolated ventilation banks with routed conduits. No new solid
+  // objects on playable floor, no shadow lights, screen-space passes or emitters.
+  const duct=std(0x5b6971,{metalness:.48,roughness:.49});
+  for(const z of [-22.5,22.5]){const m=new THREE.Mesh(box(26,.28,.7),duct);m.position.set(0,3.2,z);g.add(m);
+    for(const x of [-10,-5,0,5,10]){const p=new THREE.Mesh(box(.32,.36,2.5),duct);p.position.set(x,3.2,z);g.add(p)}}
+
+  const outF=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),std(0x1c2024,{roughness:1}));outF.position.y=-1.38;g.add(outF);
   // Junction hardware is inset into the outside wall, above the running surface.
   const gateM=std(0x334049,{metalness:.44,roughness:.43}),edgeM=std(0x4ca39b,{emissive:0x235c56,roughness:.42});
   for(const s of [-1,1]){

@@ -32,13 +32,27 @@ function rpToyApply90(nodes,a,b=a,u=0){
  }
 }
 
+// Lab replay stores vent lights/signs and moving bridge/doors as visual-only
+// state. Simulation state, rewards and HP are never modified by playback.
+function rpLabCapture109(S){
+ if(!S?.lab)return null;const a=new Float32Array(S.vents.length*3+5+S.doors.length*3);let i=0;
+ for(const v of S.vents){a[i++]=v.show||0;a[i++]=v.ring.material.opacity;a[i++]=v.disc.material.opacity}
+ const b=S.brg.g;a[i++]=b.visible?1:0;a[i++]=b.position.y;a[i++]=b.rotation.x;a[i++]=b.rotation.z;a[i++]=0;
+ for(const d of S.doors){a[i++]=d.pans[0].position.x;a[i++]=d.pans[1].position.x;a[i++]=d.open>.5?1:0}return a
+}
+function rpLabApply109(S,a,b=a,u=0){
+ if(!S?.lab||!a||!b)return;let i=0;const m=j=>a[j]+(b[j]-a[j])*u;
+ for(const v of S.vents){const show=a[i++]|0;v.sign.material.map=v.status[show];v.ring.material.color.setHex(LAB_COOL[show]);v.disc.material.color.setHex(LAB_COOL[show]);v.ring.material.opacity=m(i++);v.disc.material.opacity=m(i++)}
+ const g=S.brg.g;g.visible=!!a[i++];g.position.y=m(i++);g.rotation.x=m(i++);g.rotation.z=m(i++);i++;
+ for(const d of S.doors){d.pans[0].position.x=m(i++);d.pans[1].position.x=m(i++);d.lamp.material=a[i++]?cg('labDoorG',()=>0):cg('labDoorR',()=>0)}
+}
 const RP={buf:[],n:0,acc:0,pend:[],best:null,play:null,toyNodes:null};
 function rpReset(){RP.buf=[];RP.n=0;RP.acc=0;RP.pend=[];RP.best=null;RP.play=null;RP.toyNodes=null}
 function rpRec(dt){if(!G||G.auto||RP.play||!(G.state==='play'||G.state==='won'))return;RP.acc+=dt;if(RP.acc<1/30)return;
   if(MP?.map==='toys'&&!RP.toyNodes)RP.toyNodes=rpToyNodes90(MP);
   const toy=rpToyCapture90(RP.toyNodes,MP?.k||1);
   while(RP.acc>=1/30){RP.acc-=1/30;
-  RP.buf.push({n:RP.n++,toy,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0,scarSnapshot101(c.v)]})});
+  RP.buf.push({n:RP.n++,toy,z109:G.arenaZone109?G.toyZoneK108:null,lab109:rpLabCapture109(MP),town:MP?.evac109?[G.T,MP.evac109.claimed]:null,c:G.cars.map(c=>{const g=c.g;return [g.position.x,g.position.y,g.position.z,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,g.scale.x,g.visible&&(c.alive||c.wreck)?1:0,c.lost||0,c.wreck?1:0,scarSnapshot101(c.v)]})});
   if(RP.buf.length>220)RP.buf.shift();for(let i=RP.pend.length-1;i>=0;i--)if(RP.n>=RP.pend[i].end){rpTake(RP.pend[i]);RP.pend.splice(i,1)}}}
 // Falling cars can remain marked visible below the deck until their fall finishes.
 function rpSubject(a){return !!(a&&a[8]&&a[7]>.14&&a[1]>-.65&&a.slice(0,3).every(Number.isFinite))}
@@ -67,8 +81,9 @@ function rpMark(c,how){if(!G||G.auto||G.mode!=='derby'||how==='boom')return;cons
   const cap=k&&k.player?pick(['Ти — легенда!','Оце удар!','Нокаут року!']):c.hitByProp?'Влучний кидок!':how==='wreck'?pick(['Металобрухт!','Згорів дотла!']):air||sp>12?pick(['Політ року!','До побачення!','Хьюстон, у нас проблема!']):pick(['Бдищ!','Прощавай!','Оце так удар!']);
   RP.pend.push({start:RP.n-75,end:RP.n+40,mark:RP.n,score,vi:G.cars.indexOf(c),ki:k?G.cars.indexOf(k):-1,cap,who:(k?k.name+' → ':'')+c.name})}
 function rpStart(rec){const b=RP.best;if(!b||!G)return;terrainLod102.blend.value=0;close('mEnd');$('hud').classList.add('hide');$('mapHint').classList.remove('on');
-  if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],toySaved:rpToyCapture90(RP.toyNodes,MP?.k||1),shade:groundShade.visible,parts:[],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x,scarSnapshot101(c.v)])};
-  if(RP.play.toySaved)groundShade.visible=false;
+  if(G.ghost)G.ghost.g.visible=false;RP.play={t:0,b,rec,lens:[cam.near,cam.fov],toySaved:rpToyCapture90(RP.toyNodes,MP?.k||1),z109Saved:G.arenaZone109?G.toyZoneK108:null,shade:groundShade.visible,townSaved:MP?.evac109?[G.T,MP.evac109.claimed]:null,parts:[],saved:G.cars.map(c=>[c.g.visible,c.g.position.clone(),c.g.quaternion.clone(),c.g.scale.x,scarSnapshot101(c.v)])};
+  RP.play.labSaved109=rpLabCapture109(MP);
+  if(RP.play.toySaved||RP.play.labSaved109)groundShade.visible=false;
   // End-of-match particles and flying detached panels cannot be shown over
   // a scene from seconds earlier. Leave their state intact and restore it.
   for(const p of parts)if(p.m){RP.play.parts.push([p.m,p.m.visible]);p.m.visible=false}
@@ -79,14 +94,19 @@ function rpStart(rec){const b=RP.best;if(!b||!G)return;terrainLod102.blend.value
 function rpStop(){const P=RP.play;if(!P)return;RP.play=null;if(P.mr&&P.mr.state!=='inactive')try{P.mr.stop()}catch(e){}
   rpRestore(P);$('rpUI').classList.add('hide');$('hud').classList.remove('hide');if(G&&G.ghost)G.ghost.g.visible=true;open('mEnd')}
 function rpRestore(P){
+  if(P.labSaved109)rpLabApply109(MP,P.labSaved109);
+  if(P.townSaved&&MP?.evac109){townTramUpdate(MP,P.townSaved[0]);townSupplyVisual109(MP,...P.townSaved)}
   if(P.lens){[cam.near,cam.fov]=P.lens;cam.updateProjectionMatrix()}
-  if(P.toySaved)rpToyApply90(RP.toyNodes,P.toySaved);groundShade.visible=P.shade;for(const [o,v] of P.parts)o.visible=v;
+  if(P.toySaved)rpToyApply90(RP.toyNodes,P.toySaved);if(P.z109Saved!=null&&MP?.map!=='toys')toyZoneVisual108(MP,P.z109Saved);groundShade.visible=P.shade;for(const [o,v] of P.parts)o.visible=v;
   G&&G.cars.forEach((c,i)=>{const s=P.saved[i];if(!s)return;scarRestore101(c.v,s[4]);poseCoach(c.v,c.lost||0);if(typeof wreckLook==='function')wreckLook(c,!!c.wreck);c.g.visible=s[0];c.g.position.copy(s[1]);c.g.quaternion.copy(s[2]);c.g.scale.setScalar(s[3])})
 }
 function rpApply(dt){const P=RP.play;if(!P||!G)return;P.t+=dt*.5;const F=P.b.frames,L=F.length;let i=Math.floor(P.t*30);
   if(i>=L){if(P.rec){P.rec=false;if(P.mr&&P.mr.state!=='inactive')P.mr.stop();$('rpBtns').style.visibility='visible'}P.t=0;P.cx=P.cy=P.cz=P.d=null;i=0}
   const f=F[i],f2=F[Math.min(L-1,i+1)],u=P.t*30-i;
   if(f.toy&&f2.toy)rpToyApply90(RP.toyNodes,f.toy,f2.toy,u);
+  if(f.z109!=null&&f2.z109!=null&&MP?.map!=='toys')toyZoneVisual108(MP,f.z109+(f2.z109-f.z109)*u);
+  if(f.town&&f2.town&&MP?.evac109){const t=f.town[0]+(f2.town[0]-f.town[0])*u;MP.tram.g.position.z=tramPose(t).z;townSupplyVisual109(MP,t,f.town[1])}
+  if(f.lab109&&f2.lab109)rpLabApply109(MP,f.lab109,f2.lab109,u);
   G.cars.forEach((c,k)=>{const a=f.c[k],b=f2.c[k];if(!a)return;const g=c.g;scarRestore101(c.v,a[11]);poseCoach(c.v,a[9]||0);if(typeof wreckLook==='function')wreckLook(c,!!a[10]);g.visible=!!a[8]&&a[1]>-.65;g.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);g.quaternion.set(a[3],a[4],a[5],a[6]);g.quaternion.slerp(_rpq.set(b[3],b[4],b[5],b[6]),u);g.scale.setScalar(a[7])});
   const vi=P.b.vi,ki=P.b.ki;
   const vp=rpSubject(f.c[vi])?G.cars[vi]?.g.position:null,kp=rpSubject(f.c[ki])?G.cars[ki]?.g.position:null;
@@ -141,11 +161,42 @@ function commKO(c,k){if(!G||G.auto||G.mode!=='derby')return;const f=(arr)=>pick(
   if(c.player)comm(k?f(COMM.pfall):'Ой, гравця скинули!',false,true);else if(k&&k.player)comm(f(COMM.pko),false,true);else if(k)comm(f(COMM.ko));
   if(!G.resp){const left=G.cars.filter(o=>o!==c&&o.alive&&!o.falling).length;const g=G;setTimeout(()=>{if(G===g&&G.state==='play'){if(left===3)comm(pick(COMM.three),false,true);else if(left===2)comm(pick(COMM.duel),false,true)}},1400)}}
 // birds: flocks of pigeons (gulls on the beach) peck around and take off when a car comes close; a cheeky gull steals pickups
-const birdBodyG=gull=>cg('birdB'+gull,()=>{const W=gull?0xf4f6f8:0x8a8f9c,H=gull?0xffffff:0x5a6478,M=(x,y,z,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion(),new THREE.Vector3(sx||1,sy||1,sz||1));
-  return vcGeo([[new THREE.SphereGeometry(.16,10,7),W,M(0,.18,0,1,.85,1.6)],[new THREE.SphereGeometry(.1,8,6),H,M(0,.32,.2)],[new THREE.ConeGeometry(.035,.12,5),gull?0xffb020:0x2a2a30,new THREE.Matrix4().compose(new THREE.Vector3(0,.31,.33),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0)),new THREE.Vector3(1,1,1))],
-    [new THREE.ConeGeometry(.08,.2,4),gull?0x2a2a30:0x4a5060,new THREE.Matrix4().compose(new THREE.Vector3(0,.2,-.3),new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0)),new THREE.Vector3(1.4,1,.4))],[new THREE.SphereGeometry(.02,5,4),0x111111,M(.07,.35,.27)],[new THREE.SphereGeometry(.02,5,4),0x111111,M(-.07,.35,.27)]])});
-const birdWingG=gull=>cg('birdW'+gull,()=>{const g=new THREE.BufferGeometry(),c=gull?[.96,.97,.98]:[.48,.52,.6],t=gull?[.15,.15,.18]:[.35,.38,.45];
-  const P=[0,0,.1, .5,.18,0, 0,0,-.12, 0,0,.1, 0,0,-.12, -.5,.18,0],C=[...c,...t,...c,...c,...c,...t];g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return g});
+// Shared compact geometry: distinguish a pigeon's broad wings and dark
+// bars from a gull's long bright wings and black primary-feather tips.
+const birdBodyG=gull=>cg('birdB'+gull,()=>{
+ const W=gull?0xf0f1ec:0x969da8,H=gull?0xf9faf5:0x586673,beak=gull?0xe9a531:0x40434a,
+  M=(x,y,z,rx=0,sx=1,sy=1,sz=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,0)),new THREE.Vector3(sx,sy,sz));
+ const sp=(r,a,b)=>new THREE.SphereGeometry(r,a,b),parts=[
+  [sp(.16,10,7),W,M(0,.18,0,0,1,.85,1.55)],
+  [sp(.125,8,6),gull?0xf8f8f0:0x4f7575,M(0,.23,.13,0,.94,1.06,1.13)],
+  [sp(.10,8,6),H,M(0,.32,.20)],
+  [new THREE.ConeGeometry(gull?.038:.026,gull?.14:.093,5),beak,M(0,.305,gull?.344:.318,Math.PI/2,1.08,.98,.62)],
+  [sp(.021,5,4),gull?0x282e2e:0xcd8142,M(.072,.35,.258)],[sp(.021,5,4),gull?0x282e2e:0xcd8142,M(-.072,.35,.258)],
+  [sp(.012,4,3),0x11151c,M(.087,.351,.264)],[sp(.012,4,3),0x11151c,M(-.087,.351,.264)]];
+ // A tapered tail fan and webbed/toed feet cost only a handful of tris.
+ const tail=new THREE.BufferGeometry();tail.setAttribute('position',new THREE.Float32BufferAttribute([-.085,.05,0,.085,.05,0,.12,0,-.24,.04,0,-.22,0,.008,-.25,-.04,0,-.22,-.12,0,-.24,0,.035,-.09],3));tail.setIndex([0,1,7,1,2,7,2,3,7,3,4,7,4,5,7,5,6,7,6,0,7]);tail.computeVertexNormals();parts.push([tail,gull?0xcbd1d7:0x414c5b,M(0,.16,-.18)]);
+ for(const a of [-1,1]){
+  const foot=gull?0xc68a42:0xa45b5e;
+  parts.push([new THREE.CylinderGeometry(.010,.012,.09,4,1,true),foot,M(a*.07,.067,.034)],
+   [new THREE.BoxGeometry(gull?.075:.047,.012,.10),foot,M(a*.07,.015,.065)]);
+ }
+ return vcGeo(parts)
+});
+const birdWingG=gull=>cg('birdW'+gull,()=>{
+ const g=new THREE.BufferGeometry(),P=[],C=[],col=x=>new THREE.Color(x),upper=col(gull?0xe9ebed:0x697381),bar=col(gull?0xb7bdc3:0x303b4b),tip=col(gull?0x26303b:0x424e60),root=col(gull?0xf4f5f2:0x929aa4);
+ const span=gull?.58:.48,base=[0,.012,.11],rear=[0,-.01,-.14],elbow=[span*.43,.14,.12],elbowBack=[span*.39,.11,-.18],wrist=[span*.73,.20,.034],wristBack=[span*.67,.16,-.15],end=[span,.24,-.064];
+ const push=(p,c,s)=>{P.push(p[0]*s,p[1],p[2]);C.push(c.r,c.g,c.b)};
+ for(const side of [-1,1]){
+  const tri=(a,b,c,ac,bc,cc)=>{if(side<0){push(a,ac,side);push(c,cc,side);push(b,bc,side)}else{push(a,ac,side);push(b,bc,side);push(c,cc,side)}};
+  tri(base,elbow,rear,root,upper,root);tri(elbow,elbowBack,rear,upper,bar,root);
+  tri(elbow,wrist,elbowBack,upper,upper,bar);tri(wrist,wristBack,elbowBack,upper,bar,bar);
+  tri(wrist,end,wristBack,upper,tip,bar);
+  // Five small scalloped flight-feather tips: fewer than twenty tris per wing.
+  const edge=[elbowBack,[span*.48,.114,-.244],[span*.53,.13,-.178],[span*.59,.145,-.232],[span*.62,.152,-.17],[span*.70,.175,-.213],[span*.73,.18,-.147],[span*.80,.193,-.17],[span*.83,.20,-.111],end];
+  for(let i=0;i<edge.length-1;i++)tri(wrist,edge[i],edge[i+1],upper,i>3?tip:bar,i>3?tip:bar);
+ }
+ g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return g
+});
 const birdM=()=>cg('birdM',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide}));
 function birdsInit(){const gull=MP.map==='beach',B={all:[],flocks:[],gull,thiefT:rnd(14,24)};G.birds=B;const nf=MP.map==='beach'||MP.map==='city'?2:1;
   for(let f=0;f<nf;f++){const s=randomSpot()||[0,0],F={x:s[0],z:s[1],st:'ground',t:0,birds:[]};B.flocks.push(F);
@@ -157,13 +208,13 @@ function birdsStep(dt,live){const B=G.birds,S=MP;
       if(scare){F.st='fly';F.t=0;const s=randomSpot()||[rnd(-10,10),rnd(-10,10)];F.tx=s[0];F.tz=s[1];if(G.player&&Math.hypot(G.player.x-F.x,G.player.z-F.z)<14){for(let i=0;i<4;i++)setTimeout(()=>noise(.08,.05,2400),i*50);if(B.gull)tone(1500,.18,'sawtooth',.025,1100)}}}
     else{const u=Math.min(1,F.t/3.2);if(u>=1){F.st='ground';F.t=0;F.x=F.tx;F.z=F.tz}}
     for(const o of F.birds){const fl=F.st==='fly';o.ph+=dt*(fl?22:0);
-      if(fl){const u=Math.min(1,F.t/3.2),h=Math.sin(u*Math.PI)*(6+o.oz),tx=F.x+(F.tx-F.x)*u+o.ox,tz=F.z+(F.tz-F.z)*u+o.oz,ny=Math.max(0,h+Math.min(1,F.t*3)*.5*(1-u));o.a=Math.atan2(tx-o.x,tz-o.z)||o.a;o.x=tx;o.z=tz;o.y=ny;o.w.scale.y=Math.sin(o.ph)*1.6;o.g.rotation.set(0,o.a,0)}
-      else{o.y=0;o.pk-=dt;if(o.pk<0){o.pk=rnd(1,3);o.a+=rnd(-1.5,1.5);o.ox=clamp(o.ox+rnd(-.4,.4),-1.8,1.8);o.oz=clamp(o.oz+rnd(-.4,.4),-1.8,1.8)}o.x+=(F.x+o.ox-o.x)*Math.min(1,dt*2);o.z+=(F.z+o.oz-o.z)*Math.min(1,dt*2);o.w.scale.y=.25;o.g.rotation.set(Math.max(0,Math.sin(F.t*4+o.pk*3))*.5,o.a,0)}
+      if(fl){const u=Math.min(1,F.t/3.2),h=Math.sin(u*Math.PI)*(6+o.oz),tx=F.x+(F.tx-F.x)*u+o.ox,tz=F.z+(F.tz-F.z)*u+o.oz,ny=Math.max(0,h+Math.min(1,F.t*3)*.5*(1-u));o.a=Math.atan2(tx-o.x,tz-o.z)||o.a;o.x=tx;o.z=tz;o.y=ny;o.w.scale.set(1,Math.sin(o.ph)*1.6,1);o.g.rotation.set(0,o.a,0)}
+      else{o.y=0;o.pk-=dt;if(o.pk<0){o.pk=rnd(1,3);o.a+=rnd(-1.5,1.5);o.ox=clamp(o.ox+rnd(-.4,.4),-1.8,1.8);o.oz=clamp(o.oz+rnd(-.4,.4),-1.8,1.8)}o.x+=(F.x+o.ox-o.x)*Math.min(1,dt*2);o.z+=(F.z+o.oz-o.z)*Math.min(1,dt*2);o.w.scale.set(.36,.25,1);o.g.rotation.set(Math.max(0,Math.sin(F.t*4+o.pk*3))*.5,o.a,0)}
       o.g.position.set(o.x,o.y,o.z)}}
   // the gull thief: swoops on the player's held item or a pickup on the ground
   if(B.gull&&live){if(!B.th){B.thiefT-=dt;if(B.thiefT<=0){B.thiefT=rnd(18,30);const P=G.player,held=P&&P.alive&&!P.falling&&(P.banN>0||P.cakeN>0||P.rkN>0||P.gumN>0||P.sprN>0);
       const tgt=held&&Math.random()<.6?{car:P}:MP.picks&&MP.picks.length?{pick:pick(MP.picks)}:null;if(tgt){const o=B.all[Math.floor(Math.random()*B.all.length)];B.th={o,tgt,t:0,x0:o.x,z0:o.z};o.f.birds.splice(o.f.birds.indexOf(o),1)}}}
-    else{const T=B.th,o=T.o;T.t+=dt;const tg=T.tgt.car||T.tgt.pick,tx=tg.x,tz=tg.z;o.ph+=dt*22;o.w.scale.y=Math.sin(o.ph)*1.6;
+    else{const T=B.th,o=T.o;T.t+=dt;const tg=T.tgt.car||T.tgt.pick,tx=tg.x,tz=tg.z;o.ph+=dt*22;o.w.scale.set(1,Math.sin(o.ph)*1.6,1);
       if(!T.got){const u=Math.min(1,T.t/1.6);o.x+=(tx-o.x)*Math.min(1,dt*3.5);o.z+=(tz-o.z)*Math.min(1,dt*3.5);o.y=Math.max(.8,7*(1-u)+.8);o.a=Math.atan2(tx-o.x,tz-o.z);
         const gone=T.tgt.pick&&!MP.picks.includes(T.tgt.pick);if(gone){T.got=1;T.t=0}else if(u>=1&&Math.hypot(tx-o.x,tz-o.z)<1.5){T.got=1;T.t=0;tone(1600,.2,'sawtooth',.04,1000);
           if(T.tgt.car){const P=T.tgt.car;P.banN=P.cakeN=P.rkN=P.gumN=P.sprN=0;flash('🐦 Чайка вкрала підбирачку!',1.2,true);buzz(30)}else{const q=T.tgt.pick;const i=MP.picks.indexOf(q);if(i>=0){scene.remove(q.g);MP.picks.splice(i,1)}T.carry=1;if(G.player&&Math.hypot(G.player.x-q.x,G.player.z-q.z)<12)flash('🐦 Чайка поцупила підбирачку!',1,true)}}}

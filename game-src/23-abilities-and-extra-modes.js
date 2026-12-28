@@ -258,8 +258,8 @@ function step(dt){
   if(live)G.T+=dt;if(G.tut&&G.tut.step<2)G.T=0;
   if(G.state==='count'){G.cd-=dt;if(G.cd<1.6&&!G.taunt){G.taunt=1;const bots=G.cars.filter(c=>!c.player);if(bots.length&&Math.random()<.5){G.sayG=-9;say(pick(bots),pick(SAY.start))}}if(G.cd<=0){G.state='play';flash('Вперед!',.7);const g=G;setTimeout(()=>{if(G===g&&G.mode==='derby')comm(pick(COMM.start),false,true)},1100)}}
   if(G.hill&&live)hillStep(dt);if(G.stars)starsStep(dt,live);if(G.xstep)G.xstep(dt,live);
-  if(G.toyZone108){if(live)toyZoneTick108(dt)}
-  else if(m==='derby'&&live&&!G.resp&&G.map!=='ztown'&&G.map!=='parking'){const toys=G.map==='toys',rmin=toys?R0*TOY_MIN:G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-(toys?TOY_RATE:.3)*dt);if(!G.shrinkMsg){G.shrinkMsg=true;if(MAPS[G.map].shrink)flash(toys?'Стіл звужується! Стережись краю':MAPS[G.map].shrink,1.6,true)}}}
+  if(arenaZoneActive109()){if(live)toyZoneTick108(dt)}
+  else if(!G.zoneRules109&&m==='derby'&&live&&!G.resp&&G.map!=='ztown'&&G.map!=='parking'){const toys=G.map==='toys',rmin=toys?R0*TOY_MIN:G.T>75?2.6:RMIN;if(G.T>15&&G.R>rmin){G.R=Math.max(rmin,G.R-(toys?TOY_RATE:.3)*dt);if(!G.shrinkMsg){G.shrinkMsg=true;if(MAPS[G.map].shrink)flash(toys?'Стіл звужується! Стережись краю':MAPS[G.map].shrink,1.6,true)}}}
   if(MP)mapUpdate(dt,G.R/R0);
   if(m==='bomb'){const alive=G.cars.filter(c=>c.alive&&!c.falling).length,tgt=clamp(6+1.7*alive,9,RB);if(G.Rw>tgt)G.Rw=Math.max(tgt,G.Rw-.8*dt);
     if(live){if(!G.holder){G.nextBomb-=dt;if(G.nextBomb<=0)giveBomb()}
@@ -298,7 +298,7 @@ function step(dt){
       flash(team===0?'ГОЛ!':'Гол суперника',1.8,team!==0);SFX.goal();confetti(b.x,b.z,team?0xff3b5c:0x4d7cff);G.state='goal';G.goalT=2.4;if(team===0)buzz(60)}}
   if(m==='bomb')for(const c of cs)if(c.alive&&!c.falling)ringWall(c,G.Rw);
   if(m==='derby')for(const c of cs)if(c.alive&&!c.falling&&!c.air&&c.y<.05&&mapEdge(G.map,G.R/R0,c.x,c.z)<-.15){c.falling=true;c.vy=2;eliminate(c)}
-  if(G.toyZone108&&live)toyZoneDamage108(dt);
+  if(arenaZoneActive109()&&live)toyZoneDamage108(dt);
   if(m!=='soccer'&&G.state==='play'&&!G.resp){const left=cs.filter(c=>c.alive&&!c.falling);
     if(left.length<=1&&G.player.alive&&!G.player.falling){G.state='won';const g=G;setTimeout(()=>{if(G===g)finish(true)},slowMo>0?1900:800)}
     else if(G.auto&&left.length<=1){G.state='won';finish(false)}

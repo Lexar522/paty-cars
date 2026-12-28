@@ -353,7 +353,7 @@ function actionHUD(p,ghost){
   if(button.getAttribute('aria-label')!==txt.textContent)button.setAttribute('aria-label',txt.textContent);
   button.classList.toggle('hasItem',!!extra);
   const zone=toyZoneWarning108(p);if(!ghost&&zone)active.unshift(zone);
-  const el=$('effects'),msg=active.join('  ·  ');if(el.textContent!==msg)el.textContent=msg
+  const el=$('effects'),msg=active.join('  ·  ');el.classList.toggle('zoneDanger109',!ghost&&zone.startsWith('⚠'));if(el.textContent!==msg)el.textContent=msg
 }
 function hud(dt=1/60){
   anomalyHUD();
@@ -574,7 +574,7 @@ function frame(now){
     mapVisual(now/1000,dt);
     if(G.mode==='bomb'){bombWall.scale.set(G.Rw/RB,1,G.Rw/RB);const u=G.holder?clamp(1-G.bombT/5,0,1):0,on=Math.sin(now/(90+260*(1-u)))>0;
       lampMat.color.setHex(on?0xff3020:0x5a1410);GLOW.red.opacity=on?1:.15;bombLamps.forEach(l=>l.position.set(Math.sin(l.userData.a)*(G.Rw+.9),0,Math.cos(l.userData.a)*(G.Rw+.9)))}
-    if(G.mode==='derby'&&!G.race&&!isZ(G.map)&&!G.toyZone108&&(G.skidCull=(G.skidCull||0)-dt)<=0){G.skidCull=.5;cullSkids(G.R)}
+    if(G.mode==='derby'&&!G.race&&!isZ(G.map)&&!G.zoneRules109&&!G.toyZone108&&(G.skidCull=(G.skidCull||0)-dt)<=0){G.skidCull=.5;cullSkids(G.R)}
     if(G.mode==='soccer'){const j=G.state==='goal'?Math.abs(Math.sin(now/120))*.5:Math.abs(Math.sin(now/400))*.04;crowd.forEach((g,i)=>g.position.y=i?j:Math.abs(Math.sin(now/120+1))*(G.state==='goal'?.5:.04))}
     hud(dt)}
   for(const m of deco){const f=m.userData.flag;if(f===m){m.rotation.y=Math.sin(now/260+m.userData.p)*.35;continue}

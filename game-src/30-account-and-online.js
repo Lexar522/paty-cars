@@ -230,7 +230,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 $('play').insertAdjacentHTML('afterend','<button class="btn" id="toOnline">🌐 ОНЛАЙН</button>');
 document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnline"><div class="card">
   <div id="oMenu"><h2>Онлайн</h2><div class="acc" id="oAcc"></div>
-    <div class="turn107"><label for="oTurnCode">🔒 Мережевий бета-доступ</label><input id="oTurnCode" type="password" maxlength="64" placeholder="Код доступу PATY-…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="oTurnHint"><small id="oTurnHint">Без коду — тільки прямий зв’язок. Для тесту через різні мережі введіть однаковий бета-код.</small></div>
+    <div class="turn107"><small id="oTurnHint108">🌐 Підключення автоматичне. Іноді потрібна швидка перевірка від Cloudflare.</small><label class="turnDirect108" for="oDirect108"><input id="oDirect108" type="checkbox" aria-describedby="oTurnHint108"> Лише пряме з’єднання (без ретранслятора)</label><small>Підходить не для всіх мереж.</small><div id="oTurnWidget108" aria-label="Перевірка мережі Cloudflare" hidden></div></div>
     <div class="oModeRow"><span>Режим онлайн</span><select id="oModeSelect" aria-label="Режим онлайн"></select></div><p id="oModeTxt"></p>
     <button class="btn" id="oQuick">⚡ Швидка гра</button>
     <button class="btn alt" id="oCreate">➕ Кімната для друзів</button>
@@ -245,9 +245,8 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal hide" id="mOnlin
 </div></div><div id="netBadge" class="hide"></div>`);
 {/* settings90 contains the original sAcc container directly */}
 
-const TURN_CODE_KEY107='paty_turn_beta107';
-try{$('oTurnCode').value=sessionStorage.getItem(TURN_CODE_KEY107)||''}catch(_){}
-$('oTurnCode').addEventListener('input',()=>{turnCache107=null;try{const code=$('oTurnCode').value.trim();if(/^PATY-[a-f0-9]{40}$/i.test(code))sessionStorage.setItem(TURN_CODE_KEY107,'PATY-'+code.slice(5).toLowerCase());else sessionStorage.removeItem(TURN_CODE_KEY107)}catch(_){}});
+// Remove deprecated beta access from this browser. Relay credentials never use storage.
+try{sessionStorage.removeItem('paty_turn_beta107')}catch(_){}
 function oStatus(t){$('oStatus').textContent=t||''}
 function openOnline(){if(devSave82){toast('Онлайн недоступний у пісочниці');return}renderOnline();open('mOnline')}
 function renderOnline(){
@@ -303,41 +302,96 @@ function loadPeer(){if(window.Peer)return Promise.resolve();if(peerLib)return pe
   const urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;
   return peerLib=new Promise((res,rej)=>{const next=()=>{if(i>=urls.length){peerLib=null;rej({type:'lib'});return}
     const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.Peer?res():next();s.onerror=next;document.head.appendChild(s)};next()})}
-// Direct STUN works without beta access; valid beta code enables short-lived TURN.
+// Public relay requires fresh Cloudflare Turnstile verification; direct-only mode is explicit.
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
-const TURN_ENDPOINT107='https://paty-cars-turn.lexar-uaco.workers.dev/ice';
-let turnCache107=null;
-async function relayICE107(){
- const raw=$('oTurnCode').value.trim();
- if(!raw)return ICE;
- if(!/^PATY-[a-f0-9]{40}$/i.test(raw))throw {type:'turn-code'};
- const code='PATY-'+raw.slice(5).toLowerCase();
- if(turnCache107?.code===code&&Date.now()<turnCache107.exp)return turnCache107.servers;
- const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),8000);
- oStatus('Отримуємо доступ до мережевого ретранслятора…');
+const TURN_ENDPOINT108='https://paty-cars-turn.lexar-uaco.workers.dev/ice';
+const TURN_SITEKEY108='0x4AAAAAAHEtFedqzhOTtnDI';
+let turnCache108=null,turnScript108=null;
+function waitAbort108(p,signal){
+ if(!signal)return p;
+ if(signal.aborted)return Promise.reject({type:'cancelled'});
+ return new Promise((resolve,reject)=>{
+  const finish=(ok,v)=>{signal.removeEventListener('abort',cancel);(ok?resolve:reject)(v)};
+  const cancel=()=>finish(false,{type:'cancelled'});
+  signal.addEventListener('abort',cancel,{once:true});p.then(v=>finish(true,v),e=>finish(false,e))
+ })
+}
+function turnApi108(){
+ if(window.turnstile?.render&&window.turnstile?.execute)return Promise.resolve(window.turnstile);
+ if(turnScript108)return turnScript108;
+ turnScript108=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');let done=false;
+  const finish=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);script.onload=script.onerror=null;if(!ok)script.remove();(ok?resolve:reject)(v)};
+  const timer=setTimeout(()=>finish(false,{type:'turn-check'}),20000);
+  const loaded=()=>{try{const api=window.turnstile;if(!api)return finish(false,{type:'turn-check'});
+   const ready=()=>api.render&&api.execute?finish(true,api):finish(false,{type:'turn-check'});
+   if(typeof api.ready==='function')api.ready(ready);else ready()
+  }catch(_){finish(false,{type:'turn-check'})}};
+  script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.onload=loaded;script.onerror=()=>finish(false,{type:'turn-check'});document.head.appendChild(script)
+ }).catch(e=>{turnScript108=null;throw e});
+ return turnScript108
+}
+async function turnProof108(signal,guard){
+ const api=await waitAbort108(turnApi108(),signal);guard();
+ const host=$('oTurnWidget108');host.hidden=false;host.replaceChildren();
+ return new Promise((resolve,reject)=>{
+  let widget=null,done=false,timer;
+  const clean=()=>{clearTimeout(timer);signal?.removeEventListener('abort',cancel);if(widget!==null)try{api.remove(widget)}catch(_){}host.replaceChildren();host.hidden=true};
+  const finish=(ok,v)=>{if(done)return;done=true;clean();(ok?resolve:reject)(v)};
+  const cancel=()=>finish(false,{type:'cancelled'}),bad=()=>finish(false,{type:'turn-check'});
+  if(signal?.aborted){cancel();return}
+  signal?.addEventListener('abort',cancel,{once:true});
+  // Allow the user to solve an interactive Managed challenge themselves.
+  timer=setTimeout(()=>finish(false,{type:'turn-check-timeout'}),90000);
+  try{
+   widget=api.render('#oTurnWidget108',{sitekey:TURN_SITEKEY108,action:'paty_turn',execution:'execute',appearance:'interaction-only',size:'compact',theme:'dark',language:'uk',retry:'never','refresh-expired':'never','refresh-timeout':'never','response-field':false,
+    callback:token=>{if(typeof token==='string'&&token.length>=10&&token.length<=2048)finish(true,token);else bad()},
+    'error-callback':()=>{bad();return true},'expired-callback':bad,'timeout-callback':()=>finish(false,{type:'turn-check-timeout'})});
+   if(done){try{api.remove(widget)}catch(_){}return}
+   api.execute('#oTurnWidget108');
+   if(!done)requestAnimationFrame(()=>{if(!done&&!host.hidden)host.scrollIntoView({block:'nearest',behavior:'auto'})})
+  }catch(_){bad()}
+ })
+}
+async function relayICE108(access,guard){
+ if(access.direct)return ICE;
+ if(turnCache108&&Date.now()<turnCache108.exp)return turnCache108.servers;
+ const signal=access.signal;
+ const ac=new AbortController(),cancel=()=>ac.abort();let timeout;
+ if(signal?.aborted)throw {type:'cancelled'};
+ signal?.addEventListener('abort',cancel,{once:true});
+ oStatus('Автоматична перевірка мережі…');
  try{
-  const res=await fetch(TURN_ENDPOINT107,{method:'POST',headers:{Authorization:'Bearer '+code},mode:'cors',credentials:'omit',cache:'no-store',signal:ac.signal});
-  if(res.status===401)throw {type:'turn-code'};
-  if(res.status===403)throw {type:'turn-expired'};
+  // Exactly one fresh proof per mint; failed/expired proofs are not retried invisibly.
+  const turnstileToken=await turnProof108(signal,guard);guard();
+  oStatus('Отримуємо доступ до мережевого ретранслятора…');
+  timeout=setTimeout(()=>ac.abort(),12000);
+  const res=await fetch(TURN_ENDPOINT108,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turnstileToken}),mode:'cors',credentials:'omit',cache:'no-store',signal:ac.signal});guard();
+  if(res.status===400||res.status===401||res.status===403)throw {type:'turn-check'};
   if(res.status===429)throw {type:'turn-rate'};
+  if(res.status===503)throw {type:'turn-disabled'};
   if(!res.ok)throw {type:'turn-offline'};
-  const data=await res.json(), arr=data?.iceServers;
+  const data=await res.json(), arr=data?.iceServers;guard();
   if(!Array.isArray(arr)||!arr.length||arr.length>8||!Number.isFinite(data.ttl)||data.ttl<180)throw {type:'turn-offline'};
   const servers=arr.map(q=>{
-   const urls=typeof q.urls==='string'?[q.urls]:q.urls;
+   const urls=typeof q?.urls==='string'?[q.urls]:q?.urls;
    if(!Array.isArray(urls)||!urls.length||urls.length>12||!urls.every(v=>typeof v==='string'&&/^(stuns?|turns?):(?:[a-z0-9-]+[.])*cloudflare[.]com(?::[0-9]+)?(?:[?]transport=(?:tcp|udp))?$/i.test(v)))throw {type:'turn-offline'};
    if(urls.some(v=>/^turns?:/i.test(v))){if(typeof q.username!=='string'||typeof q.credential!=='string'||!q.username||!q.credential)throw {type:'turn-offline'};return {urls,username:q.username,credential:q.credential}}
    return {urls};
   });
   if(!servers.some(q=>q.urls.some(v=>/^turns?:/i.test(v))))throw {type:'turn-offline'};
-  const all=[...ICE,...servers];if($('oTurnCode').value.trim()===raw)turnCache107={code,servers:all,exp:Date.now()+Math.min(600000,(data.ttl-120)*1000)};
-  return all;
- }catch(e){if(typeof e?.type==='string'&&e.type.startsWith('turn-'))throw e;throw {type:'turn-offline'}}finally{clearTimeout(timeout)}
+  const all=[...ICE,...servers];turnCache108={servers:all,exp:Date.now()+Math.min(600000,(data.ttl-120)*1000)};
+  return all
+ }catch(e){if(signal?.aborted||e?.type==='cancelled')throw {type:'cancelled'};if(typeof e?.type==='string'&&e.type.startsWith('turn-'))throw e;throw {type:'turn-offline'}}
+ finally{clearTimeout(timeout);signal?.removeEventListener('abort',cancel)}
 }
-async function peerOpts(){const h=QS.get('peer');if(!h)return {debug:0,config:{iceServers:await relayICE107(),iceCandidatePoolSize:2}};const [host,port]=h.split(':');return {host,port:+port||9000,path:'/',secure:false,debug:0,config:{iceServers:[]}}}
-async function newPeer(id,guard=()=>{}){const opts=await peerOpts();guard();return new Promise((res,rej)=>{let done=false,p,timer;
-  try{p=id?new Peer(id,opts):new Peer(opts)}catch(e){rej(e);return}
-  const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);if(!ok)try{p.destroy()}catch(_){}(ok?res:rej)(v)};
+async function peerOpts(access,guard){const h=QS.get('peer');if(!h)return {debug:0,config:{iceServers:await relayICE108(access,guard),iceCandidatePoolSize:2}};const [host,port]=h.split(':');return {host,port:+port||9000,path:'/',secure:false,debug:0,config:{iceServers:[]}}}
+async function newPeer(id,guard,access){const opts=await peerOpts(access,guard);guard();return new Promise((res,rej)=>{let done=false,p,timer;
+  const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);access.signal?.removeEventListener('abort',cancel);if(!ok)try{p?.destroy()}catch(_){}(ok?res:rej)(v)};
+  const cancel=()=>fin(false,{type:'cancelled'});
+  try{p=id?new Peer(id,opts):new Peer(opts)}catch(e){fin(false,e);return}
+  access.signal?.addEventListener('abort',cancel,{once:true});
+  if(access.signal?.aborted){cancel();return}
   p.on('open',()=>fin(true,p));p.on('error',e=>fin(false,e));timer=setTimeout(()=>fin(false,{type:'timeout'}),12000)})}
 function dial(peer,id,timeout=16000){return new Promise((res,rej)=>{let done=false,c,timer;
   const onErr=e=>{if(e&&e.type==='peer-unavailable'&&String(e.message||'').includes(id))fin(false,{type:'unavailable'});else if(['network','server-error','socket-error','disconnected'].includes(e?.type))fin(false,{type:'network'})};
@@ -354,15 +408,15 @@ function hello(c){return new Promise((res,rej)=>{let done=false,timer;
   const h=d=>{if(d&&(d.t==='lobby'||d.t==='no'))fin(true,d)},lost=()=>fin(false,{type:'hello-closed'});
   const fin=(ok,v)=>{if(done)return;done=true;clearTimeout(timer);c.off('data',h);c.off('close',lost);c.off('error',lost);(ok?res:rej)(v)};
   c.on('data',h);c.on('close',lost);c.on('error',lost);timer=setTimeout(()=>fin(false,{type:'hello-timeout'}),8000);
-  try{c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,toyBridge90:1,toyZone108:1,bridge94:2,resume93:1,ping108:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)})}catch(_){lost()}})}
-function netErr(e){const t=e&&e.type;return t==='turn-code'?'Невірний бета-код мережі. Перевір код PATY-… [TURN]':t==='turn-expired'?'Мережевий бета-доступ закінчився. Потрібен новий код. [TURN]':t==='turn-rate'?'Забагато запитів до мережі. Зачекайте хвилину. [TURN]':t==='turn-offline'?'Не вдалося отримати доступ до ретранслятора. Перевір інтернет і спробуй знову. [TURN]':t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':(t==='dial'||t==='webrtc')?'Не вдалося встановити з’єднання з кімнатою. Перевірте, що обидва ввели бета-код, або спробуйте одну Wi‑Fi мережу. [RTC]':(t==='hello-timeout'||t==='hello-closed')?'З’єднання встановлено, але кімната не відповіла. Нехай господар залишиться в лобі. [LOBBY]':
+  try{c.send({t:'hi',v:NET_V,rv:1,toyXL:1,toyRoute80:1,toyBridge90:1,toyZone108:1,arenaZone109:1,toyCenter109:1,bridge94:2,resume93:1,ping108:1,nick:save.nick||'Гравець',car:save.sel,col:paintOf(save.sel)})}catch(_){lost()}})}
+function netErr(e){const t=e&&e.type;return t==='turn-check'?'Не вдалося пройти перевірку мережі. Спробуй ще раз або дозволь Cloudflare у браузері. Можна вибрати лише пряме з’єднання. [TURN]':t==='turn-check-timeout'?'Перевірка мережі не завершилася. Спробуй ще раз. [TURN]':t==='turn-disabled'?'Автоматичний ретранслятор ще не доступний. Спробуй пізніше або вибери лише пряме з’єднання. [TURN]':t==='turn-rate'?'Ліміт запитів до ретранслятора. Спробуй пізніше або вибери лише пряме з’єднання. [TURN]':t==='turn-offline'?'Не вдалося отримати доступ до ретранслятора. Перевір інтернет і спробуй знову. [TURN]':t==='version'?'Ця кімната має несумісну версію гри. Оновіть гру обидва.':t==='lib'?'Не вдалося завантажити онлайн-модуль. Перевір інтернет.':t==='unavailable'?'Кімнату не знайдено. Перевір код.':(t==='dial'||t==='webrtc')?'Не вдалося встановити з’єднання з кімнатою. Спробуйте автоматичне підключення або одну Wi‑Fi мережу. [RTC]':(t==='hello-timeout'||t==='hello-closed')?'З’єднання встановлено, але кімната не відповіла. Нехай господар залишиться в лобі. [LOBBY]':
   t==='network'||t==='server-error'||t==='socket-error'||t==='timeout'?'Немає зв\'язку з сервером гри. Спробуй ще раз.':t==='browser-incompatible'?'Цей браузер не підтримує онлайн-гру.':'Помилка з\'єднання. Спробуй ще раз.'}
 const noTxt={full:'Кімната заповнена',started:'Гра вже йде, спробуй пізніше',version:'У друга інша версія гри. Оновіть гру обидва.'};
 let busy=false,onlineMode=null,activeOp=null;
-function busyUI(on){busy=on;for(const id of ['oQuick','oCreate','oJoin','oModeSelect','oCode','oProfile','oTurnCode'])$(id).disabled=on;$('oClose').textContent=on?'Скасувати пошук':NET.role?'Вийти з кімнати':'Закрити'}
-function cancelBusy(){const op=activeOp;if(!op)return;activeOp=null;for(const p of op.peers)try{p.destroy()}catch(_){}busyUI(false);oStatus('')}
-async function withBusy(msg,fn){if(devSave82||busy||NET.role)return;const op={peers:new Set(),check(){if(activeOp!==this)throw {type:'cancelled'}},async peer(id){const p=await newPeer(id,()=>this.check());if(activeOp!==this){try{p.destroy()}catch(_){}throw {type:'cancelled'}}this.peers.add(p);return p}};activeOp=op;busyUI(true);oStatus(msg);
-  try{await fn(op)}catch(e){if(activeOp===op){console.warn(e);oStatus(netErr(e));netReset()}}finally{for(const p of op.peers)if(p!==NET.peer)try{p.destroy()}catch(_){}if(activeOp===op){activeOp=null;busyUI(false)}}}
+function busyUI(on){busy=on;for(const id of ['oQuick','oCreate','oJoin','oModeSelect','oCode','oProfile','oDirect108'])$(id).disabled=on;$('oClose').textContent=on?'Скасувати пошук':NET.role?'Вийти з кімнати':'Закрити'}
+function cancelBusy(){const op=activeOp;if(!op)return;activeOp=null;op.controller.abort();for(const p of op.peers)try{p.destroy()}catch(_){}busyUI(false);oStatus('')}
+async function withBusy(msg,fn){if(devSave82||busy||NET.role)return;const ctrl=new AbortController();const op={controller:ctrl,access:{direct:$('oDirect108').checked,signal:ctrl.signal},peers:new Set(),check(){if(activeOp!==this||ctrl.signal.aborted)throw {type:'cancelled'}},async peer(id){const p=await newPeer(id,()=>this.check(),this.access);if(activeOp!==this){try{p.destroy()}catch(_){}throw {type:'cancelled'}}this.peers.add(p);return p}};activeOp=op;busyUI(true);oStatus(msg);
+  try{await fn(op)}catch(e){if(activeOp===op){console.warn(e);oStatus(netErr(e));netReset()}}finally{for(const p of op.peers)if(p!==NET.peer)try{p.destroy()}catch(_){}if(activeOp===op){activeOp=null;busyUI(false)}op.controller.abort()}}
 
 
 /* ---------- rooms ---------- */
@@ -433,7 +487,7 @@ function hostMsg(c,d){if(!d||NET.role!=='host')return;
   if(d.t==='hi'){if(p)return;
     const no=why=>{try{c.send({t:'no',why})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500)};
     if(d.v!==NET_V)return no('version');if(NET.phase!=='lobby')return no('started');if(NET.players.length>=NET.cap)return no('full');
-    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,rv:d.rv===1,toyXL:d.toyXL===1,toyRoute80:d.toyRoute80===1,toyBridge90:d.toyBridge90===1,toyZone108:d.toyZone108===1,bridge94:d.bridge94===2,ticket93:d.resume93===1?netTicket93():null,pingCap108:d.ping108===1,x:0,z:0,d:0,a:0,dash:false,ab:false});
+    NET.players.push({conn:c,nick:String(d.nick||'Гравець').slice(0,12),car:Object.hasOwn(CAR,d.car)?d.car:'bolt',col:+d.col||0xffd23f,rv:d.rv===1,toyXL:d.toyXL===1,toyRoute80:d.toyRoute80===1,toyBridge90:d.toyBridge90===1,toyZone108:d.toyZone108===1,arenaZone109:d.arenaZone109===1,toyCenter109:d.toyCenter109===1,bridge94:d.bridge94===2,ticket93:d.resume93===1?netTicket93():null,pingCap108:d.ping108===1,x:0,z:0,d:0,a:0,dash:false,ab:false});
     SFX.coin();hostBroadcastLobby();return}
   if(!p)return;
   if(d.t==='ready'){if(NET.phase!=='end'||d.r!==NET.round||!p.rv||typeof d.on!=='boolean')return;
@@ -481,29 +535,31 @@ function hostStart(again=false){if(NET.role!=='host'||(again?NET.phase!=='end':N
   // seats: host is seat 0; in football humans alternate between the teams
   const seat=[];NET.players.forEach((p,i)=>{seat.push(soccer?(i%2?half+(i>>1):(i>>1)):i)});
   const roster=Array(n).fill(null);NET.players.forEach((p,i)=>{if(i>0)roster[seat[i]]={nick:p.nick,car:p.car,col:p.col}});
-  const bridgeOK=NET.players.slice(1).every(p=>p.bridge94===true),toyZoneOK=NET.players.slice(1).every(p=>p.toyZone108===true),NETMAPS=onlineMapKeys93().filter(k=>(k!=='bridge'||bridgeOK)&&(k!=='toys'||toyZoneOK));
+  const bridgeOK=NET.players.slice(1).every(p=>p.bridge94===true),toyZoneOK=NET.players.slice(1).every(p=>p.toyZone108===true),zoneOK=NET.players.slice(1).every(p=>p.arenaZone109===true),NETMAPS=onlineMapKeys93().filter(k=>(k!=='bridge'||bridgeOK)&&(k!=='toys'||toyZoneOK));
   const requested=again&&NET.roundMap!=null?NET.roundMap:save.map;
   const map=mk==='soccer'||mk==='bomb'?null:(requested==='random'||!NETMAPS.includes(requested)?pick(NETMAPS):requested);
-  const bridgeFallback=!!map&&requested==='bridge'&&!bridgeOK,toyFallback=!!map&&requested==='toys'&&!toyZoneOK;
+  const bridgeFallback=!!map&&requested==='bridge'&&!bridgeOK,toyFallback=!!map&&requested==='toys'&&!toyZoneOK,zoneFallback=!!map&&!zoneOK&&arenaZoneEligible109(mk,map);
   NET.roundMap=map;NET.round=(NET.round||0)+1;NET.readyState=null;resetControls();
   close('mOnline');close('mEnd');NET.phase='match';NET.qT=null;NET.ended=false;NET.over=false;NET.elimN=0;NET.ev=[];NET.lastSnap=0;
   const toyXL=map==='toys'&&NET.players.slice(1).every(p=>p.toyXL===true)?1:0;
   const toyRoute80=toyXL&&NET.players.slice(1).every(p=>p.toyRoute80===true)?1:0;
   const toyBridge90=toyRoute80&&NET.players.slice(1).every(p=>p.toyBridge90===true)?1:0;
   const toyZone108=map==='toys'&&toyZoneOK?1:0;
-  netBuild({mk,map,n,roster,toyXL,toyRoute80,toyBridge90,toyZone108},0);
+  const toyCenter109=toyZone108&&toyBridge90&&NET.players.slice(1).every(p=>p.toyCenter109===true)?1:0;
+  const arenaZone109=zoneOK?1:0;
+  netBuild({mk,map,n,roster,toyXL,toyRoute80,toyBridge90,toyZone108,toyCenter109,arenaZone109},0);
   G.cars[0].name=save.nick||'Гравець';
   NET.players.forEach((p,i)=>{p.ready=false;p.x=p.z=p.d=p.a=0;p.dash=p.ab=false;p.inputAt=performance.now();if(i>0){const c=G.cars[seat[i]];c.net=p;p.car_=c}});
   const full=G.cars.map(c=>({nick:c.name,car:c.id,col:c.col}));
   const ph=MP?MP.fires.map(f=>r2(f.ph)):[];
-  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph,toyXL,toyRoute80,toyBridge90,toyZone108,bridge94:map==='bridge'?2:0})});
-  showBadge();if(bridgeFallback)toast('Для нового мосту онови гру всім учасникам. Обрано сумісну карту.');if(toyFallback)toast('Для нової зони дитячої кімнати онови гру всім учасникам. Обрано сумісну карту.')}
+  NET.players.forEach((p,i)=>{if(i>0&&p.conn.open)p.conn.send({t:'start',r:NET.round,mk,map,n,roster:full,me:seat[i],ph,toyXL,toyRoute80,toyBridge90,toyZone108,toyCenter109,arenaZone109,bridge94:map==='bridge'?2:0})});
+  showBadge();if(bridgeFallback)toast('Для нового мосту онови гру всім учасникам. Обрано сумісну карту.');if(toyFallback)toast('Для нової зони дитячої кімнати онови гру всім учасникам. Обрано сумісну карту.');else if(map==='toys'&&!toyCenter109)toast('Для нового центрального мосту онови гру всім учасникам. Використано сумісну карту.');if(zoneFallback)toast('У кімнаті старі версії: діють попередні правила арени. Оновіть гру, щоб грати з новими зонами.')}
 // build a match from a roster; seat myIdx is this device's car
 function netBuild(cfg,myIdx){
   const keep={bots:save.bots,team:save.team};
   if(cfg.mk==='soccer')save.team=cfg.n/2;else save.bots=cfg.n-1;
   try{tutNext=false}catch(e){} // never turn an online match into the tutorial
-  try{startMatch(cfg.mk,false,cfg.map||undefined,cfg.toyRoute80===1?TOY_ROUTE80:cfg.toyXL===1?TOY_GROW:1,cfg.toyBridge90===1,cfg.toyZone108===1)}finally{save.bots=keep.bots;save.team=keep.team}
+  try{startMatch(cfg.mk,false,cfg.map||undefined,cfg.toyRoute80===1?TOY_ROUTE80:cfg.toyXL===1?TOY_GROW:1,cfg.toyBridge90===1,cfg.toyZone108===1,cfg.toyCenter109===1,cfg.arenaZone109===1)}finally{save.bots=keep.bots;save.team=keep.team}
   for(let i=0;i<G.cars.length;i++){const r=cfg.roster[i];if(!r)continue;const o=G.cars[i],isMe=i===myIdx;
     const c=newCar(CAR[r.car]?r.car:'bolt',r.col,r.nick,isMe,o.team,i);c.x=o.x;c.z=o.z;c.a=o.a;c.name=r.nick;scene.remove(o.g);G.cars[i]=c}
   G.player=G.cars[myIdx];G.online=true;
@@ -568,6 +624,7 @@ function snapshot(){const g=G,ci=c=>c?g.cars.indexOf(c):-1;
       Math.round(c.hp),r2(c.hs||0),c.kos|0,c.goals|0,r2(Math.max(0,c.shieldT||0)),r2(Math.max(0,c.boostT)),r2(Math.max(0,c.burnT)),r2(Math.max(0,c.abCd)),r2(c.slip),
       c.onRamp&&MP?MP.ramps.indexOf(c.onRamp):-1,r2(c.vy),r2(Math.max(0,c.dashCd)),c.lost||0,c.toyBridge80?1:0])};
   if(g.toyZone108)s.tzk108=Math.round(g.toyZoneK108*10000)/10000;
+  if(g.arenaZone109)s.zk109=Math.round(g.toyZoneK108*10000)/10000;
   if(g.mode==='soccer'){const b=g.ball;s.b=[r2(b.x),r2(b.z),r2(b.y),r2(b.vx),r2(b.vz)];s.sc=g.score;s.tm=r2(g.time)}
   if(g.mode==='bomb'){s.h=ci(g.holder);s.bt=r2(g.bombT)}
   if(g.resp)s.tm=r2(g.time);
@@ -674,7 +731,7 @@ function clientMsg(d){if(!d||NET.role!=='client')return;
   else if(d.t==='P'){if(pingMeasure108(NET,d.c)){NET.rtt=NET.pingValue108;pingRefresh108()}}}
 function clientStart(d){if(d.map==='bridge'&&d.bridge94!==2){netLeave();close('mEnd');ui('home');openOnline();oStatus('Цей міст застарілий. Попроси господаря оновити гру.');return}close('mOnline');close('mEnd');NET.phase='match';NET.buf=[];NET.off=null;NET.me=d.me;NET.last=null;NET.snapAt=performance.now();NET.stalled=false;NET.round=d.r||0;NET.readyState=null;NET.dn=NET.an=NET.lastIn=0;NET.inKey='';resetControls();
   netBuild(d,d.me);if(MP&&d.ph)MP.fires.forEach((f,i)=>{if(d.ph[i]!=null)f.ph=d.ph[i]});
-  if(MP)MP.pickT=1e9;showBadge();if(d.map==='toys'&&d.toyZone108!==1)toast('Господар має стару версію дитячої кімнати. Щоб грати із зоною, оновіть гру.')}
+  if(MP)MP.pickT=1e9;showBadge();if(arenaZoneEligible109(d.mk,d.map)&&d.arenaZone109!==1)toast('Господар має стару версію арени. Оновіть гру, щоб грати з новими безпечними зонами.');else if(d.map==='toys'&&d.toyCenter109!==1)toast('Для нового центрального мосту онови гру всім учасникам. Використано сумісну карту.')}
 
 function onSnap(s){const now=performance.now(),off=now-s.ts;
   // Old snapshots cannot steer a resumed match backwards. Reset interpolation
@@ -685,10 +742,11 @@ function onSnap(s){const now=performance.now(),off=now-s.ts;
   NET.buf.push(s);if(NET.buf.length>40)NET.buf.shift();const g=G,prev=NET.last;NET.last=s;
   // global state
   if(g.state!=='end'){if(g.state==='count'&&s.st==='play')flash('Вперед!',.7);g.state=s.st==='end'?'play':s.st}
-  g.cd=s.cd;g.R=g.toyZone108?R0:s.R;g.Rw=s.Rw;g.elim=s.el.map(i=>g.cars[i]).filter(Boolean);
-  if(g.toyZone108&&Number.isFinite(s.tzk108)){g.toyZoneK108=clamp(s.tzk108,TOY_MIN,1);
+  g.cd=s.cd;g.R=(g.arenaZone109||g.toyZone108||g.zoneRules109)?R0:s.R;g.Rw=s.Rw;g.elim=s.el.map(i=>g.cars[i]).filter(Boolean);
+  const zoneK109=g.arenaZone109?s.zk109:g.toyZone108?s.tzk108:NaN;
+  if(arenaZoneActive109()&&Number.isFinite(zoneK109)){g.toyZoneK108=clamp(zoneK109,arenaZoneMin109(g.map),1);
     if(g.toyZoneK108<.999&&!g.shrinkMsg){g.shrinkMsg=true;flash('Безпечна зона звужується! Поза межею втрачаєш HP',1.8,true)}}
-  if(!g.toyZone108&&g.mode==='derby'&&!g.resp&&s.R<R0-.01&&!g.shrinkMsg){g.shrinkMsg=true;flash(g.map==='toys'?'Стіл звужується! Стережись краю':MAPS[g.map].shrink,1.6,true)}
+  if(!arenaZoneActive109()&&!g.zoneRules109&&g.mode==='derby'&&!g.resp&&s.R<R0-.01&&!g.shrinkMsg){g.shrinkMsg=true;flash(g.map==='toys'?'Стіл звужується! Стережись краю':MAPS[g.map].shrink,1.6,true)}
   if(s.sc){const my=g.player.team;for(const t of [0,1])if(s.sc[t]>g.score[t]){flash(t===my?'ГОЛ!':'Гол суперника',1.8,t!==my);SFX.goal();if(t===my)buzz(60)}g.score=s.sc.slice()}
   if(s.tm!=null)g.time=s.tm;
   if(g.mode==='bomb'){const h=s.h>=0?g.cars[s.h]:null;g.bombT=s.bt;
@@ -823,7 +881,7 @@ function netDrive(c,dt){const p=c.net;
 addEventListener('pagehide',()=>{if(NET.role==='client')try{NET.conn.send({t:'bye'})}catch(e){}});
 // opened from an invite: t.me/<bot>?startapp=rCODE or ...?room=CODE
 {const sp=String((TG&&TG.initDataUnsafe&&TG.initDataUnsafe.start_param)||QS.get('room')||'').toUpperCase().replace(/^R(?=[A-Z0-9]{4}$)/,'');
-  if(/^[A-Z0-9]{4}$/.test(sp))setTimeout(()=>{openOnline();$('oCode').value=sp;if($('oTurnCode').value.trim())joinRoom(sp);else oStatus('Кімната '+sp+'. Введи бета-код (за наявності) і натисни Увійти.')},300)}
+  if(/^[A-Z0-9]{4}$/.test(sp))setTimeout(()=>{openOnline();$('oCode').value=sp;oStatus('Кімната '+sp+'. Натисни Увійти.')},300)}
 window.__net={get NET(){return NET},quickMatch,createRoom,joinRoom,hostStart,netLeave,cloud};
 // test hooks (used for automated balance checks)
 loadCarModels();loadMapModels();
