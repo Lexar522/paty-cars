@@ -32,16 +32,35 @@ const leafTex=()=>cg('leafTex',()=>canvasTex(512,192,(x,w,h)=>{x.fillStyle='#4a4
   for(let i=0;i<w;i+=16)for(let j=0;j<h;j+=16){x.fillStyle=(i+j)%32?'rgba(255,255,255,.07)':'rgba(0,0,0,.12)';x.fillRect(i+3,j+3,10,10)}texNoise(x,w,h,9000,.1);blotch(x,w,h,10,['rgba(0,0,0,.2)','rgba(120,80,40,.12)'],10,40);
   for(let i=-2;i<w/22+2;i++){x.fillStyle=i%2?'#ffc21a':'#1c1c20';x.beginPath();x.moveTo(i*22,0);x.lineTo(i*22+22,0);x.lineTo(i*22+8,22);x.lineTo(i*22-14,22);x.fill()}
   x.fillStyle='#e8e8e8';for(let i=0;i<4;i++)x.fillRect(w/2-4,40+i*36,8,22);x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,h-6,w,6)}));
-function bridgeStart(S){const leaves=[];
+function bridgeStart(S){const leaves=[],housing=[],lenses=[],m4=(x,y,z)=>new THREE.Matrix4().makeTranslation(x,y,z);
+  const piece=(a,x,y,z,w,h,d)=>a.push([box(w,h,d),m4(x,y,z)]);
+  const signal=new THREE.MeshBasicMaterial({color:0x426b4c});
   for(const sz of [-1,1]){const piv=new THREE.Group();piv.position.set(0,0,sz*BL.z1);S.root.add(piv);const L=BL.z1-BL.z0;
     const m=[std(0x3a3d44),std(0x3a3d44),new THREE.MeshStandardMaterial({map:leafTex(),roughness:.55,metalness:.35}),std(0x2a2c32),std(0x3a3d44),std(0x3a3d44)];
     const plate=new THREE.Mesh(box(BRIDGE_X94*2,.36,L),m);plate.position.set(0,-.12,-sz*L/2);plate.rotation.y=sz>0?0:Math.PI;plate.castShadow=plate.receiveShadow=true;piv.add(plate);
     const lip=new THREE.Mesh(box(BRIDGE_X94*2,.5,.3),std(0xffc21a,{roughness:.4}));lip.position.set(0,-.2,-sz*(L-.15));piv.add(lip);
+    // Stiffened real bascule leaf: support ribs move with the existing pivot
+    // and stay underneath the drive plane. A single merged draw per leaf.
+    const rib=[];
+    for(const x of [-10.5,-4.25,4.25,10.5])piece(rib,x,-.40,-sz*L/2,.32,.28,L-.1);
+    for(const d of [1.0,3.35,5.75])piece(rib,0,-.43,-sz*d,25.6,.19,.24);
+    const web=new THREE.Mesh(mergeG(rib),std(0x47535a,{roughness:.72,metalness:.27}));web.name='bridge114:leaf-ribs';piv.add(web);
+
     for(const sx of [-1,1]){const ram=new THREE.Mesh(cyl(.18,.18,1,8),MAT.chrome);ram.position.set(sx*10.5,0,0);S.root.add(ram);
-      const lamp=new THREE.Sprite(glowMat(0xffa020));lamp.scale.setScalar(1.4);lamp.position.set(sx*12.25,.6,sz*(BL.z1+.4));lamp.visible=false;S.root.add(lamp);leaves.push({lamp,ramOnly:1,ram,sx,sz})}
+      const lamp=new THREE.Sprite(glowMat(0xffa020));lamp.scale.setScalar(1.4);
+      // A real signal outside the deck's physical boundary shares the actual
+      // bascule warning/active phase, not a separately timed decoration.
+      const lx=sx*(BRIDGE_X94+.30),lz=sz*(BL.z1+.83);
+      piece(housing,lx,.20,lz,.16,1.5,.18);
+      piece(housing,lx,1.00,lz,.40,.48,.42);
+      piece(lenses,lx,1.03,lz,.42,.18,.44);
+      lamp.position.set(lx,1.05,lz);lamp.visible=false;S.root.add(lamp);
+      leaves.push({lamp,ramOnly:1,ram,sx,sz})}
     const drum=new THREE.Mesh(cyl(.35,.35,BRIDGE_X94*2+.1,12),std(0x2a2c32,{metalness:.6}));drum.rotation.z=Math.PI/2;drum.position.set(0,-.15,sz*BL.z1);S.root.add(drum);
     leaves.push({piv,sz})}
-  S.bl={leaves,th:0,ph:'rest',t:BL.first,ramps:S.ramps.filter(r=>Math.abs(r.z)<BL.z1)}}
+  const posts=new THREE.Mesh(mergeG(housing),std(0x3e494d,{roughness:.79,metalness:.26}));posts.name='bridge114:signal-posts';S.root.add(posts);
+  const heads=new THREE.Mesh(mergeG(lenses),signal);heads.name='bridge114:signal-heads';S.root.add(heads);
+  S.bl={leaves,signal,th:0,ph:'rest',t:BL.first,ramps:S.ramps.filter(r=>Math.abs(r.z)<BL.z1)}}
 const leafH=(S,z)=>{const T=S.bl;if(!T||T.th<.005)return 0;const az=Math.abs(z);return az>=BL.z0&&az<=BL.z1?(BL.z1-az)*Math.tan(T.th):0};
 function bridgeUpdate(S,dt){const T=S.bl,live=G.state==='play',t=G.T;let th0=T.th;
   const remote=G.online&&NET.role==='client';
@@ -49,6 +68,7 @@ function bridgeUpdate(S,dt){const T=S.bl,live=G.state==='play',t=G.T;let th0=T.t
   if(live&&!remote){T.t-=dt;if(T.ph==='rest'&&T.t<=2&&!T.warn){T.warn=1;feed('🌉 Проліт розводиться!');if(G.player&&Math.abs(G.player.z)<14){flash('🌉 Міст розводиться!',1.2,true);SFXP.siren()}}
     if(T.t<=0){if(T.ph==='rest'){T.ph='up';T.t=BL.up;SFXP.rumble()}else if(T.ph==='up'){T.ph='hold';T.t=BL.hold}else if(T.ph==='hold'){T.ph='down';T.t=BL.down;SFXP.rumble()}else{T.ph='rest';T.t=BL.cyc-BL.up-BL.hold-BL.down;T.warn=0}}}
   const f=T.ph==='up'?1-T.t/BL.up:T.ph==='hold'?1:T.ph==='down'?T.t/BL.down:0;if(!remote)T.th=BL.max*(f*f*(3-2*f));const w=(T.th-th0)/Math.max(dt,.00001);
+  if(T.signal)T.signal.color.setHex(T.warn||T.ph!=='rest'?(Math.sin(t*12)>0?0xffbb39:0x8b5424):0x426b4c);
   for(const L of T.leaves){if(L.piv){L.piv.rotation.x=L.sz*T.th;L.piv.scale.z=1/Math.cos(T.th)}else{const tipH=(BL.z1-BL.z0-1.2)*Math.sin(T.th);// hydraulic ram from deck to the underside of the leaf
       const zz=L.sz*(BL.z1-(BL.z1-BL.z0-1.2)*Math.cos(T.th));L.ram.position.set(L.sx*10.5,tipH/2-.2,zz);L.ram.scale.y=Math.max(.05,tipH+.2);L.ram.visible=T.th>.01;
       L.lamp.visible=(T.warn||T.ph!=='rest')&&Math.sin(t*12)>0}}
@@ -322,8 +342,16 @@ function beachStart(S){const g=new THREE.Group();g.visible=false;S.root.add(g);
   const w=new THREE.Mesh(cg('tsuRolling53',tsuGeo),waveMaterial(u));w.renderOrder=1;g.add(w);
   const wash=new THREE.Mesh(cg('tsuWash53',()=>new THREE.PlaneGeometry(15.2,TSU.W,1,1).rotateX(-Math.PI/2).translate(-7.3,1.085,0)),waveMaterial(u,true));
   wash.renderOrder=0;g.add(wash);
-  const lee=new THREE.MeshBasicMaterial({color:0x7ff0ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
-  const zones=S.obst.map(o=>{const m=new THREE.Mesh(cg('tsuLee',()=>new THREE.PlaneGeometry(3.6,5.2).rotateX(-Math.PI/2).translate(0,0,2.9)),lee);m.position.set(o.x,.04,o.z);m.renderOrder=-1;m.visible=false;S.root.add(m);return {o,m}});
+  // Visual shelter lane exactly matches tsuLee(): +/-1.75 laterally,
+  // -0.3 to 5.6 behind cover. Clip the decal to the real land border;
+  // static-safe-zone red wall remains independent of the wave.
+  const lee=new THREE.ShaderMaterial({uniforms:{uA:u.uA,uB:u.uB,uAlpha:{value:0}},transparent:true,depthWrite:false,blending:THREE.NormalBlending,
+    vertexShader:`varying vec2 vUV,vWorld;void main(){vUV=uv;vec4 p=modelMatrix*vec4(position,1.);vWorld=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader:`uniform float uA,uB,uAlpha;varying vec2 vUV,vWorld;void main(){vec2 q=vWorld/vec2(uA,uB);float a=atan(q.y,q.x);float r=1.+.11*sin(2.*a+.7)+.08*cos(3.*a-.4)+.05*sin(5.*a+1.3);if(length(q)>r)discard;
+      float rear=1.-vUV.y;float side=abs(vUV.x-.5)*2.;float fade=smoothstep(0.,.07,rear)*(1.-smoothstep(.88,1.,rear))*(1.-smoothstep(.90,1.,side));
+      float rim=smoothstep(.77,.90,side);float arrow=1.-smoothstep(.065,.13,abs(fract(rear*3.1-vUV.x*.34)-.5));
+      float alpha=uAlpha*fade*(.60+.35*rim+.25*arrow);gl_FragColor=vec4(mix(vec3(.015,.35,.37),vec3(.34,1.,.92),max(rim,arrow*.72)),alpha);}`});
+  const zones=S.obst.map(o=>{const m=new THREE.Mesh(cg('tsuLee114',()=>new THREE.PlaneGeometry(3.5,5.9).rotateX(-Math.PI/2).translate(0,0,2.65)),lee);m.position.set(o.x,.043,o.z);m.renderOrder=-1;m.visible=false;S.root.add(m);return {o,m}});
   S.tsu={g,t:TSU.first,on:false,s:0,dx:1,dz:0,id:0,lee,zones,u,sprayAcc:0}}
 // how deep in the lee of a castle a point is (wave travels along d)
 function tsuLee(S,x,z){const T=S.tsu;for(const o of S.obst){if(!o.on)continue;const rx=x-o.x,rz=z-o.z,al=rx*T.dx+rz*T.dz,lat=Math.abs(-rx*T.dz+rz*T.dx);if(al>-.3&&al<5.6&&lat<1.75)return o}return null}
@@ -335,7 +363,8 @@ function beachUpdate(S,dt){const T=S.tsu,live=G.state==='play';
     const dirN=Math.abs(T.dz)>Math.abs(T.dx)?(T.dz>0?'півночі':'півдня'):(T.dx>0?'заходу':'сходу');
     flash('🌊 Цунамі! Ховайся за замок',1.8,true);feed(`🌊 Хвиля з ${dirN}`);if(G.player)buzz(30)}
   T.s+=TSU.sp*dt;T.g.position.set(T.dx*T.s,-1.05,T.dz*T.s);
-  const front=T.s,k=S.k;T.lee.opacity=front<0?.12+.1*Math.sin(G.T*8):Math.max(0,.2-front*.01);
+  const front=T.s,k=S.k;T.lee.uniforms.uAlpha.value=front<0?.54+.08*Math.sin(G.T*5):Math.max(.16,.62-front*.017);
+  for(const {o,m} of T.zones){m.position.set(o.x,.043,o.z);m.visible=!!o.on}
   T.u.uT.value=beachWater?beachWater.uT.value:G.T;T.u.uA.value=BA*k;T.u.uB.value=BB*k;
   // Fine sea spray (white foam rather than generic smoke); time-based emission
   // remains the same on 30/60fps and uses far fewer transient sprites.
@@ -647,7 +676,8 @@ function mapStart(map,mode){
     if(o[3]==='pl'){roofPlanter(g);g.scale.setScalar(1.25);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
     if(map==='kitchen'){if(o[3]!=='fc'){root.remove(g);continue}kitObst(g,o[3]);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}  // everything else on the worktops is a movable prop (randomProps)
     if(map==='moon'){moonObst(g,o[3]);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
-    if(map==='beach'){sandCastle(g);g.scale.setScalar(1.15);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
+    if(map==='beach'){sandCastle(g);g.scale.set(.90,1.15,.90);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
+    if(map==='city'){roofAir114(g);S.obst.push({x:o[0],z:o[1],r:o[2],g});continue}
     g.add(airGrille());const ac=new THREE.Mesh(box(1.7,1.1,1.7),std(0xb8bcc6,{metalness:.4,roughness:.5}));ac.position.y=.55;ac.castShadow=true;g.add(ac);
     const fan=new THREE.Mesh(cyl(.6,.6,.08,16),MAT.dark);fan.position.y=1.12;g.add(fan);const bl=new THREE.Mesh(box(1.1,.04,.18),MAT.chrome);bl.position.y=1.17;g.add(bl);
     mapAnim.push(t=>{bl.rotation.y=t*12});S.obst.push({x:o[0],z:o[1],r:o[2],g})}
@@ -655,19 +685,26 @@ function mapStart(map,mode){
   if(f.park)parkStart(S);if(f.office)officeStart(S);if(f.lab)labStart(S);if(f.kitchen)kitchenStart(S);if(f.garage)garageStart(S);if(f.market)marketStart(S);if(f.build)buildStart(S);if(f.farm)farmStart(S);if(f.mill)millStart(S);if(f.vine)vineStart(S);if(S.hens)barn94Start(S);if(f.moon)moonStart(S);if(map==='crater'&&mode==='derby'&&!G.online&&!G.tut)craterStart(S);if(map==='beach'&&mode==='derby'&&!G.online&&!G.tut){beachStart(S);S.seek=beachSeek}if(map==='parking'&&mode==='derby'&&!G.online&&!G.tut){parkMechStart(S);S.seek=parkSeek}if(map==='city'&&mode==='derby'&&!G.online&&!G.tut)cityStart(S);if(map==='bridge'&&mode==='derby'&&!G.online&&!G.tut)bridgeStart(S);
   if(map==='city'){const conc=std(0xa8a49c,{roughness:.9}),dk=std(0x2a2c33,{roughness:.6}),met=std(0x9aa0aa,{metalness:.6,roughness:.4}),blob=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,color:0x101018,opacity:.55});
     const shadowBlob=(g,w,d)=>{const m=new THREE.Mesh(cg('glowPl',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),blob);m.scale.set(w,1,d);m.position.y=.02;m.renderOrder=-1;g.add(m)};
-    // stairwell exits: solid cover in two corners
-    for(const [x,z] of [[-7,14.8],[7,-14.8]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=z>0?Math.PI:0;root.add(g);shadowBlob(g,4.2,3.8);
-      const b=new THREE.Mesh(box(2.6,2.3,2.3),conc);b.position.y=1.15;b.castShadow=true;b.receiveShadow=true;g.add(b);
-      const cap=new THREE.Mesh(box(3,.18,2.7),std(0xc4c0b8,{roughness:.8}));cap.position.y=2.38;cap.castShadow=true;g.add(cap);
-      const sol=new THREE.Mesh(box(2.2,.08,1.6),std(0x1e3a78,{metalness:.6,roughness:.2}));sol.position.set(0,2.6,-.2);sol.rotation.x=-.25;g.add(sol);
-      for(let k=-1;k<=1;k++){const ln=new THREE.Mesh(box(.03,.09,1.6),std(0xd0d4dc));ln.position.set(k*.55,2.61,-.2);ln.rotation.x=-.25;g.add(ln)}
-      const door=new THREE.Mesh(box(1,1.7,.06),std(0x3a5a8a,{roughness:.4,metalness:.3}));door.position.set(0,.85,1.17);g.add(door);
-      const fr=new THREE.Mesh(box(1.2,1.85,.04),dk);fr.position.set(0,.92,1.15);g.add(fr);
-      const sign=new THREE.Mesh(box(.5,.22,.04),new THREE.MeshBasicMaterial({color:0x3ee08a}));sign.position.set(0,1.98,1.18);g.add(sign);
-      const lp=new THREE.Sprite(GLOW.lamp);lp.scale.setScalar(1.4);lp.position.set(0,2.05,1.3);g.add(lp);
-      const pipe=new THREE.Mesh(cyl(.12,.12,1.1,8),met);pipe.position.set(.9,3,-.6);g.add(pipe);
-      const dish=new THREE.Mesh(new THREE.SphereGeometry(.55,14,8,0,Math.PI*2,0,Math.PI/3),std(0xe8eaee,{roughness:.5,side:THREE.DoubleSide}));dish.position.set(-.8,2.75,.3);dish.rotation.set(-.9,.6,0);g.add(dish);
-      const arm=new THREE.Mesh(cyl(.03,.03,.5,6),met);arm.position.set(-.8,2.6,.3);g.add(arm);
+    // Two stair cores keep the established 1.55 m radius (all solid visible
+    // footprint corners are inside it). Recessed-looking doors face inward.
+    for(const [x,z] of [[-7,14.8],[7,-14.8]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=z>0?Math.PI:0;root.add(g);shadowBlob(g,3.8,3.5);
+      g.add(fitting('roof114Stair',part=>{
+        part(box(1.96,2.27,1.80),0x71838d,0,1.135,0);
+        part(box(2.12,.18,1.96),0xb7c4c6,0,2.34,0);
+        for(const q of [-1,1]){part(box(.14,2.13,1.7),0x5b6d79,q*.88,1.07,0);part(box(1.83,.08,.08),0x384950,0,.13,q*.894)}
+        part(box(1.16,1.84,.045),0x354651,0,.92,.925);
+        part(box(1.00,1.64,.065),0x536979,0,.85,.951);
+        part(box(.08,.31,.06),0xd2c1a0,.35,.92,.999);
+        part(box(.54,.17,.055),0x5d9f82,0,1.99,.951);
+        part(box(1.68,.09,1.22),0x2d4d69,0,2.52,-.14,-.20);
+        for(let i=-1;i<=1;i++)part(box(.026,.10,1.24),0x8faab6,i*.42,2.534,-.14,-.20);
+        part(cyl(.10,.10,.85,8),0x8c9ea5,.73,2.75,-.58);
+        part(cyl(.14,.14,.08,8),0x546a76,.73,3.2,-.58);
+        part(cyl(.039,.039,.37,8),0xaaaeb1,-.60,2.61,.3);
+        part(new THREE.SphereGeometry(.38,12,6,0,Math.PI*2,0,Math.PI/3),0xc0caca,-.60,2.76,.30,-.85,.3);
+      }));
+      const tx=cg('roof114ExitSign',()=>new THREE.MeshBasicMaterial({map:canvasTex(128,40,c=>{c.fillStyle='#255747';c.fillRect(0,0,128,40);c.fillStyle='#cfebdb';c.font='bold 24px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('EXIT',64,21)})}));
+      const sign=new THREE.Mesh(new THREE.PlaneGeometry(.53,.165),tx);sign.position.set(0,1.99,.980);g.add(sign);
       S.obst.push({x,z,r:1.55,g})}
     // low floor grilles and cable trays: decor the cars drive over
     const grM=cg('cityGr',()=>std(0x5a5e68,{metalness:.6,roughness:.4}));
@@ -677,7 +714,7 @@ function mapStart(map,mode){
     for(const [x,z] of [[14.6,7],[-14.6,-7]]){const g=new THREE.Group();g.position.set(x,0,z);root.add(g);shadowBlob(g,2,2);
       const s=new THREE.Mesh(cyl(.5,.58,1.7,14),met);s.position.y=.85;s.castShadow=true;g.add(s);
       const band=new THREE.Mesh(cyl(.6,.6,.12,14),std(0xff3b5c));band.position.y=1.2;g.add(band);
-      const hat=new THREE.Mesh(new THREE.ConeGeometry(.7,.4,14),std(0xc8ccd4,{metalness:.5,roughness:.35}));hat.position.y=1.95;g.add(hat);
+      const hat=new THREE.Mesh(new THREE.ConeGeometry(.64,.4,14),std(0xc8ccd4,{metalness:.5,roughness:.35}));hat.position.y=1.95;g.add(hat);
       mapAnim.push(t=>{if(mapEffectVisible(g)&&Math.random()<.05)puff(x,2.2,z,.7,false)});S.obst.push({x,z,r:.65,g})}
   }
   if(f.blocks){const cols=['#ff3b5c','#4d7cff','#34d399','#ffd23f','#b36bff','#ff8a3d'],let_='АБВГҐДЕЄЖЗ';let n=0;

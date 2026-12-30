@@ -304,7 +304,7 @@ function moonRock(r,col){const g=new THREE.DodecahedronGeometry(r,2),p=g.attribu
   g.computeVertexNormals();const m=new THREE.Mesh(g,cg('moonRockM'+(col||0),()=>new THREE.MeshStandardMaterial({color:col||0x8a8884,map:moonTex,bumpMap:moonBump,bumpScale:.08,roughness:.95,flatShading:true})));m.castShadow=m.receiveShadow=true;return m}
 // covers that block cars: boulder, habitat dome, lander, rover
 function moonObst(g,t){
-  if(t==='rk'){const a=moonRock(1.25);a.position.y=.3;g.add(a);const b=moonRock(.55);b.position.set(1.1,.1,.5);g.add(b);const c=moonRock(.35);c.position.set(-.9,.05,-.7);g.add(c);g.rotation.y=Math.random()*6;return}
+  if(t==='rk'){const a=moonRock(.95);a.position.y=.3;g.add(a);const b=moonRock(.35);b.position.set(.66,.1,.42);g.add(b);const c=moonRock(.27);c.position.set(-.6,.05,-.5);g.add(c);g.rotation.y=Math.random()*6;return}
   if(t==='dm'){ // white panelled habitat dome: ribs, a ring of lit windows, airlock with a round hatch, antenna mast, solar wing
     const wm=cg('mDomeW',()=>new THREE.MeshStandardMaterial({color:0xeeeef0,roughness:.45,metalness:.1,map:canvasTex(256,128,(x,W,H)=>{x.fillStyle='#eeeef0';x.fillRect(0,0,W,H);x.strokeStyle='rgba(90,95,110,.5)';x.lineWidth=2;
       for(let i=0;i<=16;i++){x.beginPath();x.moveTo(i*W/16,0);x.lineTo(i*W/16,H);x.stroke()}for(let j=1;j<6;j++){x.beginPath();x.moveTo(0,j*H/6);x.lineTo(W,j*H/6);x.stroke()}texNoise(x,W,H,1500,.08)})}));
@@ -312,12 +312,12 @@ function moonObst(g,t){
     const base=new THREE.Mesh(cyl(2.55,2.65,.35,24),cg('mBaseM',()=>std(0x7a7e88,{metalness:.5,roughness:.5})));base.position.y=.17;g.add(base);
     const win=new THREE.Mesh(new THREE.CylinderGeometry(2.24,2.32,.28,24,1,true),cg('mWin',()=>new THREE.MeshStandardMaterial({color:0x10202c,emissive:0x8fd8ff,emissiveIntensity:.9,roughness:.2})));win.position.y=1.05;g.add(win);
     for(let i=0;i<12;i++){const a=i/12*Math.PI*2,f=new THREE.Mesh(box(.12,.34,.12),cg('mFrame',()=>std(0xd8d8dc))),r=2.3;f.position.set(Math.cos(a)*r,1.05,Math.sin(a)*r);g.add(f)}
-    const al=new THREE.Mesh(box(1.4,1.5,1.6),wm);al.position.set(0,.75,2.6);al.castShadow=true;g.add(al);const ht=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,8,20),cg('mHatch',()=>std(0x5a5e68,{metalness:.6})));ht.position.set(0,.8,3.41);g.add(ht);
-    const hd=new THREE.Mesh(new THREE.CircleGeometry(.42,20),cg('mHatchD',()=>std(0x3a3e48,{metalness:.5})));hd.position.set(0,.8,3.405);g.add(hd);
-    const lp=new THREE.Mesh(box(.3,.12,.06),cg('mLampG',()=>new THREE.MeshBasicMaterial({color:0x7aff9a})));lp.position.set(0,1.42,3.42);g.add(lp);
+    const al=new THREE.Mesh(box(1.15,1.5,1.25),wm);al.position.set(0,.75,1.95);al.castShadow=true;g.add(al);const ht=new THREE.Mesh(new THREE.TorusGeometry(.45,.08,8,20),cg('mHatch',()=>std(0x5a5e68,{metalness:.6})));ht.position.set(0,.8,2.59);g.add(ht);
+    const hd=new THREE.Mesh(new THREE.CircleGeometry(.42,20),cg('mHatchD',()=>std(0x3a3e48,{metalness:.5})));hd.position.set(0,.8,2.585);g.add(hd);
+    const lp=new THREE.Mesh(box(.3,.12,.06),cg('mLampG',()=>new THREE.MeshBasicMaterial({color:0x7aff9a})));lp.position.set(0,1.42,2.60);g.add(lp);
     const ms=new THREE.Mesh(cyl(.05,.05,1.8,6),MAT.chrome);ms.position.set(.8,3,0);g.add(ms);const bl=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),cg('mRedL',()=>new THREE.MeshBasicMaterial({color:0xff3030})));bl.position.set(.8,3.92,0);g.add(bl);
-    const sw=new THREE.Group();sw.position.set(-3.4,0,-.4);g.add(sw);const pst=new THREE.Mesh(cyl(.07,.07,1.6,6),MAT.dark);pst.position.y=.8;sw.add(pst);
-    const pn=new THREE.Mesh(box(2.6,.06,1.4),cg('mSolar',()=>new THREE.MeshStandardMaterial({roughness:.25,metalness:.6,map:canvasTex(256,128,(x,W,H)=>{x.fillStyle='#1a2a5a';x.fillRect(0,0,W,H);x.strokeStyle='#9aa8c8';x.lineWidth=2;for(let i=0;i<=8;i++){x.beginPath();x.moveTo(i*W/8,0);x.lineTo(i*W/8,H);x.stroke()}for(let j=0;j<=4;j++){x.beginPath();x.moveTo(0,j*H/4);x.lineTo(W,j*H/4);x.stroke()}x.fillStyle='rgba(120,160,255,.25)';x.fillRect(0,0,W,H/3)})})));pn.position.y=1.65;pn.rotation.z=.5;pn.castShadow=true;sw.add(pn);return}
+    const sw=new THREE.Group();sw.position.set(-1.05,2.15,-.25);g.add(sw);const pst=new THREE.Mesh(cyl(.07,.07,.55,6),MAT.dark);pst.position.y=.275;sw.add(pst);
+    const pn=new THREE.Mesh(box(2.2,.06,1.25),cg('mSolar',()=>new THREE.MeshStandardMaterial({roughness:.25,metalness:.6,map:canvasTex(256,128,(x,W,H)=>{x.fillStyle='#1a2a5a';x.fillRect(0,0,W,H);x.strokeStyle='#9aa8c8';x.lineWidth=2;for(let i=0;i<=8;i++){x.beginPath();x.moveTo(i*W/8,0);x.lineTo(i*W/8,H);x.stroke()}for(let j=0;j<=4;j++){x.beginPath();x.moveTo(0,j*H/4);x.lineTo(W,j*H/4);x.stroke()}x.fillStyle='rgba(120,160,255,.25)';x.fillRect(0,0,W,H/3)})})));pn.position.y=.67;pn.rotation.z=.28;pn.castShadow=true;sw.add(pn);return}
   if(t==='ld'){ // descent stage in gold foil, four splayed legs with pads, ladder, a stars-and-stripes-free flag of the game
     const foil=cg('mFoil',()=>new THREE.MeshStandardMaterial({color:0xd8a84a,metalness:.95,roughness:.32,envMapIntensity:1.3,map:canvasTex(256,256,(x,W,H)=>{x.fillStyle='#e0b050';x.fillRect(0,0,W,H);
       for(let i=0;i<220;i++){x.strokeStyle=`rgba(${Math.random()<.5?'255,240,190':'120,80,20'},${.25+Math.random()*.3})`;x.lineWidth=1+Math.random()*3;x.beginPath();const px=Math.random()*W,py=Math.random()*H;x.moveTo(px,py);x.lineTo(px+rnd(-30,30),py+rnd(-30,30));x.stroke()}})}));
@@ -329,9 +329,9 @@ function moonObst(g,t){
       const pad=new THREE.Mesh(cyl(.35,.3,.08,12),cg('mLeg',()=>std(0xb4b8c0,{metalness:.55,roughness:.4})));pad.position.set(cx*2.05,.05,cz*2.05);g.add(pad);const st=new THREE.Mesh(cyl(.04,.04,1.3,5),cg('mLeg',()=>std(0xb4b8c0,{metalness:.55,roughness:.4})));st.position.set(cx*1.4,.75,cz*1.4);st.rotation.set(-cz*.9,0,cx*.9);g.add(st)}
     for(let k=0;k<5;k++){const r=new THREE.Mesh(box(.5,.04,.06),cg('mLeg',()=>std(0xb4b8c0,{metalness:.55,roughness:.4})));r.position.set(0,.25+k*.2,1.85-k*.05);g.add(r)}
     for(const sx of [-1,1]){const q=new THREE.Mesh(box(.18,.18,.18),MAT.dark);q.position.set(sx*.82,2.4,0);g.add(q)}
-    const fp=new THREE.Mesh(cyl(.035,.035,2.4,6),cg('mLeg',()=>std(0xb4b8c0,{metalness:.55,roughness:.4})));fp.position.set(-2.6,1.2,1);g.add(fp);
+    const fp=new THREE.Mesh(cyl(.035,.035,2.4,6),cg('mLeg',()=>std(0xb4b8c0,{metalness:.55,roughness:.4})));fp.position.set(-1.4,1.2,1.25);g.add(fp);
     const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.7),cg('mFlag',()=>new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.8,map:canvasTex(128,80,(x,W,H)=>{x.fillStyle='#2a5ad8';x.fillRect(0,0,W,H/2);x.fillStyle='#ffd23f';x.fillRect(0,H/2,W,H/2);x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText('🚗',W/2,H/2+11)})})));
-    fl.position.set(-2.05,2.05,1);g.add(fl);const fb=new THREE.Mesh(cyl(.02,.02,1.1,4),cg('mLeg',()=>std(0xb4b8c0,{metalness:.55,roughness:.4})));fb.rotation.z=Math.PI/2;fb.position.set(-2.05,2.4,1);g.add(fb);return}
+    fl.position.set(-.85,2.05,1.25);g.add(fl);const fb=new THREE.Mesh(cyl(.02,.02,1.1,4),cg('mLeg',()=>std(0xb4b8c0,{metalness:.55,roughness:.4})));fb.rotation.z=Math.PI/2;fb.position.set(-.85,2.4,1.25);g.add(fb);return}
   if(t==='rv'){ // two-seat rover: open frame, wire wheels with fenders, high-gain dish
     const fr=cg('mRovF',()=>std(0xb8bcc4,{metalness:.7,roughness:.35})),dk=MAT.dark;
     const ch=new THREE.Mesh(box(1.5,.12,2.8),fr);ch.position.y=.7;ch.castShadow=true;g.add(ch);
@@ -359,8 +359,23 @@ function moonObst(g,t){
  Object.assign(moonRing,{N,top,cl,jit});moonRingSet(1);
  // skylights: dark shafts with a rocky lip
  for(const p of MPITS){const sh2=new THREE.Mesh(new THREE.CylinderGeometry(p[2],p[2]*.8,30,32,1,true),cg('mShaft',()=>new THREE.MeshStandardMaterial({color:0x2a2a2e,map:moonTex,roughness:1,side:THREE.BackSide})));sh2.position.set(p[0],-15,p[1]);g.add(sh2);
-   for(let i=0;i<16;i++){const a=i/16*Math.PI*2+Math.random()*.2,r=moonRock(.22+Math.random()*.2);r.position.set(p[0]+Math.cos(a)*(p[2]+.35),0,p[1]+Math.sin(a)*(p[2]+.35));g.add(r)}
-   const lip=new THREE.Mesh(new THREE.RingGeometry(p[2],p[2]+1.2,40),cg('mLip',()=>new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})));lip.rotation.x=-Math.PI/2;lip.position.set(p[0],.02,p[1]);g.add(lip)}
+   // Inward fractured basalt layers in the real hole (no small invisible
+   // blockers on the drivable lip). Low-poly batched wall strips replace 32
+   // high-detail random rocks around the two holes.
+   const v=[],c=[],ix=[],N=40,R=surfaceSeed('moon114:shaft:'+p[0]);
+   const ridge=Array.from({length:N},()=>.65+.35*R());
+   for(let j=0;j<4;j++)for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,k=ridge[i%N],r=p[2]*(j===0?1:j===1?.92+.04*k:j===2?.86+.02*k:.82),y=j===0?-.008:j===1?-.7-.35*k:j===2?-2.4-.8*k:-5.5;
+      v.push(p[0]+r*Math.cos(a),y,p[1]+r*Math.sin(a));const col=new THREE.Color([0xa3a19b,0x74736d,0x4c4a4b,0x25272d][j]).multiplyScalar(.76+.24*k);c.push(col.r,col.g,col.b);
+      if(j&&i){const b=j*(N+1)+i,q=b-(N+1);ix.push(q-1,b-1,q,q,b-1,b)}}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));geo.setIndex(ix);geo.computeVertexNormals();
+   g.add(new THREE.Mesh(geo,cg('moon114:shaftM',()=>new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.98,flatShading:true}))));
+   const lip=new THREE.Mesh(new THREE.RingGeometry(p[2],p[2]+.65,40),cg('mLip',()=>new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})));lip.rotation.x=-Math.PI/2;lip.position.set(p[0],.02,p[1]);g.add(lip);
+   // Warning dashes painted on the existing ground, exactly following the
+   // hole's circle, plus alternate subdued graphite for readability.
+   const pv=[],pc=[];for(let i=0;i<24;i++){const a=i*2*Math.PI/24,b=a+Math.PI/24,ri=p[2]+.13,ro=p[2]+.66,co=new THREE.Color(i%2?0xf9df9e:0xffac35);const pt=(r,t)=>[p[0]+r*Math.cos(t),.085,p[1]+r*Math.sin(t)];
+      for(const q of [pt(ri,a),pt(ri,b),pt(ro,a),pt(ro,a),pt(ri,b),pt(ro,b)]){pv.push(...q);pc.push(co.r,co.g,co.b)}}
+   const paint=new THREE.BufferGeometry();paint.setAttribute('position',new THREE.Float32BufferAttribute(pv,3));paint.setAttribute('color',new THREE.Float32BufferAttribute(pc,3));paint.computeVertexNormals();const warning=new THREE.Mesh(paint,cg('moon114:pitPaint',()=>new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.96,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})));warning.renderOrder=2;warning.userData.keep=true;warning.name='moon114:pit-warning';g.add(warning)
+ }
  // tyre tracks and boot prints around the base
  {const tt=canvasTex(64,512,(x,W,H)=>{x.clearRect(0,0,W,H);for(const ox of [8,40]){for(let y=0;y<H;y+=8){x.fillStyle='rgba(40,40,44,.35)';x.fillRect(ox,y,16,5)}}});
   const tm=new THREE.MeshBasicMaterial({map:tt,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
@@ -373,23 +388,42 @@ function moonObst(g,t){
     x.fillStyle='#f4f8ff';x.fillRect(0,0,W,14);x.fillRect(0,H-14,W,14);for(let i=0;i<60;i++){x.fillStyle=`rgba(255,255,255,${.3+Math.random()*.5})`;x.beginPath();x.ellipse(Math.random()*W,Math.random()*H,20+Math.random()*50,4+Math.random()*7,rnd(-.3,.3),0,7);x.fill()}});
   const e=new THREE.Mesh(new THREE.SphereGeometry(18,40,28),new THREE.MeshStandardMaterial({map:et,roughness:.7,fog:false,emissive:0x0a1830}));e.position.set(-38,-30,-95);e.rotation.set(.3,0,.4);e.castShadow=e.receiveShadow=false;e.userData.keep=true;g.add(e);mapAnim.push(t=>{e.rotation.y=t*.02});
   const at=new THREE.Sprite(glowMat(0x5aa8ff));at.material.fog=false;at.material.opacity=.7;at.scale.setScalar(52);at.position.copy(e.position);g.add(at)}
- for(let i=0;i<14;i++){const a=i/14*Math.PI*2+rnd(-.1,.1),r=rnd(60,85),h=rnd(14,34),m=new THREE.Mesh(new THREE.ConeGeometry(rnd(9,16),h,7),cg('mRidge',()=>new THREE.MeshStandardMaterial({color:0x5a5854,map:moonTex,roughness:1,flatShading:true})));m.position.set(Math.cos(a)*r,-46+h/2,Math.sin(a)*r);m.rotation.y=rnd(0,6);g.add(m)}
+ // Coherent, low-poly stratified crater mountains: the outlying terrain
+ // starts beyond the live rim. It never has a misleading driveable platform.
+ {const R=surfaceSeed('moon114:farRidges'),mat=cg('moon114:ridgeMat',()=>new THREE.MeshStandardMaterial({color:0x686b72,roughness:.98,flatShading:true,vertexColors:true}));
+  for(let i=0;i<12;i++){const a=(i+.3*(R()-.5))/12*Math.PI*2,r=66+R()*9,h=16+R()*18,m=new THREE.Mesh(strata(10+R()*6,h,141+i),mat);m.position.set(Math.cos(a)*r,-35+h/2,Math.sin(a)*r);m.rotation.y=R()*6;g.add(m)}}
 }
 // launch pads, lander dust, edge crumbling
 function moonStart(S){const root=S.root;S.moon={pads:[],dT:0};moonRingSet(1);
-  const rt=cg('mPadT',()=>canvasTex(256,256,(x,W,H)=>{x.clearRect(0,0,W,H);x.translate(W/2,H/2);for(let i=0;i<3;i++){x.strokeStyle=`rgba(120,230,255,${.9-i*.25})`;x.lineWidth=10-i*2;x.beginPath();x.arc(0,0,110-i*26,0,7);x.stroke()}
+  const rt=cg('mPadT',()=>canvasTex(256,256,(x,W,H)=>{x.clearRect(0,0,W,H);x.translate(W/2,H/2);for(let i=0;i<3;i++){x.strokeStyle=`rgba(120,230,255,${.9-i*.25})`;x.lineWidth=10-i*2;x.beginPath();x.arc(0,0,119-i*28,0,7);x.stroke()}
     x.fillStyle='rgba(160,240,255,.95)';for(let k=0;k<3;k++){x.save();x.rotate(k/3*Math.PI*2);x.beginPath();x.moveTo(0,-40);x.lineTo(18,-14);x.lineTo(-18,-14);x.fill();x.restore()}}));
   for(const [x,z] of MPADS){const g=new THREE.Group();g.position.set(x,0,z);root.add(g);
-    const base=new THREE.Mesh(cyl(1.7,1.85,.16,28),cg('mPadB',()=>std(0x4a4e58,{metalness:.7,roughness:.35})));base.position.y=.08;base.receiveShadow=true;g.add(base);
-    for(let i=0;i<8;i++){const a=i/8*Math.PI*2,b=new THREE.Mesh(box(.18,.1,.4),cg('mPadY',()=>std(0xffd23f)));b.position.set(Math.cos(a)*1.55,.17,Math.sin(a)*1.55);b.rotation.y=-a;g.add(b)}
-    const d=new THREE.Mesh(new THREE.CircleGeometry(1.45,32),new THREE.MeshBasicMaterial({map:rt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.y=.18;g.add(d);
+    const base=new THREE.Mesh(cyl(1.7,1.85,.048,28),cg('mPadB',()=>std(0x4a4e58,{metalness:.7,roughness:.35})));base.position.y=.024;base.receiveShadow=true;g.add(base);
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2,b=new THREE.Mesh(box(.18,.025,.4),cg('mPadY',()=>std(0xffd23f)));b.position.set(Math.cos(a)*1.55,.054,Math.sin(a)*1.55);b.rotation.y=-a;g.add(b)}
+    const d=new THREE.Mesh(new THREE.CircleGeometry(1.45,32),new THREE.MeshBasicMaterial({map:rt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.y=.052;g.add(d);
     const gl=new THREE.Sprite(glowMat(0x6ad8ff));gl.scale.setScalar(4.5);gl.position.y=.5;g.add(gl);
-    const P={x,z,g,d,gl,t:0};S.moon.pads.push(P);mapAnim.push(t=>{d.rotation.z=t*1.5;const k=P.t>0?1.6:1;gl.scale.setScalar((4+Math.sin(t*4)*.4)*k)})}}
+    const P={x,z,g,d,gl,t:0,assist:Math.hypot(x,z)>1};
+    // Side pads point back into the open central lane. Visual arrow and
+    // launch use the same normalized radial vector; no new collider.
+    if(P.assist){const tlen=Math.hypot(x,z);P.dx=-x/tlen;P.dz=-z/tlen;
+      const pos=[-.34,.079,.12,.34,.079,.12,0,.079,-.47];
+      const ar=new THREE.BufferGeometry();ar.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ar.computeVertexNormals();
+      const cue=new THREE.Mesh(ar,cg('moon114:padAssist',()=>new THREE.MeshBasicMaterial({color:0xf9f1bd,side:THREE.DoubleSide,depthWrite:false})));cue.rotation.y=Math.atan2(-P.dx,-P.dz);cue.renderOrder=1;g.add(cue);
+    }
+    S.moon.pads.push(P);mapAnim.push(t=>{d.rotation.z=t*1.5;const k=P.t>0?1.6:1;gl.scale.setScalar((4+Math.sin(t*4)*.4)*k)})}}
 function moonUpdate(S,dt){const M=S.moon;moonRingSet(moonQ(S.k));
-  for(const P of M.pads){P.t=Math.max(0,P.t-dt);const on=mapEdge('moon',S.k,P.x,P.z)>11;P.g.visible=on;if(!on)continue;
-    for(const c of G.cars){if(!c.alive||c.falling||c.air||c.carried||(c.padT||0)>G.T)continue;if(Math.hypot(c.x-P.x,c.z-P.z)>1.35)continue;
-      const sp=Math.hypot(c.vx,c.vz),cap=6.5;if(sp>cap){c.vx*=cap/sp;c.vz*=cap/sp}c.air=true;c.vy=15;c.y=Math.max(c.y,.1);c.onRamp=null;c.padT=G.T+1;P.t=.5;
-      for(let n=0;n<10;n++)spawn(pGeo.cube,pMat.spark,P.x,.4,P.z,rnd(-4,4),rnd(5,10),rnd(-4,4),.6,{g:-8});puff(P.x,.3,P.z,1.6);if(c.player){SFX.dash();flash('🚀 Катапульта!',.8);buzz(30)}}}
+  // Re-arm only after leaving the activation disc. A stationary car can
+  // land on the centre pad without being trapped in an endless bounce.
+  for(const c of G.cars){const q=c.moonPad114;if(q&&Math.hypot(c.x-q.x,c.z-q.z)>1.65)c.moonPad114=null}
+  for(const P of M.pads){P.t=Math.max(0,P.t-dt);// The 11m setback is from the outer rim, not the nearby crater walls.
+    // Previously the centre pad was disabled by a crater over 7m away.
+    const rim=moonRad(Math.atan2(P.z,P.x))*moonQ(S.k)-Math.hypot(P.x,P.z);
+    const on=rim>11&&MPITS.every(([x,z,r])=>Math.hypot(P.x-x,P.z-z)-r>1.8);P.g.visible=on;if(!on)continue;
+    for(const c of G.cars){if(!c.alive||c.falling||c.air||c.carried||c.moonPad114===P||(c.padT||0)>G.T)continue;if(Math.hypot(c.x-P.x,c.z-P.z)>1.35)continue;
+      const sp=Math.hypot(c.vx,c.vz),cap=6.5;if(sp>cap){c.vx*=cap/sp;c.vz*=cap/sp}
+      if(P.assist){c.vx=c.vx*.22+P.dx*5.0;c.vz=c.vz*.22+P.dz*5.0;const v=Math.hypot(c.vx,c.vz);if(v>cap){c.vx*=cap/v;c.vz*=cap/v}}
+      c.air=true;c.vy=15;c.y=Math.max(c.y,.1);c.onRamp=null;c.padT=G.T+1;c.moonPad114=P;P.t=.5;
+      for(let n=0;n<10;n++)spawn(pGeo.cube,pMat.spark,P.x,.4,P.z,rnd(-4,4),rnd(5,10),rnd(-4,4),.6,{g:-8});puff(P.x,.3,P.z,1.6);if(c.player){SFX.dash();flash(P.assist?'🚀 Катапульта до центру!':'🚀 Катапульта!',.8);buzz(30)}}}
   if(G.state==='play'&&S.k<.999){M.dT-=dt;if(M.dT<=0){M.dT=.3;const a=Math.random()*Math.PI*2,r=moonRad(a)*moonQ(S.k);puff(Math.cos(a)*r,.3,Math.sin(a)*r,1.6,true);if(Math.random()<.3)spawn(pGeo.cube,pMat.debris,Math.cos(a)*r,.3,Math.sin(a)*r,rnd(-2,2),rnd(1,4),rnd(-2,2),1.2,{g:-6})}}}
 // ================= BUILD: a construction site. Bare concrete floor of a building going up: open edges, lift shaft and stair openings, a tower crane swinging a concrete bucket, a mixer truck =================
 const BX=24,BZ=18;

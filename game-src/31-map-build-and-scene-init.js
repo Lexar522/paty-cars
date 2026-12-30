@@ -286,7 +286,7 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
 // The churchyard. Keep stonework fixed when the playable boundary moves.
 {
  const g=mapGroups.grave=new THREE.Group();scene.add(g);g.visible=false;
- const stone=std(0x818893),cap=std(0xadb8ba),slate=std(0x384051),earth=std(0x424636),bark=std(0x493543),iron=std(0x1e1a2a),oak=std(0x814636),brass=std(0xcb9153),feather=std(0x19162d);
+ const stone=std(0x8c9398,{roughness:.91}),cap=std(0xb4b5ac,{roughness:.83}),slate=std(0x424957,{roughness:.93}),earth=std(0x3c453b),bark=std(0x40393e),iron=std(0x26242e,{roughness:.75,metalness:.22}),oak=std(0x814636),brass=std(0xcb9153),feather=std(0x19162d);
  const lit=c=>new THREE.MeshBasicMaterial({color:c}),amber=lit(0xffcd6a),ice=lit(0x5ffadb),red=lit(0xff483a);
  const put=(p,m,x,y,z)=>{p.add(m);m.position.set(x,y,z);return m},
   group=(p,x,y,z)=>put(p,new THREE.Group(),x,y,z),
@@ -317,12 +317,23 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
    branch([0,0,0],[-.55,2.3,.28],.75);branch([-.55,2.3,.28],[.22,4,0],.49);
    branch([.22,4,0],[-.65,5.55,.2],.32);branch([-.65,5.55,.2],[-.3,7,-.26],.15);
    for(let i=0;i<5;i++){
-     const a=i*2.39,c=Math.cos(a),s=Math.sin(a),y=i%2?4:2.26,u=[1.82*c,y+.67,1.82*s],v=[2.21*c,y+2,2.21*s];
+     const a=i*2.39+.22*Math.sin(angle+i*1.6),c=Math.cos(a),s=Math.sin(a),y=(i%2?4:2.26)+.24*Math.sin(angle+i),u=[1.82*c,y+.67,1.82*s],v=[2.21*c,y+2,2.21*s];
      branch([0,.6,0],[1.55*c,.08,1.55*s],.32);
      branch(i%2?[.22,4,0]:[-.55,2.3,.28],u,.28);branch(u,v,.18);
      branch(v,[3.2*c-.4*s,y+2.55,3.2*s+.4*c],.105);
      branch(u,[2.93*c+.76*s,y+.85,2.93*s-.76*c],.105)
    }
+ }
+ // Tall tapered evergreens punctuate the leafless ash trees outside the fence.
+ // Only exterior trees, with no collision/route changes inside the arena.
+ const cypressDark=std(0x253b38,{roughness:1}),cypressTip=std(0x344c44,{roughness:.95});
+ const cypressLeaf=new THREE.ConeGeometry(1,1,7);
+ function cypress(x,z,H,angle){
+  const a=group(g,x,0,z);a.rotation.y=angle;
+  mesh(a,cyl(.14,.28,H*.72,6),bark,0,H*.36,0);
+  for(let i=0;i<5;i++){const f=i/5,w=(1.68-i*.205)*(1+.12*Math.sin(angle+i));
+   mesh(a,cypressLeaf,i%2?cypressDark:cypressTip,.10*Math.sin(angle+i),H*(.42+.134*i),.08*Math.cos(angle+i)).scale.set(w,H*(.62-.05*i),w*.72)
+  }
  }
  function raven(p,x,y,z){
    const a=group(p,x,y,z);a.rotation.y=x<0?-1.1:1.1;
@@ -361,12 +372,16 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
  }
  const ashlar=course(false),tiles=course(true),basalt=std(0x363c41),verdigris=std(0x497169,{metalness:.3}),ivory=std(0xc5bd9d);
  const litGlass=lit(0xffbf65);
- const lid=new THREE.MeshStandardMaterial({roughness:.88,map:canvasTex(256,512,c=>{
+ const lid=new THREE.MeshStandardMaterial({roughness:.94,map:canvasTex(256,512,c=>{
   c.fillStyle='#959388';c.fillRect(0,0,256,512);
   for(let i=0;i<1300;i++){
    c.fillStyle=i%3?'#3f403319':'#ded4b516';c.beginPath();c.arc(R()*256,R()*512,R()*13,0,6.29);c.fill()
   }
   c.strokeStyle='#4b4d45';c.lineWidth=4;c.strokeRect(9,9,238,494);c.strokeRect(19,19,218,474);
+  // Incised borders and lettering with a faint opposite-edge highlight.
+  c.font='bold 27px Georgia, serif';c.textAlign='center';c.fillStyle='#cecbb3';c.fillText('IN MEMORIAM',129,74);
+  c.fillStyle='#5e5e53';c.fillText('IN MEMORIAM',128,72);
+  for(let j=0;j<3;j++){c.fillStyle='#56594d88';c.fillRect(61+j*6,385+j*15,134-j*12,2)}
   for(let i=0;i<5;i++){c.beginPath();let x=R()*256,y=R()*512;c.moveTo(x,y);
    for(let j=0;j<10;j++){x+=R()*32-11;y+=R()*29-7;c.lineTo(x,y)}c.lineWidth=1.6;c.stroke()}
   const lichen=surfaceSeed('abbey:lichen');
@@ -452,12 +467,25 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   if(i%3)mesh(a,cyl(.525,.525,.38,16),stone,0,h,0).rotation.x=1.57;
   else brick(a,cap,0,h,0,1.2,.23,.49);
   brick(a,basalt,0,h-.16,.21,.095,.64,.04);brick(a,basalt,0,h-.04,.21,.47,.09,.04);
+  // Contrasting recessed tablet and fine engraved name-lines.
+  brick(a,cap,0,.53,.215,.64,.51,.025);
   for(let k=0;k<3;k++)brick(a,slate,0,.42+.12*k,.21,.52+.07*k,.046,.042);
   brick(a,ashlar,0,.09,1.19,1.29,.18,2);
   for(const d of [-.22,0,.22])oval(a,d?ivory:brass,.15+d,.33,1.66,.11,.14,.12)
  }
  for(const [x,z,w,d,,type] of ZD.grave.rects){
   const p=group(g,x,-.31,z);index++;
+  // The retaining stones sit entirely within the existing solid rectangle,
+  // making each previously invisible plot edge read as a physical obstacle.
+  // No new colliders, footprints, heights for physics or route changes.
+  for(const s of [-1,1]){
+   brick(g,slate,x,.18,z+s*(d-.145),2*w-.28,.36,.25);
+   brick(g,cap,x,.39,z+s*(d-.165),2*w-.28,.085,.29);
+   brick(g,slate,x+s*(w-.145),.18,z,.25,.36,2*d-.54);
+   brick(g,stone,x+s*(w-.165),.39,z,.29,.085,2*d-.54);
+   for(const t of [-1,1]){brick(g,stone,x+s*(w-.32),.25,z+t*(d-.32),.46,.5,.46);
+    brick(g,cap,x+s*(w-.32),.53,z+t*(d-.32),.49,.08,.49)}
+  }
   if(type!=='vault')lantern(x-Math.sign(x)*(w-.31),z-Math.sign(z)*(d-.31),2.1);
   if(z>0)p.rotation.y=Math.PI;
   if(type==='chapel'){chapel(p);vigil(p,-1.44,.88,3.29);vigil(p,1.44,.88,3.29)}
@@ -542,7 +570,13 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
        lantern(Math.cos(a)*j+Math.sin(a)*(GH-.24),Math.cos(a)*(GH-.24)-Math.sin(a)*j,3.1)
      }
    }
-   for(let i=-40;i<=40;i+=8)tree(i*Math.cos(a)+47*Math.sin(a),47*Math.cos(a)-i*Math.sin(a),1.2+.22*Math.sin(i),i+a)
+   for(let i=-40;i<=40;i+=8){
+     const X=i*Math.cos(a)+47*Math.sin(a),Z=47*Math.cos(a)-i*Math.sin(a);
+     if((i/8+5)%3===1)cypress(X,Z,9.3+1.5*Math.cos(i),i+a);
+     else tree(X,Z,1.2+.22*Math.sin(i),i+a)
+   }
+   // A farther, sparse silhouette line gives the abbey a layered horizon.
+   for(let i=-35;i<=35;i+=14)cypress(i*Math.cos(a)+55*Math.sin(a),55*Math.cos(a)-i*Math.sin(a),11.1+2*Math.cos(i*.73+a),i+a)
  }
  // Bake a worn flagstone network and the moss-filled joints into one texture.
  const surface=canvasTex(2048,2048,(c,w,h)=>{
@@ -557,18 +591,49 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
   for(let j=0;j<110;j++){
    const z=j*.82-44;
    for(let x=-46+R();x<44;){
-    const l=.81+R()*.95,b=z+.025,t=R()*.11+.035,v=91+(R()*42|0);
+    const l=.81+R()*.95,b=z+.025,t=R()*.11+.035;
+    const X=x+l*.5,Z=b+.38,main=Math.min(Math.abs(X),Math.abs(Z))<3.12,
+      ring=Math.min(Math.abs(Math.abs(X)-39.5),Math.abs(Math.abs(Z)-39.5))<2.32;
+    // Polished processional lanes and the perimeter bypass stand out from
+    // colder, rougher back alleys. Bed artwork is layered over these strokes.
+    const v=(main||ring?108:75)+(R()*38|0);
     c.beginPath();c.moveTo(x+t,b);c.lineTo(x+l-.13,b+.03*R());c.lineTo(x+l-.05,b+t);c.lineTo(x+l-.06,b+.67);c.lineTo(x+l-.14,b+.75);c.lineTo(x+.09,b+.75);c.lineTo(x,b+.64);c.lineTo(x,b+t);c.closePath();
-    c.fillStyle='rgb('+v+','+(v+2)+','+(v+(j%3)*3)+')';c.fill();
+    c.fillStyle=main||ring?'rgb('+(v+5)+','+(v+4)+','+(v-8)+')':'rgb('+(v-5)+','+(v+2)+','+(v+4+(j%3)*2)+')';c.fill();
     c.strokeStyle='#26242796';c.lineWidth=.043;c.stroke();
     path([[x+.05,b+.57],[x+.05,b+t],[x+t,b+.055],[x+l-.17,b+.055]],.041,'#ded4b878');
     if(R()<.11)path([[x+l*.42,b],[x+l*.55,b+.21],[x+l*.36,b+.38],[x+l*.49,b+.75]],.054,'#3537339e');
     x+=l
    }
   }
-  // Keep the garden edge close to the obstacle. A narrow feather softens the turf.
+  // Processional lanes are real open routes: the cross heads towards the
+  // existing centre plaza, while edge paving leads to existing red portals.
+  // Subtle twin cobblestone seams, not paint across collision plots.
+  for(const s of [-1,1]){
+   for(const q of [-3.02,3.02]){
+    path([[q,s*8.15],[q,s*42]],.19,'#22282cbd');
+    path([[s*8.15,q],[s*42,q]],.19,'#22282cbd');
+    path([[q+s*.075,s*8.15],[q+s*.075,s*42]],.055,'#b3a48691');
+    path([[s*8.15,q+s*.075],[s*42,q+s*.075]],.055,'#b3a48691')
+   }
+   for(const q of [37.08,41.92]){
+    path([[-q,s*q],[q,s*q]],.22,'#363d3bd0');path([[s*q,-q],[s*q,q]],.22,'#363d3bd0');
+    path([[-q,s*(q-.10)],[q,s*(q-.10)]],.055,'#b3a48699');
+    path([[s*(q-.10),-q],[s*(q-.10),q]],.055,'#b3a48699')
+   }
+  }
+  // Small mosaics follow the deterministic skeleton footpaths, outside plot
+  // boundaries. They form entry/exit cues rather than an artificial road.
+  for(const [a,b,d,e] of churchWalk)for(const side of [-1,1]){
+   const dx=d-a,dz=e-b,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+   for(let i=0;i<=Math.floor(len/2.2);i++){const u=(i+.45)*2.2/len;if(u>=1)continue;
+    const X=side*(a+dx*u),Z=side*(b+dz*u);
+    if(ZD.grave.rects.some(([x,z,w,d])=>Math.abs(X-x)<w+.44&&Math.abs(Z-z)<d+.44))continue;
+    path([[X-.23*nx,Z-.23*nz],[X+.23*nx,Z+.23*nz]],.13,'#b09a7368')
+   }
+  }
+  // Keep garden edges coincident with the retaining stone and collision rectangle.
   for(const [x,z,w,d] of ZD.grave.rects){
-   const radius=Math.min(w,d)*.49;
+   const radius=.45;
    function bed(pad){
     const l=x-w-pad,r=x+w+pad,t=z-d-pad,b=z+d+pad,a=radius+pad;
     c.beginPath();c.moveTo(l+a,t);c.arcTo(r,t,r,b,a);c.arcTo(r,b,l,b,a);
@@ -578,7 +643,7 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
    for(let j=8;j>=0;j--){
     bed(.07+j*.072);c.fillStyle=j>3?'#4436242e':'#43372868';c.fill()
    }
-   bed(.04);c.fillStyle='#484e33';c.fill();c.clip();
+   bed(.04);c.fillStyle='#48543e';c.fill();c.clip();
    for(let k=0;k<32*w*d;k++){
     const X=x+(2*R()-1)*w,Z=z+(2*R()-1)*d;
     disc(X,Z,.05+R()**3*.62,['#2527164a','#9381422c','#28392252','#84895232'][k%4]);
@@ -622,10 +687,14 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
 
  const pools=canvasTex(512,512,(c,w,h)=>{
    c.fillStyle='#000';c.fillRect(0,0,w,h);c.globalCompositeOperation='lighter';
-   for(const [x,z,tint] of [...lamps,...ZD.grave.fire.map(([x,z])=>[x,z,'#c96732']),[0,0,'#614079']]){
-     const u=(x+GH)*w/(GH*2),v=(z+GH)*h/(GH*2),q=c.createRadialGradient(u,v,0,u,v,35);
-     q.addColorStop(0,tint||'#bc692d');q.addColorStop(.52,'#412519');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(u-46,v-46,92,92)
-   }
+   const glow=(x,z,r,core,mid)=>{
+    const u=(x+GH)*w/(GH*2),v=(z+GH)*h/(GH*2),q=c.createRadialGradient(u,v,0,u,v,r);
+    q.addColorStop(0,core);q.addColorStop(.48,mid);q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(u-r,v-r,2*r,2*r)
+   };
+   for(const [x,z] of lamps)glow(x,z,38,'#d78b47','#4c281d');
+   for(const [x,z,r] of ZD.grave.fire)glow(x,z,34+r*4,'#e17732','#54291b');
+   // Faint blue moon wash under central inlay, warm lanterns on its approaches.
+   glow(0,0,46,'#63798a','#303d4d');
  });
   arenaSurfaces.set('grave',surface);
  const mat=g.userData.street=new THREE.MeshStandardMaterial({map:surface,emissive:0xffffff,emissiveMap:pools,roughness:.74});mat.userData.base=1;
@@ -670,8 +739,33 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
  rig.traverse(o=>{if(!o.isMesh)return;let a=batches.find(a=>a.geo===o.geometry&&a.mat===o.material);
    if(!a){a={geo:o.geometry,mat:o.material,parts:[]};batches.push(a)}a.parts.push(o)});
  for(const a of batches){const m=a.m=new THREE.InstancedMesh(a.geo,a.mat,a.parts.length);m.frustumCulled=false;m.userData.keep=true;g.add(m)}
- const mist=[],haze=new THREE.SpriteMaterial({map:glowTex,color:0x9bb7cd,opacity:.18,transparent:true,depthWrite:false});
- for(let i=0;i<26;i++){const m=put(g,new THREE.Sprite(haze),0,1,0);m.scale.set(17+i%6,2.1+i%3,1);mist.push(m)}
+ // Low drifting fog is textured horizontal geometry, not camera-facing
+ // discs that obscure cars. Its 18 wisps replace 26 separate sprite draws
+ // with one instanced draw. All move below the chassis/roof and never cast.
+ const mistR=surfaceSeed('abbey:groundfog114');
+ const mistTex=canvasTex(128,64,(c,w,h)=>{
+  const img=c.createImageData(w,h),p=img.data;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const x=(i+.5)/w*2-1,y=(j+.5)/h*2-1,fade=Math.max(0,1-x*x)**1.8*Math.max(0,1-y*y)**3.6,
+     drift=.63+.22*Math.sin(9*x+3*y)+.12*Math.cos(17*x-7*y)+.06*Math.sin(27*x+13*y),
+     v=Math.max(0,Math.min(1,fade*drift)),k=(j*w+i)*4;
+   p[k]=194;p[k+1]=211;p[k+2]=221;p[k+3]=Math.round(235*v)
+  }c.putImageData(img,0,0)
+ });
+ const mistMat=new THREE.MeshBasicMaterial({map:mistTex,color:0xa8becd,opacity:.31,transparent:true,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+ const mistN=18,mistMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),mistMat,mistN),mistPose=new THREE.Object3D();
+ mistMesh.name='abbey-ground-mist114';mistMesh.frustumCulled=false;mistMesh.renderOrder=-1;mistMesh.userData.keep=true;mistMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);g.add(mistMesh);
+ const mist=Array.from({length:mistN},(_,i)=>({x:36*Math.sin(i*4.12),z:38*Math.cos(i*2.27),w:16+mistR()*8,d:6+mistR()*5,a:mistR()*Math.PI,phase:mistR()*6.28}));
+ let mistTick=-Infinity;
+ function updateMist(t){
+  const n=save.det===0?10:mistN;
+  if(t>=mistTick&&t<mistTick+1/15&&mistMesh.count===n)return;mistTick=t;mistMesh.count=n;
+  for(let i=0;i<n;i++){const q=mist[i],u=t*.17+q.phase;
+   mistPose.position.set(q.x+4.4*Math.sin(u),.14+.09*(i%3)+.025*Math.cos(u),q.z+2.7*Math.cos(u*.77));
+   mistPose.rotation.y=q.a+.13*Math.cos(u*.81);mistPose.scale.set(q.w,1,q.d);mistPose.updateMatrix();mistMesh.setMatrixAt(i,mistPose.matrix)
+  }mistMesh.instanceMatrix.needsUpdate=true
+ }
+ updateMist(0);
  const boundary=group(g,0,0,0);boundary.userData.keep=true;
  const veil=canvasTex(8,128,(c,w,h)=>{const a=c.createLinearGradient(0,0,0,h);a.addColorStop(0,'rgba(137,44,246,0)');a.addColorStop(.9,'rgba(182,46,242,.5)');a.addColorStop(1,'#ffb0fc');c.fillStyle=a;c.fillRect(0,0,w,h)});
  const curtain=new THREE.MeshBasicMaterial({map:veil,side:THREE.DoubleSide,transparent:true,depthWrite:false});
@@ -713,11 +807,7 @@ if(RACE_ENABLED)buildCircuit('afterdark',true,[[5,-28],[24,-27],[33,-15],[22,0],
  });
  mapAnim.push(decorAfterCamera(t=>{
    if(!g.visible)return;
-   mist.forEach((m,i)=>{
-     const x=36*Math.sin(i*4.12),z=39*Math.cos(i*2.27);
-     // Long billboards can remain visible even if their origin is offscreen.
-     if(decorCadence(m,t,x,.86,z,17,11))m.position.set(x+5*Math.sin(t*.17+i),.86+.25*Math.sin(t*.6+i),z+2*Math.cos(t*.11+i))
-   })
+   updateMist(t)
  },g))
 }
 
@@ -793,6 +883,10 @@ function buildDeadCity110(g,f){
    for(const [i,z] of TOWN109.z.entries()){
      c.fillStyle='#244e4c';c.beginPath();c.arc(TOWN109.x,z,2.45,0,6.29);c.fill();c.strokeStyle='#aed9c3';c.lineWidth=.15;c.stroke();
      c.fillStyle='#d5ede0';c.textAlign='center';c.font='bold .67px Arial';c.fillText('EVAC 0'+(i+1),TOWN109.x,z-2.7);
+     // Readable medical/supply symbol and interrupted safety ring centred on
+     // the existing pickup; not a new hazard or collider.
+     rect(TOWN109.x,z,.26,1.05,'#b8e3d3b0');rect(TOWN109.x,z,1.05,.26,'#b8e3d3b0');
+     for(let k=0;k<12;k++){c.strokeStyle=k%2?'#94cbb9':'#bdcf9b';c.lineWidth=.11;c.beginPath();c.arc(TOWN109.x,z,2.14,k*Math.PI/6,k*Math.PI/6+.30);c.stroke()}
      rect(8.0,z,1.35,6.6,'#858983');path(7.32,z-3.25,7.32,z+3.25,.13,'#c5ad70')
    }
    // Patches and meandering cracks, not a uniform grey filter.

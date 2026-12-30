@@ -43,6 +43,7 @@ function rpLabCapture109(S){
 function rpLabApply109(S,a,b=a,u=0){
  if(!S?.lab||!a||!b)return;let i=0;const m=j=>a[j]+(b[j]-a[j])*u;
  for(const v of S.vents){const show=a[i++]|0;v.sign.material.map=v.status[show];v.ring.material.color.setHex(LAB_COOL[show]);v.disc.material.color.setHex(LAB_COOL[show]);v.ring.material.opacity=m(i++);v.disc.material.opacity=m(i++)}
+ labReactorVisual114(S);
  const g=S.brg.g;g.visible=!!a[i++];g.position.y=m(i++);g.rotation.x=m(i++);g.rotation.z=m(i++);i++;
  for(const d of S.doors){d.pans[0].position.x=m(i++);d.pans[1].position.x=m(i++);d.lamp.material=a[i++]?cg('labDoorG',()=>0):cg('labDoorR',()=>0)}
 }

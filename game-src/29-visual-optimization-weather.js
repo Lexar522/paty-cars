@@ -434,9 +434,10 @@ function weatherStart(){weatherEnd();if(!G||G.mode!=='derby'||G.tut||(typeof NET
   else if(kind==='fog'){hemi.intensity*=.9;sun.intensity*=.7;sunS.intensity*=.7;scene.fog=new THREE.Fog(0xc4c8d0,12,52);if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.ex.value*=.95}
   else if(kind==='night'){
     if(isZ(G.map)){
-      hemi.color.setHex(0xb5cdff);hemi.groundColor.setHex(0x596687);hemi.intensity=.85;
-      sun.color.setHex(0x9ebaff);sunS.color.copy(sun.color);sun.intensity=.65*(1-SUNK);sunS.intensity=.65*SUNK;
-      scene.fog=new THREE.Fog(G.map==='grave'?0x465573:0x152642,75,135);
+      const grave=G.map==='grave';
+      hemi.color.setHex(0xb5cdff);hemi.groundColor.setHex(grave?0x656f83:0x596687);hemi.intensity=grave?.94:.85;
+      sun.color.setHex(grave?0xc1d4ff:0x9ebaff);sunS.color.copy(sun.color);const energy=grave?.78:.65;sun.intensity=energy*(1-SUNK);sunS.intensity=energy*SUNK;
+      scene.fog=new THREE.Fog(grave?0x465a6e:0x152642,75,grave?124:135);
       WXS.street=mapGroups[G.map].userData.street;WXS.street.emissiveIntensity=1;
       if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.ex.value=1.02
     }else{hemi.intensity*=.32;sun.intensity*=.22;sunS.intensity*=.22;scene.fog=new THREE.Fog(0x0c1024,30,120);if(typeof FX!=='undefined'&&FX)FX.comp.uniforms.ex.value*=.86}
