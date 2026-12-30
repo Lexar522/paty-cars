@@ -230,9 +230,10 @@ function routeCamTarget(p,portrait){
 function camera(dt,now){
   if(RP.play)return; // replay owns its lens, view and shadow focus
   const w=innerWidth,h=innerHeight,t25=Math.tan(25*Math.PI/180);
-  // Keep the 16-bit mobile depth buffer precise during the high pinball overview.
+  // The top-down camera needs a tighter near plane in *every* match,
+  // including ghost/spectator views. Leave the low garage lens untouched.
   const tightDepth=G&&(G.mode==='soccer'||MP?.pin||isZ(G.map)||G.map==='toys');
-  if(!tightDepth&&cam.near!==.8){cam.near=.8;cam.updateProjectionMatrix()}
+  if(!G&&cam.near!==.8){cam.near=.8;cam.updateProjectionMatrix()}
   if(!G){ // showroom
     if(!layoutDirty&&(now-(camera.lt||0)>500||camera.lw!==w||camera.lh!==h)){layoutDirty=true}
     if(layoutDirty){layoutDirty=false;camera.lt=now;camera.lw=w;camera.lh=h;const p=document.querySelector(`#${screen} .panel`),bar=document.querySelector(`#${screen} .bar`);
@@ -304,11 +305,14 @@ function camera(dt,now){
   else if(isZ(G.map)&&scene.fog&&G.wx==='night'){
     scene.fog.near=dist+5;scene.fog.far=dist+58
   }
-  if(tightDepth){
-    // The top-down stadium view does not need to draw anything near the lens.
-    // Keep near-coplanar paint/glass distinguishable in a 16-bit FX depth buffer.
-    // Keep floodlights and the taller seasonal snowfall in the view volume.
-    const near=Math.max(.8,G.map==='toys'?Math.min(14,dist*.27):G.mode==='soccer'?Math.min(20,dist*.34,(hgt-(G.xm?.snow?.visible?23:17))/1.20):dist*.42);
+  {
+    // Close, layered vehicle panels can quantize to the same depth on mobile
+    // (especially in the wider ghost view). Move the near plane forward,
+    // without changing the lens framing, geometry, LOD, shadows or FX passes.
+    // Preserve the established special-map limits; on other maps retain at
+    // least 12m of overhead clearance for buildings, decorations and effects.
+    const normalNear=Math.min(18,dist*.30,Math.max(.8,(hgt-12)/1.20));
+    const near=Math.max(.8,tightDepth?(G.map==='toys'?Math.min(14,dist*.27):G.mode==='soccer'?Math.min(20,dist*.34,(hgt-(G.xm?.snow?.visible?23:17))/1.20):dist*.42):normalNear);
     if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   }
   // Keep the impact readable without displacing the road on a phone.
