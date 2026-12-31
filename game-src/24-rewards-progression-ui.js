@@ -73,17 +73,86 @@ function renderHome(){if(!RACE_ENABLED&&save.mode==='race')save.mode='derby';req
   $('modes').innerHTML=Object.entries(MODES).filter(([k])=>RACE_ENABLED||k!=='race').map(([k,m])=>{const own=save.modes.includes(k)||!m.price;
     return `<button class="mode ${save.mode===k?'on':''} ${own?'':'lock'}" data-m="${k}">${k==='weekly'?`<span class="wkb">${save.wkDone===WK.key?'✓ виконано':'+300'}</span>`:''}<span class="em">${m.em}</span><b>${m.n}</b>${own?`<small>${m.d}</small>`:`<span class="price">🔒 ${m.price}${coinHTML}</span>`}</button>`}).join('');renderMaps()}
 const hasMaps=()=>['derby','hens','hill','stars','lava','weekly','race','flag','zombie'].includes(save.mode);
+// ================= Map previews .116 =================
+// Only the selected, actually visible map plays. Opening the mode tab/home/garage
+// or hiding the document releases the decoder and cancels outstanding media loads.
+// Posters are assigned only while browsing the Maps pane.
+const mapPreview116=(()=>{
+ const keys=new Set(['random','grave','crater','beach','city','ztown','bridge','pinball','toys','parking','office','lab','kitchen','garage','market','build','moon','farm','mill','vine','zyard']);
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const root=()=>document.querySelector('#mHomeMatch96 .homeSheetScroll96');
+ const pane=()=>document.querySelector('[data-home-pane96="maps"]');
+ const allowed=()=>screen==='home'&&!document.hidden&&!$('mHomeMatch96').classList.contains('hide')&&!pane().hidden&&hasMaps();
+ const path=(key,ext)=>'previews/v116/'+key+'.'+ext;
+ let observer=null,video=null,playingCard=null,blocked=null;
+ const noMotion=()=>reduced.matches||navigator.connection?.saveData===true||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
+ function release(){
+   const v=video;video=null;playingCard=null;
+   if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}
+ }
+ function stop(){if(observer){observer.disconnect();observer=null}release();blocked=null}
+ function poster(card){
+   const img=card.querySelector('img');if(!img||img.hasAttribute('src'))return;
+   img.onerror=()=>{img.remove();};img.src=path(card.dataset.k,'jpg');
+ }
+ function visible(card){
+   const a=card.getBoundingClientRect(),b=root().getBoundingClientRect();
+   return a.height>0&&a.width>0&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>=Math.min(a.height*.35,36)&&a.right>b.left&&a.left<b.right;
+ }
+ function activate(card){
+   if(!allowed()||!card||!keys.has(card.dataset.k)||!visible(card)||!card.classList.contains('on')||noMotion()){release();return}
+   if(playingCard===card||blocked===card)return;
+   release();poster(card);const v=document.createElement('video');video=v;playingCard=card;
+   v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='none';
+   v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;
+   // Keep the poster visible until actual frames decode; Safari low-power mode
+   // may reject autoplay, and missing media must never prevent map selection.
+   const fail=()=>{if(video===v){blocked=card;release()}};
+   v.addEventListener('playing',()=>{if(video===v)v.classList.add('mapReady116')});
+   v.addEventListener('error',fail,{once:true});
+   card.querySelector('.mapMedia116').prepend(v);
+   v.src=path(card.dataset.k,'mp4');
+   const p=v.play();if(p&&typeof p.catch==='function')p.catch(fail);
+ }
+ function refresh(){
+   if(!allowed()){stop();return}
+   const card=$('maps').querySelector('.on');
+   if(card&&visible(card)){poster(card);activate(card)}else release();
+ }
+ function sync(){
+   stop();if(!allowed())return;
+   const cards=[...$('maps').querySelectorAll('button[data-k]')];
+   if('IntersectionObserver' in window){
+     observer=new IntersectionObserver(entries=>{
+       if(!allowed())return;
+       for(const entry of entries)if(entry.isIntersecting)poster(entry.target);
+       refresh();
+     },{root:root(),threshold:[0,.35,.8]});
+     for(const card of cards)observer.observe(card);
+   }else{for(const card of cards)poster(card)}
+   refresh();
+ }
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pagehide',stop);window.addEventListener('pageshow',sync);
+ root().addEventListener('scroll',refresh,{passive:true});
+ window.addEventListener('resize',refresh,{passive:true});
+ if(reduced.addEventListener)reduced.addEventListener('change',sync);
+ else if(reduced.addListener)reduced.addListener(sync);
+ navigator.connection?.addEventListener?.('change',sync);
+ return {has:key=>keys.has(key),sync,stop};
+})();
+
 const chosenMap=()=>save.mode==='hens'?(HENMAPS.includes(save.hmap)?save.hmap:'random'):save.mode==='zombie'?save.zmap||'random':save.mode==='race'?save.track||'random':save.map;
 function playLabel(){const pick96=$('homeMode96'),m96=MODES[save.mode]||MODES.derby,mp96=hasMaps(),maps96=save.mode==='zombie'?ZMAPS:MAPS,id96=chosenMap();pick96.textContent=m96.em+' '+m96.n+(mp96?' · '+(maps96[id96]?.n||'Випадкова'):'');homeSyncTabs96();const first=!save.tut;const btn=$('play');btn.classList.toggle('intro',first);$('skipIntro').classList.toggle('hide',!first);
   if(first){btn.innerHTML='НАВЧАННЯ<small>Дербі · Кратер · 2 суперники</small>';return}
   const m=MODES[save.mode]||MODES.derby,mp=hasMaps(),maps=save.mode==='zombie'?ZMAPS:MAPS,id=chosenMap();$('play').innerHTML=`ГРАТИ<small>${m.em} ${m.n}${mp?' · '+(!maps[id]?'випадкова карта':maps[id].n):''}</small>`}
 function renderMaps(){playLabel();const el=$('maps'),rules=$('henRules');rules.hidden=save.mode!=='hens';
   for(const b of rules.querySelectorAll('button')){const on=(save.hrule==='blitz'?'blitz':'classic')===b.dataset.hr;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}el.classList.toggle('hide',!hasMaps());
-  el.innerHTML=[['random','🎲','Випадкова'],...(save.mode==='zombie'?ZKEYS:save.mode==='race'?raceTracks:save.mode==='hens'?HENMAPS:MAPKEYS).map(k=>[k,(MAPS[k]||ZMAPS[k]).em,{bridge:'Міст',toys:'Дитяча',city:'Дах міста'}[k]||(MAPS[k]||ZMAPS[k]).n])].map(([k,e,n])=>{const c=MAPC[k]||MAPC.random;return `<button data-k="${k}" class="mapc ${chosenMap()===k?'on':''}" style="--a:${c[0]};--b:${c[1]}">${k==='grave'?'<i class="mnew">НОВА</i>':''}<b>${e}</b><span>${n}</span></button>`}).join('');
-  const on=el.querySelector('.on');if(on&&el.scrollWidth>el.clientWidth){const x=on.offsetLeft-el.clientWidth/2+on.offsetWidth/2;el.scrollTo({left:Math.max(0,x),behavior:el._init?'smooth':'auto'});el._init=1}}
+  mapPreview116.stop();el.innerHTML=[['random','🎲','Випадкова'],...(save.mode==='zombie'?ZKEYS:save.mode==='race'?raceTracks:save.mode==='hens'?HENMAPS:MAPKEYS).map(k=>[k,(MAPS[k]||ZMAPS[k]).em,{bridge:'Міст',toys:'Дитяча',city:'Дах міста'}[k]||(MAPS[k]||ZMAPS[k]).n])].map(([k,e,n])=>{const c=MAPC[k]||MAPC.random;return `<button data-k="${k}" class="mapc previewCard116 ${chosenMap()===k?'on':''}" aria-pressed="${chosenMap()===k}" style="--a:${c[0]};--b:${c[1]}"><span class="mapMedia116" aria-hidden="true">${mapPreview116.has(k)?'<img alt="" decoding="async" draggable="false">':''}<b class="mapEm116">${e}</b><i class="mapPlay116">▶</i></span><span class="mapTitle116"><span>${n}</span><i aria-hidden="true">✓</i></span></button>`}).join('');
+  const on=el.querySelector('.on');if(on&&el.scrollWidth>el.clientWidth){const x=on.offsetLeft-el.clientWidth/2+on.offsetWidth/2;el.scrollTo({left:Math.max(0,x),behavior:el._init?'smooth':'auto'});el._init=1}mapPreview116.sync()}
 const MAPC={sprint:['#ec5835','#3a4255'],afterdark:['#8436ae','#142841'],grave:['#407679','#271535'],random:['#5a3f9a','#2a1c48'],crater:['#ff6a1a','#4a1210'],beach:['#38c8e0','#e6c385'],city:['#6a4ab8','#1c1236'],ztown:['#4fc8c4','#27354b'],bridge:['#f08a5a','#5a2a4a'],pinball:['#ff5135','#102e48'],toys:['#ffb35a','#d8507a'],
   parking:['#5a6070','#1c1e24'],office:['#3a5a8a','#0d1424'],lab:['#3aff8a','#08140c'],kitchen:['#f0c890','#b86a4a'],garage:['#5a8ac8','#2a3440'],market:['#f04a4a','#d8d4cc'],build:['#ffc21a','#6a6a72'],farm:['#e8c048','#5a7834'],mill:['#6ab0d8','#5a7834'],vine:['#8a4ab0','#5a7834'],moon:['#9aa4c0','#05060c']};
-$('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();save[save.mode==='zombie'?'zmap':save.mode==='race'?'track':save.mode==='hens'?'hmap':'map']=b.dataset.k;persist();renderMaps()};
+$('maps').onclick=e=>{const b=e.target.closest('button');if(!b)return;SFX.click();const keyboard=e.detail===0,key=b.dataset.k;save[save.mode==='zombie'?'zmap':save.mode==='race'?'track':save.mode==='hens'?'hmap':'map']=key;persist();renderMaps();if(keyboard)$('maps').querySelector('.on')?.focus({preventScroll:true})};
 $('henRules').onclick=e=>{const b=e.target.closest('button[data-hr]');if(!b||save.mode!=='hens')return;save.hrule=b.dataset.hr;SFX.click();persist();renderMaps()};
 $('modes').onclick=e=>{const b=e.target.closest('.mode');if(!b)return;const k=b.dataset.m,m=MODES[k];if(!RACE_ENABLED&&k==='race')return;SFX.click();
   if(save.modes.includes(k)||!m.price){save.mode=k;persist();renderHome();return}

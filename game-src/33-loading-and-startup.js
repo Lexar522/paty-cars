@@ -114,11 +114,12 @@ function homeTab96(tab){
  if(tab==='maps'&&!hasMaps())tab='modes';
  for(const b of document.querySelectorAll('[data-home-tab96]'))b.setAttribute('aria-pressed',String(b.dataset.homeTab96===tab));
  for(const p of document.querySelectorAll('[data-home-pane96]'))p.hidden=p.dataset.homePane96!==tab;
+ mapPreview116.sync();
  requestAnimationFrame(()=>{const on=document.querySelector('#'+tab+' .on');if(on&&on.offsetParent)on.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})})
 }
 function homeSyncTabs96(){const b=document.querySelector('[data-home-tab96="maps"]');b.disabled=!hasMaps();if(b.disabled&&b.getAttribute('aria-pressed')==='true')homeTab96('modes')}
 function homeClose96(focus=true){
- $('home').inert=false;
+ mapPreview116.stop();$('home').inert=false;
  for(const [id,trigger] of [['mHomeMatch96','homeMatchOpen96'],['mHomeProgress96','homeProgressOpen96']]){
   const el=$(id),b=$(trigger);if(el&&!el.classList.contains('hide')){el.classList.add('hide');b.setAttribute('aria-expanded','false');if(focus)b.focus({preventScroll:true})}
  }
